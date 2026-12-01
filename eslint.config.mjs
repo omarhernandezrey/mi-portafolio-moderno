@@ -32,6 +32,9 @@ const eslintConfig = [
       // Es la misma razón por la que se ignora `node_modules`: son
       // herramientas, no código del proyecto.
       ".agents/**",
+      // Decodificador Draco de three.js copiado tal cual (minificado) para
+      // cargar el GLB del robot: es código de terceros, no del proyecto.
+      "public/draco/**",
     ],
   },
   ...nextCoreWebVitals,

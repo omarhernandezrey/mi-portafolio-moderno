@@ -9,16 +9,33 @@ describe('Smoke tests — páginas clave', () => {
     cy.clearLocalStorage();
   });
 
-  describe('Botón flotante de contacto (WhatsApp)', () => {
-    it('se renderiza en la home y su menú apunta a wa.me con un número válido', () => {
-      cy.get('[data-testid="whatsapp-toggle"]').should('be.visible').click();
+  describe('Contacto por WhatsApp (robot acompañante o botón de respaldo)', () => {
+    it('en la home lleva a wa.me con un número válido', () => {
+      // Con WebGL aparece el robot (listo = tabindex 0); sin WebGL, o si el modelo falla, el
+      // botón flotante de siempre. El robot carga en reposo del navegador: margen amplio.
+      const ROBOT = '[data-testid="robot-companion"][tabindex="0"]';
+      const RESPALDO = '[data-testid="whatsapp-toggle"]';
       // No se hardcodea el número: el workflow puede configurarlo vía
       // NEXT_PUBLIC_WHATSAPP_NUMBER. Se valida que el enlace sea un wa.me
       // real, con número E.164 y mensaje precargado no vacío.
-      cy.get('a[role="menuitem"][href^="https://wa.me/"]')
+      const WA = /^https:\/\/wa\.me\/\d{10,15}\?text=.+/;
+      cy.get(`${ROBOT}, ${RESPALDO}`, { timeout: 30000 })
         .first()
-        .should('have.attr', 'href')
-        .and('match', /^https:\/\/wa\.me\/\d{10,15}\?text=.+/);
+        .then(($el) => {
+          if ($el.is(RESPALDO)) {
+            cy.wrap($el).should('be.visible').click();
+            cy.get('a[role="menuitem"][href^="https://wa.me/"]').first().should('have.attr', 'href').and('match', WA);
+            return;
+          }
+          // El robot se puede pulsar en vuelo; con WebGL por software Cypress no logra medir si
+          // está quieto, así que no espera animaciones. Saca la tablet (unos segundos de
+          // secuencia) y el chat ofrece WhatsApp.
+          cy.wrap($el).should('be.visible').click({ waitForAnimations: false });
+          cy.get('[role="dialog"] a[href^="https://wa.me/"]', { timeout: 30000 })
+            .first()
+            .should('have.attr', 'href')
+            .and('match', WA);
+        });
     });
   });
 

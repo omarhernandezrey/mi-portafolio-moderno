@@ -40,6 +40,8 @@ const serverSchema = z.object({
   DEV_TO_API_KEY: z.string().optional(),
   HASHNODE_TOKEN: z.string().optional(),
   HASHNODE_PUBLICATION_ID: z.string().optional(),
+  /** `true` habilita la página interna /robot-lab (banco de pruebas del robot 3D). Vacío = 404. */
+  ROBOT_LAB_ENABLED: z.string().optional(),
 });
 
 export const serverEnv = {
@@ -64,6 +66,9 @@ export const serverEnv = {
   get DEV_TO_API_KEY() { return process.env.DEV_TO_API_KEY || ""; },
   get HASHNODE_TOKEN() { return process.env.HASHNODE_TOKEN || ""; },
   get HASHNODE_PUBLICATION_ID() { return process.env.HASHNODE_PUBLICATION_ID || ""; },
+
+  // Banco de pruebas del robot 3D (solo servidor)
+  get ROBOT_LAB_ENABLED() { return process.env.ROBOT_LAB_ENABLED || ""; },
 
   // SEO verification keys
   get INDEXNOW_API_KEY() { return process.env.INDEXNOW_API_KEY || ""; },

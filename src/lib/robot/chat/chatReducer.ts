@@ -1,0 +1,90 @@
+import type { CodigoErrorChat, EstadoChat, MensajeChat } from './types';
+
+export interface ChatState {
+  mensajes: readonly MensajeChat[];
+  estado: EstadoChat;
+  error: CodigoErrorChat | null;
+  /** Id del mensaje del asistente en curso (aún sin crear hasta el primer token). */
+  idActual: string | null;
+}
+
+export type ChatAction =
+  | { tipo: 'hidratar'; mensajes: readonly MensajeChat[] }
+  | { tipo: 'enviar'; texto: string; idUsuario: string; idAsistente: string }
+  | { tipo: 'token'; texto: string }
+  | { tipo: 'terminado' }
+  | { tipo: 'error'; codigo: CodigoErrorChat }
+  | { tipo: 'cancelar' }
+  | { tipo: 'reintentar'; idAsistente: string }
+  | { tipo: 'limpiar' };
+
+export const chatInicial = (): ChatState => ({ mensajes: [], estado: 'inactivo', error: null, idActual: null });
+
+const ocupado = (s: ChatState) => s.estado === 'pensando' || s.estado === 'respondiendo';
+
+/** Marca el mensaje en curso con `estado` (si ya existe, tras el primer token). */
+function cerrarActual(s: ChatState, estado: 'ok' | 'cancelado' | 'error'): readonly MensajeChat[] {
+  return s.mensajes.map((m) => (m.id === s.idActual ? { ...m, estado } : m));
+}
+
+/** Reductor puro del chat. Las acciones imposibles en el estado actual se ignoran. */
+export function chatReducer(s: ChatState, a: ChatAction): ChatState {
+  switch (a.tipo) {
+    case 'hidratar':
+      // Solo sobre un chat vacío e inactivo: nunca pisa una conversación en curso.
+      return s.mensajes.length === 0 && s.estado === 'inactivo' ? { ...s, mensajes: a.mensajes } : s;
+
+    case 'enviar':
+      if (ocupado(s)) return s;
+      return {
+        mensajes: [...s.mensajes, { id: a.idUsuario, rol: 'usuario', texto: a.texto, estado: 'ok' }],
+        estado: 'pensando',
+        error: null,
+        idActual: a.idAsistente,
+      };
+
+    case 'token': {
+      if (!ocupado(s) || s.idActual === null || a.texto === '') return s;
+      if (s.estado === 'pensando') {
+        const nuevo: MensajeChat = { id: s.idActual, rol: 'asistente', texto: a.texto, estado: 'ok' };
+        return { ...s, estado: 'respondiendo', mensajes: [...s.mensajes, nuevo] };
+      }
+      return { ...s, mensajes: s.mensajes.map((m) => (m.id === s.idActual ? { ...m, texto: m.texto + a.texto } : m)) };
+    }
+
+    case 'terminado':
+      if (s.estado === 'respondiendo') return { ...s, estado: 'inactivo', idActual: null, mensajes: cerrarActual(s, 'ok') };
+      // Terminó sin ningún token: respuesta vacía = error recuperable.
+      if (s.estado === 'pensando') return { ...s, estado: 'error', error: 'vacio', idActual: null };
+      return s;
+
+    case 'error':
+      if (!ocupado(s)) return s;
+      return { ...s, estado: 'error', error: a.codigo, idActual: null, mensajes: cerrarActual(s, 'error') };
+
+    case 'cancelar':
+      if (!ocupado(s)) return s;
+      return { ...s, estado: 'inactivo', error: null, idActual: null, mensajes: cerrarActual(s, 'cancelado') };
+
+    case 'reintentar': {
+      if (s.estado !== 'error') return s;
+      // Descarta la respuesta fallida (parcial) y repite desde el último mensaje del usuario.
+      const ultimo = s.mensajes[s.mensajes.length - 1];
+      const base = ultimo && ultimo.rol === 'asistente' ? s.mensajes.slice(0, -1) : s.mensajes;
+      if (base.length === 0 || base[base.length - 1]!.rol !== 'usuario') return s;
+      return { mensajes: base, estado: 'pensando', error: null, idActual: a.idAsistente };
+    }
+
+    case 'limpiar':
+      return chatInicial();
+
+    default:
+      return s;
+  }
+}
+
+/** Último mensaje del usuario (el que se reintenta). */
+export function ultimoDelUsuario(mensajes: readonly MensajeChat[]): MensajeChat | undefined {
+  for (let i = mensajes.length - 1; i >= 0; i--) if (mensajes[i]!.rol === 'usuario') return mensajes[i];
+  return undefined;
+}

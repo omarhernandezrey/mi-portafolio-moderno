@@ -1,0 +1,343 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { chatCentrado, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
+import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
+import type { RobotApi } from '../RobotModel';
+import { ChatTablet } from '../chat/ChatTablet';
+import { useRobotChat } from '../chat/useRobotChat';
+import { useRobotBridge } from '../hooks/useRobotBridge';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { crearEchoTransport } from '../lab/echoTransport';
+import { medirObstaculos } from './obstaculos';
+
+const RobotScene = dynamic(() => import('../RobotScene'), { ssr: false });
+
+/** Ids reales de las secciones de la portada (en otras páginas no existen y no pasa nada). */
+const SECCION_IDS = ['hero', 'about', 'education', 'contact'] as const;
+/** Cada cuánto (ms) como mucho se vuelve a medir el contenido al hacer scroll o resize. */
+const ESPERA_MEDIDA = 150;
+/** Tras cambiar de ruta, margen para que la página nueva pinte antes de medir. */
+const ESPERA_RUTA = 350;
+const MOVIMIENTOS = ['Mover_Izquierda', 'Mover_Derecha', 'Mover_Arriba', 'Mover_Abajo'] as const;
+/** Por debajo de esto el scroll da su peso por 0 (y ya lo ha escrito así). */
+const UMBRAL_PESO = 0.001;
+const PESOS_CERO: PesosVuelo = {
+  Mover_Izquierda: 0,
+  Mover_Derecha: 0,
+  Mover_Arriba: 0,
+  Mover_Abajo: 0,
+};
+
+const leerViewport = (): Tamano =>
+  typeof window === 'undefined' ? { ancho: 1280, alto: 800 } : { ancho: window.innerWidth, alto: window.innerHeight };
+
+interface Props {
+  /** Sin WebGL o con el modelo roto: el cargador pone el respaldo. */
+  onFallo: () => void;
+}
+
+/**
+ * Robot que acompaña al visitante por el sitio: vuela con sus propulsores a una zona libre de la
+ * pantalla (márgenes o esquinas inferiores; en móvil, solo las esquinas) y al pulsarlo abre la
+ * tablet con el chat. En escritorio, antes de abrirla vuela al centro de la pantalla y el chat
+ * queda sobre un velo; en móvil y tablet ocupa la pantalla. Con el chat abierto se queda quieto:
+ * solo se mueven la cara y la llama.
+ */
+export default function RobotCompanion({ onFallo }: Props) {
+  const t = useTranslations('common.robotChat');
+  const pathname = usePathname();
+  const reducir = useReducedMotion();
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const robotRef = useRef<HTMLDivElement>(null);
+  const pantallaRef = useRef<HTMLDivElement>(null);
+  const [api, setApi] = useState<RobotApi | null>(null);
+  const apiRef = useRef<RobotApi | null>(null);
+  const [viewport, setViewport] = useState<Tamano>(leerViewport);
+  const [expandido, setExpandido] = useState(false);
+  const expandidoRef = useRef(false);
+  const reducirRef = useRef(reducir);
+  useEffect(() => {
+    reducirRef.current = reducir;
+  }, [reducir]);
+
+  // Vuelo: estado vivo en refs (lo escribe el rAF, no React).
+  const vueloRef = useRef<EstadoVuelo | null>(null);
+  const objetivoRef = useRef<Punto | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const ultimoRef = useRef(0);
+  const pesosRef = useRef<PesosVuelo>(PESOS_CERO);
+  /** Vuela al centro para abrir el chat: al llegar saca la tablet. Mientras, no se recoloca. */
+  const abrirAlLlegarRef = useRef(false);
+  /** Sitio donde estaba antes de volar al centro: al cerrar el chat se vuelve ahí (o a uno mejor). */
+  const sitioPrevioRef = useRef<Punto | null>(null);
+
+  // Transporte eco de desarrollo: el chat real (Route Handler con Claude) se enchufa en la fase 7.
+  const transporte = useMemo(() => crearEchoTransport(), []);
+  const chat = useRobotChat({ transporte, robot: api });
+  const cerrarChat = chat.cerrar;
+  useRobotBridge(api, { elementoRef: robotRef, seccionIds: SECCION_IDS });
+
+  const alListo = useCallback((nueva: RobotApi | null) => {
+    apiRef.current = nueva;
+    setApi(nueva);
+  }, []);
+
+  const pintar = useCallback((p: Punto) => {
+    const el = contenedorRef.current;
+    if (el) el.style.transform = `translate3d(${Math.round(p.x)}px, ${Math.round(p.y)}px, 0)`;
+  }, []);
+
+  const aplicarPesos = useCallback((pesos: PesosVuelo) => {
+    const a = apiRef.current;
+    if (!a) return;
+    // Arriba/Abajo también los usa el scroll. Cada canal tiene un solo dueño: si el scroll lo
+    // está usando, es suyo (y lo deja a 0 al terminar); si no, lo escribe el vuelo. Así ningún
+    // peso del vuelo se queda pegado cuando el scroll empieza a mitad de trayecto.
+    const scroll = a.movement.pesos();
+    const enviados = { ...pesosRef.current };
+    for (const n of MOVIMIENTOS) {
+      const delScroll = n === 'Mover_Arriba' ? scroll.arriba : n === 'Mover_Abajo' ? scroll.abajo : 0;
+      if (delScroll >= UMBRAL_PESO) {
+        enviados[n] = 0;
+        continue;
+      }
+      // Igual que el scroll: se escribe si hay peso o si acaba de bajar a 0.
+      if (pesos[n] > 0 || enviados[n] > 0) a.ctrl.setMoveWeight(n, pesos[n]);
+      enviados[n] = pesos[n];
+    }
+    pesosRef.current = enviados;
+  }, []);
+
+  /**
+   * Para el vuelo: apaga los pesos y dispara `Propulsion_Fin`. Siempre, también si se corta a mitad
+   * (se abre la tablet o se activa el movimiento reducido): `Propulsion_Inicio` se queda fijado en
+   * su último fotograma hasta que lo retira el `Fin`.
+   */
+  const aterrizar = useCallback(() => {
+    if (rafRef.current === null) return;
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    aplicarPesos(PESOS_CERO);
+    apiRef.current?.ctrl.fire('Propulsion_Fin');
+  }, [aplicarPesos]);
+
+  const paso = useCallback(
+    (ahora: number) => {
+      const s = vueloRef.current;
+      const objetivo = objetivoRef.current;
+      if (!s || !objetivo) return;
+      const dt = (ahora - ultimoRef.current) / 1000;
+      ultimoRef.current = ahora;
+      const sig = pasoVuelo(s, objetivo, dt);
+      vueloRef.current = sig;
+      pintar(sig);
+      if (haLlegado(sig, objetivo)) {
+        vueloRef.current = { ...objetivo, vx: 0, vy: 0 };
+        pintar(objetivo);
+        aterrizar();
+        if (abrirAlLlegarRef.current) {
+          abrirAlLlegarRef.current = false;
+          apiRef.current?.dispatch({ tipo: 'CLIC' });
+        }
+        return;
+      }
+      aplicarPesos(pesosVuelo(sig.vx, sig.vy));
+      rafRef.current = requestAnimationFrame(paso);
+    },
+    [aplicarPesos, aterrizar, pintar],
+  );
+
+  /** Arranca el vuelo hacia `objetivoRef` si no está ya en el aire. */
+  const despegar = useCallback(
+    (a: RobotApi) => {
+      if (rafRef.current !== null) return;
+      a.ctrl.fire('Propulsion_Inicio');
+      ultimoRef.current = performance.now();
+      rafRef.current = requestAnimationFrame(paso);
+    },
+    [paso],
+  );
+
+  /** Mide el contenido, elige sitio y, si cambia, vuela (o salta, con movimiento reducido). */
+  const recolocar = useCallback(() => {
+    if (expandidoRef.current || abrirAlLlegarRef.current) return;
+    const vp = leerViewport();
+    // El centro es solo para conversar: al contraerse se parte del sitio que tenía antes.
+    const actual = sitioPrevioRef.current ?? objetivoRef.current;
+    sitioPrevioRef.current = null;
+    const destino = elegirPosicion({
+      viewport: vp,
+      obstaculos: medirObstaculos(contenedorRef.current),
+      actual,
+    });
+    const previo = objetivoRef.current;
+    if (previo && previo.x === destino.x && previo.y === destino.y) return;
+    objetivoRef.current = destino;
+    const a = apiRef.current;
+    // Primera colocación, sin robot todavía o con movimiento reducido: sin vuelo.
+    if (!vueloRef.current || !a || reducirRef.current) {
+      aterrizar();
+      vueloRef.current = { ...destino, vx: 0, vy: 0 };
+      pintar(destino);
+      return;
+    }
+    despegar(a);
+  }, [aterrizar, despegar, pintar]);
+
+  /**
+   * Pulsar el robot. En escritorio, con el robot posado y sin movimiento reducido, primero vuela
+   * al centro y al llegar saca la tablet; en el resto de casos la saca donde está.
+   */
+  const clic = useCallback(() => {
+    const a = apiRef.current;
+    if (!a || abrirAlLlegarRef.current) return;
+    const vp = leerViewport();
+    // Escritorio: el lienzo ocupa la pantalla; pulsar fuera de la tablet (que no propaga) cierra, como el velo.
+    if (expandidoRef.current && chatCentrado(vp.ancho) && a.estado().chatAbierto) {
+      cerrarChat();
+      return;
+    }
+    const actual = vueloRef.current;
+    if (expandidoRef.current || !actual || reducirRef.current || !chatCentrado(vp.ancho)) {
+      a.dispatch({ tipo: 'CLIC' });
+      return;
+    }
+    const centro = puntoCentro(vp);
+    if (haLlegado(actual, centro)) {
+      a.dispatch({ tipo: 'CLIC' });
+      return;
+    }
+    sitioPrevioRef.current = objetivoRef.current;
+    objetivoRef.current = centro;
+    abrirAlLlegarRef.current = true;
+    despegar(a);
+  }, [despegar, cerrarChat]);
+
+  // El panel crece mientras hay secuencia (abrir o guardar la tablet) o chat abierto; ahí no se vuela.
+  useEffect(() => {
+    if (!api) return;
+    const crece = (m: { secuencia: unknown; chatAbierto: boolean }) => m.secuencia !== null || m.chatAbierto;
+    const fijar = (v: boolean) => {
+      if (v && rafRef.current !== null) {
+        // Se queda donde va: aterriza ya en su destino.
+        const o = objetivoRef.current;
+        if (o) vueloRef.current = { ...o, vx: 0, vy: 0 };
+        aterrizar();
+      }
+      expandidoRef.current = v;
+      setExpandido(v);
+    };
+    fijar(crece(api.estado()));
+    return api.machine.subscribe((_previo, actual) => fijar(crece(actual)));
+  }, [api, aterrizar]);
+
+  // Al contraerse, vuelve a su sitio (o a uno mejor si el contenido cambió).
+  useEffect(() => {
+    if (expandido) return;
+    const o = objetivoRef.current;
+    if (o) pintar(o);
+    recolocar();
+  }, [expandido, pintar, recolocar]);
+
+  // Scroll y resize: medición acotada a una cada ESPERA_MEDIDA ms, con pasada final.
+  useEffect(() => {
+    let espera: number | null = null;
+    let pendiente = false;
+    const programar = () => {
+      if (espera !== null) {
+        pendiente = true;
+        return;
+      }
+      recolocar();
+      espera = window.setTimeout(function fin() {
+        espera = null;
+        if (pendiente) {
+          pendiente = false;
+          programar();
+        }
+      }, ESPERA_MEDIDA);
+    };
+    const alRedimensionar = () => {
+      // Solo re-renderiza si cambia la medida (el tamaño del robot depende del ancho).
+      const vp = leerViewport();
+      setViewport((prev) => (prev.ancho === vp.ancho && prev.alto === vp.alto ? prev : vp));
+      programar();
+    };
+    window.addEventListener('scroll', programar, { passive: true });
+    window.addEventListener('resize', alRedimensionar);
+    return () => {
+      window.removeEventListener('scroll', programar);
+      window.removeEventListener('resize', alRedimensionar);
+      if (espera !== null) window.clearTimeout(espera);
+    };
+  }, [recolocar]);
+
+  // Ruta nueva: contenido nuevo.
+  useEffect(() => {
+    const id = window.setTimeout(recolocar, ESPERA_RUTA);
+    return () => window.clearTimeout(id);
+  }, [pathname, recolocar]);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  const tamano = tamanoRobot(viewport.ancho);
+  // Con el chat abierto el diálogo es el único interlocutor: el robot sale del orden de foco.
+  const botonActivo = api !== null && !chat.abierto;
+
+  return (
+    <>
+      {expandido && (
+        // Velo de escritorio: apaga la página detrás del chat. Pulsarlo equivale a la X.
+        <div
+          aria-hidden="true"
+          onClick={cerrarChat}
+          className="fixed inset-0 z-[9998] hidden bg-secondary-bg/70 backdrop-blur-sm lg:block"
+        />
+      )}
+      <div
+        ref={contenedorRef}
+        className={
+          expandido
+            ? // Móvil y tablet: pantalla completa. Escritorio: lienzo transparente a pantalla completa sobre el
+              // velo. Pulsar fuera de la tablet cierra (ver `clic`).
+              'fixed inset-0 z-[10000] !transform-none overflow-hidden bg-secondary-bg lg:bg-transparent'
+            : 'pointer-events-none fixed left-0 top-0 z-[9999]'
+        }
+        style={expandido ? undefined : { width: tamano.ancho, height: tamano.alto }}
+      >
+        <div
+          ref={robotRef}
+          role="button"
+          tabIndex={botonActivo ? 0 : -1}
+          aria-label={t('companionLabel')}
+          aria-expanded={chat.abierto}
+          aria-haspopup="dialog"
+          aria-hidden={botonActivo ? undefined : true}
+          data-testid="robot-companion"
+          onClick={clic}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              clic();
+            }
+          }}
+          className={`absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            api ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+          }`}
+        >
+          <RobotScene className="h-full w-full" onReady={alListo} onUnsupported={onFallo} onError={onFallo} pantallaRef={pantallaRef} escritorio={chatCentrado(viewport.ancho)} />
+        </div>
+        {api && <ChatTablet chat={chat} pantallaRef={pantallaRef} />}
+      </div>
+    </>
+  );
+}

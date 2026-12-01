@@ -659,6 +659,11 @@ body {
   --chart-gap: 2px;
 }
 
+/* Marca de WhatsApp: color oficial fijo, ajeno a las 10 paletas. Solo para su icono. */
+:root {
+  --whatsapp-color: #25d366;
+}
+
 /* ═══════════════════════════════════════════════════════════════
    TOKENS ESTRUCTURALES — radio, elevación, glow y movimiento
    Deliberadamente sin color propio: se derivan de --primary-color, así

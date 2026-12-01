@@ -1,0 +1,438 @@
+/**
+ * @jest-environment jsdom
+ */
+import '@testing-library/jest-dom';
+import React from 'react';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import esCommon from '@/locales/es/common.json';
+import { ChatTablet } from '@/components/robot/chat/ChatTablet';
+import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRobotChat';
+import type { RobotApi } from '@/components/robot/RobotModel';
+import type { ChatTransport } from '@/lib/robot/chat/types';
+import { RobotMachine, type RobotEvent } from '@/lib/robot/robotMachine';
+
+// next-intl es ESM y Jest no lo transforma: se simula con los textos reales de es/common.json.
+jest.mock('next-intl', () => {
+  const lookup = (obj: unknown, ruta: string): unknown => ruta.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], obj);
+  return {
+    useLocale: () => 'es',
+    useTranslations: (ns: string) => (key: string, vals?: Record<string, string | number>) => {
+      const base = lookup(jest.requireActual('@/locales/es/common.json'), ns.replace(/^common\./, ''));
+      const texto = String(lookup(base, key) ?? `${ns}.${key}`);
+      return texto.replace(/\{(\w+)\}/g, (_m, k: string) => String(vals?.[k] ?? ''));
+    },
+  };
+});
+jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
+jest.mock('next/navigation', () => ({ usePathname: () => '/es/robot-lab' }));
+
+const T = esCommon.robotChat;
+
+/** Transporte manejado a mano desde la prueba. */
+function controlable(desarrollo = false) {
+  const cola: Array<{ tipo: 'tok'; v: string } | { tipo: 'fin' } | { tipo: 'err'; e: Error }> = [];
+  let despertar: (() => void) | null = null;
+  const empujar = (x: (typeof cola)[number]) => {
+    cola.push(x);
+    despertar?.();
+  };
+  const llamadas: Array<{ historial: unknown; signal: AbortSignal }> = [];
+  const transporte: ChatTransport = {
+    desarrollo,
+    enviar(historial, { signal }) {
+      llamadas.push({ historial, signal });
+      return (async function* () {
+        for (;;) {
+          while (cola.length === 0) await new Promise<void>((r) => (despertar = r));
+          const x = cola.shift()!;
+          if (x.tipo === 'tok') yield x.v;
+          else if (x.tipo === 'err') throw x.e;
+          else return;
+        }
+      })();
+    },
+  };
+  return {
+    transporte,
+    llamadas,
+    token: (v: string) => act(async () => empujar({ tipo: 'tok', v })),
+    terminar: () => act(async () => empujar({ tipo: 'fin' })),
+    fallar: (e = new Error('red')) => act(async () => empujar({ tipo: 'err', e })),
+  };
+}
+
+function robotFalso(zoom = { valor: 1 }) {
+  const machine = new RobotMachine();
+  machine.dispatch({ tipo: 'LISTO' });
+  const eventos: RobotEvent[] = [];
+  const api = {
+    machine,
+    dispatch: (e: RobotEvent) => {
+      eventos.push(e);
+      machine.dispatch(e);
+    },
+    estado: () => machine.state,
+    zoomSuave: () => zoom.valor,
+  } as unknown as RobotApi;
+  return { api, machine, eventos };
+}
+
+function Arnes({ transporte, robot = null }: { transporte: ChatTransport; robot?: RobotApi | null }) {
+  const chat = useRobotChat({ transporte, robot, almacen: null });
+  return (
+    <>
+      <button type="button" onClick={chat.abrir}>
+        Hablar con el asistente
+      </button>
+      <ChatTablet chat={chat} />
+    </>
+  );
+}
+
+const abrir = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+  return screen.findByRole('dialog');
+};
+const entrada = () => screen.getByLabelText(T.inputLabel);
+
+describe('ChatTablet', () => {
+  it('cerrado queda oculto para la accesibilidad y abre un diálogo accesible', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const d = await abrir(user);
+    expect(d).toHaveAttribute('aria-modal', 'true');
+    const titulo = d.getAttribute('aria-labelledby')!;
+    expect(document.getElementById(titulo)).toHaveTextContent(T.dialogTitle);
+  });
+
+  it('el foco inicial va al input y Escape cierra devolviendo el foco al botón que lo abrió', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const opener = screen.getByRole('button', { name: 'Hablar con el asistente' });
+    await abrir(user);
+    expect(entrada()).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(opener).toHaveFocus();
+  });
+
+  it('atrapa el foco: Tab desde el último elemento vuelve al primero y Shift+Tab al revés', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    const items = within(d).getAllByRole('button').concat(within(d).getAllByRole('link'), [entrada()]);
+    expect(items.length).toBeGreaterThan(3);
+    const primero = within(d).getAllByRole('link')[0];
+    await user.type(entrada(), 'a'); // habilita Enviar, el último elemento enfocable
+    const ultimo = within(d).getByRole('button', { name: T.send });
+    ultimo.focus();
+    await user.tab();
+    expect(primero).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(ultimo).toHaveFocus();
+  });
+
+  it('envía con Enter, muestra el streaming y deja el mensaje completo', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    expect(screen.getByText('Hola')).toBeInTheDocument();
+    expect(screen.getByText(T.thinking)).toBeInTheDocument();
+    expect(c.llamadas).toHaveLength(1);
+    expect(c.llamadas[0]!.historial).toEqual([{ rol: 'usuario', texto: 'Hola' }]);
+    expect(entrada()).toHaveValue('');
+
+    await c.token('Buen');
+    expect(screen.queryByText(T.thinking)).toBeNull();
+    expect(screen.getByText('Buen')).toBeInTheDocument();
+    // El mensaje a medias no está en la región viva.
+    const log = screen.getByRole('list', { name: T.historyLabel });
+    expect(log).toHaveAttribute('aria-live', 'polite');
+    expect(within(log).queryByText('Buen')).toBeNull();
+    // Mientras responde, enviar está deshabilitado y Cancelar visible.
+    expect(screen.getByRole('button', { name: T.send })).toBeDisabled();
+    expect(screen.getByRole('button', { name: T.cancel })).toBeInTheDocument();
+
+    await c.token('os días');
+    await c.terminar();
+    await waitFor(() => expect(within(screen.getByRole('list', { name: T.historyLabel })).getByText('Buenos días')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: T.cancel })).toBeNull();
+  });
+
+  it('Shift+Enter hace salto de línea y no envía; el botón se habilita solo con texto', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    const enviar = screen.getByRole('button', { name: T.send });
+    expect(enviar).toBeDisabled();
+    await user.type(entrada(), 'a{Shift>}{Enter}{/Shift}b');
+    expect(entrada()).toHaveValue('a\nb');
+    expect(c.llamadas).toHaveLength(0);
+    expect(enviar).toBeEnabled();
+    expect(screen.getByText('3/1000')).toBeInTheDocument();
+    await user.clear(entrada());
+    expect(enviar).toBeDisabled();
+    await user.type(entrada(), '   ');
+    expect(enviar).toBeDisabled();
+  });
+
+  it('el límite del textarea es 1000 caracteres', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    await abrir(user);
+    expect(entrada()).toHaveAttribute('maxlength', '1000');
+  });
+
+  it('Cancelar mientras piensa vuelve a un estado usable', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await user.click(screen.getByRole('button', { name: T.cancel }));
+    expect(c.llamadas[0]!.signal.aborted).toBe(true);
+    expect(screen.queryByText(T.thinking)).toBeNull();
+    expect(screen.queryByRole('button', { name: T.cancel })).toBeNull();
+    await user.type(entrada(), 'otra');
+    expect(screen.getByRole('button', { name: T.send })).toBeEnabled();
+  });
+
+  it('Cancelar durante la respuesta conserva el texto parcial marcado como cancelado', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.token('parcial');
+    await user.click(screen.getByRole('button', { name: T.cancel }));
+    expect(screen.getByText('parcial')).toBeInTheDocument();
+    expect(screen.getByText(T.cancelled)).toBeInTheDocument();
+  });
+
+  it('un error muestra el aviso con Reintentar, que repite sin duplicar el mensaje', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar();
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.red);
+    await user.click(within(alerta).getByRole('button', { name: T.retry }));
+    expect(c.llamadas).toHaveLength(2);
+    expect(c.llamadas[1]!.historial).toEqual([{ rol: 'usuario', texto: 'hola' }]);
+    await c.token('ya sí');
+    await c.terminar();
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(screen.getAllByText('hola')).toHaveLength(1);
+    expect(screen.getByText('ya sí')).toBeInTheDocument();
+  });
+
+  it('una respuesta vacía se trata como error recuperable', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.terminar();
+    expect(await screen.findByRole('alert')).toHaveTextContent(T.errors.vacio);
+  });
+
+  it('el HTML del mensaje se muestra como texto y el componente no usa dangerouslySetInnerHTML', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    const { container } = render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.click(entrada());
+    await user.paste('<b>negrita</b> <img src=x onerror="alert(1)">');
+    await user.keyboard('{Enter}');
+    await c.token('<script>alert(1)</script>');
+    await c.terminar();
+    expect(screen.getByText('<b>negrita</b> <img src=x onerror="alert(1)">')).toBeInTheDocument();
+    expect(container.ownerDocument.querySelector('b, img, script')).toBeNull();
+    for (const f of ['ChatTablet.tsx', 'useRobotChat.ts']) {
+      const src = readFileSync(join(process.cwd(), 'src/components/robot/chat', f), 'utf8');
+      expect(src).not.toContain('dangerouslySetInnerHTML');
+    }
+  });
+
+  it('muestra la etiqueta de transporte de desarrollo solo cuando corresponde', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Arnes transporte={controlable(true).transporte} />);
+    await abrir(user);
+    expect(screen.getByText(T.devLabel)).toBeInTheDocument();
+    unmount();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    await abrir(user);
+    expect(screen.queryByText(T.devLabel)).toBeNull();
+  });
+
+  it('ofrece un único enlace a WhatsApp, pequeño en la cabecera, con las funciones de config', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    await abrir(user);
+    const enlaces = screen.getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('https://wa.me/'));
+    expect(enlaces).toHaveLength(1);
+    const a = screen.getByRole('link', { name: new RegExp(`^${T.whatsappCta} \\(`) });
+    expect(a.closest('header')).not.toBeNull();
+    expect(a.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(a).toHaveAttribute('target', '_blank');
+    expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(a).toHaveAttribute('title', T.whatsappCta);
+    // Icono pequeño, pero el área táctil sigue siendo de 44 px.
+    expect(a.className).toContain('h-[44px]');
+    expect(a.className).toContain('w-[44px]');
+    expect(a.textContent).toBe('');
+  });
+
+  it('el pulso del icono de WhatsApp solo se anima si se permite movimiento y el clic se registra', async () => {
+    const { track } = jest.requireMock('@vercel/analytics') as { track: jest.Mock };
+    track.mockClear();
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    await abrir(user);
+    const a = screen.getByRole('link', { name: new RegExp(`^${T.whatsappCta} \\(`) });
+    const pulso = a.querySelector('.motion-safe\\:animate-ping');
+    expect(pulso).not.toBeNull();
+    expect(a.querySelector('.animate-ping:not(.motion-safe\\:animate-ping)')).toBeNull();
+    await user.click(a);
+    expect(track).toHaveBeenCalledWith('whatsapp_click', expect.objectContaining({ intent: 'robot-chat' }));
+  });
+
+  it('Borrar conversación vacía el historial', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.token('x');
+    await c.terminar();
+    await user.click(screen.getByRole('button', { name: T.clear }));
+    expect(screen.getByText(T.empty)).toBeInTheDocument();
+    expect(screen.queryByText('hola')).toBeNull();
+  });
+
+  it('los botones de acción miden al menos 44 px (clases de tamaño táctil)', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    for (const b of within(d).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[44px\]|h-\[44px\] w-\[44px\]/);
+  });
+});
+
+describe('useRobotChat con robot', () => {
+  const avanzar = (m: RobotMachine, s: number) => act(() => m.tick(s));
+
+  it('abre cuando la máquina abre el chat (suscripción) y Cerrar despacha INTERACCION fin', async () => {
+    const user = userEvent.setup();
+    const { api, machine, eventos } = robotFalso();
+    render(<Arnes transporte={controlable().transporte} robot={api} />);
+    await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+    expect(eventos).toContainEqual({ tipo: 'CLIC' });
+    expect(screen.queryByRole('dialog')).toBeNull(); // la secuencia de clic aún no ha terminado
+    await avanzar(machine, 10);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(machine.state.chatAbierto).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: T.close }));
+    expect(eventos).toContainEqual({ tipo: 'INTERACCION', fase: 'fin' });
+    expect(machine.state.chatAbierto).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('si la máquina cierra el chat por otra vía, la UI se cierra y cancela lo que haya en vuelo', async () => {
+    const user = userEvent.setup();
+    const { api, machine } = robotFalso();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} robot={api} />);
+    await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+    await avanzar(machine, 10);
+    await screen.findByRole('dialog');
+    await user.type(entrada(), 'hola{Enter}');
+    act(() => machine.dispatch({ tipo: 'INTERACCION', fase: 'fin' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(c.llamadas[0]!.signal.aborted).toBe(true);
+  });
+
+  it('la pantalla permanece oculta e inerte hasta que el primer plano está asentado', async () => {
+    const user = userEvent.setup();
+    const zoom = { valor: 0.3 };
+    const { api, machine } = robotFalso(zoom);
+    render(<Arnes transporte={controlable().transporte} robot={api} />);
+    await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+    await avanzar(machine, 10);
+    expect(machine.state.chatAbierto).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    zoom.valor = 1;
+    expect(await screen.findByRole('dialog', undefined, { timeout: 2000 })).not.toHaveAttribute('inert');
+  });
+
+  it('mapea pensar -> hablar (primer token) -> fin al terminar, y fin al cancelar o fallar', async () => {
+    const user = userEvent.setup();
+    const { api, machine, eventos } = robotFalso();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} robot={api} />);
+    await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+    await avanzar(machine, 10);
+    await screen.findByRole('dialog');
+    eventos.length = 0;
+
+    await user.type(entrada(), 'hola{Enter}');
+    expect(machine.state.estado).toBe('THINKING');
+    await c.token('a');
+    expect(machine.state.estado).toBe('SPEAKING');
+    await c.token('b');
+    expect(eventos.filter((e) => e.tipo === 'CONVERSACION' && e.fase === 'hablar')).toHaveLength(1);
+    await c.terminar();
+    await waitFor(() => expect(machine.state.estado).toBe('INTERACTING'));
+
+    await user.type(entrada(), 'otra{Enter}');
+    expect(machine.state.estado).toBe('THINKING');
+    await user.click(screen.getByRole('button', { name: T.cancel }));
+    expect(machine.state.estado).toBe('INTERACTING');
+
+    await user.type(entrada(), 'y otra{Enter}');
+    await c.fallar();
+    await screen.findByRole('alert');
+    expect(machine.state.estado).toBe('INTERACTING');
+  });
+
+  it('escribir despacha escuchar una sola vez tras la pausa (debounce) y vaciar el campo hace fin', async () => {
+    jest.useFakeTimers();
+    try {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const { api, machine, eventos } = robotFalso();
+      render(<Arnes transporte={controlable().transporte} robot={api} />);
+      await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+      await avanzar(machine, 10);
+      await screen.findByRole('dialog');
+      eventos.length = 0;
+
+      await user.type(entrada(), 'hola');
+      expect(eventos.filter((e) => e.tipo === 'CONVERSACION')).toHaveLength(0);
+      await act(async () => {
+        jest.advanceTimersByTime(DEBOUNCE_ESCUCHA_MS + 10);
+      });
+      expect(eventos.filter((e) => e.tipo === 'CONVERSACION')).toEqual([{ tipo: 'CONVERSACION', fase: 'escuchar' }]);
+      expect(machine.state.estado).toBe('LISTENING');
+
+      await user.clear(entrada());
+      expect(machine.state.estado).toBe('INTERACTING');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('sin robot el chat funciona igual (apertura inmediata)', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} robot={null} />);
+    expect(await abrir(user)).toBeInTheDocument();
+  });
+});

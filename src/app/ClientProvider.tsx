@@ -9,9 +9,10 @@ import { NotyfProvider } from '@/components/ui/NotyfProvider';
 import DomErrorGuard from '@/components/shared/DomErrorGuard';
 import dynamic from 'next/dynamic';
 
-// Botón flotante de WhatsApp (canal de contacto principal) — carga diferida
-const WhatsAppFloatingButton = dynamic(
-  () => import('@/components/whatsapp/WhatsAppFloatingButton'),
+// Robot acompañante (abre el chat; WhatsApp va dentro de su tablet). Sin WebGL o si el modelo
+// falla, el cargador pone el botón flotante de WhatsApp. Carga diferida y fuera del panel.
+const CompanionLoader = dynamic(
+  () => import('@/components/robot/companion/CompanionLoader'),
   { ssr: false, loading: () => null },
 );
 
@@ -75,7 +76,7 @@ export default function ClientProvider({ children }: ClientProviderProps) {
           <MotionConfig reducedMotion={isMobile ? 'always' : 'never'}>
             <DomErrorGuard />
             {children}
-            {!isAdminRoute && <WhatsAppFloatingButton />}
+            {!isAdminRoute && <CompanionLoader />}
           </MotionConfig>
         </NotyfProvider>
       </ToastProvider>

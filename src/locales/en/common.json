@@ -351,5 +351,38 @@
       "proyecto": "Project",
       "postulacion": "Job application"
     }
+  },
+  "robotChat": {
+    "dialogTitle": "Omar's assistant",
+    "dialogDescription": "Text chat with the assistant. Escape closes the chat.",
+    "openButton": "Talk to the assistant",
+    "close": "Close chat",
+    "clear": "Clear conversation",
+    "send": "Send",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "inputLabel": "Type your message",
+    "inputPlaceholder": "Type here…",
+    "inputHint": "Enter sends, Shift+Enter adds a line break",
+    "counter": "{count}/{max}",
+    "thinking": "Thinking…",
+    "devLabel": "Offline (development echo)",
+    "empty": "Type a message to start.",
+    "historyLabel": "Conversation",
+    "roleUser": "You",
+    "roleAssistant": "Assistant",
+    "cancelled": "Response cancelled",
+    "failed": "Incomplete response",
+    "whatsapp": "Talk to Omar",
+    "whatsappHint": "Opens WhatsApp in a new tab",
+    "whatsappCta": "Chat with Omar on WhatsApp",
+    "companionLabel": "Assistant robot: press to open the chat",
+    "companionOpen": "Assistant robot: chat open",
+    "errors": {
+      "red": "Could not get a response. Check your connection and try again.",
+      "timeout": "The response took too long. Please try again.",
+      "vacio": "No response arrived. Please try again.",
+      "largo": "The message exceeds the {max} character limit."
+    }
   }
 }
