@@ -104,8 +104,8 @@ export function RobotModel({ onReady, reducirInicial, zoomSuaveRef }: RobotModel
     }
     const reducir = reducirInicialRef.current ?? leerReducirDelSistema();
     const rig = createRobotRig({ escena, preparados, cara, cabeza, propulsores: propulsores as Object3D[], reducir });
-    // Reposo: la tablet empieza guardada (el rig despacha LISTO al ver esta base activa).
-    rig.ctrl.playBase('Reposo_Flotar', 0);
+    // Reposo: la tablet empieza en la mano izquierda (el rig despacha LISTO al ver esta base activa).
+    rig.ctrl.playBase('Tablet_Sostener', 0);
     rigRef.current = rig;
     onReadyRef.current?.({
       ctrl: rig.ctrl,

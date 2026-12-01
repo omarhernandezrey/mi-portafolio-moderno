@@ -6,7 +6,7 @@
 Un personaje 3D que acompaña al visitante por la web (vuela a zonas libres de la pantalla) y abre el chat del asistente **dentro de la pantalla de la tablet física que sostiene**. No es un chatbot convencional, ni un avatar 2D, ni una ventana flotante.
 
 ## Lo que no se toca
-- `public/models/robotcito/robotcito_v08.glb` (versión vigente: tablet 1.4×, agarre por los cantos laterales y sin roce con el cuerpo), `src/lib/robot/contrato.json`. `robotcito_v06.glb` y `robotcito_v07.glb` se conservan como respaldo (retirarlo lo decide Omar).
+- `public/models/robotcito/robotcito_v10.glb` (versión vigente), `src/lib/robot/contrato.json`. `robotcito_v06.glb`, `robotcito_v07.glb` y `robotcito_v08.glb` se conservan como respaldo (retirarlo lo decide Omar). `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB, pero la web ya no los reproduce (la tablet va siempre en la mano).
 - `src/components/shared/Card.tsx`, resto del portafolio. `WhatsAppFloatingButton.tsx` no se modifica: ya no se monta siempre (Omar aprobó retirarlo del `ClientProvider`), pero sigue como respaldo sin WebGL o si el modelo falla.
 - Sin claves de API en cliente, `NEXT_PUBLIC_*`, archivos públicos ni GLB (fase 7: Route Handler).
 
@@ -20,25 +20,25 @@ Un personaje 3D que acompaña al visitante por la web (vuela a zonas libres de l
 | Chat (UI) | `src/components/robot/chat/ChatTablet.tsx`, `useRobotChat.ts` | HTML/React real, siempre montado; visible solo con `pantallaLista` (chat abierto y zoom ≥ 0.98) |
 | Lógica del chat | `src/lib/robot/chat/*` | Validación (zod), reducer, persistencia en `sessionStorage` (`robot-chat:v1`), transporte con timeout |
 
-**Por qué no drei `<Html>`:** crea otra raíz React (pierde next-intl) y no respeta la escala del hueso durante Sacar/Guardar.
+**Por qué no drei `<Html>`:** crea otra raíz React (pierde next-intl) y no sigue la homografía de la pantalla mientras la tablet se mueve.
 
 ## Flujo
-- **Reposo:** `Reposo_Flotar`, tablet guardada (escala del hueso 0.001).
-- **Apertura (CLIC):** sorpresa 0.6 s → alegría 0.7 s → sacar 2.5 s (`Tablet_Sacar`) → presentar 1.5 s (`Tablet_Presentar`) → zoom 0.5 s (`Tablet_Conversar` + primer plano) → UI.
-- **Cierre (✕, Escape, watchdog):** ocultar 0.25 s → alejar 0.5 s → retirar 1.5 s (`Tablet_Retirar`) → guardar 2.5 s (`Tablet_Guardar`) → `Reposo_Flotar` / IDLE. El historial queda en la sesión.
-- **Cancelar/reanudar:** cancelar en sorpresa/alegría vuelve directo a reposo; desde sacar en adelante entra al cierre. CLIC durante el cierre reabre (ocultar/alejar/retirar → presentar; guardar → sacar).
-- **Movimiento reducido:** cortes directos (abre en `Tablet_Conversar` con zoom 1; cierra en `Reposo_Flotar`).
+- **Reposo:** `Tablet_Sostener` en bucle (9 s): la tablet siempre en la mano izquierda; ~3.6 s de cada ciclo la mira y la toca dos veces con el índice derecho. Los gestos aditivos de inactividad usan la variante `@sinBrazo` para no pelear con ese brazo. La superficie del chat sigue invisible e inerte (`pantallaLista` falso).
+- **Apertura (CLIC):** sorpresa 0.6 s → alegría 0.7 s → presentar 1.5 s (`Tablet_Presentar`, pasa a dos manos) → zoom 0.5 s (`Tablet_Conversar` + primer plano) → UI.
+- **Cierre (✕, Escape, watchdog):** ocultar 0.25 s → alejar 0.5 s → retirar 1.5 s (`Tablet_Retirar`, vuelve a una mano y encadena `Tablet_Sostener`) → IDLE. El historial queda en la sesión.
+- **Cancelar/reanudar:** cancelar en sorpresa/alegría vuelve directo a reposo; desde presentar en adelante entra al cierre. CLIC durante el cierre reabre desde presentar.
+- **Movimiento reducido:** cortes directos (abre en `Tablet_Conversar` con zoom 1; cierra en `Tablet_Sostener`).
 
 ## Criterios de aceptación (verificados en Chrome, 30 nov 2026)
 | # | Dado / cuando / entonces | Evidencia |
 |---|---|---|
-| 1 | Al hacer CLIC, el robot saca la tablet | Bases Reposo_Flotar → Tablet_Sacar → Tablet_Presentar → Tablet_Conversar; escala 0.001 → 1 |
+| 1 | Al hacer CLIC, el robot presenta la tablet que ya llevaba en la mano | Bases Tablet_Sostener → Tablet_Presentar → Tablet_Conversar; nunca Tablet_Sacar |
 | 2 | La tablet mira al visitante | dot(normal, cámara) 0.976 (escritorio) / 0.982 (móvil) |
 | 3–4 | El chat está dentro de la pantalla, con su perspectiva y escala | Error máx. por esquina 1.49 px (1152×606) / 0.9 px (400×536) |
 | 5 | El robot queda detrás, sosteniéndola sin tapar pantalla ni marco | v07: manos en los cantos laterales; 0 huesos de dedo/pulgar delante de la pantalla (z local ≤ −0.016); `91_validar_agarre.py`: 0 vértices de mano en la zona en `Tablet_Conversar` |
 | 6 | Se escribe y envía | Clic real, teclado, Enter; respuesta del transporte de eco |
-| 7 | La UI no se despega | Error ≤ 1.5 px durante el loop; oculta durante Sacar/Retirar/Guardar |
-| 8 | Al cerrar, la tablet se guarda | ocultar → alejar → retirar → guardar → Reposo_Flotar, IDLE, escala 0.001; foco vuelve a "Hablar con el asistente" |
+| 7 | La UI no se despega | Error ≤ 1.5 px durante el loop; oculta durante Presentar/Retirar y en reposo |
+| 8 | Al cerrar, la tablet vuelve a una mano | ocultar → alejar → retirar → Tablet_Sostener, IDLE; nunca Tablet_Guardar; foco vuelve a "Hablar con el asistente" |
 | — | Sin desajuste de hidratación | Historial hidratado tras montar; sin errores con historial guardado |
 
 **Limitación conocida:** en escenarios apaisados y bajos (escritorio con poca altura) el primer plano prioriza la legibilidad del chat y recorta la cara (solo se ve el visor). En escenarios verticales la cara se ve completa.

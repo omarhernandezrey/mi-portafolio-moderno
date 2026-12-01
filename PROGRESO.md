@@ -60,6 +60,7 @@ de prueba, no del sitio). En `cypress/e2e/visual-regression.cy.ts`:
 `Cypress.Screenshot.defaults({ disableTimersAndAnimations: false })` y `timeout: 180000` en
 las capturas de página completa (tardan 60–100 s). No quitar ninguna de las dos.
 **Arreglo zonas y móvil (30 nov):** en escritorio el robot pasea cada 10–14 s entre sitios libres de ambos lados (`elegirPaseo`); en móvil vertical la tablet sube (`AIRE_INFERIOR_MOVIL`) para que la barra inferior del teléfono no tape el campo de texto. Detalle en `docs/specs/robot-3d.md`.
+**Tablet siempre en la mano (30 nov):** el robot ya no saca la tablet de la maletica (que el visitante nunca veía): en reposo la lleva en la mano izquierda con `Tablet_Sostener` y de vez en cuando la toca con el índice derecho. El clic la presenta a dos manos (sorpresa → alegría → presentar → zoom → chat) y al cerrar vuelve a una mano (`Tablet_Retirar`). Sin cambios en Blender: `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB v10 sin usarse. Si el toque cada 9 s resulta demasiado frecuente, la opción es un v11 con un bucle más largo.
 **Siguiente:** fase 6 del robot (personalidad, inactividad, sonido) y conectar el chat a
 Claude por Route Handler (nunca `NEXT_PUBLIC`).
 

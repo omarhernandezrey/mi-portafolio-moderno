@@ -21,22 +21,22 @@ function crearRig(reducir?: boolean) {
 describe('robotRig', () => {
   it('step(NaN) no deja valores NaN', () => {
     const { rig, cara } = crearRig();
-    rig.ctrl.playBase('Reposo_Flotar', 0);
+    rig.ctrl.playBase('Tablet_Sostener', 0);
     expect(Number.isNaN(rig.step(NaN))).toBe(false);
     expect(Number.isNaN(rig.step(Infinity))).toBe(false);
     expect((cara.morphTargetInfluences ?? []).some((n) => Number.isNaN(n))).toBe(false);
   });
 
-  it('reducir inicial arranca en Reposo_Flotar sin Tablet_Sacar y despacha LISTO', () => {
+  it('reducir inicial arranca con la tablet en la mano (Tablet_Sostener) sin Tablet_Sacar y despacha LISTO', () => {
     const { rig } = crearRig(true);
-    expect(rig.ctrl.baseActiva).toBe('Reposo_Flotar');
+    expect(rig.ctrl.baseActiva).toBe('Tablet_Sostener');
     expect(rig.machine.state.reducir).toBe(true);
     rig.step(1 / 60);
     expect(rig.machine.state.estado).not.toBe('INITIALIZING');
     expect(rig.ctrl.snapshot().acciones.some((a) => a.clip === 'Tablet_Sacar')).toBe(false);
   });
 
-  it('sin reducir no arranca ninguna base hasta que RobotModel pone Reposo_Flotar', () => {
+  it('sin reducir no arranca ninguna base hasta que RobotModel pone Tablet_Sostener', () => {
     const { rig } = crearRig(false);
     expect(rig.ctrl.baseActiva).toBeNull();
     expect(rig.machine.state.reducir).toBe(false);
@@ -44,7 +44,7 @@ describe('robotRig', () => {
 
   it('scroll brusco rechazado por la máquina no arma el enfriamiento local', () => {
     const { rig } = crearRig();
-    rig.ctrl.playBase('Reposo_Flotar', 0);
+    rig.ctrl.playBase('Tablet_Sostener', 0);
     rig.step(1 / 60); // LISTO -> IDLE
     rig.dispatch({ tipo: 'EMOCION', estado: 'HAPPY' });
     // máquina en estado que rechaza SURPRISED
@@ -61,7 +61,7 @@ describe('robotRig', () => {
   it('con el chat abierto el empuje de la emoción no escala los propulsores', () => {
     const correr = (chat: boolean) => {
       const { rig } = crearRig();
-      rig.ctrl.playBase('Reposo_Flotar', 0);
+      rig.ctrl.playBase('Tablet_Sostener', 0);
       rig.step(1 / 60); // LISTO
       if (chat) rig.dispatch({ tipo: 'INTERACCION', fase: 'interactuar' });
       expect(rig.machine.state.chatAbierto).toBe(chat);

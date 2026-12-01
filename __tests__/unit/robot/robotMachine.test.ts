@@ -186,27 +186,28 @@ describe('robotMachine: secuencia de clic', () => {
   const F = DURACION_FASE;
   const EPS = 0.01;
 
-  it('avanza sorpresa -> alegria -> sacar -> presentar -> zoom -> chat abierto con los tiempos de DURACION_FASE', () => {
+  it('avanza sorpresa -> alegria -> presentar -> zoom -> chat abierto con los tiempos de DURACION_FASE', () => {
     let s = clic();
     expect([s.estado, s.secuencia?.fase, s.chatAbierto]).toEqual(['SURPRISED', 'sorpresa', false]);
     s = avanzar(s, F.sorpresa - EPS);
     expect(s.estado).toBe('SURPRISED');
     s = avanzar(s, 2 * EPS);
     expect([s.estado, s.secuencia?.fase]).toEqual(['HAPPY', 'alegria']);
+    const entradaAlegria = s.entrada;
     s = avanzar(s, F.alegria);
-    expect([s.estado, s.secuencia?.fase]).toEqual(['PRESENTING_TABLET', 'sacar']);
-    const entradaSacar = s.entrada;
-    s = avanzar(s, F.sacar);
+    // La tablet ya va en la mano: sin fase de sacarla de la maletica.
     expect([s.estado, s.secuencia?.fase]).toEqual(['PRESENTING_TABLET', 'presentar']);
-    expect(s.entrada).toBeGreaterThan(entradaSacar); // cada fase es una entrada nueva
+    expect(s.entrada).toBeGreaterThan(entradaAlegria); // cada fase es una entrada nueva
     s = avanzar(s, F.presentar);
     expect([s.estado, s.secuencia?.fase]).toEqual(['PRESENTING_TABLET', 'zoom']);
     s = avanzar(s, F.zoom);
     expect([s.estado, s.secuencia, s.chatAbierto]).toEqual(['INTERACTING', null, true]);
   });
 
-  it('las duraciones de las fases de la tablet igualan a sus clips', () => {
-    expect([F.sacar, F.presentar, F.retirar, F.guardar]).toEqual([2.5, 1.5, 1.5, 2.5]);
+  it('las duraciones de las fases de la tablet igualan a sus clips y no hay fases sacar ni guardar', () => {
+    expect([F.presentar, F.retirar]).toEqual([1.5, 1.5]);
+    expect(Object.keys(F)).not.toContain('sacar');
+    expect(Object.keys(F)).not.toContain('guardar');
     expect([F.sorpresa, F.alegria, F.zoom, F.ocultar, F.alejar]).toEqual([0.6, 0.7, 0.5, 0.25, 0.5]);
   });
 
@@ -241,9 +242,9 @@ describe('robotMachine: secuencia de clic', () => {
     expect([s.estado, s.secuencia, s.chatAbierto, s.restante]).toEqual(['INTERACTING', null, true, null]);
   });
 
-  it('CLIC directo empieza en sacar (sin sorpresa ni alegria)', () => {
+  it('CLIC directo empieza en presentar (sin sorpresa ni alegria)', () => {
     const s = aplicar(listo(), { tipo: 'CLIC', directo: true });
-    expect([s.estado, s.secuencia?.fase]).toEqual(['PRESENTING_TABLET', 'sacar']);
+    expect([s.estado, s.secuencia?.fase]).toEqual(['PRESENTING_TABLET', 'presentar']);
   });
 
   it('cancelar en sorpresa o alegria vuelve directo al reposo y se puede reiniciar', () => {
@@ -254,12 +255,11 @@ describe('robotMachine: secuencia de clic', () => {
     }
   });
 
-  it('cancelar desde sacar, presentar, zoom o el chat entra en la fase de cierre que corresponde', () => {
+  it('cancelar desde presentar, zoom o el chat entra en la fase de cierre que corresponde', () => {
     const base = F.sorpresa + F.alegria;
     const casos: [number, string, string][] = [
-      [base + EPS, 'sacar', 'guardar'],
-      [base + F.sacar + EPS, 'presentar', 'retirar'],
-      [base + F.sacar + F.presentar + EPS, 'zoom', 'alejar'],
+      [base + EPS, 'presentar', 'retirar'],
+      [base + F.presentar + EPS, 'zoom', 'alejar'],
       [10, 'chat', 'ocultar'],
     ];
     for (const [dt, origen, destino] of casos) {
@@ -268,9 +268,9 @@ describe('robotMachine: secuencia de clic', () => {
     }
   });
 
-  it('el cierre completo recorre ocultar -> alejar -> retirar -> guardar -> reposo', () => {
+  it('el cierre completo recorre ocultar -> alejar -> retirar -> reposo (sin guardar la tablet)', () => {
     let s = aplicar(avanzar(clic(), 10), { tipo: 'INTERACCION', fase: 'fin' });
-    const orden = ['ocultar', 'alejar', 'retirar', 'guardar'] as const;
+    const orden = ['ocultar', 'alejar', 'retirar'] as const;
     orden.forEach((fase, i) => {
       expect([s.secuencia?.fase, esFaseCierre(fase)]).toEqual([fase, true]);
       s = avanzar(s, (s.secuencia?.restante ?? 0) - EPS);
@@ -282,7 +282,7 @@ describe('robotMachine: secuencia de clic', () => {
     expect(avanzar(aplicar(avanzar(clic(), 10), { tipo: 'INTERACCION', fase: 'fin' }), 10).estado).toBe('IDLE');
   });
 
-  it('un CLIC durante el cierre reabre: ocultar/alejar/retirar a presentar y guardar a sacar', () => {
+  it('un CLIC durante el cierre reabre en presentar y termina en el chat abierto', () => {
     const cierre = aplicar(avanzar(clic(), 10), { tipo: 'INTERACCION', fase: 'fin' });
     const enFase = (fase: string) => {
       let s = cierre;
@@ -292,8 +292,8 @@ describe('robotMachine: secuencia de clic', () => {
     for (const fase of ['ocultar', 'alejar', 'retirar']) {
       expect([fase, aplicar(enFase(fase), { tipo: 'CLIC' }).secuencia?.fase]).toEqual([fase, 'presentar']);
     }
-    const r = aplicar(enFase('guardar'), { tipo: 'CLIC' });
-    expect([r.secuencia?.fase, r.secuencia?.sentido]).toEqual(['sacar', 'apertura']);
+    const r = aplicar(enFase('retirar'), { tipo: 'CLIC' });
+    expect([r.secuencia?.fase, r.secuencia?.sentido]).toEqual(['presentar', 'apertura']);
     // y la reapertura termina en el chat abierto
     expect(avanzar(r, 10).chatAbierto).toBe(true);
   });
@@ -327,7 +327,7 @@ describe('robotMachine: secuencia de clic', () => {
     expect([s.estado, s.secuencia?.fase, s.pendiente]).toEqual(['SURPRISED', 'sorpresa', null]);
     // el último gana
     const d = aplicar(estadoInicial(), { tipo: 'CLIC' }, { tipo: 'CLIC', directo: true }, { tipo: 'LISTO' });
-    expect(d.secuencia?.fase).toBe('sacar');
+    expect(d.secuencia?.fase).toBe('presentar');
   });
 
   it('INTERACCION fin durante INITIALIZING descarta el CLIC pendiente', () => {
@@ -379,7 +379,7 @@ describe('robotMachine: secuencia de clic', () => {
   });
 
   it('zoomObjetivo: 1 en zoom, ocultar y con chat; 0 al cerrar (alejar) y en reposo', () => {
-    const hastaZoom = F.sorpresa + F.alegria + F.sacar + F.presentar + EPS;
+    const hastaZoom = F.sorpresa + F.alegria + F.presentar + EPS;
     expect(zoomObjetivo(listo())).toBe(0);
     expect(zoomObjetivo(clic())).toBe(0);
     expect(zoomObjetivo(avanzar(clic(), hastaZoom))).toBe(1);
