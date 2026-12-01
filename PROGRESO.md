@@ -7,10 +7,10 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-11-27
-**Rama en curso:** ninguna — las dos ramas de precios (`…-cop-2026-11` y `…-usd-2026-11`) ya están en `main`
+**Última actualización:** 2026-11-30
+**Rama en curso:** ninguna — `feat/robot-3d-interactivo` y `fix/ci-cypress-robot` ya están en `main` y en producción
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 1308 tests en 118 suites · typecheck 0 · 0 errores de lint (147 avisos)
+**Suite:** 1598 tests en 139 suites · typecheck 0 · 0 errores de lint (147 avisos)
 
 ---
 
@@ -37,7 +37,7 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Trabajo en paralelo: robot 3D (rama `feat/robot-3d-interactivo`, sin commitear)
+### Robot 3D acompañante — EN PRODUCCIÓN (30 nov)
 
 Spec y evidencia en `docs/specs/robot-3d.md`. Fases 1–5 y la corrección
 "chat dentro de la tablet" están hechas y verificadas en `/robot-lab`
@@ -51,7 +51,16 @@ chat abierto. Sustituye el botón flotante de WhatsApp en `ClientProvider` (apro
 Omar); el botón queda como respaldo sin WebGL. Smoke de Cypress acepta robot o respaldo.
 En escritorio (≥ 1024 px), al pulsarlo vuela al centro y abre la tablet sobre un velo, sin
 contenedor; al cerrar vuelve a su sitio. Móvil y tablet siguen a pantalla completa.
-**Siguiente:** revisión de Omar → commit → fase 6 (personalidad, inactividad, sonido).
+**En producción (30 nov):** mergeado a `main` (`5b24837`) y desplegado en
+omarhernandezrey.com con el chat **eco** visible, igual que en local (decisión de Omar).
+Vercel READY sin errores de runtime; CI de `main` (`a175e68`) todo en verde.
+**CI de Cypress (`a175e68`):** `cy.screenshot()` congelaba timers/rAF y al reanudar los
+ejecutaba en ráfaga; con el robot R3F montado eso lanzaba React #177 intermitente (artefacto
+de prueba, no del sitio). En `cypress/e2e/visual-regression.cy.ts`:
+`Cypress.Screenshot.defaults({ disableTimersAndAnimations: false })` y `timeout: 180000` en
+las capturas de página completa (tardan 60–100 s). No quitar ninguna de las dos.
+**Siguiente:** fase 6 del robot (personalidad, inactividad, sonido) y conectar el chat a
+Claude por Route Handler (nunca `NEXT_PUBLIC`).
 
 ---
 
