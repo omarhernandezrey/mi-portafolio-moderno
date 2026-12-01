@@ -43,6 +43,8 @@ module.exports = {
         "admin-warning": withAlpha("--admin-warning"),
         "admin-danger": withAlpha("--admin-danger"),
         "admin-info": withAlpha("--admin-info"),
+        // Color oficial de WhatsApp (fijo, fuera de las paletas): solo su icono.
+        whatsapp: withAlpha("--whatsapp-color"),
         // Paleta de datos. Fija a propósito (ver globals.css): un color de
         // serie que se mueve con la paleta activa no puede garantizar
         // contraste ni separación bajo daltonismo.

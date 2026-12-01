@@ -28,4 +28,21 @@ const config: Config = {
   },
 };
 
-export default createJestConfig(config);
+const crearConfig = createJestConfig(config);
+
+// `three` (incluido `three/examples/jsm`) solo se distribuye como ESM: next/jest
+// ignora todo /node_modules/, así que se excluye `three` de ese patrón para que
+// SWC lo transforme (necesario para probar src/lib/robot). Además `three.cjs` es
+// solo un puente `require()` hacia el ESM, que Jest no ejecuta: se apunta directo
+// a `three.module.js`. Nada más cambia.
+export default async () => {
+  const resuelta = await crearConfig();
+  resuelta.moduleNameMapper = {
+    '^three$': '<rootDir>/node_modules/three/build/three.module.js',
+    ...resuelta.moduleNameMapper,
+  };
+  resuelta.transformIgnorePatterns = (resuelta.transformIgnorePatterns ?? []).map((p) =>
+    p.startsWith('/node_modules/(?!.pnpm)(?!(') ? p.replace('(?!(geist|', '(?!(three|geist|') : p,
+  );
+  return resuelta;
+};

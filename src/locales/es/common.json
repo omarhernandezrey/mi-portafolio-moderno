@@ -351,5 +351,38 @@
       "proyecto": "Proyecto",
       "postulacion": "Postulación laboral"
     }
+  },
+  "robotChat": {
+    "dialogTitle": "Asistente de Omar",
+    "dialogDescription": "Chat de texto con el asistente. Escape cierra el chat.",
+    "openButton": "Hablar con el asistente",
+    "close": "Cerrar chat",
+    "clear": "Borrar conversación",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "inputLabel": "Escribe tu mensaje",
+    "inputPlaceholder": "Escribe aquí…",
+    "inputHint": "Enter envía, Shift+Enter hace un salto de línea",
+    "counter": "{count}/{max}",
+    "thinking": "Pensando…",
+    "devLabel": "Sin conexión (eco de desarrollo)",
+    "empty": "Escribe un mensaje para empezar.",
+    "historyLabel": "Conversación",
+    "roleUser": "Tú",
+    "roleAssistant": "Asistente",
+    "cancelled": "Respuesta cancelada",
+    "failed": "Respuesta incompleta",
+    "whatsapp": "Hablar con Omar",
+    "whatsappHint": "Se abre WhatsApp en una pestaña nueva",
+    "whatsappCta": "Hablar con Omar por WhatsApp",
+    "companionLabel": "Robot asistente: pulsa para abrir el chat",
+    "companionOpen": "Robot asistente: chat abierto",
+    "errors": {
+      "red": "No se pudo obtener la respuesta. Revisa tu conexión e inténtalo de nuevo.",
+      "timeout": "La respuesta tardó demasiado. Inténtalo de nuevo.",
+      "vacio": "No llegó ninguna respuesta. Inténtalo de nuevo.",
+      "largo": "El mensaje supera el máximo de {max} caracteres."
+    }
   }
 }

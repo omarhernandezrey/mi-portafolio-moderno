@@ -1,0 +1,103 @@
+import {
+  ASPECTO_PANTALLA,
+  PANTALLA,
+  esquinasLocales,
+  estaDeFrente,
+  homografiaMatrix3d,
+  ndcAPixeles,
+  tamanoNatural,
+  type Cuadrilatero,
+} from '@/lib/robot/tabletScreen';
+
+/** Aplica un matrix3d (columnas) a (u, v) como lo haría el navegador (z = 0, origen 0 0). */
+function aplicar(css: string, u: number, v: number): [number, number] {
+  const m = css.replace('matrix3d(', '').replace(')', '').split(',').map(Number);
+  const x = m[0] * u + m[4] * v + m[12];
+  const y = m[1] * u + m[5] * v + m[13];
+  const w = m[3] * u + m[7] * v + m[15];
+  return [x / w, y / w];
+}
+
+const W = 400;
+const H = 247;
+const TRAPECIO: Cuadrilatero = [
+  { x: 100, y: 50 },
+  { x: 460, y: 80 },
+  { x: 430, y: 330 },
+  { x: 120, y: 290 },
+];
+
+describe('tabletScreen', () => {
+  it('la homografía lleva las 4 esquinas al cuadrilátero (caso proyectivo)', () => {
+    const css = homografiaMatrix3d(W, H, TRAPECIO) as string;
+    expect(css).toMatch(/^matrix3d\(/);
+    const destino = [TRAPECIO[0], TRAPECIO[1], TRAPECIO[2], TRAPECIO[3]];
+    [[0, 0], [W, 0], [W, H], [0, H]].forEach(([u, v], i) => {
+      const [x, y] = aplicar(css, u, v);
+      expect(x).toBeCloseTo(destino[i].x, 4);
+      expect(y).toBeCloseTo(destino[i].y, 4);
+    });
+  });
+
+  it('caso afín (paralelogramo) también mapea las esquinas', () => {
+    const q: Cuadrilatero = [
+      { x: 10, y: 10 },
+      { x: 110, y: 20 },
+      { x: 130, y: 90 },
+      { x: 30, y: 80 },
+    ];
+    const css = homografiaMatrix3d(100, 50, q) as string;
+    const [x, y] = aplicar(css, 100, 50);
+    expect(x).toBeCloseTo(130, 6);
+    expect(y).toBeCloseTo(90, 6);
+  });
+
+  it('devuelve null si es degenerada o no finita', () => {
+    const colapsado: Cuadrilatero = [
+      { x: 5, y: 5 },
+      { x: 5, y: 5 },
+      { x: 5, y: 5 },
+      { x: 5, y: 5 },
+    ];
+    expect(homografiaMatrix3d(W, H, colapsado)).toBeNull();
+    expect(homografiaMatrix3d(0, H, TRAPECIO)).toBeNull();
+    const nan: Cuadrilatero = [{ x: NaN, y: 0 }, TRAPECIO[1], TRAPECIO[2], TRAPECIO[3]];
+    expect(homografiaMatrix3d(W, H, nan)).toBeNull();
+  });
+
+  it('detecta si el cuadrilátero está de frente o de espaldas', () => {
+    expect(estaDeFrente(TRAPECIO)).toBe(true);
+    const espejo: Cuadrilatero = [TRAPECIO[1], TRAPECIO[0], TRAPECIO[3], TRAPECIO[2]];
+    expect(estaDeFrente(espejo)).toBe(false);
+  });
+
+  it('tamaño natural: ancho medio y alto con el aspecto de la pantalla', () => {
+    const rect: Cuadrilatero = [
+      { x: 0, y: 0 },
+      { x: 320, y: 0 },
+      { x: 320, y: 100 },
+      { x: 0, y: 100 },
+    ];
+    const t = tamanoNatural(rect);
+    expect(t.width).toBeCloseTo(320, 6);
+    expect(t.height).toBeCloseTo(320 / ASPECTO_PANTALLA, 6);
+  });
+
+  it('esquinas locales en orden TL, TR, BR, BL sobre la superficie', () => {
+    const [tl, tr, br, bl] = esquinasLocales();
+    expect(tl[0]).toBeLessThan(0);
+    expect(tl[1]).toBeGreaterThan(0);
+    expect(tr[0]).toBeGreaterThan(0);
+    expect(br[1]).toBeLessThan(0);
+    expect(bl[0]).toBeLessThan(0);
+    expect(tl[2]).toBe(PANTALLA.z);
+    expect(tr[0] - tl[0]).toBeCloseTo(PANTALLA.width);
+    expect(tl[1] - bl[1]).toBeCloseTo(PANTALLA.height);
+  });
+
+  it('NDC a píxeles: el centro cae en el medio y y crece hacia abajo', () => {
+    expect(ndcAPixeles(0, 0, 200, 100)).toEqual({ x: 100, y: 50 });
+    expect(ndcAPixeles(-1, 1, 200, 100)).toEqual({ x: 0, y: 0 });
+    expect(ndcAPixeles(1, -1, 200, 100)).toEqual({ x: 200, y: 100 });
+  });
+});

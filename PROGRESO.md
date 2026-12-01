@@ -37,6 +37,24 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Trabajo en paralelo: robot 3D (rama `feat/robot-3d-interactivo`, sin commitear)
+
+Spec y evidencia en `docs/specs/robot-3d.md`. Fases 1–5 y la corrección
+"chat dentro de la tablet" están hechas y verificadas en `/robot-lab`
+(requiere `ROBOT_LAB_ENABLED=true`). Tests del robot: 220 en verde (revisión del diff aplicada).
+**v07 (30 nov):** GLB nuevo con tablet 1.4× y manos en los cantos (no tapan pantalla ni marco); v06 queda de respaldo en `public/models/robotcito/`.
+**v08 (30 nov):** la tablet ya no atraviesa el cuerpo en ningún clip (antes 0.4–1.3 cm); v06 y v07 quedan de respaldo.
+**Fase C (30 nov):** robot acompañante en todas las rutas salvo `/admin` y `/robot-lab`
+(`src/components/robot/companion/`, lógica en `src/lib/robot/companion/`): vuela a zonas
+libres sin tapar contenido, pequeño en móvil entre las esquinas inferiores, quieto con el
+chat abierto. Sustituye el botón flotante de WhatsApp en `ClientProvider` (aprobado por
+Omar); el botón queda como respaldo sin WebGL. Smoke de Cypress acepta robot o respaldo.
+En escritorio (≥ 1024 px), al pulsarlo vuela al centro y abre la tablet sobre un velo, sin
+contenedor; al cerrar vuelve a su sitio. Móvil y tablet siguen a pantalla completa.
+**Siguiente:** revisión de Omar → commit → fase 6 (personalidad, inactividad, sonido).
+
+---
+
 ## 2. Lo que BLOQUEA, y solo Omar puede desbloquear
 
 **Hoy no hay nada bloqueado.** La auditoría del entorno (`npm run env:check`)
