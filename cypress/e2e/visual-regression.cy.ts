@@ -16,6 +16,17 @@
  * disponible"). Las pantallas autenticadas del panel no tienen captura
  * automatizada todavía: haría falta una sesión real en el entorno de CI.
  */
+/**
+ * Por defecto `cy.screenshot()` congela setTimeout/setInterval/requestAnimationFrame mientras
+ * captura y, al reanudar, ejecuta de golpe y en un solo bucle síncrono los callbacks
+ * acumulados. Con el robot 3D (R3F) y la escena del hero montados, esa ráfaga artificial
+ * rompe el orden que React necesita y lanza «Minified React error #177» o
+ * «parameter 1 is not of type 'Node'» de forma intermitente (reproducido en local y en CI).
+ * Un navegador real nunca ejecuta los temporizadores así: en producción no aparece. Sin la
+ * pausa las capturas tardan más (la animación sigue), pero el sitio se prueba tal como corre.
+ */
+Cypress.Screenshot.defaults({ disableTimersAndAnimations: false });
+
 const VIEWPORTS = [
   { nombre: 'movil', width: 375, height: 812 },
   { nombre: 'escritorio', width: 1280, height: 800 },
@@ -79,7 +90,9 @@ describe('Regresión visual — home (el visor de proyectos es el caso más impo
       // ciertas condiciones, anotado en el plan en vez de perseguido aquí.
       // La captura del visor de proyectos (el caso que la ficha marca como
       // el más importante) no depende de esa animación y sale completa.
-      cy.screenshot(`home-${nombre}`, { capture: 'fullPage', overwrite: true });
+      // Sin la pausa de temporizadores (ver arriba) coser ~12000 px con WebGL animándose tarda
+      // 60–100 s en un runner sin GPU: el límite por defecto de 30 s no alcanza.
+      cy.screenshot(`home-${nombre}`, { capture: 'fullPage', overwrite: true, timeout: 180000 });
     });
 
     it(`home a ${nombre} (${width}×${height}): visor de proyectos`, () => {
