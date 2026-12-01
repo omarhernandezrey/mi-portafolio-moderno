@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chatCentrado, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
+import { chatCentrado, elegirPaseo, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
 import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
 import type { RobotApi } from '../RobotModel';
 import { ChatTablet } from '../chat/ChatTablet';
@@ -22,6 +22,9 @@ const SECCION_IDS = ['hero', 'about', 'education', 'contact'] as const;
 const ESPERA_MEDIDA = 150;
 /** Tras cambiar de ruta, margen para que la página nueva pinte antes de medir. */
 const ESPERA_RUTA = 350;
+/** Pausa (ms) entre paseos en reposo: mínima y margen aleatorio para que no parezca un metrónomo. */
+const PASEO_MIN = 10000;
+const PASEO_VARIACION = 4000;
 const MOVIMIENTOS = ['Mover_Izquierda', 'Mover_Derecha', 'Mover_Arriba', 'Mover_Abajo'] as const;
 /** Por debajo de esto el scroll da su peso por 0 (y ya lo ha escrito así). */
 const UMBRAL_PESO = 0.001;
@@ -42,7 +45,8 @@ interface Props {
 
 /**
  * Robot que acompaña al visitante por el sitio: vuela con sus propulsores a una zona libre de la
- * pantalla (márgenes o esquinas inferiores; en móvil, solo las esquinas) y al pulsarlo abre la
+ * pantalla (márgenes o esquinas inferiores; en móvil, solo las esquinas), en escritorio pasea de
+ * vez en cuando entre los sitios libres de ambos lados, y al pulsarlo abre la
  * tablet con el chat. En escritorio, antes de abrirla vuela al centro de la pantalla y el chat
  * queda sobre un velo; en móvil y tablet ocupa la pantalla. Con el chat abierto se queda quieto:
  * solo se mueven la cara y la llama.
@@ -275,6 +279,37 @@ export default function RobotCompanion({ onFallo }: Props) {
       if (espera !== null) window.clearTimeout(espera);
     };
   }, [recolocar]);
+
+  // Paseo en reposo (solo escritorio): cada 10–14 s cambia a otro sitio libre, a izquierda o
+  // derecha, para que el robot acompañe por toda la pantalla y no se quede siempre en el mismo lado.
+  // No pasea en vuelo, con la tablet fuera, con movimiento reducido ni con la pestaña oculta.
+  useEffect(() => {
+    let id: number | null = null;
+    const programar = () => {
+      id = window.setTimeout(pasear, PASEO_MIN + Math.random() * PASEO_VARIACION);
+    };
+    function pasear() {
+      const a = apiRef.current;
+      const quieto = rafRef.current === null && !expandidoRef.current && !abrirAlLlegarRef.current;
+      if (a && vueloRef.current && quieto && !reducirRef.current && !document.hidden) {
+        const destino = elegirPaseo({
+          viewport: leerViewport(),
+          obstaculos: medirObstaculos(contenedorRef.current),
+          actual: objetivoRef.current,
+          azar: Math.random,
+        });
+        if (destino) {
+          objetivoRef.current = destino;
+          despegar(a);
+        }
+      }
+      programar();
+    }
+    programar();
+    return () => {
+      if (id !== null) window.clearTimeout(id);
+    };
+  }, [despegar]);
 
   // Ruta nueva: contenido nuevo.
   useEffect(() => {

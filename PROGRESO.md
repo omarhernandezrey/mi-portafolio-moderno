@@ -59,6 +59,7 @@ ejecutaba en ráfaga; con el robot R3F montado eso lanzaba React #177 intermiten
 de prueba, no del sitio). En `cypress/e2e/visual-regression.cy.ts`:
 `Cypress.Screenshot.defaults({ disableTimersAndAnimations: false })` y `timeout: 180000` en
 las capturas de página completa (tardan 60–100 s). No quitar ninguna de las dos.
+**Arreglo zonas y móvil (30 nov):** en escritorio el robot pasea cada 10–14 s entre sitios libres de ambos lados (`elegirPaseo`); en móvil vertical la tablet sube (`AIRE_INFERIOR_MOVIL`) para que la barra inferior del teléfono no tape el campo de texto. Detalle en `docs/specs/robot-3d.md`.
 **Siguiente:** fase 6 del robot (personalidad, inactividad, sonido) y conectar el chat a
 Claude por Route Handler (nunca `NEXT_PUBLIC`).
 

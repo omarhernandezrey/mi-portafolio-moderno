@@ -6,6 +6,7 @@ import {
   TAMANO_MOVIL,
   candidatos,
   chatCentrado,
+  elegirPaseo,
   elegirPosicion,
   puntoCentro,
   solape,
@@ -153,6 +154,70 @@ describe('elegirPosicion', () => {
   it('ignora un actual con NaN', () => {
     const p = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [], actual: { x: Number.NaN, y: 0 } });
     expect(Number.isFinite(p.x)).toBe(true);
+  });
+});
+
+describe('elegirPaseo', () => {
+  const azarFijo = (v: number) => () => v;
+
+  it('tras pasear, recolocar (scroll) lo deja en el sitio nuevo si sigue libre', () => {
+    for (let i = 0; i < 10; i++) {
+      const origen = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [] });
+      const nuevo = elegirPaseo({ viewport: ESCRITORIO, obstaculos: [], actual: origen, azar: azarFijo(i / 10) });
+      expect(nuevo).not.toBeNull();
+      expect(elegirPosicion({ viewport: ESCRITORIO, obstaculos: [], actual: nuevo })).toEqual(nuevo);
+    }
+  });
+
+  it('en escritorio sin obstáculos acaba visitando ambos lados y varias alturas', () => {
+    const vistos = new Set<string>();
+    let actual = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [] });
+    for (let i = 0; i < 40; i++) {
+      actual = elegirPaseo({ viewport: ESCRITORIO, obstaculos: [], actual, azar: azarFijo((i * 0.37) % 1) }) ?? actual;
+      vistos.add(`${actual.x < ESCRITORIO.ancho / 2 ? 'izq' : 'der'}:${Math.round(actual.y)}`);
+    }
+    const lados = new Set([...vistos].map((k) => k.split(':')[0]));
+    expect(lados).toEqual(new Set(['izq', 'der']));
+    expect(vistos.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('nunca devuelve el sitio actual', () => {
+    const actual = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [] });
+    for (const v of [0, 0.25, 0.5, 0.99]) {
+      const p = elegirPaseo({ viewport: ESCRITORIO, obstaculos: [], actual, azar: azarFijo(v) });
+      expect(p).not.toBeNull();
+      expect(p).not.toEqual(actual);
+    }
+  });
+
+  it('solo pasea a sitios libres: no se posa sobre el contenido', () => {
+    // Columna derecha entera ocupada: el paseo se queda en el margen izquierdo.
+    const columna: Caja = { x: ESCRITORIO.ancho / 2, y: 0, ancho: ESCRITORIO.ancho / 2, alto: ESCRITORIO.alto };
+    const actual = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [columna] });
+    for (const v of [0, 0.3, 0.6, 0.99]) {
+      const p = elegirPaseo({ viewport: ESCRITORIO, obstaculos: [columna], actual, azar: azarFijo(v) });
+      expect(p).not.toBeNull();
+      expect(p!.x).toBeLessThan(ESCRITORIO.ancho / 2);
+      expect(solape({ ...p!, ...TAMANO_ESCRITORIO }, [columna])).toBe(0);
+    }
+  });
+
+  it('se queda quieto si no hay otro sitio libre', () => {
+    const todo: Caja = { x: 0, y: 0, ancho: ESCRITORIO.ancho, alto: ESCRITORIO.alto };
+    const actual = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [todo] });
+    expect(elegirPaseo({ viewport: ESCRITORIO, obstaculos: [todo], actual, azar: azarFijo(0.5) })).toBeNull();
+  });
+
+  it('en móvil no pasea: el robot pequeño se queda en su esquina', () => {
+    const actual = elegirPosicion({ viewport: MOVIL, obstaculos: [] });
+    expect(elegirPaseo({ viewport: MOVIL, obstaculos: [], actual, azar: azarFijo(0.5) })).toBeNull();
+  });
+
+  it('tolera un azar fuera de rango', () => {
+    const actual = elegirPosicion({ viewport: ESCRITORIO, obstaculos: [] });
+    for (const v of [-1, 1, 7, Number.NaN]) {
+      expect(elegirPaseo({ viewport: ESCRITORIO, obstaculos: [], actual, azar: azarFijo(v) })).not.toBeNull();
+    }
   });
 });
 

@@ -41,6 +41,20 @@ describe('primerPlano', () => {
     expect(TABLET.ancho / visible(aspecto).ancho).toBeGreaterThanOrEqual(0.85);
   });
 
+  it.each([
+    ['375×667 (barras del navegador)', 375 / 667],
+    ['390×664 (iPhone con barras)', 390 / 664],
+    ['412×780 (Android con barras)', 412 / 780],
+    ['375×812', 375 / 812],
+  ])('en móvil vertical la pantalla de la tablet deja aire abajo para la barra del sistema (%s)', (_nombre, aspecto) => {
+    const v = visible(aspecto);
+    // El borde inferior de la pantalla de la tablet (y el campo de texto) queda al menos al 16 %
+    // del alto por encima del borde del lienzo (el marco, ~7 %): la barra de gestos y la barra
+    // inferior del navegador no lo tapan.
+    expect((TABLET.abajo - v.abajo) / (v.arriba - v.abajo)).toBeGreaterThanOrEqual(0.16);
+    expect(v.arriba).toBeGreaterThanOrEqual(TABLET.arriba);
+  });
+
   it('en tablet vertical no se acerca la cámara: se mantiene el encuadre con la cara', () => {
     expect(visible(768 / 1024).ancho).toBeCloseTo(0.72, 2);
   });
