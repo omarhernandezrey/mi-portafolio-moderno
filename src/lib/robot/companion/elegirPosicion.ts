@@ -149,3 +149,36 @@ export function elegirPosicion({ viewport, obstaculos, actual }: EntradaPosicion
   if (origen && dentro(origen, t, vp) && puntuar(origen) - HISTERESIS <= mejorPuntos) return origen;
   return mejor;
 }
+
+/** Solape máximo (0..1) para que un sitio cuente como libre al pasear. */
+export const SOLAPE_PASEO = 0.02;
+/** Distancia mínima (px) para que un paseo sea un cambio de sitio visible. */
+const DISTANCIA_PASEO = 48;
+
+export interface EntradaPaseo extends EntradaPosicion {
+  actual: Punto | null;
+  /** Fuente de azar en [0, 1) (inyectable para los tests). */
+  azar: () => number;
+}
+
+/**
+ * Paseo: en reposo, el robot no se queda siempre en el mejor sitio, sino que vuela a otro sitio
+ * libre elegido al azar (los dos márgenes, a varias alturas, y las esquinas). Nunca se posa sobre
+ * contenido. En móvil no pasea: el robot pequeño cambiando de esquina distraería. Devuelve `null`
+ * si no hay otro sitio libre.
+ */
+export function elegirPaseo({ viewport, obstaculos, actual, azar }: EntradaPaseo): Punto | null {
+  const vp: Tamano = { ancho: Math.max(0, finito(viewport.ancho)), alto: Math.max(0, finito(viewport.alto)) };
+  if (esMovil(vp.ancho)) return null;
+  const t = tamanoRobot(vp.ancho);
+  const origen = actual && Number.isFinite(actual.x) && Number.isFinite(actual.y) ? actual : null;
+  const libres = candidatos(vp).filter(
+    (p) =>
+      solape({ ...p, ...t }, obstaculos) <= SOLAPE_PASEO &&
+      (!origen || Math.hypot(p.x - origen.x, p.y - origen.y) >= DISTANCIA_PASEO),
+  );
+  if (libres.length === 0) return null;
+  const r = finito(azar());
+  const fraccion = Math.min(Math.max(r - Math.floor(r), 0), 0.999999);
+  return libres[Math.floor(fraccion * libres.length)];
+}

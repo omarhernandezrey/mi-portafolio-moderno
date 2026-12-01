@@ -34,6 +34,12 @@ const CAMARA_INICIAL: [number, number, number] = [0, CAJA.centroY, 4.2];
  */
 const PRIMER_PLANO = { anchoVisible: 0.72, anchoVisibleMovil: 0.6, aspectoTelefono: 0.56, aspectoTablet: 0.75, planoZ: 0.35, baseY: 0.27, techoCentroY: 0.85, medioAltoMinimo: 0.21 } as const;
 /**
+ * Fuera de escritorio y en vertical el chat ocupa la pantalla del teléfono: si la tablet se apoya justo en el
+ * borde inferior del lienzo, la barra de gestos, las esquinas redondeadas y la barra inferior del
+ * navegador tapan el campo de texto. Se deja por debajo de `baseY` esta fracción del alto visible.
+ */
+const AIRE_INFERIOR_MOVIL = 0.14;
+/**
  * En escritorio el lienzo ocupa toda la pantalla (apaisado): el primer plano se ajusta por alto
  * como en un escenario de aspecto `aspecto` (el robot queda entero a los lados). La tablet manda:
  * se apoya en `baseY` (con aire por debajo) y encima se ve la cara; el casco puede recortarse
@@ -112,8 +118,10 @@ export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = fal
     lejosEscritorio && altoPx
       ? Math.max(Math.min(porAlto, (ESCRITORIO_BAJO.altoPantalla * altoPx) / (2 * ESCRITORIO_BAJO.altoMinPx)), cercaRaton)
       : porAlto;
+  // Solo en vertical: en horizontal el alto visible apenas da para la tablet y las barras van a los lados.
+  const aire = escritorio || aspecto >= 1 ? 0 : AIRE_INFERIOR_MOVIL * 2 * medioAltoVisible;
   return {
-    y: Math.min((escritorio ? ESCRITORIO.baseY : PRIMER_PLANO.baseY) + medioAltoVisible, PRIMER_PLANO.techoCentroY),
+    y: Math.min((escritorio ? ESCRITORIO.baseY : PRIMER_PLANO.baseY) - aire + medioAltoVisible, PRIMER_PLANO.techoCentroY),
     distancia: medioAltoVisible / tan + PRIMER_PLANO.planoZ,
   };
 }
