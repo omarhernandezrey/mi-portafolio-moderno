@@ -28,7 +28,7 @@ export interface RigOptions {
   propulsores: readonly Object3D[];
   rng?: Rng;
   contrato?: Contrato;
-  /** Movimiento reducido desde el arranque: la base nace en Reposo_Flotar. */
+  /** Movimiento reducido desde el arranque: la base nace en Tablet_Sostener. */
   reducir?: boolean;
 }
 
@@ -64,7 +64,7 @@ export function createRobotRig(opts: RigOptions): RobotRig {
   const director = createRobotDirector({ ctrl, emotion, gaze, movement, idle });
   const desuscribir = machine.subscribe((previo, actual) => director.alCambiar(previo, actual));
 
-  // Reducir inicial: RobotModel deja la base en Reposo_Flotar y el primer fotograma despacha LISTO.
+  // Reducir inicial: RobotModel deja la base en Tablet_Sostener y el primer fotograma despacha LISTO.
   if (opts.reducir) machine.dispatch({ tipo: 'REDUCIR_MOVIMIENTO', activo: true });
 
   let cursorPrevio = false;
@@ -73,8 +73,8 @@ export function createRobotRig(opts: RigOptions): RobotRig {
     cabeza,
     propulsores,
     onMorphs: (dt) => {
-      // Reposo_Flotar activo (tablet guardada) = robot listo.
-      if (machine.state.estado === 'INITIALIZING' && ctrl.baseActiva === 'Reposo_Flotar') {
+      // Tablet_Sostener activo (tablet en la mano) = robot listo.
+      if (machine.state.estado === 'INITIALIZING' && ctrl.baseActiva === 'Tablet_Sostener') {
         machine.dispatch({ tipo: 'LISTO' });
       }
       machine.tick(dt);

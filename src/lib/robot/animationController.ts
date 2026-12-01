@@ -22,6 +22,11 @@ const FUNDIDO_BASE = 0.25;
 const FUNDIDO_SALIDA = 0.3;
 /** Disparos que terminan "apagados" y no se retiran solos: los retira el siguiente (`Propulsion_Inicio`). */
 const SE_QUEDAN_AL_TERMINAR: ReadonlySet<string> = new Set(['Propulsion_Fin']);
+/**
+ * Bases de una mano en las que el brazo derecho manipula la tablet (el reposo la toca con el
+ * índice): igual que las de dos manos, los aditivos no deben tocar ese brazo.
+ */
+const BASES_BRAZO_DERECHO: ReadonlySet<string> = new Set(['Tablet_Sostener']);
 
 export interface ControllerEvents {
   /** Una base `una_vez` llegó a su final (antes de encadenar con `siguiente`). */
@@ -77,9 +82,13 @@ export class AnimationController {
     return this.baseNombre;
   }
 
-  /** La mano derecha sujeta la tablet: los aditivos usan la variante sin brazo. */
+  /**
+   * El brazo derecho está ocupado con la tablet (presentándola a dos manos o tocándola en el
+   * reposo de Tablet_Sostener): los aditivos usan la variante sin brazo.
+   */
   get manoOcupada(): boolean {
-    return this.baseNombre !== null && this.contrato.bases_dos_manos.includes(this.baseNombre);
+    const base = this.baseNombre;
+    return base !== null && (this.contrato.bases_dos_manos.includes(base) || BASES_BRAZO_DERECHO.has(base));
   }
 
   isActive(clip: string): boolean {

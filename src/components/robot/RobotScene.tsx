@@ -11,7 +11,8 @@ import { usePunteroTactil } from './punteroTactil';
 
 /**
  * Caja del robot medida en el navegador sobre la malla deformada (Reposo_Flotar):
- * Y 0.065 → 1.861 (antena incluida), X ±0.71. Y arriba, mira a +Z.
+ * Y 0.065 → 1.861 (antena incluida), X ±0.71. Y arriba, mira a +Z. Con Tablet_Sostener (reposo
+ * actual) la tablet queda dentro de la caja: comprobado en el navegador a 1093 y 457 px de ancho.
  */
 const CAJA = { centroY: 0.96, medioAlto: 0.92, medioAncho: 0.74 } as const;
 /** Holgura para gestos que abren los brazos y para la flotación. */

@@ -4,7 +4,7 @@
  *
  * | Estado             | Acciones al entrar                                                        |
  * |--------------------|---------------------------------------------------------------------------|
- * | INITIALIZING       | nada (RobotModel arranca en Reposo_Flotar, con la tablet guardada)        |
+ * | INITIALIZING       | nada (RobotModel arranca en Tablet_Sostener: tablet en la mano izquierda)  |
  * | IDLE               | emoción neutra                                                            |
  * | OBSERVING          | emoción neutra (la mirada de cursor ya está activa)                       |
  * | CURIOUS            | emoción curiosidad                                                        |
@@ -21,14 +21,13 @@
  * | INTERACTING        | cara neutra; si la tablet no estaba presentada, la presenta               |
  *
  * PRESENTING_TABLET por fase (cada fase es una entrada nueva):
- *   sacar     -> playBase('Tablet_Sacar') (encadena Tablet_Sostener)
  *   presentar -> playBase('Tablet_Presentar') (encadena Tablet_Conversar)
  *   zoom, ocultar, alejar -> nada (solo cámara y UI)
- *   retirar   -> playBase('Tablet_Retirar') (encadena Tablet_Sostener)
- *   guardar   -> playBase('Tablet_Guardar') (encadena Reposo_Flotar)
+ *   retirar   -> playBase('Tablet_Retirar') (encadena Tablet_Sostener, el reposo)
  * Sin secuencia (entrada manual del lab) se presenta con Tablet_Presentar.
- * `tabletPresentada` es true desde `sacar` hasta `guardar`. Cancelar en SURPRISED/HAPPY no
- * toca la tablet (nunca salió).
+ * En reposo el robot sostiene la tablet con una mano y de vez en cuando la toca (Tablet_Sostener).
+ * `tabletPresentada` (a dos manos) es true desde `presentar` hasta `retirar`. Cancelar en
+ * SURPRISED/HAPPY no toca la tablet (sigue en una mano).
  * Con secuencia en curso o chat abierto (y con reducir) la mirada no sigue al cursor
  * (mira al frente) y el scroll no mueve al robot; al volver al reposo se restauran.
  *
@@ -36,7 +35,7 @@
  * abrir el chat suelta los que hubiera); solo se anima la cara (Hablar_Boca y parpadeo).
  * Al salir: LISTENING suelta Gesto_Escuchar; SPEAKING suelta Gesto_Hablar y para Hablar_Boca.
  * Movimiento reducido: sin fases; el chat abierto corta a Tablet_Conversar y cerrar corta a
- * Reposo_Flotar, sin gestos, sin movimiento por scroll ni mirada; la cara sigue funcionando.
+ * Tablet_Sostener, sin gestos, sin movimiento por scroll ni mirada; la cara sigue funcionando.
  */
 import type { AnimationController } from './animationController';
 import type { EmotionController } from './emotionController';
@@ -116,7 +115,7 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     pararDisparos();
     emotion.clear();
     tabletPresentada = actual.chatAbierto;
-    cortarA(actual.chatAbierto ? 'Tablet_Conversar' : 'Reposo_Flotar');
+    cortarA(actual.chatAbierto ? 'Tablet_Conversar' : 'Tablet_Sostener');
   }
 
   function salir(previo: RobotEstado, siguiente: RobotEstado, reducido: boolean): void {
@@ -125,11 +124,11 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       ctrl.release('Gesto_Hablar');
       ctrl.stopFace('Hablar_Boca');
     }
-    // Respaldo: se sale de la interacción con la tablet fuera sin haber pasado por retirar/guardar.
+    // Respaldo: se sale de la interacción con la tablet presentada sin haber pasado por retirar.
     if (enSecuencia(previo) && !enSecuencia(siguiente) && estaPresentada()) {
       tabletPresentada = false;
-      if (reducido) cortarA('Reposo_Flotar');
-      else ctrl.playBase('Tablet_Guardar');
+      if (reducido) cortarA('Tablet_Sostener');
+      else ctrl.playBase('Tablet_Retirar');
     }
   }
 
@@ -137,18 +136,11 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
   function entrarPresentando(actual: MachineState): void {
     if (actual.reducir) return;
     switch (actual.secuencia?.fase) {
-      case 'sacar':
-        ctrl.playBase('Tablet_Sacar');
-        tabletPresentada = true;
-        return;
       case 'presentar':
         presentar();
         return;
       case 'retirar':
         ctrl.playBase('Tablet_Retirar');
-        return;
-      case 'guardar':
-        ctrl.playBase('Tablet_Guardar');
         tabletPresentada = false;
         return;
       case undefined:

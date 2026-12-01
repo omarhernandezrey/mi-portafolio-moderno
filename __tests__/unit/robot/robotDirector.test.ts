@@ -3,7 +3,7 @@ import { DURACION_FASE as F, LIMITE_CONVERSACION_S, RobotMachine, type RobotEven
 
 function crear() {
   const log: string[] = [];
-  let base: string | null = 'Reposo_Flotar';
+  let base: string | null = 'Tablet_Sostener';
   const ctrl = {
     get baseActiva() {
       return base;
@@ -111,14 +111,14 @@ describe('robotDirector', () => {
     expect(log).toContain('playBase:Tablet_Retirar');
   });
 
-  it('saliendo de INTERACTING manual retira y luego guarda la tablet', () => {
+  it('saliendo de INTERACTING manual retira la tablet a una mano y no la guarda', () => {
     const { log, ir, tick } = crear();
     ir({ tipo: 'INTERACCION', fase: 'interactuar' }, { tipo: 'INTERACCION', fase: 'fin' });
     tick(F.ocultar + F.alejar + 0.01);
     expect(log).toContain('playBase:Tablet_Retirar');
     log.length = 0;
     tick(F.retirar + 0.01);
-    expect(log).toContain('playBase:Tablet_Guardar');
+    expect(log.filter((l) => l.startsWith('playBase'))).toEqual([]);
   });
 
   it('INTERACTING presenta la tablet solo si no estaba presentada', () => {
@@ -148,7 +148,7 @@ describe('robotDirector', () => {
     expect(log).not.toContain('idle.interrumpir');
   });
 
-  it('reducir movimiento: solo cara, sin mirada ni scroll y vuelve a Reposo_Flotar', () => {
+  it('reducir movimiento: solo cara, sin mirada ni scroll', () => {
     const { log, ir, m } = crear();
     ir({ tipo: 'CONVERSACION', fase: 'hablar' });
     log.length = 0;
@@ -180,7 +180,7 @@ describe('robotDirector', () => {
     expect(log).toContain('releaseDisparos:0.2');
   });
 
-  it('reducido corta a Tablet_Conversar al abrir y a Reposo_Flotar al cerrar, sin fases intermedias', () => {
+  it('reducido corta a Tablet_Conversar al abrir y a Tablet_Sostener al cerrar, sin fases intermedias', () => {
     const { log, ir } = crear();
     ir({ tipo: 'REDUCIR_MOVIMIENTO', activo: true });
     log.length = 0;
@@ -188,17 +188,16 @@ describe('robotDirector', () => {
     expect(log.filter((l) => l.startsWith('playBase'))).toEqual(['playBase:Tablet_Conversar']);
     log.length = 0;
     ir({ tipo: 'INTERACCION', fase: 'fin' });
-    expect(log.filter((l) => l.startsWith('playBase'))).toEqual(['playBase:Reposo_Flotar']);
+    expect(log.filter((l) => l.startsWith('playBase'))).toEqual(['playBase:Tablet_Sostener']);
   });
 
   describe('secuencia de clic', () => {
-    const hastaSacar = F.sorpresa + F.alegria + 0.01;
-    const hastaPresentar = hastaSacar + F.sacar;
+    const hastaPresentar = F.sorpresa + F.alegria + 0.01;
     const hastaZoom = hastaPresentar + F.presentar;
     const bases = (log: string[]) => log.filter((l) => l.startsWith('playBase'));
     const presentarN = (log: string[]) => log.filter((l) => l === 'playBase:Tablet_Presentar').length;
 
-    it('apertura: Sacar en sacar, Presentar una sola vez en presentar y nada en zoom ni chat', () => {
+    it('apertura: la tablet ya está en la mano, Presentar una sola vez y nada en zoom ni chat', () => {
       const { log, ir, tick } = crear();
       ir({ tipo: 'CLIC' });
       expect(log).toContain('express:sorpresa');
@@ -206,16 +205,15 @@ describe('robotDirector', () => {
       tick(F.sorpresa + 0.01);
       expect(log).toContain('express:felicidad');
       tick(F.alegria);
-      expect(bases(log)).toEqual(['playBase:Tablet_Sacar']);
-      tick(F.sacar);
-      expect(presentarN(log)).toBe(1);
+      expect(bases(log)).toEqual(['playBase:Tablet_Presentar']);
+      expect(log).not.toContain('playBase:Tablet_Sacar');
       tick(F.presentar);
       tick(F.zoom);
       expect(presentarN(log)).toBe(1);
       expect(log).not.toContain('playBase:Tablet_Retirar');
     });
 
-    it('cierre: Retirar en retirar y Guardar en guardar, desde el chat abierto', () => {
+    it('cierre: Retirar en retirar y nunca Guardar, desde el chat abierto', () => {
       const { log, ir, tick } = crear();
       ir({ tipo: 'CLIC' });
       tick(10);
@@ -227,20 +225,14 @@ describe('robotDirector', () => {
       tick(F.alejar);
       expect(bases(log)).toEqual(['playBase:Tablet_Retirar']);
       tick(F.retirar);
-      expect(bases(log)).toEqual(['playBase:Tablet_Retirar', 'playBase:Tablet_Guardar']);
+      expect(bases(log)).toEqual(['playBase:Tablet_Retirar']);
+      expect(log).not.toContain('playBase:Tablet_Guardar');
     });
 
-    it('cancelar desde sacar guarda la tablet; desde presentar la retira; con SPEAKING suelta el gesto', () => {
-      const a = crear();
-      a.ir({ tipo: 'CLIC' });
-      a.tick(hastaSacar);
-      a.log.length = 0;
-      a.ir({ tipo: 'INTERACCION', fase: 'fin' });
-      expect(bases(a.log)).toEqual(['playBase:Tablet_Guardar']);
-
+    it('cancelar desde presentar la retira a una mano; con SPEAKING suelta el gesto', () => {
       const b = crear();
       b.ir({ tipo: 'CLIC' });
-      b.tick(hastaPresentar + 0.01);
+      b.tick(hastaPresentar);
       b.log.length = 0;
       b.ir({ tipo: 'INTERACCION', fase: 'fin' });
       expect(bases(b.log)).toEqual(['playBase:Tablet_Retirar']);
@@ -254,7 +246,7 @@ describe('robotDirector', () => {
       expect(c.log).toEqual(expect.arrayContaining(['release:Gesto_Hablar', 'stopFace:Hablar_Boca']));
     });
 
-    it('un CLIC durante retirar vuelve a presentar y durante guardar vuelve a sacar', () => {
+    it('un CLIC durante retirar vuelve a presentar', () => {
       const { log, ir, tick } = crear();
       ir({ tipo: 'CLIC' });
       tick(10);
@@ -263,11 +255,6 @@ describe('robotDirector', () => {
       log.length = 0;
       ir({ tipo: 'CLIC' });
       expect(bases(log)).toEqual(['playBase:Tablet_Presentar']);
-      ir({ tipo: 'INTERACCION', fase: 'fin' });
-      tick(F.ocultar + F.alejar + F.retirar + 0.01); // guardar
-      log.length = 0;
-      ir({ tipo: 'CLIC' });
-      expect(bases(log)).toEqual(['playBase:Tablet_Sacar']);
     });
 
     it('cancelar en SURPRISED o HAPPY no reproduce ninguna base', () => {

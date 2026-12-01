@@ -12,14 +12,16 @@
  *   movimiento contextual (OBSERVING)                                    1
  *   IDLE                                                                 0
  *
- * Secuencia de apertura (CLIC): sorpresa -> alegria -> sacar -> presentar -> zoom -> chat
+ * El robot lleva siempre la tablet en la mano izquierda (Tablet_Sostener); no hay fase de sacarla
+ * ni de guardarla.
+ * Secuencia de apertura (CLIC): sorpresa -> alegria -> presentar -> zoom -> chat
  * abierto (INTERACTING). Mientras `secuencia !== null` o `chatAbierto`, la prioridad efectiva
  * del estado actual es 5: nada de menor prioridad lo interrumpe.
  * Secuencia de cierre (`INTERACCION fin`: cancelar/cerrar): ocultar -> alejar -> retirar ->
- * guardar -> reposo. Cancelar en sorpresa/alegria vuelve directo al reposo (la tablet sigue
- * guardada); desde sacar, presentar, zoom o el chat abierto entra en la fase de cierre que
- * corresponde (guardar, retirar, alejar, ocultar) para que la tablet siempre se guarde.
- * Un CLIC durante el cierre reabre: desde ocultar/alejar/retirar a presentar; desde guardar a sacar.
+ * reposo. Cancelar en sorpresa/alegria vuelve directo al reposo (la tablet sigue en una mano);
+ * desde presentar, zoom o el chat abierto entra en la fase de cierre que corresponde (retirar,
+ * alejar, ocultar) para que la tablet siempre vuelva a una mano.
+ * Un CLIC durante el cierre reabre desde presentar.
  * Con el chat abierto, la conversación (escuchar/pensar/hablar) entra igualmente y
  * su `fin` vuelve a INTERACTING. Con movimiento reducido no hay fases intermedias: el clic salta
  * directo al chat y el cierre vuelve directo al reposo.
@@ -59,44 +61,38 @@ export type FaseInteraccion = 'presentar' | 'interactuar' | 'fin';
 export type FaseSecuencia =
   | 'sorpresa'
   | 'alegria'
-  | 'sacar'
   | 'presentar'
   | 'zoom'
   | 'ocultar'
   | 'alejar'
-  | 'retirar'
-  | 'guardar';
+  | 'retirar';
 export type SentidoSecuencia = 'apertura' | 'cierre';
 
 /** Orden de las fases de la secuencia de apertura (CLIC). */
-const ORDEN_APERTURA: readonly FaseSecuencia[] = ['sorpresa', 'alegria', 'sacar', 'presentar', 'zoom'];
+const ORDEN_APERTURA: readonly FaseSecuencia[] = ['sorpresa', 'alegria', 'presentar', 'zoom'];
 /** Orden de las fases de la secuencia de cierre. */
-const ORDEN_CIERRE: readonly FaseSecuencia[] = ['ocultar', 'alejar', 'retirar', 'guardar'];
+const ORDEN_CIERRE: readonly FaseSecuencia[] = ['ocultar', 'alejar', 'retirar'];
 
-/** Segundos que dura cada fase (sacar, presentar, retirar y guardar igualan al clip de la tablet). */
+/** Segundos que dura cada fase (presentar y retirar igualan al clip de la tablet). */
 export const DURACION_FASE: Readonly<Record<FaseSecuencia, number>> = {
   sorpresa: 0.6,
   alegria: 0.7,
-  sacar: 2.5,
   presentar: 1.5,
   zoom: 0.5,
   ocultar: 0.25,
   alejar: 0.5,
   retirar: 1.5,
-  guardar: 2.5,
 };
 
 /** Estado visible de cada fase (todas las de la tablet comparten PRESENTING_TABLET). */
 const ESTADO_DE_FASE: Readonly<Record<FaseSecuencia, RobotEstado>> = {
   sorpresa: 'SURPRISED',
   alegria: 'HAPPY',
-  sacar: 'PRESENTING_TABLET',
   presentar: 'PRESENTING_TABLET',
   zoom: 'PRESENTING_TABLET',
   ocultar: 'PRESENTING_TABLET',
   alejar: 'PRESENTING_TABLET',
   retirar: 'PRESENTING_TABLET',
-  guardar: 'PRESENTING_TABLET',
 };
 
 export const esFaseCierre = (fase: FaseSecuencia): boolean => ORDEN_CIERRE.includes(fase);
@@ -229,7 +225,7 @@ function abrirChat(s: MachineState): MachineState {
   return entrar({ ...s, secuencia: null, chatAbierto: true }, 'INTERACTING');
 }
 
-/** Sin secuencia ni chat: de vuelta al reposo (la tablet ya está guardada o no llegó a salir). */
+/** Sin secuencia ni chat: de vuelta al reposo (la tablet ya está en una mano o no llegó a presentarse). */
 function reposar(s: MachineState): MachineState {
   return entrar({ ...s, secuencia: null, chatAbierto: false }, reposo(s));
 }
@@ -238,7 +234,6 @@ function reposar(s: MachineState): MachineState {
 const CIERRE_DESDE: Readonly<Partial<Record<FaseSecuencia, FaseSecuencia | null>>> = {
   sorpresa: null,
   alegria: null,
-  sacar: 'guardar',
   presentar: 'retirar',
   zoom: 'alejar',
 };
@@ -247,7 +242,7 @@ const CIERRE_DESDE: Readonly<Partial<Record<FaseSecuencia, FaseSecuencia | null>
 function cerrar(s: MachineState): MachineState {
   if (s.reducir) return reposar(s);
   if (s.secuencia !== null) {
-    if (s.secuencia.sentido === 'cierre') return s; // ya se está guardando
+    if (s.secuencia.sentido === 'cierre') return s; // ya se está cerrando
     const destino = CIERRE_DESDE[s.secuencia.fase] ?? null;
     return destino === null ? reposar(s) : entrarFase(s, destino);
   }
@@ -279,12 +274,12 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
 
     case 'CLIC':
       if (s.estado === 'INITIALIZING') return { ...s, pendiente: { directo: ev.directo === true } };
-      // Durante el cierre reabre desde la fase equivalente (la tablet sigue fuera salvo en guardar).
-      if (s.secuencia?.sentido === 'cierre') return entrarFase(s, s.secuencia.fase === 'guardar' ? 'sacar' : 'presentar');
+      // Durante el cierre reabre presentando de nuevo (la tablet nunca deja la mano).
+      if (s.secuencia?.sentido === 'cierre') return entrarFase(s, 'presentar');
       if (s.secuencia !== null || s.chatAbierto) return s;
       // Con reducir, o con la tablet ya presentada a mano, se abre el chat sin repetir la secuencia.
       if (s.reducir || esInteraccion(s.estado)) return abrirChat(s);
-      return entrarFase(s, ev.directo === true ? 'sacar' : 'sorpresa');
+      return entrarFase(s, ev.directo === true ? 'presentar' : 'sorpresa');
 
     case 'CURSOR_ACTIVO': {
       if (s.cursor && s.estado !== 'IDLE') return s;
@@ -347,7 +342,7 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
   }
 }
 
-/** Fase siguiente de la secuencia; tras 'zoom' se abre el chat y tras 'guardar' se vuelve al reposo. */
+/** Fase siguiente de la secuencia; tras 'zoom' se abre el chat y tras 'retirar' se vuelve al reposo. */
 function siguienteFase(s: MachineState, fase: FaseSecuencia): MachineState {
   const cierre = esFaseCierre(fase);
   const orden = cierre ? ORDEN_CIERRE : ORDEN_APERTURA;

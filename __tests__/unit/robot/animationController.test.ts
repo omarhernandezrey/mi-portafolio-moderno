@@ -63,7 +63,7 @@ describe('AnimationController', () => {
     expect(acc.find((a) => a.clip === 'Gesto_Pensar')?.sinBrazo).toBe(true);
     expect(acc.find((a) => a.clip === 'Gesto_Feliz')?.sinBrazo).toBe(true);
 
-    ctrl.playBase('Tablet_Sostener', 0); // cambia de base con aditivos activos
+    ctrl.playBase('Reposo_Flotar', 0); // cambia de base con aditivos activos
     ctrl.update(0.05);
     acc = ctrl.snapshot().acciones;
     expect(ctrl.manoOcupada).toBe(false);
@@ -76,9 +76,19 @@ describe('AnimationController', () => {
     ctrl.dispose();
   });
 
-  it('con base de una mano usa la variante normal', () => {
+  it('con la tablet en una mano (Tablet_Sostener) también usa @sinBrazo: el brazo derecho la toca', () => {
     const { ctrl } = crear();
     ctrl.playBase('Tablet_Sostener', 0);
+    expect(ctrl.manoOcupada).toBe(true);
+    ctrl.hold('Gesto_Escuchar');
+    ctrl.update(0.05);
+    expect(ctrl.snapshot().acciones.find((a) => a.clip === 'Gesto_Escuchar')?.sinBrazo).toBe(true);
+    ctrl.dispose();
+  });
+
+  it('con una base sin tablet usa la variante normal', () => {
+    const { ctrl } = crear();
+    ctrl.playBase('Reposo_Flotar', 0);
     ctrl.hold('Gesto_Escuchar');
     ctrl.update(0.05);
     expect(ctrl.snapshot().acciones.find((a) => a.clip === 'Gesto_Escuchar')?.sinBrazo).toBe(false);
