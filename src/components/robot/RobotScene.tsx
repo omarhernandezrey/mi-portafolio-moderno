@@ -3,11 +3,13 @@
 import { Component, Suspense, useCallback, useEffect, useRef, useState, type ErrorInfo, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
+import { ACESFilmicToneMapping } from 'three';
 import { RobotModel, type RobotApi } from './RobotModel';
 import { TabletScreenAnchor } from './TabletScreenAnchor';
 import { detectarWebGL } from '@/lib/robot/webgl';
 import { chatCentrado } from '@/lib/robot/companion/elegirPosicion';
 import { usePunteroTactil } from './punteroTactil';
+import { PostProceso } from './PostProceso';
 
 /**
  * Caja del robot medida en el navegador sobre la malla deformada (Reposo_Flotar):
@@ -18,6 +20,8 @@ const CAJA = { centroY: 0.96, medioAlto: 0.92, medioAncho: 0.74 } as const;
 /** Holgura para gestos que abren los brazos y para la flotación. */
 const MARGEN = 1.12;
 const FOV = 30;
+/** Exposición del mapeo de tonos ACES (sin composer; con composer lo aplica ToneMapping). */
+const EXPOSICION = 1.05;
 const CAMARA_INICIAL: [number, number, number] = [0, CAJA.centroY, 4.2];
 
 /**
@@ -262,7 +266,7 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
         <SceneErrorBoundary fallback={aviso('No se pudo cargar el robot 3D.')} onError={onError}>
           <Canvas
             dpr={[1, 1.5]}
-            gl={{ antialias: true, powerPreference: 'low-power' }}
+            gl={{ antialias: true, powerPreference: 'low-power', toneMapping: ACESFilmicToneMapping, toneMappingExposure: EXPOSICION }}
             frameloop={visible ? 'always' : 'never'}
             camera={{ position: CAMARA_INICIAL, fov: FOV, near: 0.1, far: 50 }}
           >
@@ -270,15 +274,22 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
             <TabletScreenAnchor apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} pantallaRef={pantallaRef} escritorioRef={escritorioRef} />
             <hemisphereLight args={['white', 'gray', 0.6]} />
             <directionalLight position={[2, 4, 3]} intensity={1.6} />
+            {/* Luz de contorno trasera-superior: perfila el casco y los hombros contra el fondo. */}
+            <directionalLight position={[-2.5, 3.5, -3]} intensity={1.1} color="white" />
             {/* Entorno generado en local con Lightformers: sin HDR externo. */}
             <Environment resolution={256} frames={1}>
               <Lightformer form="rect" intensity={2} position={[0, 5, -2]} scale={[10, 4, 1]} color="white" />
               <Lightformer form="rect" intensity={1.2} position={[-5, 1.5, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} color="white" />
               <Lightformer form="rect" intensity={0.8} position={[5, 1, 3]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} color="white" />
+              {/* Franja frontal estrecha: da un brillo limpio y alargado al cristal del visor. */}
+              <Lightformer form="rect" intensity={1.4} position={[0, 1.2, 4]} scale={[7, 0.5, 1]} color="white" />
+              {/* Anillo suave sobre la cabeza: relleno cenital sin dureza. */}
+              <Lightformer form="ring" intensity={1} position={[0, 4, 1]} rotation-x={Math.PI / 2} scale={3} color="white" />
             </Environment>
             <Suspense fallback={null}>
               <RobotModel onReady={alListo} zoomSuaveRef={zoomSuaveRef} />
             </Suspense>
+            {visible && <PostProceso />}
           </Canvas>
         </SceneErrorBoundary>
       )}

@@ -74,8 +74,17 @@ jest.mock('@/lib/admin/permissions', () => ({
 
 import NegocioDashboardPage from '@/app/admin/(dashboard)/negocio/page';
 
+// Los fixtures son de noviembre de 2026 (mes actual) y octubre (mes anterior): se congela
+// solo `Date` para que el test no caduque al cambiar de mes. Promesas y temporizadores siguen reales.
+const SOLO_DATE = ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] as const;
+
 beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-11-20T12:00:00.000Z'), doNotFake: [...SOLO_DATE] });
   leadsData = [];
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe('negocio/page.tsx — conversión sin umbral inventado (T-32)', () => {

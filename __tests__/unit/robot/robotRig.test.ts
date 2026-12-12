@@ -1,9 +1,10 @@
+import { Quaternion } from 'three';
 import { createRobotRig } from '@/lib/robot/robotRig';
 import { prepararClips } from '@/lib/robot/clipPrep';
 import { contrato } from '@/lib/robot/contract';
 import { MORPHS, crearClipsSinteticos, crearRaiz } from './helpers';
 
-function crearRig(reducir?: boolean) {
+function crearRig(reducir?: boolean, conSecundarios = false) {
   const { root, cara, huesos } = crearRaiz();
   const preparados = prepararClips(crearClipsSinteticos(), contrato, MORPHS);
   const rig = createRobotRig({
@@ -14,8 +15,9 @@ function crearRig(reducir?: boolean) {
     propulsores: [huesos.propulsor_inferior, huesos.propulsor_posterior],
     rng: () => 0.5,
     reducir,
+    secundarios: conSecundarios ? { antena: huesos.antena, cuerpo: huesos.cuerpo, raiz: huesos.raiz } : undefined,
   });
-  return { rig, cara };
+  return { rig, cara, huesos };
 }
 
 describe('robotRig', () => {
@@ -73,5 +75,64 @@ describe('robotRig', () => {
     const cerrado = correr(false);
     const abierto = correr(true);
     expect(cerrado).toBeGreaterThan(abierto * 1.2);
+  });
+
+  describe('inercia secundaria', () => {
+    const volarUnPoco = (rig: ReturnType<typeof crearRig>['rig'], seg: number) => {
+      for (let t = 0; t < seg; t += 1 / 60) {
+        rig.setVuelo(Math.sin(t * 6) * 2500, Math.cos(t * 4) * 2500);
+        rig.step(1 / 60);
+      }
+    };
+
+    it('sin huesos secundarios no hay secundario y setVuelo es inocuo', () => {
+      const { rig } = crearRig();
+      expect(rig.secundario).toBeNull();
+      expect(() => rig.setVuelo(100, 100)).not.toThrow();
+    });
+
+    it('mueve antena, cuerpo y raíz con el vuelo y nunca toca brazo_R ni codo_R', () => {
+      const { rig, huesos } = crearRig(false, true);
+      rig.ctrl.playBase('Tablet_Sostener', 0);
+      const brazo = huesos.brazo_R.quaternion.clone();
+      const codo = huesos.codo_R.quaternion.clone();
+      volarUnPoco(rig, 2);
+      expect(huesos.antena.quaternion.angleTo(new Quaternion())).toBeGreaterThan(1e-3);
+      expect(huesos.brazo_R.quaternion.angleTo(brazo)).toBe(0);
+      expect(huesos.codo_R.quaternion.angleTo(codo)).toBe(0);
+      expect(huesos.brazo_R.scale.y).toBe(1);
+    });
+
+    it('con movimiento reducido el secundario y la respiración van a 0', () => {
+      const { rig, huesos } = crearRig(true, true);
+      volarUnPoco(rig, 3);
+      expect(rig.secundario?.estado().ganancia).toBe(0);
+      expect(huesos.antena.quaternion.angleTo(new Quaternion())).toBe(0);
+      expect(huesos.cuerpo.quaternion.angleTo(new Quaternion())).toBe(0);
+      expect(huesos.raiz.scale.y).toBe(1);
+    });
+
+    it('con el chat abierto la pose del cuerpo queda quieta (tablet proyectada estable)', () => {
+      const { rig, huesos } = crearRig(false, true);
+      rig.ctrl.playBase('Tablet_Sostener', 0);
+      volarUnPoco(rig, 1);
+      rig.dispatch({ tipo: 'CLIC' });
+      for (let i = 0; i < 60 * 8 && !rig.machine.state.chatAbierto; i++) rig.step(1 / 60);
+      expect(rig.machine.state.chatAbierto).toBe(true);
+      for (let i = 0; i < 60 * 2; i++) {
+        rig.setVuelo(Math.sin(i / 7) * 3000, 0);
+        rig.step(1 / 60);
+      }
+      expect(rig.secundario?.estado().ganancia).toBe(0);
+      const q = huesos.cuerpo.quaternion.clone();
+      const qa = huesos.antena.quaternion.clone();
+      for (let i = 0; i < 60; i++) {
+        rig.setVuelo(Math.sin(i / 5) * 3000, 1500);
+        rig.step(1 / 60);
+        expect(huesos.cuerpo.quaternion.angleTo(q)).toBeLessThan(1e-6);
+        expect(huesos.antena.quaternion.angleTo(qa)).toBeLessThan(1e-6);
+        expect(huesos.raiz.scale.y).toBe(1);
+      }
+    });
   });
 });

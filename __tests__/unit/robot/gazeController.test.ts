@@ -1,4 +1,4 @@
-import { Object3D, Quaternion } from 'three';
+import { Euler, Object3D, Quaternion } from 'three';
 import { createFrameLoop } from '@/lib/robot/frameLoop';
 import {
   GazeController,
@@ -16,9 +16,26 @@ function correr(g: GazeController, seg: number, dt = 1 / 60) {
   for (let t = 0; t < seg; t += dt) g.tick(dt);
 }
 
+/** Modo reducido: el seguimiento exponencial simple de siempre (sin micro-sacadas ni resorte). */
+function simple(): GazeController {
+  const g = new GazeController();
+  g.setReducido(true);
+  return g;
+}
+
+/** Modo vivo con azar determinista. */
+function vivo(rng: () => number = () => 0.5, onSacada?: (a: number) => void): GazeController {
+  return new GazeController(undefined, { rng, onSacada });
+}
+
+function secuencia(...v: number[]): () => number {
+  let i = 0;
+  return () => v[i++ % v.length];
+}
+
 describe('GazeController', () => {
   it('respeta los límites de cabeza y de ojos aunque el objetivo se pase', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setTarget(5, -5);
     correr(g, 3);
     const e = g.estado();
@@ -33,13 +50,13 @@ describe('GazeController', () => {
   });
 
   it('ignora objetivos no finitos', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setTarget(Number.NaN, 0);
     expect(g.cursorActivo()).toBe(false);
   });
 
   it('los ojos llegan antes que la cabeza', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setTarget(1, 0);
     correr(g, 0.1);
     const ojos = g.eyeWeights().derecha / L.ojos;
@@ -49,7 +66,7 @@ describe('GazeController', () => {
   });
 
   it('vuelve a 0 tras 4 s sin movimiento del cursor', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setTarget(1, 1);
     correr(g, 1);
     expect(g.cursorActivo()).toBe(true);
@@ -61,7 +78,7 @@ describe('GazeController', () => {
   });
 
   it('en táctil (clearTarget) vuelve a 0 y no hay cursor', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setTarget(1, 0);
     correr(g, 1);
     g.clearTarget();
@@ -71,7 +88,7 @@ describe('GazeController', () => {
   });
 
   it('la mirada de reposo mueve la cabeza sin contar como cursor', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setReposo(0.5, 0);
     correr(g, 2);
     expect(g.cursorActivo()).toBe(false);
@@ -82,7 +99,7 @@ describe('GazeController', () => {
   });
 
   it('deshabilitado limpia el objetivo', () => {
-    const g = new GazeController();
+    const g = simple();
     g.setTarget(1, 0);
     g.setEnabled(false);
     expect(g.cursorActivo()).toBe(false);
@@ -91,7 +108,7 @@ describe('GazeController', () => {
   });
 
   it('no acumula giro en 100 fotogramas con el frameLoop restaurando la cabeza', () => {
-    const g = new GazeController();
+    const g = simple();
     const cabeza = new Object3D();
     const propulsor = new Object3D();
     const base = new Quaternion().copy(cabeza.quaternion);
@@ -112,6 +129,127 @@ describe('GazeController', () => {
   });
 });
 
+describe('GazeController (actuación)', () => {
+  it('respeta los límites aunque el resorte se pase', () => {
+    const g = vivo();
+    g.setTarget(5, -5);
+    let max = 0;
+    for (let i = 0; i < 300; i++) {
+      g.tick(1 / 60);
+      max = Math.max(max, Math.abs(g.estado().giroGrados));
+    }
+    expect(max).toBeLessThanOrEqual(L.cabeza_giro + 1e-6);
+  });
+
+  it('la cabeza se pasa un poco con un objetivo intermedio y los ojos llegan antes', () => {
+    const g = vivo();
+    g.setTarget(0.5, 0);
+    let max = 0;
+    for (let i = 0; i < 240; i++) {
+      g.tick(1 / 60);
+      max = Math.max(max, g.estado().giroGrados);
+    }
+    expect(max).toBeGreaterThan(0.5 * L.cabeza_giro);
+    expect(g.estado().giroGrados).toBeCloseTo(0.5 * L.cabeza_giro, 0);
+    const h = vivo();
+    h.setTarget(0.5, 0);
+    correr(h, 0.12);
+    expect(h.eyeWeights().derecha / L.ojos).toBeGreaterThan(0.45);
+    expect(h.estado().giroGrados / L.cabeza_giro).toBeLessThan(0.3);
+  });
+
+  it('los ojos hacen una sacada en ~60 ms hacia la fijación', () => {
+    const g = vivo();
+    g.setTarget(0.6, 0);
+    correr(g, 0.1);
+    expect(g.eyeWeights().derecha / L.ojos).toBeGreaterThan(0.55);
+  });
+
+  it('ignora objetivos que se mueven menos que el umbral (la fijación se mantiene)', () => {
+    const g = vivo(() => 0.5);
+    g.setTarget(0.5, 0);
+    correr(g, 0.3);
+    const antes = g.eyeWeights().derecha;
+    g.setTarget(0.55, 0);
+    correr(g, 0.2);
+    expect(g.eyeWeights().derecha).toBeCloseTo(antes, 4);
+  });
+
+  it('hace micro-sacadas alrededor de la fijación (±0.03–0.05) y de forma determinista', () => {
+    // rng: primer valor fija el temporizador; luego ángulo 0 y magnitud 0.04.
+    const g = vivo(secuencia(0, 0, 0.5, 0, 0.5));
+    g.setTarget(0.6, 0);
+    correr(g, 0.3);
+    const base = g.eyeWeights().derecha / L.ojos;
+    correr(g, 1.6);
+    const despues = g.eyeWeights().derecha / L.ojos;
+    expect(Math.abs(despues - base)).toBeGreaterThan(0.025);
+    expect(Math.abs(despues - base)).toBeLessThan(0.055);
+    const h = vivo(secuencia(0, 0, 0.5, 0, 0.5));
+    h.setTarget(0.6, 0);
+    correr(h, 1.9);
+    expect(h.eyeWeights().derecha).toBeCloseTo(g.eyeWeights().derecha, 9);
+  });
+
+  it('notifica solo las sacadas grandes (> 0.5)', () => {
+    const cb = jest.fn();
+    const g = vivo(() => 0.5, cb);
+    g.setTarget(0.3, 0);
+    correr(g, 0.2);
+    expect(cb).not.toHaveBeenCalled();
+    g.setTarget(-0.9, 0);
+    correr(g, 0.1);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0][0]).toBeCloseTo(1.2, 5);
+  });
+
+  it('ladea la cabeza ~-0.12 x el giro y no en modo reducido', () => {
+    const g = vivo();
+    g.setTarget(1, 0);
+    correr(g, 3);
+    const c = new Object3D();
+    g.applyHead(c);
+    const e = new Euler().setFromQuaternion(c.quaternion, 'YXZ');
+    expect(e.z).toBeCloseTo(g.estado().giro * -0.12, 3);
+    const r = simple();
+    r.setTarget(1, 0);
+    correr(r, 3);
+    const c2 = new Object3D();
+    r.applyHead(c2);
+    expect(new Euler().setFromQuaternion(c2.quaternion, 'YXZ').z).toBeCloseTo(0, 6);
+  });
+
+  it('modo reducido: sin micro-sacadas ni sobrepaso', () => {
+    const g = new GazeController(undefined, { rng: () => 0.9 });
+    g.setReducido(true);
+    g.setTarget(0.5, 0);
+    let max = 0;
+    for (let i = 0; i < 180; i++) {
+      g.tick(1 / 60);
+      max = Math.max(max, g.estado().giroGrados);
+    }
+    expect(max).toBeLessThanOrEqual(0.5 * L.cabeza_giro + 1e-6);
+    expect(g.eyeWeights().derecha).toBeCloseTo(0.5 * L.ojos, 6);
+  });
+
+  it('no acumula giro con el frameLoop restaurando la cabeza (modo vivo)', () => {
+    const g = vivo();
+    const cabeza = new Object3D();
+    const loop = createFrameLoop({
+      controller: { update: () => undefined },
+      cabeza,
+      propulsores: [new Object3D()],
+      onMorphs: (dt) => g.tick(dt),
+      onRetoques: () => g.applyHead(cabeza),
+    });
+    g.setTarget(1, 0);
+    for (let i = 0; i < 400; i++) loop.step(1 / 60);
+    const ref = new Quaternion().copy(cabeza.quaternion);
+    for (let i = 0; i < 100; i++) loop.step(1 / 60);
+    expect(cabeza.quaternion.angleTo(ref)).toBeLessThan(1e-3);
+  });
+});
+
 describe('normalizarCursor', () => {
   const vp = { ancho: 1000, alto: 800 };
   it('el centro del robot es 0 y los bordes lejanos son ±1', () => {
@@ -122,5 +260,10 @@ describe('normalizarCursor', () => {
   });
   it('recorta a -1..1', () => {
     expect(normalizarCursor(5000, -5000, { x: 500, y: 400 }, vp)).toEqual({ x: 1, y: -1 });
+  });
+
+  it('velocidadAngular reutiliza el mismo objeto (sin asignaciones por fotograma)', () => {
+    const g = new GazeController();
+    expect(g.velocidadAngular()).toBe(g.velocidadAngular());
   });
 });

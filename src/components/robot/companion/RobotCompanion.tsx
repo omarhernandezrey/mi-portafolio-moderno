@@ -126,6 +126,7 @@ export default function RobotCompanion({ onFallo }: Props) {
     cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
     aplicarPesos(PESOS_CERO);
+    apiRef.current?.setVuelo(0, 0);
     apiRef.current?.ctrl.fire('Propulsion_Fin');
   }, [aplicarPesos]);
 
@@ -139,6 +140,7 @@ export default function RobotCompanion({ onFallo }: Props) {
       const sig = pasoVuelo(s, objetivo, dt);
       vueloRef.current = sig;
       pintar(sig);
+      apiRef.current?.setVuelo(sig.vx, sig.vy);
       if (haLlegado(sig, objetivo)) {
         vueloRef.current = { ...objetivo, vx: 0, vy: 0 };
         pintar(objetivo);

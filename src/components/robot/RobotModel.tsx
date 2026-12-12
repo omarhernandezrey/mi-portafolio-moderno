@@ -28,6 +28,8 @@ export interface RobotApi {
   emotion: RobotRig['emotion'];
   movement: RobotRig['movement'];
   machine: RobotRig['machine'];
+  /** Velocidad de vuelo (px/s, +x derecha, +y abajo) para la inercia secundaria; 0,0 al parar. */
+  setVuelo: (vx: number, vy: number) => void;
   /** Envía un evento a la máquina de estados. */
   dispatch: (ev: RobotEvent) => void;
   /** Estado actual de la máquina. */
@@ -103,7 +105,11 @@ export function RobotModel({ onReady, reducirInicial, zoomSuaveRef }: RobotModel
       throw new Error('Faltan los huesos cabeza o propulsores en el GLB');
     }
     const reducir = reducirInicialRef.current ?? leerReducirDelSistema();
-    const rig = createRobotRig({ escena, preparados, cara, cabeza, propulsores: propulsores as Object3D[], reducir });
+    const antena = escena.getObjectByName('antena');
+    const cuerpo = escena.getObjectByName('cuerpo');
+    const raiz = escena.getObjectByName('raiz');
+    const secundarios = antena && cuerpo && raiz ? { antena, cuerpo, raiz } : undefined;
+    const rig = createRobotRig({ escena, preparados, cara, cabeza, propulsores: propulsores as Object3D[], reducir, secundarios });
     // Reposo: la tablet empieza en la mano izquierda (el rig despacha LISTO al ver esta base activa).
     rig.ctrl.playBase('Tablet_Sostener', 0);
     rigRef.current = rig;
@@ -117,6 +123,7 @@ export function RobotModel({ onReady, reducirInicial, zoomSuaveRef }: RobotModel
       emotion: rig.emotion,
       movement: rig.movement,
       machine: rig.machine,
+      setVuelo: rig.setVuelo,
       dispatch: rig.dispatch,
       estado: () => rig.machine.state,
       zoom: () => zoomObjetivo(rig.machine.state),

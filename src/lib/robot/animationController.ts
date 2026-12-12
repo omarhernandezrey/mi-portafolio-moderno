@@ -18,8 +18,22 @@ import { type Contrato, capaDe, tipoDe } from './contract';
 import { nombreBase, nombreSinBrazo } from './clipPrep';
 import type { ClipsPreparados } from './clipPrep';
 
+/** Fundido de las transiciones `Tablet_*`: encadenan sin costura, no se tocan. */
 const FUNDIDO_BASE = 0.25;
-const FUNDIDO_SALIDA = 0.3;
+/** Resto de bases: el fundido sale de la duración del clip, acotado a este rango (s). */
+export const FUNDIDO_BASE_MIN = 0.2;
+export const FUNDIDO_BASE_MAX = 0.45;
+const FUNDIDO_BASE_FRACCION = 0.075;
+/** Gestos aditivos: entrada rápida y salida lenta (s). */
+export const FUNDIDO_ENTRADA_GESTO = 0.15;
+export const FUNDIDO_SALIDA = 0.4;
+
+/** Fundido por defecto al entrar en una base: `Tablet_*` fijo; el resto, según la duración del clip. */
+export function fundidoDeBase(nombre: string, segundos: number): number {
+  if (nombre.startsWith('Tablet_')) return FUNDIDO_BASE;
+  const d = Number.isFinite(segundos) ? segundos * FUNDIDO_BASE_FRACCION : FUNDIDO_BASE;
+  return Math.min(FUNDIDO_BASE_MAX, Math.max(FUNDIDO_BASE_MIN, d));
+}
 /** Disparos que terminan "apagados" y no se retiran solos: los retira el siguiente (`Propulsion_Inicio`). */
 const SE_QUEDAN_AL_TERMINAR: ReadonlySet<string> = new Set(['Propulsion_Fin']);
 /**
@@ -118,12 +132,13 @@ export class AnimationController {
   // ---------- capa base ----------
 
   /** Solo clips de la capa base. `una_vez` se reproduce con LoopOnce+clamp y encadena `siguiente`. */
-  playBase(nombre: string, fundido: number = FUNDIDO_BASE): void {
+  playBase(nombre: string, fundido?: number): void {
     this.assertVivo();
     if (capaDe(nombre, this.contrato) !== 'base') {
       throw new Error(`"${nombre}" no es un clip base (capa ${capaDe(nombre, this.contrato)}): un aditivo nunca se reproduce como base`);
     }
     const accion = this.accion(nombre);
+    const duracionFundido = fundido ?? fundidoDeBase(nombre, accion.getClip().duration);
     // Garantía: solo la base saliente puede seguir con peso; cualquier fundido anterior se corta.
     for (const [a] of this.saliendo) {
       if (a !== this.base && this.esBase(a)) this.cortar(a);
@@ -134,9 +149,9 @@ export class AnimationController {
     accion.clampWhenFinished = true;
     accion.play();
     if (saliente && saliente !== accion) {
-      if (fundido > 0) {
-        accion.crossFadeFrom(saliente, fundido, false);
-        this.saliendo.set(saliente, fundido);
+      if (duracionFundido > 0) {
+        accion.crossFadeFrom(saliente, duracionFundido, false);
+        this.saliendo.set(saliente, duracionFundido);
       } else {
         this.cortar(saliente);
       }
@@ -290,6 +305,8 @@ export class AnimationController {
     accion.clampWhenFinished = true;
     accion.setEffectiveWeight(clamp01(peso));
     accion.play();
+    // Los gestos entran rápido pero no de golpe; los movimientos siguen su propio peso.
+    if (capaDe(nombre, this.contrato) === 'gesto') accion.fadeIn(FUNDIDO_ENTRADA_GESTO);
     this.activos.set(nombre, accion);
   }
 
@@ -303,7 +320,8 @@ export class AnimationController {
       nueva.setLoop(accion.loop, Infinity);
       nueva.clampWhenFinished = true;
       nueva.time = accion.time;
-      nueva.setEffectiveWeight(accion.getEffectiveWeight());
+      // `weight` es el peso pedido; `getEffectiveWeight` incluiría el fundido de entrada en curso.
+      nueva.setEffectiveWeight(accion.weight);
       nueva.play();
       this.cortar(accion);
       this.activos.set(nombre, nueva);

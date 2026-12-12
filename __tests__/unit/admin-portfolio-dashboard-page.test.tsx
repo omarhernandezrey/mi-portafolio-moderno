@@ -76,8 +76,17 @@ function filaMetrica(overrides: Partial<FilaFalsa> = {}): FilaFalsa {
   };
 }
 
+// Los fixtures de actividad son de noviembre de 2026 y el test asume «hoy, el 16»: se congela
+// solo `Date` en este bloque para que no caduque. Promesas y temporizadores siguen reales.
+const SOLO_DATE = ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] as const;
+
 describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-11-16T12:00:00.000Z'), doNotFake: [...SOLO_DATE] });
     filasGithubMetrics = [];
     errorGithubMetrics = null;
     resolverConteo = () => 0;

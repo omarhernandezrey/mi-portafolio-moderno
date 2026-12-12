@@ -7,7 +7,7 @@ import { clamp01, suavizar } from './mathUtil';
 
 /** Velocidad de scroll (px/s) que equivale a peso 1. */
 export const VELOCIDAD_PESO_MAX = 2500;
-/** Tras parar, el peso baja de 1 a 0 en este tiempo (s), de forma lineal. */
+/** Tras parar, el peso baja de 1 a 0 en este tiempo (s), con curva ease-out (cuadrática): rápido y luego suave. */
 export const DECAIMIENTO_S = 0.4;
 /** Velocidad (px/s) a partir de la cual el scroll se considera brusco. */
 export const UMBRAL_BRUSCO = 6000;
@@ -26,10 +26,19 @@ export interface MovementOptions {
   enfriamiento?: number;
 }
 
+/** Canal de peso con caída en curva: `desde` y `t` (0..1) describen la caída en curso. */
+interface Canal {
+  v: number;
+  desde: number;
+  t: number;
+  cae: boolean;
+}
+const nuevoCanal = (): Canal => ({ v: 0, desde: 0, t: 0, cae: false });
+
 export class MovementController {
   private velocidad = 0;
-  private pesoAbajo = 0;
-  private pesoArriba = 0;
+  private readonly abajo = nuevoCanal();
+  private readonly arriba = nuevoCanal();
   private enviadoAbajo = 0;
   private enviadoArriba = 0;
   private enfriamiento = 0;
@@ -55,10 +64,10 @@ export class MovementController {
   tick(dt: number): void {
     this.enfriamiento = Math.max(0, this.enfriamiento - dt);
     const v = this.habilitado ? this.velocidad : 0;
-    this.pesoAbajo = this.seguir(this.pesoAbajo, v > 0 ? clamp01(v / VELOCIDAD_PESO_MAX) : 0, dt);
-    this.pesoArriba = this.seguir(this.pesoArriba, v < 0 ? clamp01(-v / VELOCIDAD_PESO_MAX) : 0, dt);
-    this.enviadoAbajo = this.enviar('Mover_Abajo', this.pesoAbajo, this.enviadoAbajo);
-    this.enviadoArriba = this.enviar('Mover_Arriba', this.pesoArriba, this.enviadoArriba);
+    this.seguir(this.abajo, v > 0 ? clamp01(v / VELOCIDAD_PESO_MAX) : 0, dt);
+    this.seguir(this.arriba, v < 0 ? clamp01(-v / VELOCIDAD_PESO_MAX) : 0, dt);
+    this.enviadoAbajo = this.enviar('Mover_Abajo', this.abajo.v, this.enviadoAbajo);
+    this.enviadoArriba = this.enviar('Mover_Arriba', this.arriba.v, this.enviadoArriba);
 
     if (this.habilitado && Math.abs(v) >= this.umbral && this.enfriamiento === 0) {
       const aceptado = this.opts.onBrusco?.();
@@ -67,12 +76,24 @@ export class MovementController {
   }
 
   pesos(): { abajo: number; arriba: number } {
-    return { abajo: this.pesoAbajo, arriba: this.pesoArriba };
+    return { abajo: this.abajo.v, arriba: this.arriba.v };
   }
 
-  private seguir(actual: number, objetivo: number, dt: number): number {
-    if (objetivo >= actual) return suavizar(actual, objetivo, SUBIDA, dt);
-    return Math.max(objetivo, actual - dt / DECAIMIENTO_S);
+  private seguir(c: Canal, objetivo: number, dt: number): void {
+    if (objetivo >= c.v) {
+      c.cae = false;
+      c.v = suavizar(c.v, objetivo, SUBIDA, dt);
+      return;
+    }
+    if (!c.cae) {
+      c.cae = true;
+      c.desde = c.v;
+      c.t = 0;
+    }
+    c.t = Math.min(1, c.t + dt / DECAIMIENTO_S);
+    const resto = 1 - c.t;
+    // Ease-out cuadrático desde donde empezó la caída hasta el objetivo.
+    c.v = Math.min(c.v, objetivo + (c.desde - objetivo) * resto * resto);
   }
 
   /** Solo llama al controlador cuando hay peso o acaba de llegar a 0. */
