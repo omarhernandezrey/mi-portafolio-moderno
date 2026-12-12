@@ -3,7 +3,7 @@
  * conecta al bucle por fotograma. Sin React: lo usa `RobotModel` y los tests.
  *
  * Orden en cada fotograma (ver frameLoop): máquina -> idle -> movimiento ->
- * emoción -> mirada -> cara (onMorphs) -> mixer -> cabeza y empuje (onRetoques).
+ * emoción -> mirada -> cara (onMorphs) -> mixer -> cabeza, secundario y empuje (onRetoques).
  */
 import type { Object3D } from 'three';
 import { AnimationController } from './animationController';
@@ -17,6 +17,7 @@ import { GazeController } from './gazeController';
 import { Idle } from './idle';
 import { clamp, type Rng } from './mathUtil';
 import { MovementController } from './movementController';
+import { Secundario, type HuesosSecundario } from './secundario';
 import { RobotMachine, type RobotEvent } from './robotMachine';
 
 export interface RigOptions {
@@ -26,6 +27,8 @@ export interface RigOptions {
   cabeza: Object3D;
   /** En el orden del contrato: el primero es el canal de empuje. */
   propulsores: readonly Object3D[];
+  /** Huesos de la inercia secundaria (`antena`, `cuerpo`, `raiz`). Sin ellos no hay secundario. */
+  secundarios?: HuesosSecundario;
   rng?: Rng;
   contrato?: Contrato;
   /** Movimiento reducido desde el arranque: la base nace en Tablet_Sostener. */
@@ -40,6 +43,10 @@ export interface RobotRig {
   movement: MovementController;
   machine: RobotMachine;
   idle: Idle;
+  /** Inercia secundaria (antena, cuerpo, raíz); `null` si no se pasaron los huesos. */
+  secundario: Secundario | null;
+  /** Velocidad de vuelo en px/s (+x derecha, +y abajo): la aceleración se deriva dentro. */
+  setVuelo(vx: number, vy: number): void;
   /** Avanza un fotograma y devuelve el empuje final (clip x emoción). */
   step(dt: number): number;
   dispatch(ev: RobotEvent): void;
@@ -52,7 +59,7 @@ export function createRobotRig(opts: RigOptions): RobotRig {
   const ctrl = new AnimationController(escena, preparados, opts.contrato ?? contrato);
   const machine = new RobotMachine();
   const face = new FaceController({ ctrl, cara, morphsDeClip: preparados.morphsDeClip, rng });
-  const gaze = new GazeController();
+  const gaze = new GazeController(undefined, { rng, onSacada: () => face.parpadear() });
   const emotion = new EmotionController(ctrl, face);
   const movement = new MovementController({ ctrl, onBrusco: () => {
       // Solo se arma el enfriamiento local si la máquina aceptó la sorpresa.
@@ -67,11 +74,15 @@ export function createRobotRig(opts: RigOptions): RobotRig {
   // Reducir inicial: RobotModel deja la base en Tablet_Sostener y el primer fotograma despacha LISTO.
   if (opts.reducir) machine.dispatch({ tipo: 'REDUCIR_MOVIMIENTO', activo: true });
 
+  const secundario = opts.secundarios ? new Secundario(opts.secundarios, () => gaze.velocidadAngular()) : null;
   let cursorPrevio = false;
   const loop = createFrameLoop({
     controller: ctrl,
     cabeza,
     propulsores,
+    retocados: opts.secundarios
+      ? { cuaterniones: [opts.secundarios.antena, opts.secundarios.cuerpo], escalas: [opts.secundarios.raiz] }
+      : undefined,
     onMorphs: (dt) => {
       // Tablet_Sostener activo (tablet en la mano) = robot listo.
       if (machine.state.estado === 'INITIALIZING' && ctrl.baseActiva === 'Tablet_Sostener') {
@@ -81,6 +92,8 @@ export function createRobotRig(opts: RigOptions): RobotRig {
       idle.tick(dt, machine.state.estado, machine.state.reducir);
       movement.tick(dt);
       emotion.tick(dt);
+      gaze.setReducido(machine.state.reducir);
+      face.setReducido(machine.state.reducir);
       gaze.tick(dt);
       const cursor = gaze.cursorActivo();
       if (cursor !== cursorPrevio) {
@@ -89,8 +102,13 @@ export function createRobotRig(opts: RigOptions): RobotRig {
       }
       face.apply(dt, gaze.eyeWeights());
     },
-    onRetoques: (_dt, empuje) => {
+    onRetoques: (dt, empuje) => {
       gaze.applyHead(cabeza);
+      if (secundario) {
+        // Con el chat abierto o movimiento reducido el secundario y la respiración van a 0 (tablet quieta).
+        secundario.tick(dt, !machine.state.chatAbierto && !machine.state.reducir);
+        secundario.aplicar();
+      }
       // Con el chat abierto el empuje queda fijo en 1: el cuerpo no se mueve mientras se lee.
       const k = machine.state.chatAbierto ? 1 : emotion.empuje();
       for (const p of propulsores) p.scale.multiplyScalar(k);
@@ -106,6 +124,8 @@ export function createRobotRig(opts: RigOptions): RobotRig {
     movement,
     machine,
     idle,
+    secundario,
+    setVuelo: (vx, vy) => secundario?.setVuelo(vx, vy),
     step: (dt) => loop.step(Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0),
     dispatch: (ev) => machine.dispatch(ev),
     dispose: () => {

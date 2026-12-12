@@ -1,6 +1,7 @@
 /**
  * Orden por fotograma del contrato (LEEME §Mirada):
- *  1. restaurar lo que se retocó el fotograma anterior (cuaternión de `cabeza`, escala de propulsores);
+ *  1. restaurar lo que se retocó el fotograma anterior (cuaternión de `cabeza` y de los huesos de
+ *     `retocados.cuaterniones` —antena, cuerpo—, escala de propulsores y de `retocados.escalas` —raiz—);
  *  2. gancho de morphs (fase 3: emoción + mirada de ojos);
  *  3. mixer.update;
  *  4. guardar lo que dejó el mixer;
@@ -16,6 +17,8 @@ export interface FrameLoopOptions {
   cabeza: Object3D;
   /** En el orden del contrato: el primero (`propulsor_inferior`) es el canal de empuje. */
   propulsores: readonly Object3D[];
+  /** Otros huesos que `onRetoques` toca: se restauran igual que la cabeza (cuaternión) y los propulsores (escala). */
+  retocados?: { cuaterniones?: readonly Object3D[]; escalas?: readonly Object3D[] };
   /** Fase 3: aplica los morphs de la emoción y la mirada antes del mixer. */
   onMorphs?: (dt: number) => void;
   /**
@@ -35,18 +38,26 @@ export function createFrameLoop(opts: FrameLoopOptions): FrameLoop {
   if (propulsores.length === 0) throw new Error('frameLoop: se necesita al menos un propulsor');
   const cabezaMixer = new Quaternion().copy(cabeza.quaternion);
   const escalaMixer = propulsores.map((p) => new Vector3().copy(p.scale));
+  const cuats = opts.retocados?.cuaterniones ?? [];
+  const cuatMixer = cuats.map((o) => new Quaternion().copy(o.quaternion));
+  const escs = opts.retocados?.escalas ?? [];
+  const escMixer = escs.map((o) => new Vector3().copy(o.scale));
 
   return {
     step(dt) {
       cabeza.quaternion.copy(cabezaMixer);
-      propulsores.forEach((p, i) => p.scale.copy(escalaMixer[i]));
+      for (let i = 0; i < propulsores.length; i++) propulsores[i].scale.copy(escalaMixer[i]);
+      for (let i = 0; i < cuats.length; i++) cuats[i].quaternion.copy(cuatMixer[i]);
+      for (let i = 0; i < escs.length; i++) escs[i].scale.copy(escMixer[i]);
 
       opts.onMorphs?.(dt);
 
       controller.update(dt);
 
       cabezaMixer.copy(cabeza.quaternion);
-      propulsores.forEach((p, i) => escalaMixer[i].copy(p.scale));
+      for (let i = 0; i < propulsores.length; i++) escalaMixer[i].copy(propulsores[i].scale);
+      for (let i = 0; i < cuats.length; i++) cuatMixer[i].copy(cuats[i].quaternion);
+      for (let i = 0; i < escs.length; i++) escMixer[i].copy(escs[i].scale);
 
       const empuje = propulsores[0].scale.x;
       const final = opts.onRetoques?.(dt, empuje);

@@ -8,6 +8,7 @@ jest.mock('@react-three/drei', () => ({ Environment: () => null, Lightformer: ()
 jest.mock('@/components/robot/RobotModel', () => ({ RobotModel: () => null }));
 jest.mock('@/components/robot/TabletScreenAnchor', () => ({ TabletScreenAnchor: () => null }));
 
+jest.mock('@/components/robot/PostProceso', () => ({ PostProceso: () => null }));
 import { primerPlano } from '@/components/robot/RobotScene';
 
 const FOV = 30;

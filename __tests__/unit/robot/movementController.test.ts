@@ -49,10 +49,26 @@ describe('MovementController', () => {
     correr(1);
     mc.setVelocidad(0);
     correr(DECAIMIENTO_S / 2);
-    expect(mc.pesos().abajo).toBeGreaterThan(0.3);
-    expect(mc.pesos().abajo).toBeLessThan(0.7);
+    // curva ease-out (cuadrática): a mitad de tiempo queda ~25 %, no el 50 % de una rampa lineal
+    expect(mc.pesos().abajo).toBeGreaterThan(0.15);
+    expect(mc.pesos().abajo).toBeLessThan(0.4);
     correr(DECAIMIENTO_S / 2 + 0.05);
     expect(mc.pesos().abajo).toBe(0);
+  });
+
+  it('la caída es una curva suave: rápida al principio y sin escalones', () => {
+    const { mc, correr } = crear();
+    mc.setVelocidad(VELOCIDAD_PESO_MAX);
+    correr(1);
+    mc.setVelocidad(0);
+    const serie: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      correr(1 / 60);
+      serie.push(mc.pesos().abajo);
+    }
+    const saltos = serie.slice(1).map((v, i) => serie[i] - v);
+    expect(Math.min(...saltos)).toBeGreaterThanOrEqual(0); // monótona
+    expect(saltos[0]).toBeGreaterThan(saltos[10]); // frena según baja (no lineal)
   });
 
   it('avisa de scroll brusco una vez y respeta el enfriamiento', () => {

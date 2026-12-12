@@ -1,4 +1,9 @@
-import { AnimationController } from '@/lib/robot/animationController';
+import {
+  AnimationController,
+  FUNDIDO_BASE_MAX,
+  FUNDIDO_BASE_MIN,
+  fundidoDeBase,
+} from '@/lib/robot/animationController';
 import { prepararClips } from '@/lib/robot/clipPrep';
 import { contrato } from '@/lib/robot/contract';
 import { createFrameLoop } from '@/lib/robot/frameLoop';
@@ -99,7 +104,7 @@ describe('AnimationController', () => {
     const { ctrl } = crear();
     ctrl.playBase('Tablet_Sostener', 0);
     ctrl.hold('Gesto_Pensar', 0.8);
-    ctrl.update(0.05);
+    ctrl.update(0.2); // pasa el fundido de entrada (0.15 s)
     expect(pesoDe(ctrl, 'Gesto_Pensar')).toBeCloseTo(0.8, 2);
     ctrl.release('Gesto_Pensar', 0.3);
     ctrl.update(0.1);
@@ -109,6 +114,39 @@ describe('AnimationController', () => {
     avanzar(ctrl, 0.4);
     expect(pesoDe(ctrl, 'Gesto_Pensar')).toBeUndefined();
     expect(ctrl.isActive('Gesto_Pensar')).toBe(false);
+    ctrl.dispose();
+  });
+
+  it('los gestos entran en ~0.15 s (no de golpe) y salen por defecto en 0.4 s', () => {
+    const { ctrl } = crear();
+    ctrl.playBase('Tablet_Sostener', 0);
+    ctrl.hold('Gesto_Pensar', 1);
+    ctrl.update(0.075);
+    expect(pesoDe(ctrl, 'Gesto_Pensar')).toBeCloseTo(0.5, 1);
+    ctrl.update(0.1);
+    expect(pesoDe(ctrl, 'Gesto_Pensar')).toBeCloseTo(1, 2);
+    ctrl.release('Gesto_Pensar');
+    ctrl.update(0.2);
+    expect(pesoDe(ctrl, 'Gesto_Pensar')).toBeGreaterThan(0.3); // a media salida sigue presente
+    ctrl.update(0.25);
+    expect(pesoDe(ctrl, 'Gesto_Pensar')).toBeUndefined();
+    ctrl.dispose();
+  });
+
+  it('el fundido de las bases sale de la duración del clip (0.2–0.45 s) salvo Tablet_*', () => {
+    expect(fundidoDeBase('Tablet_Presentar', 1.5)).toBe(0.25);
+    expect(fundidoDeBase('Tablet_Sostener', 9)).toBe(0.25);
+    expect(fundidoDeBase('Saludo', 3)).toBeCloseTo(0.225, 5);
+    expect(fundidoDeBase('Reposo_Flotar', 6)).toBeCloseTo(FUNDIDO_BASE_MAX, 6);
+    expect(fundidoDeBase('Corto', 0.5)).toBe(FUNDIDO_BASE_MIN);
+    const { ctrl } = crear();
+    ctrl.playBase('Reposo_Flotar', 0);
+    avanzar(ctrl, 0.1);
+    ctrl.playBase('Saludo'); // fundido por defecto: 0.225 s
+    ctrl.update(0.1);
+    expect(bases(ctrl)).toHaveLength(2);
+    avanzar(ctrl, 0.3);
+    expect(bases(ctrl)).toHaveLength(1);
     ctrl.dispose();
   });
 
