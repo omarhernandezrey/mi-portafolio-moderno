@@ -6,7 +6,7 @@
 Un personaje 3D que acompaña al visitante por la web (vuela a zonas libres de la pantalla) y abre el chat del asistente **dentro de la pantalla de la tablet física que sostiene**. No es un chatbot convencional, ni un avatar 2D, ni una ventana flotante.
 
 ## Lo que no se toca
-- `public/models/robotcito/robotcito_v10.glb` (versión vigente), `src/lib/robot/contrato.json`. `robotcito_v06.glb`, `robotcito_v07.glb` y `robotcito_v08.glb` se conservan como respaldo (retirarlo lo decide Omar). `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB, pero la web ya no los reproduce (la tablet va siempre en la mano).
+- `public/models/robotcito/robotcito_v11.glb` (versión vigente desde el 12 dic), `src/lib/robot/contrato.json`. `robotcito_v10.glb` (anterior), `robotcito_v06.glb`, `robotcito_v07.glb` y `robotcito_v08.glb` se conservan como respaldo (retirarlo lo decide Omar). `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB, pero la web ya no los reproduce (la tablet va siempre en la mano).
 - `src/components/shared/Card.tsx`, resto del portafolio. `WhatsAppFloatingButton.tsx` no se modifica: ya no se monta siempre (Omar aprobó retirarlo del `ClientProvider`), pero sigue como respaldo sin WebGL o si el modelo falla.
 - Sin claves de API en cliente, `NEXT_PUBLIC_*`, archivos públicos ni GLB (fase 7: Route Handler).
 
@@ -82,3 +82,19 @@ Verificado en Chrome (984×526 y 495×536, el mínimo de la ventana): vuelo ~2 s
 **v08 (30 nov 2026):** corrige el roce de v07 (canto inferior 0.4–1.3 cm dentro del cuerpo). En `rig_comun.py`: `SOSTENER_POS` (-0.04, -0.36, 0.05) con elevación −6°, `PRESENTAR_POS` y 1.5 cm más adelante y la puerta de Presentar desde k = 0. `91_validar_agarre.py`: 0 cm de penetración en cuerpo y cabeza en los 6 clips `Tablet_*` y 0 vértices de mano sobre la pantalla en Conversar; costuras entre clips ≤ 1e-3. Misma geometría de tablet, contrato idéntico salvo `archivo`. Verificado en Chrome (escritorio): flujo Sacar → Conversar, envío, Escape → IDLE y escala 0.001.
 
 **Revisión del diff (30 nov 2026), aplicado:** chat visible sin ancla (sin WebGL), contenedor sin captura de clics, historial enfocable con teclado, ancla sin asignaciones por fotograma y con escrituras al DOM solo si cambian, umbral de área 1 px², foco inicial sin desplazamiento, textos ≥ 12 px, `aria-expanded` desde el chat, `role="status"` permanente, regex escapada que conserva el ZWJ. Re-verificado: error por esquina 0.18 px, envío y cierre con Escape correctos, 220 tests en verde.
+
+## Actuación de nivel videojuego (12 dic 2026, rama `feat/robot-actuacion`)
+**Fase A — en código, sobre el mismo GLB** (`91c94e5`):
+- `src/lib/robot/resorte.ts`: resorte de segundo orden y ruido fBm determinista; base del resto.
+- Mirada (`gazeController.ts`): los ojos van primero con sacadas y micro-sacadas cada 0.4–1.5 s; la cabeza sigue con resorte (1.6 Hz, ζ 0.75) y ladeo.
+- Cara (`faceController.ts`): parpadeo asimétrico (cierra 0.07 s, abre 0.16 s, intervalo 1.8–6 s, 15 % dobles); morphs que entran rápido y salen lento, con «pop» al cambiar de emoción.
+- Secundario (`secundario.ts`, aplicado tras el mixer en `frameLoop.ts`): antena con inercia, cuerpo inclinado por la aceleración del vuelo, respiración y aplastar/estirar ≤ 4 % en `raiz`. Con el chat abierto o con movimiento reducido se apaga del todo (la homografía de la tablet no se mueve).
+- Fundidos por clip en `animationController.ts`; decaimiento cuadrático de `Mover_*`.
+- Luz y postproceso (`RobotScene.tsx`, `PostProceso.tsx`): ACES con exposición 1.05, luz de contorno y Bloom (umbral 0.9) solo si el renderer admite half float; en táctil sin MSAA y a media resolución. Dependencia nueva: `@react-three/postprocessing`.
+
+**Fase B — Blender, GLB v11** (`922a1de`):
+- Los scripts viven en `~/Documentos/robotcito-blender/scripts/` y se construyen con `construir_portafolio.py` sobre `modelos/robotcito_portafolio.blend` (copia de `robotcito_rig.blend` reservada al portafolio). No se tocan `robotcito_jarvis.blend`, `export/jarvis/` ni `robotcito_rig.blend`. Hay un respaldo previo en `respaldos/2026-12-12_pre_actuacion/`.
+- `15_gestos.py` reescrito: anticipación, desfase cuerpo → cabeza → brazo → antena y asentamiento, con curvas nuevas en `anim_comun.py`. `Tablet_Presentar` y `Tablet_Retirar` (`13_animaciones.py`) se anticipan y se pasan antes de asentarse.
+- Validación: `92_validar_actuacion.py` (nuevo) exige que cada gesto termine neutro y que la antena llegue después del cuerpo. Además siguen pasando las costuras de 13 y `91_validar_agarre.py` (0 penetración). Si falla, no se exporta.
+- Contrato idéntico al de v10 salvo `archivo`: mismos clips, duraciones, huesos y morphs. GLB de 139.534 triángulos y 1,17 MB.
+
