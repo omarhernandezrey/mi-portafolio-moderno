@@ -25,7 +25,7 @@ import {
   rangoCop,
   valoresPresupuestoCop,
 } from '@/data/precios';
-import { COMPETIDORES_CO, PRICING_LAST_REVIEWED } from '@/data/pricing-sources';
+import { COMPETIDORES_CO, PRICING_LAST_REVIEWED_COP } from '@/data/pricing-sources';
 import { serviciosProgramaticos } from '@/data/servicios';
 import { SERVICES_CATALOG } from '@/lib/services/catalog';
 
@@ -67,6 +67,37 @@ describe('bandas de PRECIOS_COP', () => {
   });
 });
 
+describe('revisión de diciembre de 2026 (solo COP)', () => {
+  it('los cuatro «desde» de entrada bajan y los máximos no cambian', () => {
+    expect(PRECIOS_COP.landing).toEqual({ min: 249_000, max: 690_000 });
+    expect(PRECIOS_COP.landingPremium).toEqual({ min: 490_000, max: 1_200_000 });
+    expect(PRECIOS_COP.corporativo).toEqual({ min: 690_000, max: 1_900_000 });
+    expect(PRECIOS_COP.ecommerce).toEqual({ min: 990_000, max: 3_500_000 });
+  });
+
+  it('se revisó en diciembre y Tres Company ya no cuenta: dejó de publicar precio', () => {
+    expect(PRICING_LAST_REVIEWED_COP).toBe('2026-12');
+    expect(COMPETIDORES_CO.some((c) => c.nombre === 'Tres Company')).toBe(false);
+  });
+
+  it('hay referencia de competencia para los servicios que antes no tenían', () => {
+    const cubiertos = new Set(COMPETIDORES_CO.map((c) => c.servicio));
+    for (const servicio of [
+      'mantenimientoTienda',
+      'performance',
+      'auditoriaTecnica',
+      'retainer',
+      'ecommerceMedida',
+      'webAppMvp',
+      'mvpStartup',
+      'dashboard',
+      'pwa',
+    ] as const) {
+      expect(cubiertos.has(servicio)).toBe(true);
+    }
+  });
+});
+
 describe('le gana a la competencia registrada', () => {
   it('hay competidores registrados para los servicios que más se cotizan', () => {
     const cubiertos = new Set(COMPETIDORES_CO.map((c) => c.servicio));
@@ -83,10 +114,10 @@ describe('le gana a la competencia registrada', () => {
   );
 
   it('cada competidor trae fuente verificable y fecha de consulta del mes de revisión', () => {
-    expect(PRICING_LAST_REVIEWED).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+    expect(PRICING_LAST_REVIEWED_COP).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
     for (const c of COMPETIDORES_CO) {
       expect(c.url).toMatch(/^https:\/\//);
-      expect(c.consultado.startsWith(PRICING_LAST_REVIEWED)).toBe(true);
+      expect(c.consultado.startsWith(PRICING_LAST_REVIEWED_COP)).toBe(true);
     }
   });
 });
@@ -152,6 +183,33 @@ describe('las páginas de servicios muestran las mismas cifras', () => {
     expect(respuesta('mantenimiento-web', 'Cuánto cuesta')).toContain(
       `${desdeCop(PRECIOS_COP.mantenimiento)}/mes`,
     );
+  });
+});
+
+describe('condiciones de la oferta en español', () => {
+  const porId = Object.fromEntries(serviciosProgramaticos.map((s) => [s.id, s]));
+  const faq = (id: string, fragmento: string): string => {
+    const encontrada = porId[id].faqs.find((f) => f.q.includes(fragmento));
+    if (!encontrada) throw new Error(`No hay FAQ «${fragmento}» en ${id}`);
+    return encontrada.a;
+  };
+
+  it('el dominio no va incluido: el cliente lo compra a su nombre', () => {
+    const a = faq('landing-page', 'dominio');
+    expect(a).toMatch(/a tu nombre/);
+    expect(a).toMatch(/sin costo/);
+  });
+
+  it('el cliente ve una muestra antes de pagar', () => {
+    for (const id of ['landing-page', 'desarrollo-web', 'e-commerce']) {
+      expect(faq(id, 'antes de pagar')).toMatch(/muestra/);
+    }
+  });
+
+  it('los plazos se dan en días hábiles', () => {
+    expect(porId['landing-page'].deliveryTime).toMatch(/3 a 5 días hábiles/);
+    expect(porId['desarrollo-web'].deliveryTime).toMatch(/8 días hábiles/);
+    expect(porId['e-commerce'].deliveryTime).toMatch(/12 días hábiles/);
   });
 });
 

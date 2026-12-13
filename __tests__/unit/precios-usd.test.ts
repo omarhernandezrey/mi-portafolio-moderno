@@ -22,7 +22,7 @@ import {
   rangoUsd,
   valoresPresupuestoUsd,
 } from '@/data/precios';
-import { COMPETIDORES_US, PRICING_LAST_REVIEWED } from '@/data/pricing-sources';
+import { COMPETIDORES_US, PRICING_LAST_REVIEWED_USD } from '@/data/pricing-sources';
 import { serviciosProgramaticos } from '@/data/servicios';
 import { SERVICES_CATALOG } from '@/lib/services/catalog';
 
@@ -86,7 +86,7 @@ describe('le gana a la competencia registrada de EE. UU.', () => {
   it('cada competidor trae fuente verificable y fecha de consulta del mes de revisión', () => {
     for (const c of COMPETIDORES_US) {
       expect(c.url).toMatch(/^https:\/\//);
-      expect(c.consultado.startsWith(PRICING_LAST_REVIEWED)).toBe(true);
+      expect(c.consultado.startsWith(PRICING_LAST_REVIEWED_USD)).toBe(true);
     }
   });
 });

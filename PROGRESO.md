@@ -37,6 +37,31 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Chatbot de ventas — fase 1 de 7 hecha: precios de diciembre, solo español (12 dic)
+
+Fuente: el documento de Omar «Precios y ofertas dic 2026». Es privado y **no
+va al repo**, porque el repo es público. Su sección 9 es la especificación
+del bot, en 7 fases, una por sesión.
+
+**Fase 1, rama `feat/precios-dic-2026`:**
+- **Precios:** los nuevos «desde» en COP son landing $249.000, premium
+  $490.000, corporativo $690.000 y tienda $990.000. Los máximos no cambian.
+- **Competencia:** `COMPETIDORES_CO` se volvió a consultar el 12‑12. Tres
+  Company salió porque ya no publica precio. Entró una referencia para cada
+  servicio que no tenía.
+- **Fecha de revisión:** la fecha se separa por mercado:
+  `PRICING_LAST_REVIEWED_COP = '2026-12'` y `PRICING_LAST_REVIEWED_USD = '2026-11'`.
+- **Textos en español:**
+  - el dominio no va incluido; el cliente lo compra a su nombre y se conecta sin costo;
+  - plazos de 3 a 5, 8 y 12 días hábiles;
+  - pregunta nueva: «¿Puedo ver la página antes de pagar?».
+- **Inglés y USD no se tocaron:** Omar decidió que el inglés llevará su propia especificación.
+
+**Siguiente, fase 2 del bot:** antes de escribir código, Omar confirma las
+decisiones de la 9.3. Los pisos de negociación y los regalos van **solo en el
+servidor** (variable de entorno o Supabase), nunca en `src/data/`. El PDF de
+ofertas para WhatsApp se regenera fuera del repo.
+
 ### Robot 3D acompañante — EN PRODUCCIÓN (30 nov)
 
 Spec y evidencia en `docs/specs/robot-3d.md`. Fases 1–5 y la corrección

@@ -16,6 +16,13 @@
  * Ninguna escala se obtiene convirtiendo la otra: cada una se fija contra
  * los precios que publican los competidores de su propio mercado.
  *
+ * Revisión de diciembre de 2026, solo COP, por decisión de Omar: los cuatro
+ * «desde» de entrada bajan (landing $249.000, premium $490.000, corporativo
+ * $690.000, tienda $990.000), el dominio deja de contarse dentro del precio
+ * (lo compra el cliente a su nombre) y la competencia se vuelve a leer el
+ * 12 de diciembre. Tres Company sale porque ya no publica precio. La escala
+ * en USD no se tocó.
+ *
  * Revisión de noviembre de 2026, por decisión de Omar:
  *
  *   - COP: la escala anterior partía de $1.8M por una landing, la banda de
@@ -35,8 +42,12 @@
  */
 import type { ServicioConPrecio } from './precios';
 
-/** Mes de la última revisión de precios, en formato AAAA-MM. */
-export const PRICING_LAST_REVIEWED = '2026-11';
+/**
+ * Mes de la última revisión de cada escala, en formato AAAA-MM. Cada mercado
+ * se revisa por separado: la revisión de diciembre de 2026 solo tocó COP.
+ */
+export const PRICING_LAST_REVIEWED_COP = '2026-12';
+export const PRICING_LAST_REVIEWED_USD = '2026-11';
 
 export interface PricingSource {
   market: 'CO' | 'US' | 'LATAM';
@@ -102,12 +113,12 @@ const FUENTE_COMPARATIVA_CPE =
 export const COMPETIDORES_CO: readonly CompetidorCo[] = [
   // ── Landing o sitio de una página ──────────────────────────────────────
   {
-    nombre: 'Tres Company',
+    nombre: 'Anuncio de Armenia (Colombia Move)',
     servicio: 'landing',
-    desdeCop: 350_000,
-    url: 'https://trescompany.com.co/paginas-web-economicas/',
-    nota: 'Páginas web económicas «desde $350.000». Incluye dominio y hosting el primer año.',
-    consultado: '2026-11-27',
+    desdeCop: 250_000,
+    url: 'https://colombiamove.com/anuncio/paginas-web-profesionales-para-negocios-con-boton-de-dfe01324',
+    nota: 'Freelancer que vende en línea a todo el país. Muestra la página antes de cobrar.',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Muselab',
@@ -115,7 +126,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 590_000,
     url: 'https://muselab.com.co/diseno-paginas-web-economicas/',
     nota: 'Landing en WordPress, hasta 5 secciones. Incluye dominio .com, hosting y SSL por un año.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Marketing CPE',
@@ -123,7 +134,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 680_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Plan Platinum, precio propio publicado en su comparativa de octubre de 2026.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Pacoweb',
@@ -131,7 +142,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 699_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Cifra tomada de la comparativa de Marketing CPE (octubre de 2026).',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Tu Negocio WB',
@@ -139,7 +150,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 760_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Cifra tomada de la comparativa de Marketing CPE (octubre de 2026).',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   // ── Sitio corporativo ──────────────────────────────────────────────────
   {
@@ -148,7 +159,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 950_000,
     url: 'https://muselab.com.co/diseno-paginas-web-economicas/',
     nota: 'Plan «Web Completa», hasta 5 páginas. Incluye dominio, hosting y SSL por un año.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Marketing CPE',
@@ -156,7 +167,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 950_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Web informativa o corporativa, precio propio publicado.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Pacoweb',
@@ -164,7 +175,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 999_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Cifra tomada de la comparativa de Marketing CPE (octubre de 2026).',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   // ── Tienda online ──────────────────────────────────────────────────────
   {
@@ -173,7 +184,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 1_590_000,
     url: 'https://muselab.com.co/diseno-paginas-web-economicas/',
     nota: 'Tienda WooCommerce, hasta 15 productos, pagos con Wompi o MercadoPago.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Marketing CPE',
@@ -181,7 +192,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 1_800_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Tienda online, precio propio publicado.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Pacoweb',
@@ -189,7 +200,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 2_499_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'Cifra tomada de la comparativa de Marketing CPE (octubre de 2026).',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   // ── Mantenimiento mensual ──────────────────────────────────────────────
   {
@@ -198,7 +209,7 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 180_000,
     url: 'https://macgraficas.com/mantenimiento-de-paginas-web/',
     nota: 'Plan Esencial mensual: actualizaciones, copia semanal, monitoreo y 1 hora de soporte.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'Marketing CPE (rango de agencias)',
@@ -206,16 +217,16 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 200_000,
     url: FUENTE_COMPARATIVA_CPE,
     nota: 'No es un plan propio: es el piso mensual que el artículo atribuye a las agencias.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
   },
   // ── Auditoría SEO técnica ──────────────────────────────────────────────
   {
     nombre: 'ClikRank',
     servicio: 'seoTecnico',
-    desdeCop: 350_000,
+    desdeCop: 490_000,
     url: 'https://clikrank.com/servicio/auditoria-seo',
-    nota: 'Auditoría SEO «desde $350.000», pago único.',
-    consultado: '2026-11-27',
+    nota: 'Auditoría SEO exprés, pago único. La completa cuesta $980.000.',
+    consultado: '2026-12-12',
   },
   {
     nombre: 'WebHexUp',
@@ -223,7 +234,80 @@ export const COMPETIDORES_CO: readonly CompetidorCo[] = [
     desdeCop: 600_000,
     url: 'https://www.webhexup.com/seo-tecnico/',
     nota: 'Plan Técnico Básico: auditoría única, pago único.',
-    consultado: '2026-11-27',
+    consultado: '2026-12-12',
+  },
+  // ── Revisión de diciembre: servicios que no tenían referencia ─────────
+  {
+    nombre: 'Macgráficas',
+    servicio: 'mantenimientoTienda',
+    desdeCop: 790_000,
+    url: 'https://macgraficas.com/mantenimiento-de-paginas-web/',
+    nota: 'Plan mensual para tiendas, más IVA.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Macgráficas',
+    servicio: 'performance',
+    desdeCop: 340_000,
+    url: 'https://macgraficas.com/mantenimiento-de-paginas-web/',
+    nota: 'Reparación u optimización puntual, unos $340.000 por intervención, sin plan mensual.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'ClikRank',
+    servicio: 'auditoriaTecnica',
+    desdeCop: 490_000,
+    url: 'https://clikrank.com/servicio/auditoria-seo',
+    nota: 'Auditoría exprés, pago único. Completa $980.000; con implementación $2.100.000.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Laboratorio Web',
+    servicio: 'retainer',
+    desdeCop: 500_000,
+    url: FUENTE_COMPARATIVA_CPE,
+    nota: 'Acompañamiento mensual de $500.000, cifra de la comparativa de Marketing CPE.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Suweb',
+    servicio: 'ecommerceMedida',
+    desdeCop: 3_950_000,
+    url: FUENTE_COMPARATIVA_CPE,
+    nota: 'Tienda online, cifra de la comparativa de Marketing CPE.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Cangrejo Digital',
+    servicio: 'webAppMvp',
+    desdeCop: 15_000_000,
+    url: 'https://cangrejodigital.com/diseno-web/cuanto-cuesta-pagina-web-colombia/',
+    nota: 'Web a la medida «desde $15.000.000»: reservas, integraciones y sistemas internos. Gama alta.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Cangrejo Digital',
+    servicio: 'mvpStartup',
+    desdeCop: 15_000_000,
+    url: 'https://cangrejodigital.com/diseno-web/cuanto-cuesta-pagina-web-colombia/',
+    nota: 'Web a la medida «desde $15.000.000»: reservas, integraciones y sistemas internos. Gama alta.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Cangrejo Digital',
+    servicio: 'dashboard',
+    desdeCop: 15_000_000,
+    url: 'https://cangrejodigital.com/diseno-web/cuanto-cuesta-pagina-web-colombia/',
+    nota: 'Web a la medida «desde $15.000.000»: reservas, integraciones y sistemas internos. Gama alta.',
+    consultado: '2026-12-12',
+  },
+  {
+    nombre: 'Cangrejo Digital',
+    servicio: 'pwa',
+    desdeCop: 15_000_000,
+    url: 'https://cangrejodigital.com/diseno-web/cuanto-cuesta-pagina-web-colombia/',
+    nota: 'Web a la medida «desde $15.000.000»: reservas, integraciones y sistemas internos. Gama alta.',
+    consultado: '2026-12-12',
   },
 ] as const;
 
