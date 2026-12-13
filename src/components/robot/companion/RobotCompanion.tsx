@@ -13,6 +13,7 @@ import { useRobotBridge } from '../hooks/useRobotBridge';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { crearEchoTransport } from '../lab/echoTransport';
 import { medirObstaculos } from './obstaculos';
+import { CLASE_LIENZO_EXPANDIDO, CLASE_VELO } from './claseChat';
 
 const RobotScene = dynamic(() => import('../RobotScene'), { ssr: false });
 
@@ -48,7 +49,7 @@ interface Props {
  * pantalla (márgenes o esquinas inferiores; en móvil, solo las esquinas), en escritorio pasea de
  * vez en cuando entre los sitios libres de ambos lados, y al pulsarlo abre la
  * tablet con el chat. En escritorio, antes de abrirla vuela al centro de la pantalla y el chat
- * queda sobre un velo; en móvil y tablet ocupa la pantalla. Con el chat abierto se queda quieto:
+ * queda sobre un velo; en móvil y tablet ocupa la pantalla, también sobre el velo. Con el chat abierto se queda quieto:
  * solo se mueven la cara y la llama.
  */
 export default function RobotCompanion({ onFallo }: Props) {
@@ -333,20 +334,18 @@ export default function RobotCompanion({ onFallo }: Props) {
   return (
     <>
       {expandido && (
-        // Velo de escritorio: apaga la página detrás del chat. Pulsarlo equivale a la X.
+        // Velo: apaga la página detrás del chat en cualquier ancho. Pulsarlo equivale a la X.
         <div
           aria-hidden="true"
           onClick={cerrarChat}
-          className="fixed inset-0 z-[9998] hidden bg-secondary-bg/70 backdrop-blur-sm lg:block"
+          className={CLASE_VELO}
         />
       )}
       <div
         ref={contenedorRef}
         className={
           expandido
-            ? // Móvil y tablet: pantalla completa. Escritorio: lienzo transparente a pantalla completa sobre el
-              // velo. Pulsar fuera de la tablet cierra (ver `clic`).
-              'fixed inset-0 z-[10000] !transform-none overflow-hidden bg-secondary-bg lg:bg-transparent'
+            ? CLASE_LIENZO_EXPANDIDO
             : 'pointer-events-none fixed left-0 top-0 z-[9999]'
         }
         style={expandido ? undefined : { width: tamano.ancho, height: tamano.alto }}
