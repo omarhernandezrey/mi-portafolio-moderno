@@ -38,6 +38,14 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Tablet del chat en el móvil: sin «borrar» y sin teclado al abrir (13 dic)
+
+Rama `fix/chat-tablet-movil`. Lo pidió Omar tras probarla en su teléfono.
+- **Quitado el botón «Borrar conversación»** de la cabecera, junto con la clave `robotChat.clear` de los textos. La cabecera queda con WhatsApp y cerrar. `limpiar` sigue en `useRobotChat` (el reductor lo prueba), pero ya no lo usa ninguna interfaz.
+- **En pantallas táctiles (`pointer: coarse`) el foco inicial va al diálogo**, no al campo, para que el teclado no tape la tablet al abrirla. Con ratón y teclado el foco sigue yendo al campo. `useFocusTrap` acepta una función para decidirlo en el momento de abrir.
+- **Pruebas:** `ChatTablet.test.tsx` comprueba que no hay botón de borrar y el foco en táctil. Cypress ya no borra entre casos (no hacía falta).
+- **Pendiente, aparte:** la tablet vertical en el móvil, que Omar eligió en lugar de agrandar la apaisada. Necesita el GLB nuevo en `~/Documentos/robotcito-blender`. Está en el punto 8 de mejoras de `docs/bot-ventas.md`.
+
 ### Chatbot de ventas — fase 7 de 7 HECHA: bot ENCENDIDO en producción (13 dic)
 
 **Rama `feat/bot-produccion`, mergeada en `5c68d86`.** El camino completo funciona

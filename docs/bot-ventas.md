@@ -51,11 +51,8 @@ vigilan.
 - **Apagado maestro:** `BOT_VENTAS_ENABLED` en Vercel.
   - Necesita un nuevo despliegue.
   - Hoy está en `true` en Production.
-  - En Preview hay dos entradas:
-    - una general (valor sin comprobar);
-    - otra en `true` solo para la rama `feat/bot-produccion`, ya borrada. Se
-      puede eliminar con
-      `vercel env rm BOT_VENTAS_ENABLED preview feat/bot-produccion`.
+  - En Preview queda una sola entrada, la general (valor sin comprobar). La
+    de la rama `feat/bot-produccion` se borró el 13 dic 2026.
 - **Con el bot apagado,** el visitante recibe el respaldo («Escríbale a Omar por
   WhatsApp…») y el mensaje se guarda igual.
 - **Topes de gasto** (`limites.ts`): `TOPE_DIARIO_USD = 5`, `TOPE_MENSUAL_USD = 90`.
@@ -118,6 +115,7 @@ nombres con números) y correos `@example.com`. **No toques
 | 5 | Revisión visual a 375 px en Chrome real | En la fase 7 la ventana de Chrome no pintaba; solo lo cubrió Cypress a 375×812 | Revisar a mano en el móvil |
 | 6 | Dos eventos de Realtime por mensaje | Uno de `messages` y otro de `conversations` (por el trigger). El margen de 500 ms los junta; se dejó así a propósito (hallazgo 8 de la fase 6) | Solo si molesta |
 | 7 | Seguimiento de resultados | Mirar en `/admin/bot` cuántas conversaciones llegan a `with_contact` y cuántas cotizan, antes de tocar el guion de venta | `bot_conteos_mes` |
+| 8 | Tablet vertical en el móvil | Omar la pidió el 13 dic 2026: en el teléfono la tablet apaisada deja poco sitio para escribir. Requiere modelo y animaciones nuevas en Blender, y ajustar `PANTALLA` y el encuadre | `src/lib/robot/tabletScreen.ts`, `RobotScene.tsx` (`PRIMER_PLANO`), GLB del robot |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.

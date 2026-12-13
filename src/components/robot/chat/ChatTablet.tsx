@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type RefObject, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, type RefObject, type SyntheticEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
@@ -70,7 +70,13 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
   const hintId = useId();
   const lista = chat.pantallaLista;
 
-  useFocusTrap(dialogRef, lista, inputRef);
+  // En pantalla táctil el foco inicial va al diálogo: enfocar el campo abriría el teclado y taparía la tablet
+  // antes de verla. Con ratón y teclado se escribe directamente.
+  const focoInicial = useCallback(
+    () => (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? dialogRef.current : inputRef.current),
+    [],
+  );
+  useFocusTrap(dialogRef, lista, focoInicial);
 
   // Escape cierra (el robot guarda la tablet). Solo con la pantalla lista.
   const { cerrar } = chat;
@@ -124,6 +130,7 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
       <div
         ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
@@ -139,7 +146,7 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
           }
         }}
         onPointerDown={detener}
-        className={`flex h-full w-full flex-col overflow-hidden rounded-[3%_/_4.5%] bg-card-bg text-text-main ${estado}`}
+        className={`flex h-full w-full flex-col overflow-hidden rounded-[3%_/_4.5%] bg-card-bg outline-none text-text-main ${estado}`}
       >
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
@@ -148,11 +155,6 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
             {t('dialogTitle')}
           </h2>
           <div className="flex items-center">
-            <button type="button" data-testid="robot-chat-clear" className={BTN_ICONO} onClick={chat.limpiar} disabled={chat.mensajes.length === 0 && !ocupado} aria-label={t('clear')} title={t('clear')}>
-              <svg {...ICONO}>
-                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
-              </svg>
-            </button>
             {/* WhatsApp: icono oficial pequeño con un pulso suave (solo si se permite movimiento). */}
             <a
               href={whatsappUrl}

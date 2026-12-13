@@ -40,13 +40,6 @@ function abrirChat() {
   cy.get(DIALOGO, { timeout: ESPERA_TABLET }).should('not.have.class', 'invisible').and('have.css', 'opacity', '1');
 }
 
-const CLEAR = '[data-testid="robot-chat-clear"]';
-/** Deja el chat sin mensajes (el botón de borrar está deshabilitado si ya está vacío): cada caso arranca limpio. */
-const conversacionNueva = () =>
-  cy.get(DIALOGO).then(($d) => {
-    const boton = $d.find(CLEAR);
-    if (!boton.prop('disabled')) cy.wrap(boton).click();
-  });
 const textarea = () => cy.get(`${DIALOGO} textarea`);
 const enlaceWhatsApp = () => cy.get(`${DIALOGO} a[href^="https://wa.me/"]`).first();
 
@@ -98,7 +91,6 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
     it('con la respuesta de respaldo (bot apagado) se ve el enlace a WhatsApp', () => {
       cy.intercept('POST', RUTA, respuestaTexto(TEXTO_RESPALDO, 'respaldo')).as('chat');
-      conversacionNueva();
       textarea().type('Hola{enter}');
       cy.wait('@chat');
       cy.get(DIALOGO).within(() => {
@@ -109,7 +101,6 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
     it('con un 503 se muestra el error recuperable y sigue el enlace a WhatsApp', () => {
       cy.intercept('POST', RUTA, { statusCode: 503, body: 'no disponible' }).as('chat');
-      conversacionNueva();
       textarea().type('Hola{enter}');
       cy.wait('@chat');
       cy.get(`${DIALOGO} [role="alert"]`, { timeout: 15000 }).should('be.visible');

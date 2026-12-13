@@ -357,7 +357,6 @@
     "dialogDescription": "Chat de texto con el asistente. Escape cierra el chat.",
     "openButton": "Hablar con el asistente",
     "close": "Cerrar chat",
-    "clear": "Borrar conversación",
     "send": "Enviar",
     "cancel": "Cancelar",
     "retry": "Reintentar",
