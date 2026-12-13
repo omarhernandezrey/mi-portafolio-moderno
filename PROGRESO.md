@@ -8,7 +8,8 @@
 > evidencia de cada tanda.
 
 **Última actualización:** 2026-12-13
-**Rama en curso:** chatbot de ventas, fases 5 a 7 (`feat/bot-avisos`, luego `feat/bot-admin` y `feat/bot-produccion`). El robot 3D (fases A y B de la actuación, GLB v11) ya está en `main` y en producción
+**Rama en curso:** ninguna. El chatbot de ventas (7 de 7) está en `main` y ENCENDIDO en producción. El robot 3D (fases A y B, GLB v11) también está en producción.
+**Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2077 tests en 156 suites (1 se salta) · typecheck 0 · 0 errores de lint
 
