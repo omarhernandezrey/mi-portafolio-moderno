@@ -37,6 +37,79 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Chatbot de ventas — fase 7 de 7: código en `main`, bot APAGADO en producción (13 dic)
+
+**Rama `feat/bot-produccion`, mergeada en `5c68d86`.** El camino completo funciona
+en la vista previa. Producción espera el OK de Omar.
+
+- **El robot del sitio usa el bot real** (`crearTransporteBot`, con el idioma del
+  sitio). El eco queda solo en `/robot-lab`. Con el bot apagado, el visitante
+  recibe el respaldo con WhatsApp.
+- **Criterio #1 de la 9.15:** antes del primer mensaje, la tablet muestra la
+  presentación fija («Asistente de Omar», una IA) y el aviso de datos con enlace a
+  `/privacidad`. El español es idéntico a `PRIMER_MENSAJE` y `AVISO_DATOS`, y lo
+  cruza un test.
+- **Borrar la conversación** cambia el `sessionId`, así que el servidor empieza una
+  conversación nueva.
+- **`business_type`:** `cotizar` recibe `negocio` opcional:
+  - saneado: sin `\p{C}` y como máximo 100 puntos de código;
+  - se guarda solo si estaba vacío;
+  - si no es válido o si guardarlo falla, la cotización sigue igual.
+- **Instrucciones:**
+  - no afirmar cantidades ni topes que no vengan de `cotizar`;
+  - en la primera objeción no se insinúan regalos ni rebajas.
+- **Vista previa de Vercel:** el chat se acepta desde su propio host cuando
+  `VERCEL_ENV=preview` (antes daba 403). Producción sigue aceptando solo
+  `SITE_URL`.
+- **Variables:** `BOT_VENTAS_ENABLED=true` solo en Preview de la rama
+  `feat/bot-produccion`. En Production sigue apagado.
+
+**Pruebas que corrieron:**
+- **Unitarias e integración:** `npm run verify` en TODO EN VERDE.
+- **Cypress `bot.cy.ts`:** 5 pasan y 1 pendiente (el caso sin WebGL se salta
+  porque hay WebGL). Con `/api/bot/chat` interceptado comprueba:
+  - aviso de IA y de datos, y la respuesta;
+  - respaldo con WhatsApp y un 503 recuperable;
+  - a 375×812 con toque, controles de 44 px o más y nada desborda.
+
+  Tarda unos 21 min con WebGL por software: el job `e2e` de CI tiene un tope de
+  45 min.
+- **Local con Claude real:**
+  - cotización de landing en $249.000, con cada dato tomado de `bot-ventas.ts`;
+  - en la primera objeción solo dio valor;
+  - quedaron guardados el contacto y `business_type='panadería'`;
+  - salieron los dos avisos de Telegram;
+  - el admin muestra el negocio.
+- **Vista previa** (`mi-portafolio-moderno-4rln44t58…vercel.app`):
+  - con el interruptor apagado responde el respaldo;
+  - con el interruptor encendido hizo una conversación real:
+    - `with_contact`, caliente;
+    - `business_type='ferretería'`, landing a $249.000;
+    - 10 mensajes y 1 lead;
+  - Telegram envió `conversacion_nueva` y `contacto_guardado` (logs de Vercel);
+  - el admin muestra el detalle;
+  - el nombre con dígitos lo rechazó la validación, como corresponde.
+- **Al terminar:** interruptor **apagado**, 0 conversaciones del bot y 0 leads de
+  prueba.
+
+**Pendiente de Omar, para encenderlo en producción:**
+1. confirmar las decisiones de la 9.3:
+   - precios, plazos, muestra gratis y concesiones;
+   - pago 50/50, validez de 15 días y respuesta en menos de 1 día hábil;
+   - USD sin rebajas y hosting;
+   - «Asistente de Omar» presentado como IA;
+   - facturas, IVA y contratos a cargo de Omar;
+2. después: `BOT_VENTAS_ENABLED=true` en Production, nuevo despliegue, encender el
+   interruptor en `/admin/bot`, una conversación real en omarhernandezrey.com,
+   revisión y borrado de los datos de prueba.
+
+**Lo que no cambia:**
+- Revisión visual en Chrome a 375 px: la ventana de Chrome no pintaba en esta
+  sesión. La cubre Cypress a 375×812.
+- Realtime en vivo para el owner necesita MFA. Sin MFA, refresco cada 15 s.
+
+---
+
 ### Chatbot de ventas — fase 6 de 7 hecha: bandeja del admin (13 dic)
 
 **Rama `feat/bot-admin`.** Migración `20261213_bot_admin.sql` aplicada en la base
