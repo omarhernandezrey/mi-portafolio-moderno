@@ -12,6 +12,7 @@
  */
 import { z } from 'zod';
 
+import { serverEnv } from '@/config/env';
 import { PRODUCTOS_NEGOCIABLES, type ProductoNegociable } from '@/data/bot-ventas';
 import { PRECIOS_COP } from '@/data/precios';
 
@@ -55,7 +56,7 @@ export function validarUltimosPrecios(valor: unknown): ResultadoValidacion {
  * avisa una vez en el registro con el motivo, nunca con el valor.
  */
 export function leerUltimosPrecios(
-  crudo: string | undefined = process.env.BOT_ULTIMOS_PRECIOS,
+  crudo: string | undefined = serverEnv.BOT_ULTIMOS_PRECIOS,
 ): UltimosPrecios | null {
   const texto = crudo?.trim();
   if (!texto) return null;

@@ -42,6 +42,8 @@ const serverSchema = z.object({
   HASHNODE_PUBLICATION_ID: z.string().optional(),
   /** `true` habilita la página interna /robot-lab (banco de pruebas del robot 3D). Vacío = 404. */
   ROBOT_LAB_ENABLED: z.string().optional(),
+  /** JSON con los últimos precios de negociación del bot (solo servidor). Vacía = el bot no rebaja. Lo valida src/lib/bot/negociacion.ts. */
+  BOT_ULTIMOS_PRECIOS: z.string().optional(),
 });
 
 export const serverEnv = {
@@ -69,6 +71,9 @@ export const serverEnv = {
 
   // Banco de pruebas del robot 3D (solo servidor)
   get ROBOT_LAB_ENABLED() { return process.env.ROBOT_LAB_ENABLED || ""; },
+
+  // Bot de ventas: últimos precios de negociación (solo servidor)
+  get BOT_ULTIMOS_PRECIOS() { return process.env.BOT_ULTIMOS_PRECIOS || ""; },
 
   // SEO verification keys
   get INDEXNOW_API_KEY() { return process.env.INDEXNOW_API_KEY || ""; },
