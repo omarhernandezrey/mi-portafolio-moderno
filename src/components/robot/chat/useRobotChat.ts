@@ -229,9 +229,11 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
     ctl?.abort();
     dispatch({ tipo: 'limpiar' });
     borrarHistorial(almacen === undefined ? almacenSesion() : almacen);
+    // Conversación nueva también en el servidor: si no, seguiría la anterior.
+    transporteRef.current.reiniciarSesion?.();
     setBorrador('');
     conversar('fin');
-  }, [almacen, conversar, pararEscucha]);
+  }, [almacen, conversar, pararEscucha, transporteRef]);
 
   const abrir = useCallback(() => {
     if (abierto) return;

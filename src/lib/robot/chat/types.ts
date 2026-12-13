@@ -28,6 +28,8 @@ export interface ChatTransport {
   /** `true` en transportes de desarrollo (sin conexión real): la UI lo etiqueta. */
   readonly desarrollo?: boolean;
   enviar(historial: readonly MensajeTransporte[], opciones: OpcionesEnvio): AsyncIterable<string>;
+  /** Empieza una conversación nueva en el servidor (al borrar el historial). El eco no hace nada. */
+  reiniciarSesion?(): void;
 }
 
 export type EstadoChat = 'inactivo' | 'pensando' | 'respondiendo' | 'error';

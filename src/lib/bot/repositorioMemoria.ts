@@ -85,6 +85,7 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
         temperature: 'cold',
         quotedService: null,
         quotedPriceCop: null,
+        businessType: null,
         giftGivenAt: null,
         giftDescription: null,
         discountGivenAt: null,
@@ -149,6 +150,13 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
       c.tokensIn = suyos.reduce((t, m) => t + (m.tokensIn ?? 0), 0);
       c.tokensOut = suyos.reduce((t, m) => t + (m.tokensOut ?? 0), 0);
       c.costUsd = Number(suyos.reduce((t, m) => t + (m.costUsd ?? 0), 0).toFixed(6));
+    },
+
+    async guardarNegocio(id, negocio) {
+      const c = porId(id);
+      if (c.businessType !== null) return false;
+      c.businessType = negocio;
+      return true;
     },
 
     async concederRegalo(id, descripcion, ahoraIso) {

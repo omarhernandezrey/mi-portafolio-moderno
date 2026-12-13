@@ -28,11 +28,20 @@ jest.mock('next-intl', () => {
 });
 jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
 jest.mock('next/navigation', () => ({ usePathname: () => '/es/robot-lab' }));
+// next-intl/navigation es ESM: el Link con idioma se simula con un ancla.
+jest.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
+    <a href={`/es${href}`} {...resto}>
+      {children}
+    </a>
+  ),
+}));
 
 const T = esCommon.robotChat;
 
 /** Transporte manejado a mano desde la prueba. */
 function controlable(desarrollo = false) {
+  const reinicios = { n: 0 };
   const cola: Array<{ tipo: 'tok'; v: string } | { tipo: 'fin' } | { tipo: 'err'; e: Error }> = [];
   let despertar: (() => void) | null = null;
   const empujar = (x: (typeof cola)[number]) => {
@@ -42,6 +51,7 @@ function controlable(desarrollo = false) {
   const llamadas: Array<{ historial: unknown; signal: AbortSignal }> = [];
   const transporte: ChatTransport = {
     desarrollo,
+    reiniciarSesion: () => void reinicios.n++,
     enviar(historial, { signal }) {
       llamadas.push({ historial, signal });
       return (async function* () {
@@ -57,6 +67,7 @@ function controlable(desarrollo = false) {
   };
   return {
     transporte,
+    reinicios,
     llamadas,
     token: (v: string) => act(async () => empujar({ tipo: 'tok', v })),
     terminar: () => act(async () => empujar({ tipo: 'fin' })),
@@ -315,8 +326,61 @@ describe('ChatTablet', () => {
     await c.token('x');
     await c.terminar();
     await user.click(screen.getByRole('button', { name: T.clear }));
-    expect(screen.getByText(T.empty)).toBeInTheDocument();
+    expect(screen.getByText(T.intro)).toBeInTheDocument();
     expect(screen.queryByText('hola')).toBeNull();
+  });
+
+  it('con transporte real y sin mensajes muestra la presentación y el aviso de datos con enlace a /privacidad', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    expect(within(d).getByText(T.intro)).toBeInTheDocument();
+    expect(within(d).getByText(T.dataNotice)).toBeInTheDocument();
+    expect(within(d).queryByText(T.empty)).toBeNull();
+    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    expect(enlace.getAttribute('href')).toMatch(/\/privacidad$/);
+    expect(enlace.className).toMatch(/min-h-\[44px\]/);
+  });
+
+  it('la presentación es fija: no se envía al servidor ni se cuenta como mensaje', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    expect(c.llamadas[0]!.historial).toEqual([{ rol: 'usuario', texto: 'Hola' }]);
+    expect(screen.getByText(T.intro)).toBeInTheDocument();
+  });
+
+  it('con transporte de desarrollo no hay presentación ni aviso: queda el texto actual y la etiqueta de eco', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(true).transporte} />);
+    const d = await abrir(user);
+    expect(within(d).queryByText(T.intro)).toBeNull();
+    expect(within(d).queryByText(T.dataNotice)).toBeNull();
+    expect(within(d).queryByRole('link', { name: T.privacyLink })).toBeNull();
+    expect(within(d).getByText(T.empty)).toBeInTheDocument();
+    expect(within(d).getByText(T.devLabel)).toBeInTheDocument();
+  });
+
+  it('Borrar conversación pide al transporte una sesión nueva', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.token('x');
+    await c.terminar();
+    expect(c.reinicios.n).toBe(0);
+    await user.click(screen.getByRole('button', { name: T.clear }));
+    expect(c.reinicios.n).toBe(1);
+  });
+
+  it('el botón de borrar lleva data-testid para las pruebas e2e', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    expect(within(d).getByRole('button', { name: T.clear })).toHaveAttribute('data-testid', 'robot-chat-clear');
   });
 
   it('los botones de acción miden al menos 44 px (clases de tamaño táctil)', async () => {

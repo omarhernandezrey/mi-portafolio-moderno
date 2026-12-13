@@ -133,6 +133,8 @@ jobs:
   e2e:
     name: Tests E2E (Cypress)
     runs-on: ubuntu-latest
+    # bot.cy.ts espera ~2,5 min a que la tablet del robot se asiente con WebGL por software.
+    timeout-minutes: 45
     needs: build
     # Requiere secrets reales de Supabase para funcionar
     # Si no estan configurados, el job se salta (exit 0)
@@ -208,7 +210,7 @@ jobs:
 
       - name: Ejecutar Cypress
         if: steps.check_secrets.outputs.skip != 'true'
-        run: npx cypress run --spec "cypress/e2e/smoke.cy.ts,cypress/e2e/visual-regression.cy.ts"
+        run: npx cypress run --spec "cypress/e2e/smoke.cy.ts,cypress/e2e/visual-regression.cy.ts,cypress/e2e/bot.cy.ts"
 
       # T-23: las capturas de regresión visual (home, visor de proyectos,
       # login del panel a 375/1280px) se suben en CADA corrida, no solo si

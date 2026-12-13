@@ -62,6 +62,24 @@ describe('instrucciones del bot', () => {
     expect(revisarCifras(texto, { idioma: 'es' })).toEqual({ ok: true, violaciones: [] });
   });
 
+  it('exige que lo que un producto incluye o limita venga del resultado de cotizar', () => {
+    const plano = texto.replace(/\s+/g, ' ');
+    expect(plano).toMatch(/incluye o limita/);
+    expect(plano).toMatch(/solo lo afirmas si viene en el resultado de `cotizar`/);
+    expect(plano).toMatch(/Nunca inventes cantidades ni topes/);
+  });
+
+  it('en la primera objeción prohíbe insinuar regalo, detalle adicional o rebaja', () => {
+    const plano = texto.replace(/\s+/g, ' ');
+    expect(plano).toMatch(/primera objeción no insinúes ningún regalo, detalle adicional ni rebaja/);
+    expect(plano).toMatch(/concesiones solo salen de `aplicar_concesion`/);
+  });
+
+  it('pide pasar el negocio a cotizar y omitirlo si no lo dijo', () => {
+    const plano = texto.replace(/\s+/g, ' ');
+    expect(plano).toMatch(/a qué se dedica su negocio, pásalo en `negocio` al llamar a `cotizar`/);
+  });
+
   it('es determinista (misma cadena en cada llamada, requisito de la caché)', () => {
     expect(construirInstrucciones()).toBe(texto);
   });

@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, type RefObject, type SyntheticEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
+import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
 import { usePathname } from 'next/navigation';
 import { track } from '@vercel/analytics';
 import { FaWhatsapp } from 'react-icons/fa';
@@ -88,6 +90,9 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
   const enCurso: MensajeChat | null = chat.estado === 'respondiendo' ? (chat.mensajes[chat.mensajes.length - 1] ?? null) : null;
   const completos = enCurso ? chat.mensajes.slice(0, -1) : chat.mensajes;
   const vacio = chat.borrador.trim() === '';
+  // Con transporte real, el visitante ve que es una IA y que se guarda la conversación antes de escribir.
+  const presentacion = !chat.desarrollo;
+  const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
 
   // Autoscroll al final (sin animación: respeta prefers-reduced-motion). También al quedar
   // lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero.
@@ -143,7 +148,7 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
             {t('dialogTitle')}
           </h2>
           <div className="flex items-center">
-            <button type="button" className={BTN_ICONO} onClick={chat.limpiar} disabled={chat.mensajes.length === 0 && !ocupado} aria-label={t('clear')} title={t('clear')}>
+            <button type="button" data-testid="robot-chat-clear" className={BTN_ICONO} onClick={chat.limpiar} disabled={chat.mensajes.length === 0 && !ocupado} aria-label={t('clear')} title={t('clear')}>
               <svg {...ICONO}>
                 <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
               </svg>
@@ -182,13 +187,19 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
           tabIndex={0}
           className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
+          {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
+          {presentacion && (
+            <ol aria-label={t('roleAssistant')} className="mb-1.5 flex flex-col">
+              <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} />
+            </ol>
+          )}
           {/* Solo los mensajes completos están en la región viva: no se anuncia token a token. */}
           <ol aria-label={t('historyLabel')} aria-live="polite" aria-relevant="additions" className="flex flex-col gap-1.5">
             {completos.map((m) => (
               <Burbuja key={m.id} m={m} etiquetas={etiquetas} />
             ))}
           </ol>
-          {completos.length === 0 && !enCurso && !ocupado && <p className="text-xs text-text-muted">{t('empty')}</p>}
+          {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className="text-xs text-text-muted">{t('empty')}</p>}
           {enCurso && (
             <ol aria-hidden="true" className="mt-1.5 flex flex-col gap-1.5">
               <Burbuja m={enCurso} etiquetas={etiquetas} />
@@ -207,6 +218,20 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
             </div>
           )}
         </div>
+
+        {avisoDatos && (
+          <p className="shrink-0 border-t border-primary/20 px-2 pt-1 text-xs text-text-muted">
+            {t('dataNotice')}{' '}
+            <Link
+              href={RUTA_POLITICA_PRIVACIDAD}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center py-0 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {t('privacyLink')}
+            </Link>
+          </p>
+        )}
 
         <form
           className="flex shrink-0 items-end gap-1 border-t border-primary/20 p-1.5"

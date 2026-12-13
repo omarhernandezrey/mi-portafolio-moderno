@@ -28,6 +28,8 @@ export interface OpcionesTransporteBot {
   almacen?: AlmacenSesion | null;
   entorno?: () => EntornoBot;
   generarId?: () => string;
+  /** Idioma del sitio (locale de next-intl). Si falta, se deduce del navegador. */
+  idioma?: 'es' | 'en';
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,8 +57,11 @@ export function crearTransporteBot(opciones: OpcionesTransporteBot = {}): ChatTr
   const generarId = opciones.generarId ?? (() => crypto.randomUUID());
   const entorno = opciones.entorno ?? entornoPorDefecto;
   let enMemoria: string | null = null;
+  // Tras `reiniciarSesion` manda este id aunque el almacén no se pueda escribir.
+  let reiniciada: string | null = null;
 
   function sessionId(): string {
+    if (reiniciada) return reiniciada;
     const almacen = opciones.almacen === undefined ? almacenPorDefecto() : opciones.almacen;
     try {
       const guardado = almacen?.getItem(CLAVE_SESION_BOT);
@@ -76,6 +81,17 @@ export function crearTransporteBot(opciones: OpcionesTransporteBot = {}): ChatTr
   }
 
   return {
+    reiniciarSesion(): void {
+      const nuevo = generarId();
+      reiniciada = nuevo;
+      enMemoria = null;
+      const almacen = opciones.almacen === undefined ? almacenPorDefecto() : opciones.almacen;
+      try {
+        almacen?.setItem(CLAVE_SESION_BOT, nuevo);
+      } catch {
+        /* se queda en memoria */
+      }
+    },
     async *enviar(historial: readonly MensajeTransporte[], { signal }: OpcionesEnvio): AsyncGenerator<string> {
       const ultimo = [...historial].reverse().find((m) => m.rol === 'usuario');
       if (!ultimo) throw new Error('sin mensaje del usuario');
@@ -89,7 +105,7 @@ export function crearTransporteBot(opciones: OpcionesTransporteBot = {}): ChatTr
           mensaje: ultimo.texto,
           pagina: ctx.pathname,
           referrer: ctx.referrer,
-          idioma: ctx.idioma,
+          idioma: opciones.idioma ?? ctx.idioma,
           dispositivo: ctx.dispositivo,
         }),
         signal,

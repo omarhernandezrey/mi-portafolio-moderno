@@ -94,6 +94,10 @@ export const HERRAMIENTAS: readonly DefinicionHerramienta[] = [
     {
       servicio: { type: 'string', enum: [...SERVICIOS], description: 'Clave del servicio de la lista.' },
       moneda: { type: 'string', enum: ['COP', 'USD'], description: 'COP para español; USD si el visitante escribe en inglés.' },
+      negocio: {
+        type: 'string',
+        description: 'Tipo de negocio del visitante en pocas palabras, si lo dijo (p. ej. "panadería"). Omítelo si no lo dijo.',
+      },
     },
     ['servicio', 'moneda'],
   ),
@@ -169,7 +173,25 @@ const fallo = (contenido: string): ResultadoHerramienta => ({ contenido, esError
 /* cotizar                                                             */
 /* ------------------------------------------------------------------ */
 
-const cotizarSchema = z.strictObject({ servicio: z.enum(SERVICIOS), moneda: z.enum(['COP', 'USD']) });
+const cotizarSchema = z.strictObject({
+  servicio: z.enum(SERVICIOS),
+  moneda: z.enum(['COP', 'USD']),
+  // Un negocio que no es texto no rechaza la cotización: simplemente se ignora.
+  negocio: z.string().optional().catch(undefined),
+});
+
+/** Máximo que admite la columna `business_type` (CHECK de la base). */
+const MAX_NEGOCIO = 100;
+
+/** Sin caracteres de control, espacios colapsados y recortado; `null` si no queda nada. */
+export function sanearNegocio(valor: string | undefined): string | null {
+  if (valor === undefined) return null;
+  // Controles (saltos, tabuladores) a espacio; el resto de \p{C} (ancho cero, bidi, privados) se quita.
+  const limpio = valor.replace(/\p{Cc}/gu, ' ').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim();
+  // Por puntos de código: no parte emojis ni pares sustitutos.
+  const recortado = Array.from(limpio).slice(0, MAX_NEGOCIO).join('').trim();
+  return recortado === '' ? null : recortado;
+}
 
 /** Texto que devuelve `cotizar`. Pura: la usa también la prueba de autoconsistencia. */
 export function resultadoCotizar(servicio: ServicioConPrecio, moneda: 'COP' | 'USD'): ResultadoHerramienta {
@@ -213,6 +235,16 @@ async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<Resul
   const r = cotizarSchema.safeParse(input);
   if (!r.success) return fallo('Entrada no válida: use un servicio de la lista y moneda COP o USD.');
   const { servicio, moneda } = r.data;
+
+  // Se guarda solo la primera vez: el filtro `is null` va en la base, no aquí.
+  const negocio = sanearNegocio(r.data.negocio);
+  if (negocio && !ctx.conv.businessType) {
+    try {
+      if (await ctx.repo.guardarNegocio(ctx.conv.id, negocio)) ctx.conv.businessType = negocio;
+    } catch {
+      /* el negocio es un dato accesorio: si no se guarda, la cotización sigue */
+    }
+  }
 
   const cambios = {
     quotedService: servicio,
