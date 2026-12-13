@@ -83,14 +83,14 @@ Verificado en Chrome (984×526 y 495×536, el mínimo de la ventana): vuelo ~2 s
 
 **Revisión del diff (30 nov 2026), aplicado:** chat visible sin ancla (sin WebGL), contenedor sin captura de clics, historial enfocable con teclado, ancla sin asignaciones por fotograma y con escrituras al DOM solo si cambian, umbral de área 1 px², foco inicial sin desplazamiento, textos ≥ 12 px, `aria-expanded` desde el chat, `role="status"` permanente, regex escapada que conserva el ZWJ. Re-verificado: error por esquina 0.18 px, envío y cierre con Escape correctos, 220 tests en verde.
 
-## Actuación de nivel videojuego (12 dic 2026, rama `feat/robot-actuacion`)
+## Actuación de nivel videojuego (12 dic 2026, en `main`)
 **Fase A — en código, sobre el mismo GLB** (`91c94e5`):
 - `src/lib/robot/resorte.ts`: resorte de segundo orden y ruido fBm determinista; base del resto.
 - Mirada (`gazeController.ts`): los ojos van primero con sacadas y micro-sacadas cada 0.4–1.5 s; la cabeza sigue con resorte (1.6 Hz, ζ 0.75) y ladeo.
 - Cara (`faceController.ts`): parpadeo asimétrico (cierra 0.07 s, abre 0.16 s, intervalo 1.8–6 s, 15 % dobles); morphs que entran rápido y salen lento, con «pop» al cambiar de emoción.
 - Secundario (`secundario.ts`, aplicado tras el mixer en `frameLoop.ts`): antena con inercia, cuerpo inclinado por la aceleración del vuelo, respiración y aplastar/estirar ≤ 4 % en `raiz`. Con el chat abierto o con movimiento reducido se apaga del todo (la homografía de la tablet no se mueve).
 - Fundidos por clip en `animationController.ts`; decaimiento cuadrático de `Mover_*`.
-- Luz y postproceso (`RobotScene.tsx`, `PostProceso.tsx`): ACES con exposición 1.05, luz de contorno y Bloom (umbral 0.9) solo si el renderer admite half float; en táctil sin MSAA y a media resolución. Dependencia nueva: `@react-three/postprocessing`.
+- Luz (`RobotScene.tsx`): ACES del propio renderer con exposición 1.05, luz de contorno y dos Lightformers. **Sin postproceso:** el Bloom (`EffectComposer` HalfFloat, umbral 0.9) hacía parpadear al robot, primero en el celular y, tras apagarlo en táctil, en escritorio. Se quitó el 12 dic (`32f810c`) junto con `@react-three/postprocessing` y `postprocessing`; `sinPostproceso.test.ts` falla si se vuelven a importar o declarar.
 
 **Fase B — Blender, GLB v11** (`922a1de`):
 - Los scripts viven en `~/Documentos/robotcito-blender/scripts/` y se construyen con `construir_portafolio.py` sobre `modelos/robotcito_portafolio.blend` (copia de `robotcito_rig.blend` reservada al portafolio). No se tocan `robotcito_jarvis.blend`, `export/jarvis/` ni `robotcito_rig.blend`. Hay un respaldo previo en `respaldos/2026-12-12_pre_actuacion/`.

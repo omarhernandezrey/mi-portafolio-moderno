@@ -61,11 +61,11 @@ de prueba, no del sitio). En `cypress/e2e/visual-regression.cy.ts`:
 las capturas de página completa (tardan 60–100 s). No quitar ninguna de las dos.
 **Arreglo zonas y móvil (30 nov):** en escritorio el robot pasea cada 10–14 s entre sitios libres de ambos lados (`elegirPaseo`); en móvil vertical la tablet sube (`AIRE_INFERIOR_MOVIL`) para que la barra inferior del teléfono no tape el campo de texto. Detalle en `docs/specs/robot-3d.md`.
 **Tablet siempre en la mano (30 nov):** el robot ya no saca la tablet de la maletica (que el visitante nunca veía): en reposo la lleva en la mano izquierda con `Tablet_Sostener` y de vez en cuando la toca con el índice derecho. El clic la presenta a dos manos (sorpresa → alegría → presentar → zoom → chat) y al cerrar vuelve a una mano (`Tablet_Retirar`). Sin cambios en Blender: `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB v10 sin usarse. Si el toque cada 9 s resulta demasiado frecuente, la opción es un v11 con un bucle más largo. Verificado en Chrome (escritorio 1093 px y móvil 457 px: agarre, clic, chat y cierre). En producción con el merge `d4adc4b`: CI en verde, Vercel READY y sin errores de runtime.
-**Actuación «de videojuego» (12 dic, rama `feat/robot-actuacion`):**
-- Fase A, en código (`91c94e5`): resortes, sacadas de mirada, parpadeo natural, expresiones con ataque y relajación, antena y cuerpo con inercia, y Bloom con tono ACES.
+**Actuación «de videojuego» (12 dic, en `main`):**
+- Fase A, en código (`91c94e5`): resortes, sacadas de mirada, parpadeo natural, expresiones con ataque y relajación, antena y cuerpo con inercia, y tono ACES. El Bloom se quitó después (ver abajo).
 - Fase B, en Blender (`922a1de`): GLB v11 con gestos anticipados, desfasados y asentados. El contrato no cambia salvo el archivo; v10 queda de respaldo.
 - `npm run verify` está en verde. Detalle en `docs/specs/robot-3d.md` § «Actuación».
-- Pendiente: el merge, con OK de Omar.
+- **Sin Bloom (merge `32f810c`):** el `EffectComposer` HalfFloat (Bloom + ToneMapping) hacía parpadear al robot «como un televisor con mala señal». Apagarlo solo en táctil no bastó: siguió en escritorio y pantallas grandes. Se quitó del todo y se desinstalaron `@react-three/postprocessing` y `postprocessing`; `__tests__/unit/robot/sinPostproceso.test.ts` impide que vuelvan. Omar confirmó en producción que ya no parpadea. **No reintroducir postproceso en el robot.**
 
 **Siguiente:** fase 6 del robot (personalidad, inactividad, sonido) y conectar el chat a
 Claude por Route Handler (nunca `NEXT_PUBLIC`).
