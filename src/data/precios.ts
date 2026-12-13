@@ -28,13 +28,13 @@ export interface BandaPrecio {
 
 export const PRECIOS_COP = {
   /** Landing o sitio de una sola página. */
-  landing: { min: 299_000, max: 690_000 },
+  landing: { min: 249_000, max: 690_000 },
   /** Landing con copy de venta, analítica y pruebas A/B. */
-  landingPremium: { min: 590_000, max: 1_200_000 },
+  landingPremium: { min: 490_000, max: 1_200_000 },
   /** Sitio corporativo de varias páginas. */
-  corporativo: { min: 790_000, max: 1_900_000 },
+  corporativo: { min: 690_000, max: 1_900_000 },
   /** Tienda online estándar con pasarela de pagos. */
-  ecommerce: { min: 1_190_000, max: 3_500_000 },
+  ecommerce: { min: 990_000, max: 3_500_000 },
   /** Tienda online con desarrollo a medida. */
   ecommerceMedida: { min: 3_900_000, max: 9_000_000 },
   /** Aplicación web a medida (MVP). */

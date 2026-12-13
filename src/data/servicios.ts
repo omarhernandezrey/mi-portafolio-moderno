@@ -94,12 +94,13 @@ export const serviciosProgramaticos: ServicioProgramatico[] = [
     ],
     faqs: [
       { q: '¿Cuánto cuesta una página web en {ciudad}?', a: `Los precios varían según complejidad: landing pages desde ${desdeCop(PRECIOS_COP.landing)}, sitios corporativos desde ${desdeCop(PRECIOS_COP.corporativo)}, e-commerce desde ${desdeCop(PRECIOS_COP.ecommerce)}.` },
-      { q: '¿Cuánto tiempo toma desarrollar mi sitio?', a: 'Landing pages: 2-3 semanas. Sitios corporativos: 4-6 semanas. E-commerce: 6-10 semanas.' },
-      { q: '¿Incluye diseño o debo tenerlo listo?', a: 'El diseño está incluido. Trabajamos juntos en Figma hasta que estés 100% satisfecho.' }
+      { q: '¿Cuánto tiempo toma desarrollar mi sitio?', a: 'Landing pages: 3 a 5 días hábiles. Sitios corporativos de hasta 5 páginas: 8 días hábiles. E-commerce de hasta 20 productos: 12 días hábiles. Los días cuentan desde que nos entregas las fotos y los textos.' },
+      { q: '¿Incluye diseño o debo tenerlo listo?', a: 'El diseño está incluido. Trabajamos juntos en Figma hasta que estés 100% satisfecho.' },
+      { q: '¿Puedo ver la página antes de pagar?', a: 'Sí. Antes de pagar te mostramos una muestra gratis de tu página; si te convence, seguimos.' }
     ],
     priceRange: rangoCop(BANDA_DESARROLLO_WEB),
     priceFromCop: BANDA_DESARROLLO_WEB.min,
-    deliveryTime: '2-10 semanas según complejidad',
+    deliveryTime: '8 días hábiles (sitio de hasta 5 páginas)',
     nameEn: 'Web Development',
     h1En: 'Professional Web Development in {city}',
     h2En: 'High-Performance Websites for Businesses in {city}',
@@ -205,11 +206,12 @@ export const serviciosProgramaticos: ServicioProgramatico[] = [
     faqs: [
       { q: '¿Cuánto cuesta una tienda online?', a: `E-commerce estándar desde ${desdeCop(PRECIOS_COP.ecommerce)}. E-commerce personalizado desde ${desdeCop(PRECIOS_COP.ecommerceMedida)}.` },
       { q: '¿Qué pasarela de pagos usar?', a: 'En Colombia recomendamos Wompi (tiene PSE, tarjetas, Nequi). Para internacional: Stripe o PayPal.' },
-      { q: '¿Puedo gestionar productos yo mismo?', a: 'Sí, incluimos un panel intuitivo donde puedes agregar, editar y eliminar productos sin saber código.' }
+      { q: '¿Puedo gestionar productos yo mismo?', a: 'Sí, incluimos un panel intuitivo donde puedes agregar, editar y eliminar productos sin saber código.' },
+      { q: '¿Puedo ver la tienda antes de pagar?', a: 'Sí. Antes de pagar te mostramos una muestra gratis de tu tienda; si te convence, seguimos.' }
     ],
     priceRange: rangoCop(BANDA_ECOMMERCE),
     priceFromCop: BANDA_ECOMMERCE.min,
-    deliveryTime: '6-10 semanas',
+    deliveryTime: '12 días hábiles (hasta 20 productos)',
     nameEn: 'E-Commerce Development',
     h1En: 'High-Impact E-Commerce Development in {city}',
     h2En: 'Sell Your Products Online in {city} and Beyond',
@@ -315,11 +317,12 @@ export const serviciosProgramaticos: ServicioProgramatico[] = [
     faqs: [
       { q: '¿Cuánto cuesta una landing page?', a: `Landing pages profesionales desde ${desdeCop(PRECIOS_COP.landing)}. Con A/B testing y optimización avanzada desde ${desdeCop(PRECIOS_COP.landingPremium)}.` },
       { q: '¿Landing page o sitio web completo?', a: 'Si tienes un objetivo específico (vender un producto, captar leads), landing page. Si necesitas presencia institucional completa, sitio web.' },
-      { q: '¿Incluye hosting y dominio?', a: 'Incluimos configuración en tu hosting. Si no tienes, te recomendamos las mejores opciones según tu presupuesto.' }
+      { q: '¿Incluye hosting y dominio?', a: 'El dominio no está incluido: lo compras tú, a tu nombre, para que sea tuyo y no quede amarrado a nadie. Te acompañamos a comprarlo y lo conectamos sin costo. Si contratas el mantenimiento, nosotros nos encargamos del hosting.' },
+      { q: '¿Puedo ver la página antes de pagar?', a: 'Sí. Antes de pagar te mostramos una muestra gratis de tu página; si te convence, seguimos.' }
     ],
     priceRange: rangoCop(BANDA_LANDING),
     priceFromCop: BANDA_LANDING.min,
-    deliveryTime: '2-3 semanas',
+    deliveryTime: '3 a 5 días hábiles',
     nameEn: 'High-Converting Landing Pages',
     h1En: 'High-Converting Landing Pages in {city}',
     h2En: 'Landing Pages That Turn Visitors Into Customers in {city}',
