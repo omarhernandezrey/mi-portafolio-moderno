@@ -40,6 +40,7 @@ import {
 import type { DefinicionHerramienta } from '@/lib/bot/modelo';
 import type { UltimosPrecios } from '@/lib/bot/negociacion';
 import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
+import { nombreServicio, precioVigente, resumenCotizacion } from '@/lib/bot/resumen';
 
 const SERVICIOS = Object.keys(PRECIOS_COP) as [ServicioConPrecio, ...ServicioConPrecio[]];
 
@@ -398,23 +399,6 @@ async function guardarContacto(input: unknown, ctx: ContextoHerramientas): Promi
     );
   }
 
-  const cotizado = conv.quotedService
-    ? `Servicio cotizado: ${NOMBRE_SERVICIO[conv.quotedService as ServicioConPrecio] ?? conv.quotedService}` +
-      (conv.quotedPriceCop ? ` (${formatoCop(conv.quotedPriceCop)})` : '')
-    : 'Sin cotización';
-  const notas = [cotizado, conv.giftDescription ? `Regalo: ${conv.giftDescription}` : null, `Idioma: ${conv.idioma}`]
-    .filter(Boolean)
-    .join('. ');
-
-  await repo.guardarLead({
-    conversacionId: conv.id,
-    nombre,
-    telefono: celular,
-    correo,
-    consentAt,
-    notas,
-  });
-
   const cambios = {
     botStatus: conv.botStatus === 'escalated' ? ('escalated' as const) : ('with_contact' as const),
     temperature: 'hot' as const,
@@ -423,7 +407,20 @@ async function guardarContacto(input: unknown, ctx: ContextoHerramientas): Promi
     visitorPhone: celular,
     visitorEmail: correo,
   };
-  await repo.actualizar(conv.id, cambios);
+  const resumen = resumenCotizacion({ ...conv, ...cambios });
+
+  await repo.guardarLead({
+    conversacionId: conv.id,
+    nombre,
+    telefono: celular,
+    correo,
+    consentAt,
+    notas: resumen,
+    servicio: nombreServicio(conv.quotedService),
+    presupuesto: precioVigente(conv),
+  });
+
+  await repo.actualizar(conv.id, { ...cambios, summary: resumen });
   Object.assign(conv, cambios);
   await ctx.avisarOmar('contacto_guardado', { conversacionId: conv.id });
 
@@ -439,7 +436,7 @@ async function guardarContacto(input: unknown, ctx: ContextoHerramientas): Promi
 
 const escalarSchema = z.strictObject({ motivo: z.string().trim().min(1).max(300) });
 
-async function escalarConversacion(ctx: ContextoHerramientas, _motivo: string): Promise<void> {
+async function escalarConversacion(ctx: ContextoHerramientas, motivo: string): Promise<void> {
   const { conv, repo } = ctx;
   // `with_contact` no se degrada a `escalated`, y a Omar se le avisa solo en la primera transición.
   const yaAtendida = conv.botStatus === 'escalated' || conv.botStatus === 'with_contact';
@@ -448,11 +445,10 @@ async function escalarConversacion(ctx: ContextoHerramientas, _motivo: string): 
     ...(yaAtendida ? {} : { botStatus: 'escalated' as const }),
     ...(pidioContacto ? { temperature: 'hot' as const } : {}),
   };
-  if (Object.keys(cambios).length > 0) {
-    await repo.actualizar(conv.id, cambios);
-    Object.assign(conv, cambios);
-  }
-  if (!yaAtendida) await ctx.avisarOmar('escalado', { conversacionId: conv.id });
+  if (Object.keys(cambios).length > 0) Object.assign(conv, cambios);
+  // Siempre se escribe: aunque el estado no cambie, el resumen se refresca con la cotización vigente.
+  await repo.actualizar(conv.id, { ...cambios, summary: resumenCotizacion(conv) });
+  if (!yaAtendida) await ctx.avisarOmar('escalado', { conversacionId: conv.id, motivo });
 }
 
 async function escalarAOmar(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {

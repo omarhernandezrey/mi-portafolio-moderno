@@ -5,7 +5,7 @@
  * Los «últimos precios» de aquí son SINTÉTICOS. Los reales viven solo en el
  * entorno privado y no pueden aparecer en el repositorio (es público).
  */
-import type { AvisarOmar, EventoAviso } from '@/lib/bot/avisos';
+import type { AvisarOmar, DatosAviso, EventoAviso } from '@/lib/bot/avisos';
 import { crearEstadoTurno, type ContextoHerramientas } from '@/lib/bot/herramientas';
 import type {
   BloqueRespuesta,
@@ -37,7 +37,7 @@ export async function nuevaConversacion(
   repo: RepositorioMemoria,
   parcial: Partial<{ sessionId: string; idioma: 'es' | 'en' }> = {},
 ): Promise<ConversacionBot> {
-  return repo.crear({
+  const { conversacion } = await repo.crear({
     sessionId: parcial.sessionId ?? UUID_A,
     idioma: parcial.idioma ?? 'es',
     startPage: '/',
@@ -45,6 +45,7 @@ export async function nuevaConversacion(
     device: 'mobile',
     ipHash: null,
   });
+  return conversacion;
 }
 
 export interface ContextoDePrueba extends ContextoHerramientas {
@@ -166,6 +167,11 @@ import type { ClienteModelo as ClienteM } from '@/lib/bot/modelo';
 
 export const ORIGEN_OK = 'https://omarhernandezrey.com';
 
+export interface AvisoRegistrado {
+  evento: EventoAviso;
+  datos: DatosAviso;
+}
+
 export function crearDependencias(
   opciones: {
     repo?: RepositorioMemoria;
@@ -174,17 +180,20 @@ export function crearDependencias(
     ultimos?: UltimosPrecios | null;
     plazoMs?: number;
   } = {},
-): DependenciasBot & { repo: RepositorioMemoria; avisos: EventoAviso[] } {
+): DependenciasBot & { repo: RepositorioMemoria; avisos: EventoAviso[]; avisosDatos: AvisoRegistrado[] } {
   const repo = opciones.repo ?? crearRepositorioMemoria();
   const avisos: EventoAviso[] = [];
+  const avisosDatos: AvisoRegistrado[] = [];
   const ultimos = opciones.ultimos === undefined ? ultimosSinteticos() : opciones.ultimos;
   const cliente = opciones.cliente === undefined ? null : opciones.cliente;
   return {
     repo,
     avisos,
+    avisosDatos,
     cliente: () => cliente,
-    avisarOmar: (e) => {
-      avisos.push(e);
+    avisarOmar: (evento, datos) => {
+      avisos.push(evento);
+      avisosDatos.push({ evento, datos });
     },
     ultimosPrecios: () => ultimos,
     ahora: () => new Date(repo.reloj()),

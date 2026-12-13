@@ -18,6 +18,7 @@ import {
   TEXTO_LIMITE_RITMO,
 } from '@/lib/bot/respaldo';
 import type { RepositorioBot } from '@/lib/bot/repositorio';
+import type { GastoAviso } from '@/lib/bot/avisos';
 
 export const MIN_MS_ENTRE_MENSAJES = 3_000;
 export const MAX_MENSAJES_POR_CONVERSACION = 30;
@@ -88,11 +89,53 @@ export async function revisarLimiteIp(repo: RepositorioBot, ipHash: string, ahor
   return cuantas >= MAX_CONVERSACIONES_POR_IP ? { ok: false, motivo: 'ip', texto: TEXTO_LIMITE_IP } : { ok: true };
 }
 
-/** true si el gasto del día (5 USD) o del mes (90 USD) ya se alcanzó. */
-export async function topeDeGastoAlcanzado(repo: RepositorioBot, ahora: Date): Promise<boolean> {
+export interface GastoActual {
+  dia: number;
+  mes: number;
+}
+
+/** Gasto de la API (USD) del día y del mes en Bogotá. */
+export async function gastoActual(repo: RepositorioBot, ahora: Date): Promise<GastoActual> {
   const [dia, mes] = await Promise.all([
     repo.gastoUsdDesde(inicioDiaBogota(ahora)),
     repo.gastoUsdDesde(inicioMesBogota(ahora)),
   ]);
-  return dia >= TOPE_DIARIO_USD || mes >= TOPE_MENSUAL_USD;
+  return { dia, mes };
+}
+
+export const alcanzaTope = (g: GastoActual): boolean => g.dia >= TOPE_DIARIO_USD || g.mes >= TOPE_MENSUAL_USD;
+
+/** true si el gasto del día (5 USD) o del mes (90 USD) ya se alcanzó. */
+export async function topeDeGastoAlcanzado(repo: RepositorioBot, ahora: Date): Promise<boolean> {
+  return alcanzaTope(await gastoActual(repo, ahora));
+}
+
+export const UMBRALES_AVISO_GASTO = [
+  { evento: 'gasto_90', fraccion: 0.9 },
+  { evento: 'gasto_70', fraccion: 0.7 },
+] as const;
+
+export interface CruceDeUmbral {
+  evento: (typeof UMBRALES_AVISO_GASTO)[number]['evento'];
+  gasto: GastoAviso;
+}
+
+/**
+ * Umbrales (70 % y 90 %) que este costo hizo cruzar, por periodo. Un aviso por
+ * cruce: si un solo mensaje salta los dos, va solo el más alto. Sin estado
+ * guardado: el gasto de antes y de después del mensaje basta para no repetir.
+ */
+export function umbralesCruzados(antes: GastoActual, costoUsd: number): CruceDeUmbral[] {
+  if (!(costoUsd > 0)) return [];
+  const periodos = [
+    { periodo: 'dia' as const, previo: antes.dia, topeUsd: TOPE_DIARIO_USD },
+    { periodo: 'mes' as const, previo: antes.mes, topeUsd: TOPE_MENSUAL_USD },
+  ];
+  const cruces: CruceDeUmbral[] = [];
+  for (const { periodo, previo, topeUsd } of periodos) {
+    const despues = previo + costoUsd;
+    const u = UMBRALES_AVISO_GASTO.find(({ fraccion }) => previo < fraccion * topeUsd && despues >= fraccion * topeUsd);
+    if (u) cruces.push({ evento: u.evento, gasto: { periodo, usd: Number(despues.toFixed(6)), topeUsd } });
+  }
+  return cruces;
 }

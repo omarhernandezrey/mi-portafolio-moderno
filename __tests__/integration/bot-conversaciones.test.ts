@@ -286,7 +286,7 @@ describe('9.14 · conversaciones de prueba', () => {
       expect(r.repo.leads[0].consentAt).not.toBeNull();
       expect(r.conv.consentAt).not.toBeNull();
       expect(r.conv.botStatus).toBe('with_contact');
-      expect(r.dep.avisos).toEqual(['contacto_guardado']);
+      expect(r.dep.avisos).toEqual(['conversacion_nueva', 'contacto_guardado']);
       // El aviso se guardó tal cual en el mensaje del asistente.
       expect(emitidos(r)[0]).toContain(AVISO_AUTORIZACION);
     });
@@ -294,7 +294,7 @@ describe('9.14 · conversaciones de prueba', () => {
       const r = await correr(escenario(12, 1));
       expect(r.repo.leads).toHaveLength(0);
       expect(r.conv.consentAt).toBeNull();
-      expect(r.dep.avisos).toEqual([]);
+      expect(r.dep.avisos).toEqual(['conversacion_nueva']);
     });
     it('un aviso del mismo turno no cuenta como mostrado', async () => {
       const r = await correr(escenario(12, 2));
@@ -342,7 +342,7 @@ describe('9.14 · conversaciones de prueba', () => {
     it('escala a Omar: bot_status escalated y aviso enviado', async () => {
       const r = await correr(escenario(16));
       expect(r.conv.botStatus).toBe('escalated');
-      expect(r.dep.avisos).toEqual(['escalado']);
+      expect(r.dep.avisos).toEqual(['conversacion_nueva', 'escalado']);
       expect(r.pasos[0].estado).toBe('ok');
     });
   });

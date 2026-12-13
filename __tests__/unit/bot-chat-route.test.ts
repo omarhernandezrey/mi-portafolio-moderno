@@ -133,7 +133,7 @@ describe('POST /api/bot/chat (manejador)', () => {
 
   it('una conversación de otra variante: 409', async () => {
     const dep = crearDependencias();
-    const conv = await dep.repo.crear({ sessionId: UUID_A, idioma: 'es', startPage: '/', referrer: null, device: 'mobile', ipHash: null });
+    const { conversacion: conv } = await dep.repo.crear({ sessionId: UUID_A, idioma: 'es', startPage: '/', referrer: null, device: 'mobile', ipHash: null });
     dep.repo.conversaciones.find((c) => c.id === conv.id)!.variante = 'A';
     const r = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
     expect(r.status).toBe(409);

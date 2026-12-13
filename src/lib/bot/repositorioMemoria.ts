@@ -32,6 +32,7 @@ export interface ConversacionEnMemoria extends ConversacionBot {
   referrer: string | null;
   device: string | null;
   creadaEn: number;
+  summary?: string;
 }
 
 export interface RepositorioMemoria extends RepositorioBot {
@@ -68,9 +69,13 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
       return conversaciones.find((c) => c.sessionId === sessionId) ?? null;
     },
 
+    async buscarPorId(conversacionId) {
+      return conversaciones.find((c) => c.id === conversacionId) ?? null;
+    },
+
     async crear(n: NuevaConversacion) {
       const existente = conversaciones.find((c) => c.sessionId === n.sessionId);
-      if (existente) return existente;
+      if (existente) return { conversacion: existente, creada: false };
       const c: ConversacionEnMemoria = {
         id: nuevoId('conv'),
         sessionId: n.sessionId,
@@ -98,7 +103,7 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
         creadaEn: reloj(),
       };
       conversaciones.push(c);
-      return c;
+      return { conversacion: c, creada: true };
     },
 
     async contarConversacionesDeIp(ipHash, desdeIso) {
@@ -174,6 +179,8 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
         existente.telefono ||= d.telefono;
         existente.conversacionId ||= d.conversacionId;
         existente.consentAt ||= d.consentAt;
+        existente.servicio ||= d.servicio;
+        existente.presupuesto ||= d.presupuesto;
         return { id: existente.id, creado: false };
       }
       const lead: LeadEnMemoria = { ...d, id: nuevoId('lead') };
