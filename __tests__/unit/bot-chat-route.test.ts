@@ -76,6 +76,64 @@ describe('POST /api/bot/chat (manejador)', () => {
     expect(dep.repo.mensajes.map((m) => m.role)).toEqual(['user', 'assistant']);
   });
 
+  describe('interruptor del admin', () => {
+    it('ajuste apagado: respaldo, aviso con respaldo apagado y sin llamar al modelo', async () => {
+      const cliente = crearClienteFalso([texto('no debe usarse')]);
+      const dep = crearDependencias({ cliente, interruptorAdmin: async () => false });
+      const r = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
+      expect(r.headers.get('x-bot-estado')).toBe('respaldo');
+      expect(await r.text()).toBe(TEXTO_RESPALDO);
+      expect(cliente.llamadas).toHaveLength(0);
+      expect(dep.repo.mensajes.map((m) => m.role)).toEqual(['user', 'assistant']);
+      expect(dep.avisosDatos.find((a) => a.evento === 'conversacion_nueva')?.datos.respaldo).toBe('apagado');
+    });
+
+    it('ajuste encendido: el bot responde', async () => {
+      const dep = crearDependencias({ cliente: crearClienteFalso([texto('Hola')]), interruptorAdmin: async () => true });
+      const r = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
+      expect(r.headers.get('x-bot-estado')).toBe('ok');
+    });
+
+    it('la lectura del ajuste lanza: se trata como apagado (respaldo), sin 500', async () => {
+      const cliente = crearClienteFalso([texto('no debe usarse')]);
+      const dep = crearDependencias({
+        cliente,
+        interruptorAdmin: async () => {
+          throw new Error('base caída');
+        },
+      });
+      const r = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
+      expect(r.status).toBe(200);
+      expect(r.headers.get('x-bot-estado')).toBe('respaldo');
+      expect(cliente.llamadas).toHaveLength(0);
+      expect(dep.repo.mensajes).toHaveLength(2);
+    });
+
+    it('variable de entorno apagada: respaldo sin consultar el ajuste ni llamar al modelo', async () => {
+      const cliente = crearClienteFalso([texto('no debe usarse')]);
+      const interruptorAdmin = jest.fn(async () => true);
+      const dep = crearDependencias({ cliente, config: { habilitado: false }, interruptorAdmin });
+      const r = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
+      expect(r.headers.get('x-bot-estado')).toBe('respaldo');
+      expect(interruptorAdmin).not.toHaveBeenCalled();
+      expect(cliente.llamadas).toHaveLength(0);
+    });
+
+    it('se lee en cada petición: apagarlo surte efecto en la siguiente', async () => {
+      let encendido = true;
+      const dep = crearDependencias({
+        cliente: crearClienteFalso([texto('uno'), texto('dos')]),
+        interruptorAdmin: async () => encendido,
+      });
+      const r1 = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
+      expect(r1.headers.get('x-bot-estado')).toBe('ok');
+      encendido = false;
+      dep.ahora = () => new Date(dep.repo.reloj() + 60_000);
+      const r2 = await manejarChat(peticion(cuerpoValido('Otra'), { ip: ipNueva() }), dep);
+      expect(r2.headers.get('x-bot-estado')).toBe('respaldo');
+    });
+  });
+
   it('sin clave de API (cliente nulo): respaldo guardando', async () => {
     const dep = crearDependencias({ cliente: null });
     const r = await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);

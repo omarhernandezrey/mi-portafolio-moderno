@@ -143,6 +143,12 @@ describe('Switch', () => {
     fireEvent.click(screen.getByRole('switch'));
     expect(onChange).toHaveBeenCalledWith(true);
   });
+
+  it('el área táctil mide 44px de alto aunque la pista mida 24px', () => {
+    render(<Switch checked={false} label="Notificaciones" onChange={() => {}} />);
+    // Dentro del borde quedan 22px; before:-inset-y-[0.6875rem] suma 11px por lado = 44px.
+    expect(screen.getByRole('switch')).toHaveClass('h-6', 'min-h-0', 'min-w-0', 'p-0', 'before:absolute', 'before:-inset-y-[0.6875rem]');
+  });
 });
 
 describe('Tabs', () => {

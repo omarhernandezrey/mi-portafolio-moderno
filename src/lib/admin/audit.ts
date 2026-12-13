@@ -69,7 +69,10 @@ export type AuditAction =
   | 'portfolio_service.restore'
   | 'portfolio_technology.restore'
   | 'portfolio_timeline.restore'
-  | 'portfolio_profile.restore';
+  | 'portfolio_profile.restore'
+  // Bot de ventas: el interruptor y el borrado de una conversación (sin datos personales).
+  | 'bot.settings_updated'
+  | 'bot.conversation_deleted';
 
 export type AuditActor = {
   userId: string;

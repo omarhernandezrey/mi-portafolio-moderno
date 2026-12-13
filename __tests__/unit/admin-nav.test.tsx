@@ -118,6 +118,15 @@ describe('AdminNav — interruptor de área', () => {
     expect(screen.getAllByRole('link', { name: /^Leads$/ }).length).toBeGreaterThan(0);
   });
 
+  it('Bot de ventas: lo ven owner y assistant en Negocio; un viewer no', () => {
+    mockUsePathname.mockReturnValue('/admin/negocio');
+    const { unmount } = render(<AdminNav role="assistant" userEmail="omar@example.com" />);
+    expect(screen.getAllByRole('link', { name: /Bot de ventas/ }).length).toBeGreaterThan(0);
+    unmount();
+    render(<AdminNav role="viewer" userEmail="omar@example.com" />);
+    expect(screen.queryByRole('link', { name: /Bot de ventas/ })).not.toBeInTheDocument();
+  });
+
   it('un viewer en Negocio no ve destinos solo-owner (p. ej. Facturación)', () => {
     mockUsePathname.mockReturnValue('/admin/negocio');
     render(<AdminNav role="viewer" userEmail="omar@example.com" />);

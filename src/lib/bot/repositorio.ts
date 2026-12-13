@@ -139,7 +139,7 @@ export interface RepositorioBot {
 /* Implementación con Supabase                                         */
 /* ------------------------------------------------------------------ */
 
-type Fila = Record<string, unknown>;
+export type Fila = Record<string, unknown>;
 
 /** Páginas de 1000 filas al sumar el gasto; 10 páginas (10 000 respuestas) cubren de sobra un mes bajo el tope; si se llega al límite falla cerrado. */
 const PAGINA_GASTO = 1000;
@@ -150,7 +150,7 @@ function lanzar(operacion: string, error: { code?: string } | null): void {
   if (error) throw new Error(`bot-db ${operacion}: ${error.code ?? 'error'}`);
 }
 
-function aConversacion(f: Fila): ConversacionBot {
+export function aConversacion(f: Fila): ConversacionBot {
   const num = (v: unknown) => (typeof v === 'number' ? v : Number(v ?? 0) || 0);
   const txt = (v: unknown) => (typeof v === 'string' ? v : null);
   return {

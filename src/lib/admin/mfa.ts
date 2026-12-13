@@ -20,3 +20,14 @@ export interface EstadoAal {
 export function necesitaDesafioMfa(estado: EstadoAal): boolean {
   return estado.nextLevel === 'aal2' && estado.currentLevel !== 'aal2';
 }
+
+/**
+ * Espejo de `private.bot_puede_leer()` (migración 20261213): Realtime solo
+ * entrega eventos del bot a `assistant`, o a `owner` con la sesión en aal2.
+ * Si esto da false, la bandeja no espera un canal que nunca va a avisar y se
+ * refresca cada 15 s desde el principio. No da acceso a nada: los datos los
+ * sigue leyendo el servidor.
+ */
+export function recibeEventosEnVivo(rol: string | null, currentLevel: NivelAal): boolean {
+  return rol === 'assistant' || (rol === 'owner' && currentLevel === 'aal2');
+}

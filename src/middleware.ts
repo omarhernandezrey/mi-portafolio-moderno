@@ -96,22 +96,26 @@ async function runSupabaseAuth(request: NextRequest) {
     return unauthorized(403, 'Sin rol de administración')
   }
 
+  // MFA (T-19): solo para `owner`, y solo si ya enroló un factor — Supabase
+  // sube `nextLevel` a aal2 únicamente en ese caso. Cubre páginas y API: sin
+  // esto, un owner con MFA enrolado y la sesión en aal1 (solo contraseña)
+  // podía llamar a /api/admin a mano. El desafío se resuelve en el cliente
+  // con supabase-js, sin pasar por /api/admin, así que no hay bucle. Tampoco
+  // bloquea la propia página del desafío (sería un bucle de redirección).
+  if (role === 'owner' && pathname !== '/admin/mfa-challenge') {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aal && necesitaDesafioMfa(aal)) {
+      if (isProtectedAdminApi) return unauthorized(403, 'Completa la verificación en dos pasos')
+      return NextResponse.redirect(new URL('/admin/mfa-challenge', request.url))
+    }
+  }
+
   if (isProtectedAdminApi) {
     const minRole = minRoleForApiRequest(pathname, request.method)
     if (!hasMinRole(role, minRole)) {
       return unauthorized(403, 'Permisos insuficientes')
     }
     return response
-  }
-
-  // MFA (T-19): solo para `owner`, y solo si ya enroló un factor — Supabase
-  // sube `nextLevel` a aal2 únicamente en ese caso. No bloquea la propia
-  // página del desafío (sería un bucle de redirección).
-  if (role === 'owner' && pathname !== '/admin/mfa-challenge') {
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (aal && necesitaDesafioMfa(aal)) {
-      return NextResponse.redirect(new URL('/admin/mfa-challenge', request.url))
-    }
   }
 
   if (!canAccessAdminPath(pathname, role)) {
