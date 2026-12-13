@@ -47,6 +47,12 @@ export function precioOferta(servicio: ServicioConPrecio, modo: ModoPrecio): str
   return modo === 'desde' ? `desde ${base}${sufijo}` : `${base}${sufijo}`;
 }
 
+/** Cómo se paga cada servicio: una vez, cada mes o por hora de trabajo. */
+export function tipoDePago(servicio: ServicioConPrecio): 'único' | 'mensual' | 'por hora' {
+  if (MENSUALES.has(servicio)) return 'mensual';
+  return servicio === 'consultoriaHora' ? 'por hora' : 'único';
+}
+
 /** Nombre sencillo de cada servicio, como lo dice el bot («página», no «landing»). */
 export const NOMBRE_SERVICIO: Readonly<Record<ServicioConPrecio, string>> = {
   landing: 'Página de una vista',
@@ -263,6 +269,21 @@ export const PRIMER_MENSAJE =
 /** Aviso visible antes del primer mensaje, con enlace a la política. */
 export const AVISO_DATOS = 'Esta conversación se guarda para poder atenderle.';
 export const RUTA_POLITICA_PRIVACIDAD = '/privacidad';
+
+/**
+ * Autorización que el servidor anexa, tal cual, a cada mensaje en que el bot
+ * pide los datos de contacto (9.7). Se guarda en el mensaje del asistente: esa
+ * es la constancia de que se mostró antes de capturar el contacto. Lo rige la
+ * ley colombiana de protección de datos; conviene que un abogado revise el texto.
+ */
+export const AVISO_AUTORIZACION =
+  'Al enviarlos autoriza a Omar Hernández a contactarlo sobre esta cotización. ' +
+  `Política de privacidad: ${RUTA_POLITICA_PRIVACIDAD}`;
+
+/** Versión en inglés del mismo aviso, para conversaciones en `en`. Misma ruta; nada añadido. */
+export const AVISO_AUTORIZACION_EN =
+  'By sending them you authorize Omar Hernández to contact you about this quote. ' +
+  `Privacy policy: ${RUTA_POLITICA_PRIVACIDAD}`;
 
 /* ------------------------------------------------------------------ */
 /* Qué cotizar según el negocio y lo que pida                          */

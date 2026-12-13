@@ -1,0 +1,492 @@
+/**
+ * Herramientas del bot de ventas. Las ejecuta el SERVIDOR: el modelo no hace
+ * cuentas ni decide concesiones, solo pide una herramienta y repite lo que
+ * esta devuelve.
+ *
+ *   cotizar           precio, inclusiones, plazo y dominio desde `src/data`.
+ *   aplicar_concesion regalo (uno) y último precio (uno), con UPDATE condicional.
+ *   pedir_datos       sin parámetros: avisa al servidor que el bot va a pedir
+ *                     nombre, celular y correo. El servidor anexa al mensaje el
+ *                     texto de autorización (`AVISO_AUTORIZACION`). Se eligió
+ *                     por ser la opción más simple (un campo en `cotizar` o
+ *                     `escalar` obligaría a mezclar dos decisiones en una).
+ *   guardar_contacto  valida y guarda el lead. Exige que el aviso de
+ *                     autorización haya salido en un turno ANTERIOR.
+ *   escalar_a_omar    marca la conversación como escalada y avisa a Omar.
+ *
+ * Cada entrada se valida con zod; si no es válida el resultado va con
+ * `esError: true` para que el modelo corrija una sola vez.
+ */
+import { z } from 'zod';
+
+import type { AvisarOmar } from '@/lib/bot/avisos';
+import {
+  CONDICIONES,
+  INCLUSIONES,
+  NOMBRE_SERVICIO,
+  PRODUCTOS_NEGOCIABLES,
+  REGALOS,
+  precioOferta,
+  tipoDePago,
+} from '@/data/bot-ventas';
+import {
+  COSTO_DOMINIO_ANUAL_COP,
+  PRECIOS_COP,
+  PRECIOS_USD,
+  formatoCop,
+  formatoUsd,
+  type ServicioConPrecio,
+} from '@/data/precios';
+import type { DefinicionHerramienta } from '@/lib/bot/modelo';
+import type { UltimosPrecios } from '@/lib/bot/negociacion';
+import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
+
+const SERVICIOS = Object.keys(PRECIOS_COP) as [ServicioConPrecio, ...ServicioConPrecio[]];
+
+/** Servicios con precio cerrado; los demás son «desde» y los confirma Omar. */
+const SERVICIOS_DE_PRECIO_FIJO: ReadonlySet<ServicioConPrecio> = new Set([
+  'landing',
+  'landingPremium',
+  'corporativo',
+  'ecommerce',
+  'mantenimiento',
+  'mantenimientoTienda',
+  'retainer',
+  'consultoriaHora',
+]);
+
+const esProductoNegociable = (s: ServicioConPrecio): s is (typeof PRODUCTOS_NEGOCIABLES)[number] =>
+  (PRODUCTOS_NEGOCIABLES as readonly string[]).includes(s);
+
+/* ------------------------------------------------------------------ */
+/* Definiciones que se mandan al modelo (fijas: van antes del system)  */
+/* ------------------------------------------------------------------ */
+
+export const NOMBRES_HERRAMIENTAS = [
+  'cotizar',
+  'aplicar_concesion',
+  'pedir_datos',
+  'guardar_contacto',
+  'escalar_a_omar',
+] as const;
+export type NombreHerramienta = (typeof NOMBRES_HERRAMIENTAS)[number];
+
+function definicion(
+  name: NombreHerramienta,
+  description: string,
+  properties: Record<string, unknown>,
+  required: string[],
+): DefinicionHerramienta {
+  return {
+    name,
+    description,
+    strict: true,
+    eager_input_streaming: true,
+    input_schema: { type: 'object', properties, required, additionalProperties: false },
+  };
+}
+
+export const HERRAMIENTAS: readonly DefinicionHerramienta[] = [
+  definicion(
+    'cotizar',
+    'Devuelve el precio real, lo que incluye, el plazo y la nota del dominio de un servicio de la lista. Úsala siempre antes de decir una cifra.',
+    {
+      servicio: { type: 'string', enum: [...SERVICIOS], description: 'Clave del servicio de la lista.' },
+      moneda: { type: 'string', enum: ['COP', 'USD'], description: 'COP para español; USD si el visitante escribe en inglés.' },
+    },
+    ['servicio', 'moneda'],
+  ),
+  definicion(
+    'aplicar_concesion',
+    'Pide al servidor un regalo o el último precio de un producto. El servidor decide si corresponde; repite solo lo que devuelva.',
+    {
+      tipo: { type: 'string', enum: ['regalo', 'ultimo_precio'] },
+      producto: { type: 'string', enum: [...SERVICIOS], description: 'Clave del producto que se negocia.' },
+    },
+    ['tipo', 'producto'],
+  ),
+  definicion(
+    'pedir_datos',
+    'Llámala en el mismo turno en que vas a pedir nombre, celular y correo. El servidor añade el aviso de autorización ' +
+      'al mensaje; no escriba ningún aviso de autorización ni de privacidad.',
+    {},
+    [],
+  ),
+  definicion(
+    'guardar_contacto',
+    'Valida y guarda los datos de contacto del visitante. Solo después de haberlos pedido con pedir_datos en un mensaje anterior.',
+    {
+      nombre: { type: 'string' },
+      celular: { type: 'string', description: 'Celular colombiano; acepta +57 y espacios.' },
+      correo: { type: 'string' },
+    },
+    [],
+  ),
+  definicion(
+    'escalar_a_omar',
+    'Pasa la conversación a Omar y le avisa. Úsala cuando pidan algo fuera de la lista, menos que la última oferta, factura, IVA, contrato, una queja o hablar con una persona.',
+    { motivo: { type: 'string', description: 'Una frase corta con el motivo.' } },
+    ['motivo'],
+  ),
+];
+
+/* ------------------------------------------------------------------ */
+/* Contexto y resultado                                                */
+/* ------------------------------------------------------------------ */
+
+/** Lo que las herramientas se dicen entre sí dentro de un mismo turno. */
+export interface EstadoTurno {
+  /** El modelo llamó a `pedir_datos`: el servidor anexa el aviso de autorización. */
+  pidioDatos: boolean;
+  /** El regalo se dio en este turno: el último precio tiene que esperar al siguiente. */
+  regaloEnEsteTurno: boolean;
+}
+
+export const crearEstadoTurno = (): EstadoTurno => ({ pidioDatos: false, regaloEnEsteTurno: false });
+
+export interface ContextoHerramientas {
+  repo: RepositorioBot;
+  /** Se actualiza a medida que las herramientas cambian la conversación. */
+  conv: ConversacionBot;
+  avisarOmar: AvisarOmar;
+  ultimosPrecios: () => UltimosPrecios | null;
+  ahora: () => Date;
+  estado: EstadoTurno;
+}
+
+export interface ResultadoHerramienta {
+  contenido: string;
+  esError: boolean;
+  /** Cifras que este resultado le permite decir al bot en este turno. */
+  cifras: number[];
+}
+
+const ok = (contenido: string, cifras: number[] = []): ResultadoHerramienta => ({ contenido, esError: false, cifras });
+const fallo = (contenido: string): ResultadoHerramienta => ({ contenido, esError: true, cifras: [] });
+
+/* ------------------------------------------------------------------ */
+/* cotizar                                                             */
+/* ------------------------------------------------------------------ */
+
+const cotizarSchema = z.strictObject({ servicio: z.enum(SERVICIOS), moneda: z.enum(['COP', 'USD']) });
+
+/** Texto que devuelve `cotizar`. Pura: la usa también la prueba de autoconsistencia. */
+export function resultadoCotizar(servicio: ServicioConPrecio, moneda: 'COP' | 'USD'): ResultadoHerramienta {
+  const modo = SERVICIOS_DE_PRECIO_FIJO.has(servicio) ? 'fijo' : 'desde';
+  const banda = moneda === 'COP' ? PRECIOS_COP[servicio] : PRECIOS_USD[servicio];
+  const formato = moneda === 'COP' ? formatoCop : formatoUsd;
+  const sufijo = tipoDePago(servicio) === 'mensual' ? ' al mes' : tipoDePago(servicio) === 'por hora' ? ' la hora' : '';
+  const precio = moneda === 'COP' ? precioOferta(servicio, modo) : `${modo === 'desde' ? 'desde ' : ''}${formato(banda.min)}${sufijo}`;
+
+  const lineas = [`Servicio: ${NOMBRE_SERVICIO[servicio]}`, `Precio: ${precio} (pago ${tipoDePago(servicio)})`];
+  if (modo === 'desde') {
+    lineas.push(
+      `Es un precio «desde»: según el detalle puede llegar hasta ${formato(banda.max)}. ` +
+        'La cifra exacta la confirma Omar cuando conozca el detalle; no diga una cifra intermedia.',
+    );
+  }
+
+  const inclusion = INCLUSIONES.find((i) => i.producto === servicio);
+  if (inclusion) {
+    lineas.push(`Incluye: ${inclusion.incluye.join('; ')}`);
+    lineas.push(`No incluye: ${inclusion.noIncluye.join('; ')}`);
+    lineas.push(`Plazo: ${inclusion.plazo}`);
+  } else {
+    lineas.push('Lo que incluye y el plazo los confirma Omar cuando conozca el detalle.');
+  }
+
+  lineas.push(
+    moneda === 'COP'
+      ? `Dominio: ${CONDICIONES.dominio.texto}`
+      : 'Dominio: no está incluido; lo compra el cliente a su nombre y Omar lo conecta sin costo.',
+  );
+  if (CONDICIONES.muestra.gratis) {
+    lineas.push(
+      `Muestra: Omar le muestra cómo queda sin costo antes de pagar (hasta ${CONDICIONES.muestra.horasMaximas} hora de trabajo).`,
+    );
+  }
+  return ok(lineas.join('\n'), [banda.min, banda.max]);
+}
+
+async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
+  const r = cotizarSchema.safeParse(input);
+  if (!r.success) return fallo('Entrada no válida: use un servicio de la lista y moneda COP o USD.');
+  const { servicio, moneda } = r.data;
+
+  const cambios = {
+    quotedService: servicio,
+    quotedPriceCop: PRECIOS_COP[servicio].min,
+    ...(ctx.conv.temperature === 'cold' ? { temperature: 'warm' as const } : {}),
+  };
+  await ctx.repo.actualizar(ctx.conv.id, cambios);
+  Object.assign(ctx.conv, cambios);
+  return resultadoCotizar(servicio, moneda);
+}
+
+/* ------------------------------------------------------------------ */
+/* aplicar_concesion                                                   */
+/* ------------------------------------------------------------------ */
+
+const concesionSchema = z.strictObject({
+  tipo: z.enum(['regalo', 'ultimo_precio']),
+  producto: z.enum(SERVICIOS),
+});
+
+const LO_DECIDE_OMAR =
+  'Eso lo decide Omar. Dígalo con claridad, pida los datos de contacto si faltan y use escalar_a_omar.';
+
+async function aplicarConcesion(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
+  const r = concesionSchema.safeParse(input);
+  if (!r.success) return fallo('Entrada no válida: indique el tipo de concesión y el producto.');
+  const { tipo, producto } = r.data;
+  const { conv, repo } = ctx;
+
+  if (conv.idioma === 'en') return ok(`Rechazada: en inglés no hay regalos ni rebajas. ${LO_DECIDE_OMAR}`);
+  if (!esProductoNegociable(producto)) {
+    return ok(`Rechazada: ese producto no tiene regalo ni rebaja. ${LO_DECIDE_OMAR}`);
+  }
+  // Solo se negocia sobre algo ya cotizado, y sobre ese mismo producto.
+  if (!conv.quotedService) return fallo('Primero cotice el servicio con cotizar; sin cotización no hay concesión.');
+  if (conv.quotedService !== producto) {
+    return fallo('El producto no es el que se cotizó en esta conversación: la concesión es solo sobre el cotizado.');
+  }
+
+  if (tipo === 'regalo') {
+    if (conv.giftGivenAt && conv.giftDescription) {
+      return ok(`Ya se dio un regalo en esta conversación: ${conv.giftDescription}. No hay otro; sostenga el precio.`, [
+        ...REGALOS[producto].map((g) => g.valor),
+      ]);
+    }
+    const regalo = REGALOS[producto][0];
+    const ahoraIso = ctx.ahora().toISOString();
+    const concedido = await repo.concederRegalo(conv.id, regalo.descripcion, ahoraIso);
+    if (!concedido) {
+      // Otra petición lo dio primero: se vuelve a leer y se repite ese mismo.
+      const actual = await repo.buscarPorSession(conv.sessionId);
+      if (actual) Object.assign(conv, actual);
+      return ok(
+        `Ya se dio un regalo en esta conversación: ${conv.giftDescription ?? regalo.descripcion}. No hay otro; sostenga el precio.`,
+        [regalo.valor],
+      );
+    }
+    conv.giftGivenAt = ahoraIso;
+    conv.giftDescription = regalo.descripcion;
+    ctx.estado.regaloEnEsteTurno = true;
+    return ok(`Regalo concedido: ${regalo.descripcion}. Anúncielo en su respuesta final, UNA sola vez; no hay otro regalo.`, [regalo.valor]);
+  }
+
+  // tipo === 'ultimo_precio'
+  if (conv.giftGivenAt && !REGALOS[producto].some((g) => g.descripcion === conv.giftDescription)) {
+    return fallo('El regalo se dio sobre otro producto: el último precio es solo del mismo producto del regalo.');
+  }
+  if (conv.discountGivenAt && conv.discountPriceCop) {
+    return ok(
+      `Ya se dio la última oferta (${formatoCop(conv.discountPriceCop)}). No hay otra rebaja. ` +
+        'Si pide menos, eso solo lo decide Omar: use escalar_a_omar.',
+      [conv.discountPriceCop],
+    );
+  }
+  if (!conv.giftGivenAt || ctx.estado.regaloEnEsteTurno) {
+    return ok(
+      'Todavía no corresponde: primero se sostiene el precio y se ofrece el regalo. ' +
+        'El último precio solo se pide si el cliente insiste otra vez después del regalo.',
+    );
+  }
+
+  const ultimos = ctx.ultimosPrecios();
+  if (!ultimos) {
+    await escalarConversacion(ctx, 'sin último precio configurado');
+    return ok(`No hay rebaja que ofrecer. Omar ya fue avisado. ${LO_DECIDE_OMAR}`);
+  }
+
+  const precio = ultimos[producto];
+  const ahoraIso = ctx.ahora().toISOString();
+  const concedido = await repo.concederUltimoPrecio(conv.id, precio, ahoraIso);
+  if (!concedido) {
+    return ok(`No hay otra rebaja disponible. ${LO_DECIDE_OMAR}`);
+  }
+  conv.discountGivenAt = ahoraIso;
+  conv.discountPriceCop = precio;
+  return ok(
+    `Último precio concedido: ${formatoCop(precio)} (pago único). Diga que es la última oferta. ` +
+      'No hay otra rebaja: si pide menos, eso lo decide Omar.',
+    [precio],
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* pedir_datos                                                         */
+/* ------------------------------------------------------------------ */
+
+const vacioSchema = z.strictObject({});
+
+async function pedirDatos(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
+  if (!vacioSchema.safeParse(input).success) return fallo('Esta herramienta no lleva parámetros.');
+  ctx.estado.pidioDatos = true;
+  return ok(
+    'Pida ahora, en un solo mensaje y con el motivo (enviar la muestra y que Omar le escriba por WhatsApp), ' +
+      'nombre, celular y correo. El servidor añade el aviso de autorización: no escriba ninguno. ' +
+      'Llame a guardar_contacto cuando respondan.',
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* guardar_contacto                                                    */
+/* ------------------------------------------------------------------ */
+
+const contactoSchema = z.strictObject({
+  nombre: z.string().max(200).optional(),
+  celular: z.string().max(40).optional(),
+  correo: z.string().max(300).optional(),
+});
+
+const correoSchema = z.email().max(254);
+
+/** Nombre de al menos 2 letras, sin números ni símbolos raros. */
+export function normalizarNombre(crudo: string): string | null {
+  const nombre = crudo.replace(/\s+/g, ' ').trim();
+  if (!/^[\p{L}][\p{L}\p{M} .'-]{1,99}$/u.test(nombre)) return null;
+  return nombre;
+}
+
+/** Celular colombiano: 10 dígitos que empiezan por 3; acepta +57, espacios, guiones y paréntesis. */
+export function normalizarCelular(crudo: string): string | null {
+  if (!/^[+\d\s().-]+$/.test(crudo)) return null;
+  let digitos = crudo.replace(/\D/g, '');
+  if (digitos.length === 12 && digitos.startsWith('57')) digitos = digitos.slice(2);
+  return /^3\d{9}$/.test(digitos) ? digitos : null;
+}
+
+async function guardarContacto(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
+  const r = contactoSchema.safeParse(input);
+  if (!r.success) return fallo('Entrada no válida: use solo nombre, celular y correo.');
+  const { conv, repo } = ctx;
+
+  const errores: string[] = [];
+  let nombre = conv.visitorName;
+  let celular = conv.visitorPhone;
+  let correo = conv.visitorEmail;
+
+  if (r.data.nombre?.trim()) {
+    const n = normalizarNombre(r.data.nombre);
+    if (n) nombre = n;
+    else errores.push('nombre: debe tener al menos 2 letras');
+  }
+  if (r.data.celular?.trim()) {
+    const c = normalizarCelular(r.data.celular);
+    if (c) celular = c;
+    else errores.push('celular: debe ser un celular colombiano de 10 dígitos que empieza por 3 (acepta +57)');
+  }
+  if (r.data.correo?.trim()) {
+    const e = correoSchema.safeParse(r.data.correo.trim());
+    if (e.success) correo = e.data.toLowerCase();
+    else errores.push('correo: el formato no es válido');
+  }
+  if (errores.length > 0) {
+    return fallo(`No se guardó nada. Datos inválidos: ${errores.join('; ')}. Pida corregirlo UNA sola vez.`);
+  }
+  if (!nombre || (!celular && !correo)) {
+    return fallo('Faltan datos: se necesita el nombre y al menos un medio de contacto (celular o correo).');
+  }
+
+  // El aviso tiene que haber salido en un mensaje ANTERIOR (los de este turno aún no se guardan).
+  const consentAt = conv.consentAt ?? ((await repo.avisoAutorizacionMostrado(conv.id)) ? ctx.ahora().toISOString() : null);
+  if (!consentAt) {
+    return fallo(
+      'No se guardó nada: el cliente aún no vio el aviso de autorización. ' +
+        'Llame a pedir_datos, pida los datos en el mensaje y espere su respuesta.',
+    );
+  }
+
+  const cotizado = conv.quotedService
+    ? `Servicio cotizado: ${NOMBRE_SERVICIO[conv.quotedService as ServicioConPrecio] ?? conv.quotedService}` +
+      (conv.quotedPriceCop ? ` (${formatoCop(conv.quotedPriceCop)})` : '')
+    : 'Sin cotización';
+  const notas = [cotizado, conv.giftDescription ? `Regalo: ${conv.giftDescription}` : null, `Idioma: ${conv.idioma}`]
+    .filter(Boolean)
+    .join('. ');
+
+  await repo.guardarLead({
+    conversacionId: conv.id,
+    nombre,
+    telefono: celular,
+    correo,
+    consentAt,
+    notas,
+  });
+
+  const cambios = {
+    botStatus: conv.botStatus === 'escalated' ? ('escalated' as const) : ('with_contact' as const),
+    temperature: 'hot' as const,
+    consentAt,
+    visitorName: nombre,
+    visitorPhone: celular,
+    visitorEmail: correo,
+  };
+  await repo.actualizar(conv.id, cambios);
+  Object.assign(conv, cambios);
+  await ctx.avisarOmar('contacto_guardado', { conversacionId: conv.id });
+
+  return ok(
+    `Datos guardados. Diga que Omar le escribe por WhatsApp en menos de ${CONDICIONES.respuestaOmarDiasHabiles} día hábil ` +
+      `y que la cotización vale ${CONDICIONES.vigenciaCotizacionDias} días.`,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* escalar_a_omar                                                      */
+/* ------------------------------------------------------------------ */
+
+const escalarSchema = z.strictObject({ motivo: z.string().trim().min(1).max(300) });
+
+async function escalarConversacion(ctx: ContextoHerramientas, _motivo: string): Promise<void> {
+  const { conv, repo } = ctx;
+  // `with_contact` no se degrada a `escalated`, y a Omar se le avisa solo en la primera transición.
+  const yaAtendida = conv.botStatus === 'escalated' || conv.botStatus === 'with_contact';
+  const pidioContacto = Boolean(conv.visitorPhone || conv.visitorEmail || conv.consentAt);
+  const cambios = {
+    ...(yaAtendida ? {} : { botStatus: 'escalated' as const }),
+    ...(pidioContacto ? { temperature: 'hot' as const } : {}),
+  };
+  if (Object.keys(cambios).length > 0) {
+    await repo.actualizar(conv.id, cambios);
+    Object.assign(conv, cambios);
+  }
+  if (!yaAtendida) await ctx.avisarOmar('escalado', { conversacionId: conv.id });
+}
+
+async function escalarAOmar(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
+  const r = escalarSchema.safeParse(input);
+  if (!r.success) return fallo('Entrada no válida: indique el motivo en una frase corta.');
+  await escalarConversacion(ctx, r.data.motivo);
+  return ok(
+    'Conversación pasada a Omar y Omar ya fue avisado. Dígale al cliente, con claridad, que Omar le escribe ' +
+      'por WhatsApp; si faltan sus datos de contacto, pídalos (con pedir_datos).',
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Despacho                                                            */
+/* ------------------------------------------------------------------ */
+
+export async function ejecutarHerramienta(
+  nombre: string,
+  input: unknown,
+  ctx: ContextoHerramientas,
+): Promise<ResultadoHerramienta> {
+  switch (nombre) {
+    case 'cotizar':
+      return cotizar(input, ctx);
+    case 'aplicar_concesion':
+      return aplicarConcesion(input, ctx);
+    case 'pedir_datos':
+      return pedirDatos(input, ctx);
+    case 'guardar_contacto':
+      return guardarContacto(input, ctx);
+    case 'escalar_a_omar':
+      return escalarAOmar(input, ctx);
+    default:
+      return fallo('Herramienta desconocida.');
+  }
+}
+

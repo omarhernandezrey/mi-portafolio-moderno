@@ -44,6 +44,12 @@ const serverSchema = z.object({
   ROBOT_LAB_ENABLED: z.string().optional(),
   /** JSON con los últimos precios de negociación del bot (solo servidor). Vacía = el bot no rebaja. Lo valida src/lib/bot/negociacion.ts. */
   BOT_ULTIMOS_PRECIOS: z.string().optional(),
+  /** Clave de la API de Claude para el bot de ventas (solo servidor; sin ella el bot responde con el respaldo). */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  /** `true` enciende el bot de ventas. Cualquier otro valor lo deja apagado (respaldo). */
+  BOT_VENTAS_ENABLED: z.string().optional(),
+  /** Secreto del HMAC con que se guarda la huella de la IP (`ip_hash`). Sin él, en producción el bot responde con el respaldo. */
+  BOT_IP_HASH_SECRET: z.string().optional(),
 });
 
 export const serverEnv = {
@@ -74,6 +80,9 @@ export const serverEnv = {
 
   // Bot de ventas: últimos precios de negociación (solo servidor)
   get BOT_ULTIMOS_PRECIOS() { return process.env.BOT_ULTIMOS_PRECIOS || ""; },
+  get ANTHROPIC_API_KEY() { return process.env.ANTHROPIC_API_KEY || ""; },
+  get BOT_VENTAS_ENABLED() { return process.env.BOT_VENTAS_ENABLED === "true"; },
+  get BOT_IP_HASH_SECRET() { return process.env.BOT_IP_HASH_SECRET || ""; },
 
   // SEO verification keys
   get INDEXNOW_API_KEY() { return process.env.INDEXNOW_API_KEY || ""; },

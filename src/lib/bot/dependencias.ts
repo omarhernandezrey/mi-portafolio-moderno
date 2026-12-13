@@ -1,0 +1,69 @@
+/**
+ * Dependencias reales de la ruta del bot: Supabase, el cliente de Anthropic y
+ * la configuración leída de `serverEnv`. Todo se crea la primera vez que se
+ * pide y se reutiliza mientras la instancia siga viva.
+ *
+ * La ruta y el manejador reciben esto por parámetro; las pruebas lo sustituyen
+ * por un repositorio en memoria y un cliente falso.
+ */
+import { clientEnv, serverEnv } from '@/config/env';
+import { SITE_URL } from '@/lib/seo';
+import { supabaseServer } from '@/lib/supabaseServer';
+import { avisarOmarConsola, type AvisarOmar } from '@/lib/bot/avisos';
+import { crearClienteAnthropic, type ClienteModelo } from '@/lib/bot/modelo';
+import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
+import { crearRepositorioSupabase, type RepositorioBot } from '@/lib/bot/repositorio';
+
+export interface ConfiguracionBot {
+  /** `BOT_VENTAS_ENABLED === 'true'`. */
+  habilitado: boolean;
+  /** Secreto del HMAC de la IP. Vacío = no se puede limitar por IP. */
+  ipSecret: string;
+  /** Fuera de producción: se permite localhost y no se limita por IP. */
+  esDev: boolean;
+  /** Orígenes (esquema + host) desde los que se acepta el chat. */
+  origenesPermitidos: readonly string[];
+}
+
+export interface DependenciasBot {
+  repo: RepositorioBot;
+  /** `null` si no hay clave de API: el bot responde con el respaldo. */
+  cliente: () => ClienteModelo | null;
+  avisarOmar: AvisarOmar;
+  ultimosPrecios: () => UltimosPrecios | null;
+  ahora: () => Date;
+  config: () => ConfiguracionBot;
+  /** Solo para pruebas: plazo del turno. */
+  plazoMs?: number;
+}
+
+function origenesDelSitio(): string[] {
+  const www = SITE_URL.replace('https://', 'https://www.');
+  return [SITE_URL, www];
+}
+
+let cache: DependenciasBot | null = null;
+
+export function obtenerDependencias(): DependenciasBot {
+  if (cache) return cache;
+  let cliente: ClienteModelo | null = null;
+  cache = {
+    repo: crearRepositorioSupabase(supabaseServer),
+    cliente: () => {
+      const clave = serverEnv.ANTHROPIC_API_KEY;
+      if (!clave) return null;
+      cliente ??= crearClienteAnthropic(clave);
+      return cliente;
+    },
+    avisarOmar: avisarOmarConsola,
+    ultimosPrecios: () => leerUltimosPrecios(),
+    ahora: () => new Date(),
+    config: () => ({
+      habilitado: serverEnv.BOT_VENTAS_ENABLED,
+      ipSecret: serverEnv.BOT_IP_HASH_SECRET,
+      esDev: clientEnv.IS_DEV,
+      origenesPermitidos: origenesDelSitio(),
+    }),
+  };
+  return cache;
+}

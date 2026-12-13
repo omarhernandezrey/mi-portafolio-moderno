@@ -283,7 +283,8 @@ describe('leerUltimosPrecios (BOT_ULTIMOS_PRECIOS, solo servidor)', () => {
   });
 
   it('sin la variable devuelve null y el bot pasa la rebaja a Omar', () => {
-    expect(leerUltimosPrecios(undefined)).toBeNull();
+    // Crudo explícito: con `undefined` se leería `serverEnv` y dependería de `.env.local`.
+    expect(leerUltimosPrecios('')).toBeNull();
     expect(leerUltimosPrecios('  ')).toBeNull();
     expect(console.warn).not.toHaveBeenCalled();
   });

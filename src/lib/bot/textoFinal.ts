@@ -1,0 +1,115 @@
+/**
+ * Ajustes deterministas al texto final del modelo, ya revisadas sus cifras:
+ *  - El aviso de autorización lo pone SOLO el servidor, con el texto oficial.
+ *    Cualquier aviso que el modelo escriba por su cuenta se quita, y el oficial
+ *    va siempre que se pidan los datos, aunque el modelo no llame `pedir_datos`.
+ *  - Si en este turno se concedió el regalo y el texto no lo menciona (el modelo
+ *    pudo anunciarlo en un texto previo a un `tool_use`, que se descarta), se
+ *    antepone la frase del regalo construida desde los datos.
+ * Quitar frases no añade cifras; la frase del regalo solo lleva el valor que
+ * devolvió `aplicar_concesion`.
+ */
+import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN, REGALOS } from '@/data/bot-ventas';
+import { formatoCop } from '@/data/precios';
+
+/** Señales de un aviso de autorización o de privacidad escrito por el modelo. */
+const PATRONES_AVISO: readonly RegExp[] = [
+  /autoriz/i,
+  /privacidad/i,
+  /habeas\s+data/i,
+  /ley\s+1581/i,
+  /(tratamiento|protecci[oó]n)\s+de\s+(sus\s+)?datos/i,
+  /sus\s+datos\s+(solo\s+)?(se\s+usan|se\s+utilizan|ser[aá]n\s+usados|se\s+usar[aá]n)/i,
+  /authori[sz]/i,
+  /privacy/i,
+  /data\s+protection/i,
+  /your\s+(data|information|details)\s+(is|are|will\s+be)\s+(only\s+)?used/i,
+];
+
+const esAviso = (frase: string): boolean => PATRONES_AVISO.some((p) => p.test(frase));
+
+/** Parte un párrafo en oraciones conservando su puntuación final. */
+function oraciones(parrafo: string): string[] {
+  return parrafo.match(/[^.!?…]+(?:[.!?…]+|$)/gu)?.map((o) => o.trim()).filter(Boolean) ?? [];
+}
+
+/**
+ * Quita las oraciones que son un aviso de autorización o de privacidad.
+ * Devuelve el texto limpio y si encontró alguno. Si no queda nada, conserva
+ * el original: mejor un aviso repetido que un mensaje vacío.
+ */
+export function quitarAvisosPropios(texto: string): { texto: string; habiaAviso: boolean } {
+  let habiaAviso = false;
+  const parrafos = texto
+    .split(/\n{2,}/)
+    .map((parrafo) => {
+      const todas = oraciones(parrafo);
+      const quedan = todas.filter((o) => !esAviso(o));
+      if (quedan.length === todas.length) return parrafo.trim();
+      habiaAviso = true;
+      return quedan.join(' ');
+    })
+    .filter(Boolean);
+  const limpio = parrafos.join('\n\n').trim();
+  return limpio ? { texto: limpio, habiaAviso } : { texto: texto.trim(), habiaAviso: false };
+}
+
+/** El valor del regalo dado, desde los datos; null si la descripción no es de un regalo conocido. */
+function valorDelRegalo(descripcion: string): number | null {
+  for (const lista of Object.values(REGALOS)) {
+    const regalo = lista.find((g) => g.descripcion === descripcion);
+    if (regalo) return regalo.valor;
+  }
+  return null;
+}
+
+/** `true` si el texto dice que hay regalo o nombra su valor. */
+export function mencionaRegalo(texto: string, descripcion: string): boolean {
+  if (/regal|obsequ/i.test(texto)) return true;
+  const valor = valorDelRegalo(descripcion);
+  return valor !== null && texto.includes(formatoCop(valor).slice(1));
+}
+
+const SENALES_PEDIDO: Readonly<Record<'es' | 'en', readonly RegExp[]>> = {
+  es: [/\bnombre\b/i, /\b(celular|tel[eé]fono)\b/i, /\b(correo|e-?mail)\b/i],
+  en: [/\bname\b/i, /\b(phone|mobile)\b/i, /\be-?mail\b/i],
+};
+
+/** «queda a su nombre» habla del dominio, no pide el nombre. */
+const NOMBRE_NO_PEDIDO = /\ba\s+(su\s+)?nombre\b|\bin\s+your\s+name\b/gi;
+
+/**
+ * `true` si el texto pide datos de contacto: una misma oración nombra al menos
+ * dos de nombre, celular y correo. Corregir un solo dato no cuenta.
+ */
+export function pideDatosDeContacto(texto: string, idioma: 'es' | 'en'): boolean {
+  return texto
+    .split(/\n+/)
+    .flatMap(oraciones)
+    .some((o) => {
+      const limpia = o.replace(NOMBRE_NO_PEDIDO, '');
+      return SENALES_PEDIDO[idioma].filter((p) => p.test(limpia)).length >= 2;
+    });
+}
+
+export const fraseRegalo = (descripcion: string): string => `Regalo de Omar, sin cambiar el precio: ${descripcion}.`;
+
+export interface AjustesTextoFinal {
+  idioma: 'es' | 'en';
+  pidioDatos: boolean;
+  /** Descripción del regalo si se concedió en ESTE turno; si no, null. */
+  regaloDelTurno: string | null;
+}
+
+export function ajustarTextoFinal(texto: string, a: AjustesTextoFinal): string {
+  const { texto: limpio, habiaAviso } = quitarAvisosPropios(texto);
+  let final = limpio;
+  if (a.regaloDelTurno && !mencionaRegalo(final, a.regaloDelTurno)) {
+    final = `${fraseRegalo(a.regaloDelTurno)}\n\n${final}`;
+  }
+  // Si el modelo pide los datos o escribió su propio aviso sin llamar pedir_datos, el oficial va igual.
+  if (a.pidioDatos || habiaAviso || pideDatosDeContacto(final, a.idioma)) {
+    final = `${final}\n\n${a.idioma === 'en' ? AVISO_AUTORIZACION_EN : AVISO_AUTORIZACION}`;
+  }
+  return final;
+}
