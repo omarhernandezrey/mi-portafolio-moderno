@@ -16,6 +16,7 @@ import { crearAvisarOmarTelegram } from '@/lib/bot/avisosTelegram';
 import { notifyTelegram } from '@/lib/chatbot/telegram';
 import { crearClienteAnthropic, type ClienteModelo } from '@/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
+import { interruptorCacheado } from '@/lib/bot/interruptor';
 import { crearRepositorioSupabase, type RepositorioBot } from '@/lib/bot/repositorio';
 
 export interface ConfiguracionBot {
@@ -37,6 +38,11 @@ export interface DependenciasBot {
   ultimosPrecios: () => UltimosPrecios | null;
   ahora: () => Date;
   config: () => ConfiguracionBot;
+  /**
+   * Interruptor del admin (`bot_settings`), leído en cada petición. El bot responde solo si este y
+   * `config().habilitado` están encendidos. Si lanza, la ruta lo trata como apagado.
+   */
+  interruptorAdmin: () => Promise<boolean>;
   /** Solo para pruebas: plazo del turno. */
   plazoMs?: number;
 }
@@ -64,6 +70,7 @@ export function obtenerDependencias(): DependenciasBot {
     avisarOmar: crearAvisarOmarTelegram({ repo, enviar: notifyTelegram, programar: after, urlAdmin: `${SITE_URL}/admin` }),
     ultimosPrecios: () => leerUltimosPrecios(),
     ahora: () => new Date(),
+    interruptorAdmin: () => interruptorCacheado.leer(),
     config: () => ({
       habilitado: serverEnv.BOT_VENTAS_ENABLED,
       ipSecret: serverEnv.BOT_IP_HASH_SECRET,

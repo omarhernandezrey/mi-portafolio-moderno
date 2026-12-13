@@ -37,6 +37,80 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Chatbot de ventas — fase 6 de 7 hecha: bandeja del admin (13 dic)
+
+**Rama `feat/bot-admin`.** Migración `20261213_bot_admin.sql` aplicada en la base
+real (dos veces, sin error: es idempotente).
+
+- **`/admin/bot`** (rol `assistant` o más), en el área Negocio:
+  - 6 indicadores del mes en hora de Bogotá, contados por la base (RPC
+    `bot_conteos_mes`);
+  - la lista con filtros por estado y por temperatura, y paginación;
+  - una tarjeta por conversación a 375 px y una tabla en escritorio.
+- **Detalle `/admin/bot/<id>`:**
+  - la transcripción en texto plano;
+  - los datos del cliente, la cotización y el regalo, con enlace a WhatsApp;
+  - el estado del lead;
+  - el borrado, que conserva el lead (`on delete set null`).
+- **Interruptor** en `bot_settings`:
+  - solo `owner` lo cambia, y cada cambio queda auditado;
+  - el bot responde solo si `BOT_VENTAS_ENABLED` está encendido **y** el interruptor
+    también;
+  - si leerlo falla, se toma como apagado.
+- **En vivo:** Realtime avisa y la página vuelve a leer con la clave de servicio. El
+  contenido nunca viaja por el canal.
+  - `private.bot_puede_leer()` deja leer solo a `assistant`, o a `owner` con MFA
+    (aal2), nunca a `viewer`.
+  - Sin ese permiso, la página se refresca cada 15 s.
+- **Leído o no leído:** `no_leida` es una columna generada. Pasa a sin leer cuando
+  el cliente escribe después de que se abrió la conversación.
+- **375 px:** `globals.css` bajaba el root a 14px en ≤375 px, así que todo
+  `min-h-11` del panel medía 38.5px. Todo `/admin` (`.admin-root`, en
+  `src/app/admin/layout.tsx`, que cubre también login y MFA) quedó fuera de esa
+  regla y de los títulos con `!important`; el sitio público sigue en 14px.
+- **Revisión final (corregido antes del commit):**
+  - el middleware exige el desafío MFA al `owner` también en `/api/admin` (antes
+    solo en páginas): 403 en JSON si tiene factor y la sesión sigue en aal1;
+  - una página fuera de rango (PostgREST 416, `PGRST103`) es una bandeja vacía
+    con el total real, no un error;
+  - `marcarLeida` guarda el `last_user_message_at` que la página mostró, no el
+    reloj de la app: sin desfase de relojes y sin marcar leído un mensaje que
+    llegó entre la lectura y la escritura;
+  - el interruptor se lee con una caché de 5 s por instancia
+    (`src/lib/bot/interruptor.ts`); guardar desde el admin la invalida.
+  - Se dejó a propósito: la bandeja escucha `*` en `conversations` (el trigger
+    produce dos eventos por mensaje); el margen de 500 ms los junta en un solo
+    refresco.
+
+**Pruebas que corrieron:**
+- **Unitarias e integración**, todas en verde con `npm run verify` (2242 pasan):
+  - `bot-admin`, `bot-admin-kpis`, `bot-ajustes`, `bot-bandeja`,
+    `bot-admin-esquema`, `api-admin-bot`;
+  - además `mfa`, permisos y ruta del chat.
+- **SQL contra la base real:**
+  - RLS por rol: owner aal1 lee 0 filas, owner aal2 31 de 31, un usuario sin rol 0
+    y `anon` recibe *permission denied*;
+  - los advisors no dan avisos nuevos.
+- **Chrome con la sesión de Omar y el chat real:**
+  - **#6:** la conversación nueva apareció sin recargar, marcada «Sin leer», por el
+    refresco de 15 s, porque Omar no tiene MFA;
+  - al abrir el detalle, `read_at` se marcó una sola vez;
+  - un mensaje nuevo del cliente la volvió a marcar y apareció en el detalle
+    abierto;
+  - **#9:** con el interruptor apagado, el chat respondió el texto de respaldo.
+- **A 375 px** (una ventana real de 300 px CSS): ni la bandeja ni el detalle
+  desbordan, y ningún objetivo táctil mide menos de 44px.
+- **Borrado** desde el botón del detalle. Quedan 0 conversaciones, 0 mensajes y 0
+  leads de prueba, y el interruptor quedó **apagado**.
+
+**Para Realtime en vivo como owner hace falta activar MFA.** Sin MFA funciona el
+refresco cada 15 s.
+
+**Sigue la fase 7:**
+- e2e y preview de Vercel;
+- `business_type` guardado por el bot;
+- encenderlo en producción, solo con el OK de Omar.
+
 ### Chatbot de ventas — fase 5 de 7 hecha: datos, resumen y avisos por Telegram (13 dic)
 
 **Rama `feat/bot-avisos`.**

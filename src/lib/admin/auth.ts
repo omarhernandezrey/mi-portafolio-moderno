@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import type { NivelAal } from '@/lib/admin/mfa';
 import { serverEnv } from '@/config/env';
 import { type AdminRole, hasMinRole } from './roles';
 import { minRoleForApiRequest } from './permissions';
@@ -104,4 +105,19 @@ export async function getAdminRole(): Promise<AdminRole | null> {
   return resolverRolDeUsuario(user.id, () =>
     supabase.from('user_roles').select('role').eq('id', user.id).maybeSingle()
   );
+}
+
+/**
+ * Nivel de garantía (aal1/aal2) de la sesión actual. `null` si no se pudo
+ * leer: quien lo use debe tratarlo como el nivel más bajo.
+ */
+export async function nivelAalActual(): Promise<NivelAal> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) return null;
+    return data.currentLevel === 'aal2' ? 'aal2' : data.currentLevel === 'aal1' ? 'aal1' : null;
+  } catch {
+    return null;
+  }
 }

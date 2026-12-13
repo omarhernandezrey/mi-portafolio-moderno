@@ -18,6 +18,8 @@ export const ADMIN_PATH_PERMISSIONS: ReadonlyArray<{
   { prefix: '/admin/reports', minRole: 'owner' },
   { prefix: '/admin/timer', minRole: 'assistant' },
   { prefix: '/admin/docs', minRole: 'assistant' },
+  // Fase 6 del bot: nombres y teléfonos de clientes; `viewer` nunca (es el rol de todo registro nuevo).
+  { prefix: '/admin/bot', minRole: 'assistant' },
   { prefix: '/admin/feed/new', minRole: 'owner' },
   { prefix: '/admin/feed', minRole: 'viewer' },
   { prefix: '/admin/tickets', minRole: 'viewer' },
@@ -48,6 +50,8 @@ export const ADMIN_API_PERMISSIONS: ReadonlyArray<ApiPermission> = [
   { prefix: '/api/admin/audit', read: 'owner' },
   { prefix: '/api/admin/timer/report', read: 'owner' },
   { prefix: '/api/admin/timer', read: 'assistant', write: 'assistant' },
+  // El PATCH de ajustes exige `owner` en la propia ruta.
+  { prefix: '/api/admin/bot', read: 'assistant', write: 'assistant' },
   { prefix: '/api/admin/leads', read: 'viewer', write: 'assistant' },
   { prefix: '/api/admin/feed', read: 'viewer', write: 'assistant' },
   // T-09: edición de contenido del portafolio. Solo `owner` escribe (lo
@@ -112,6 +116,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { label: 'Contenido', href: '/admin/contenido', roles: ['owner', 'assistant', 'viewer'], group: 'core', area: 'portfolio' },
   { label: 'Resumen de negocio', href: '/admin/negocio', roles: ['owner', 'assistant', 'viewer'], group: 'core', area: 'negocio' },
   { label: 'Leads', href: '/admin/leads', roles: ['owner', 'assistant', 'viewer'], group: 'core', area: 'negocio' },
+  { label: 'Bot de ventas', href: '/admin/bot', roles: ['owner', 'assistant'], group: 'core', area: 'negocio' },
   { label: 'Tickets', href: '/admin/tickets', roles: ['owner', 'assistant', 'viewer'], group: 'core', area: 'negocio' },
   { label: 'Comunidad', href: '/admin/feed', roles: ['owner', 'assistant', 'viewer'], group: 'core', area: 'negocio' },
   { label: 'Cronómetro', href: '/admin/timer', roles: ['owner', 'assistant'], group: 'ops', area: 'negocio' },

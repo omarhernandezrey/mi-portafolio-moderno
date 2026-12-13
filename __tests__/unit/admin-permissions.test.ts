@@ -9,6 +9,7 @@ import { ADMIN_API_PERMISSIONS, ADMIN_PATH_PERMISSIONS, NAV_ITEMS, canAccessAdmi
 
 const DESTINOS_DE_NEGOCIO_INTACTOS: ReadonlyArray<{ href: string; roles: readonly string[] }> = [
   { href: '/admin/leads', roles: ['owner', 'assistant', 'viewer'] },
+  { href: '/admin/bot', roles: ['owner', 'assistant'] },
   { href: '/admin/tickets', roles: ['owner', 'assistant', 'viewer'] },
   { href: '/admin/feed', roles: ['owner', 'assistant', 'viewer'] },
   { href: '/admin/timer', roles: ['owner', 'assistant'] },
@@ -150,5 +151,41 @@ describe('canAccessAdminPath con /admin/negocio', () => {
 
     expect(negocio?.minRole).toBe('viewer');
     expect(indiceNegocio).toBeLessThan(indiceCatchAll);
+  });
+});
+
+describe('Bot de ventas (fase 6)', () => {
+  it('/admin/bot exige assistant: viewer no entra, assistant y owner sí', () => {
+    expect(canAccessAdminPath('/admin/bot', 'viewer')).toBe(false);
+    expect(canAccessAdminPath('/admin/bot/3f0c2a52-6d1e-4b8a-9c57-0a1b2c3d4e5f', 'viewer')).toBe(false);
+    expect(canAccessAdminPath('/admin/bot', 'assistant')).toBe(true);
+    expect(canAccessAdminPath('/admin/bot/algo', 'owner')).toBe(true);
+  });
+
+  it('un prefijo parecido (/admin/botella) no hereda la regla', () => {
+    expect(canAccessAdminPath('/admin/botella', 'viewer')).toBe(true);
+  });
+
+  it('/api/admin/bot exige assistant para leer y escribir; viewer nunca', () => {
+    for (const metodo of ['GET', 'POST', 'PATCH', 'DELETE']) {
+      expect(minRoleForApiRequest('/api/admin/bot/ajustes', metodo)).toBe('assistant');
+      expect(minRoleForApiRequest('/api/admin/bot/conversaciones/x', metodo)).toBe('assistant');
+    }
+  });
+
+  it('la regla específica va antes de la general en las dos matrices', () => {
+    const iPath = ADMIN_PATH_PERMISSIONS.findIndex((p) => p.prefix === '/admin/bot');
+    expect(iPath).toBeGreaterThan(-1);
+    expect(iPath).toBeLessThan(ADMIN_PATH_PERMISSIONS.findIndex((p) => p.prefix === '/admin'));
+    const iApi = ADMIN_API_PERMISSIONS.findIndex((p) => p.prefix === '/api/admin/bot');
+    expect(iApi).toBeGreaterThan(-1);
+    expect(iApi).toBeLessThan(ADMIN_API_PERMISSIONS.findIndex((p) => p.prefix === '/api/admin'));
+  });
+
+  it('la entrada "Bot de ventas" está en Negocio, después de Leads, sin viewer', () => {
+    const iLeads = NAV_ITEMS.findIndex((i) => i.href === '/admin/leads');
+    const iBot = NAV_ITEMS.findIndex((i) => i.href === '/admin/bot');
+    expect(iBot).toBe(iLeads + 1);
+    expect(NAV_ITEMS[iBot]).toEqual({ label: 'Bot de ventas', href: '/admin/bot', roles: ['owner', 'assistant'], group: 'core', area: 'negocio' });
   });
 });

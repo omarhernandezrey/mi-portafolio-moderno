@@ -4,7 +4,8 @@
  *
  * Orden: Origin (403), cuerpo (400), freno en memoria (429), conversación
  * (409 si es de otra variante), límites de la base (429 SIN guardar), mensaje
- * guardado, aviso de conversación nueva, interruptor y tope de gasto (respaldo),
+ * guardado, aviso de conversación nueva, interruptor (variable de entorno Y ajuste del admin) y tope
+ * de gasto (respaldo),
  * turno, uso sumado y avisos de gasto al cruzar el 70 % o el 90 % del tope.
  *
  * Los avisos a Omar (9.10) van uno por evento y nunca tumban la respuesta: un
@@ -97,6 +98,16 @@ function origenValido(req: Request, dep: DependenciasBot): boolean {
   return cfg.esDev && host !== null && url.host === host;
 }
 
+/** Interruptor del admin; cualquier fallo al leerlo lo da por apagado (respaldo). */
+async function interruptorEncendido(dep: DependenciasBot): Promise<boolean> {
+  try {
+    return (await dep.interruptorAdmin()) === true;
+  } catch (error) {
+    console.error(`[bot] interruptor del admin no disponible: ${error instanceof Error ? error.name : 'error'}`);
+    return false;
+  }
+}
+
 export async function manejarChat(req: Request, dep: DependenciasBot): Promise<Response> {
   try {
     if (!origenValido(req, dep)) return texto(403, 'Origen no permitido.');
@@ -169,7 +180,10 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
       }
     };
 
-    const cliente = cfg.habilitado ? dep.cliente() : null;
+    // Doble llave: la variable de entorno (maestra) y el interruptor del admin. Con la variable apagada
+    // ni se consulta el ajuste; si leerlo falla, el bot cuenta como apagado.
+    const encendido = cfg.habilitado && (await interruptorEncendido(dep));
+    const cliente = encendido ? dep.cliente() : null;
     const gasto = cliente ? await gastoActual(dep.repo, ahora) : null;
     const motivoRespaldo: MotivoRespaldoAviso | null = !cliente || !gasto ? 'apagado' : alcanzaTope(gasto) ? 'tope' : null;
     // Un aviso por conversación nueva, con su primer mensaje, responda el bot o el respaldo.

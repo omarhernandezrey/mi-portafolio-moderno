@@ -56,9 +56,12 @@ export function Switch({
         aria-describedby={hint ? hintId : undefined}
         aria-label={hideLabel && typeof label === 'string' ? label : undefined}
         className={cn(
-          // 44px de alto total con el padding del contenedor: la pista mide
-          // 24px pero el objetivo táctil llega al mínimo cómodo.
-          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border',
+          // La pista mide 24px (22px dentro del borde); el pseudo-elemento invisible
+          // suma 11px arriba y abajo: área táctil de 44px sin cambiar el aspecto.
+          // min-h-0/min-w-0/p-0: globals.css da 44px y padding a todo `button` en móvil y
+          // deformaba la pista en un círculo; el área táctil ya la pone ::before.
+          'relative inline-flex h-6 w-11 min-h-0 min-w-0 p-0 shrink-0 items-center rounded-full border',
+          "before:absolute before:-inset-y-[0.6875rem] before:-inset-x-px before:content-['']",
           'transition-colors duration-base ease-in-out-soft',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-admin-bg',
           'disabled:cursor-not-allowed disabled:opacity-50',

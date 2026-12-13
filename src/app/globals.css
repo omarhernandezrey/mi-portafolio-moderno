@@ -938,19 +938,23 @@ input, select, textarea {
 
 /* Mejoras para iPhone 7 y dispositivos pequeños */
 @media (max-width: 375px) {
-  html {
+  /* Todo /admin queda fuera (`.admin-root`, en src/app/admin/layout.tsx, cubre
+     también login y MFA): sus objetivos táctiles son min-h-11 (2.75rem) y con
+     un root de 14px medían 38.5px en vez de 44px; y sus títulos tienen tamaños
+     propios que el !important pisaba. */
+  html:not(:has(.admin-root)) {
     font-size: 14px;
   }
-  
-  h1 {
+
+  html:not(:has(.admin-root)) h1 {
     font-size: 1.75rem !important;
   }
-  
-  h2 {
+
+  html:not(:has(.admin-root)) h2 {
     font-size: 1.5rem !important;
   }
-  
-  h3 {
+
+  html:not(:has(.admin-root)) h3 {
     font-size: 1.25rem !important;
   }
 }

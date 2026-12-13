@@ -125,6 +125,28 @@ export type Database = {
         }
         Relationships: []
       }
+      bot_settings: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       content_versions: {
         Row: {
           action: string
@@ -180,6 +202,9 @@ export type Database = {
           intent: string | null
           ip_hash: string | null
           language: string | null
+          last_activity_at: string
+          last_user_message_at: string | null
+          no_leida: boolean | null
           quoted_price_cop: number | null
           quoted_service: string | null
           read_at: string | null
@@ -214,6 +239,9 @@ export type Database = {
           intent?: string | null
           ip_hash?: string | null
           language?: string | null
+          last_activity_at?: string
+          last_user_message_at?: string | null
+          no_leida?: never
           quoted_price_cop?: number | null
           quoted_service?: string | null
           read_at?: string | null
@@ -247,6 +275,9 @@ export type Database = {
           intent?: string | null
           ip_hash?: string | null
           language?: string | null
+          last_activity_at?: string
+          last_user_message_at?: string | null
+          no_leida?: never
           quoted_price_cop?: number | null
           quoted_service?: string | null
           read_at?: string | null
@@ -1386,6 +1417,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bot_conteos_mes: {
+        Args: { p_desde: string; p_hasta: string | null }
+        Returns: {
+          con_datos: number
+          conversaciones: number
+          cotizaciones: number
+        }[]
+      }
+      bot_ultimos_mensajes: {
+        Args: { p_ids: string[] }
+        Returns: {
+          content: string
+          conversation_id: string
+          created_at: string
+        }[]
+      }
       get_auth_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]

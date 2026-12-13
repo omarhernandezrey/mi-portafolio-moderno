@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import { writeAuditLog } from '@/lib/admin/audit';
+import { requireAdmin } from '@/lib/admin/auth';
+import { borrarConversacion, esUuid } from '@/lib/bot/admin';
+import { supabaseServer } from '@/lib/supabaseServer';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/**
+ * Borra una conversación del bot. El lead enlazado se conserva, sin enlace.
+ * La auditoría no lleva datos del cliente: solo el id y si tenía lead.
+ */
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin('assistant');
+  if (!auth.ok) return auth.response;
+
+  const { id } = await params;
+  if (!esUuid(id)) return NextResponse.json({ error: 'Identificador inválido' }, { status: 400 });
+
+  let resultado;
+  try {
+    resultado = await borrarConversacion(supabaseServer, id);
+  } catch (error) {
+    console.error('[admin/bot/conversaciones] no se pudo borrar:', error instanceof Error ? error.message : 'error');
+    return NextResponse.json({ error: 'No se pudo borrar la conversación' }, { status: 500 });
+  }
+  if (!resultado.existia) return NextResponse.json({ error: 'Conversación no encontrada' }, { status: 404 });
+
+  await writeAuditLog(auth.actor, {
+    action: 'bot.conversation_deleted',
+    resourceType: 'bot_conversation',
+    resourceId: id,
+    metadata: { tenia_lead: resultado.teniaLead },
+  });
+  return NextResponse.json({ ok: true });
+}

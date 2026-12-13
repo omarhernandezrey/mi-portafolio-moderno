@@ -179,6 +179,8 @@ export function crearDependencias(
     config?: Partial<ConfiguracionBot>;
     ultimos?: UltimosPrecios | null;
     plazoMs?: number;
+    /** Por defecto encendido, como el ajuste del admin en uso normal. */
+    interruptorAdmin?: () => Promise<boolean>;
   } = {},
 ): DependenciasBot & { repo: RepositorioMemoria; avisos: EventoAviso[]; avisosDatos: AvisoRegistrado[] } {
   const repo = opciones.repo ?? crearRepositorioMemoria();
@@ -198,6 +200,7 @@ export function crearDependencias(
     ultimosPrecios: () => ultimos,
     ahora: () => new Date(repo.reloj()),
     plazoMs: opciones.plazoMs,
+    interruptorAdmin: opciones.interruptorAdmin ?? (async () => true),
     config: () => ({
       habilitado: true,
       ipSecret: 'secreto-de-prueba',
