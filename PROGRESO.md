@@ -37,6 +37,50 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Chatbot de ventas — fase 3 de 7 hecha: base de datos (12 dic)
+
+**Rama `feat/bot-db`.** Criterio de la 9.16 cumplido: nadie anónimo puede leer
+y las pruebas de permisos pasan.
+
+- **`supabase/migrations/20261212_bot_ventas.sql`** (idempotente, probada dos
+  veces seguidas en un Postgres 17 local). La aplicó Claude con el conector de
+  Supabase y el OK de Omar, después de dos intentos en el SQL Editor que no
+  llegaron a la base. Queda registrada como `bot_ventas` en el historial de
+  migraciones del proyecto.
+  - **`conversations`:** estado, temperatura, tipo de negocio, página de
+    entrada, referrer, dispositivo, `ip_hash`, servicio y precio cotizados,
+    regalo y rebaja (cada fecha va con su dato), tokens, costo y `read_at`.
+    Todo con CHECK. Las 31 filas viejas quedan en NULL: no aparentan costo 0.
+  - **`messages`:** modelo, tokens y costo por respuesta.
+  - **`leads`:** `consent_at`, y la fuente `sales_bot` en el CHECK, que conserva
+    las cuatro de antes. Índices para deduplicar por correo y teléfono.
+  - **Permisos:** RLS en las tres tablas, sin políticas, y `revoke all` a
+    `public`, `anon` y `authenticated`. Solo `service_role` entra.
+- **`src/lib/bot/estado.ts`:** las listas de los CHECK como constantes de TS.
+- **`src/types/database.types.ts`:** regenerado. Trae también la deriva desde el
+  16‑11: `analytics_vitals`, `content_versions`, `github_metrics`,
+  `notification_log`, `uptime_checks` y la función `reordenar_portfolio`.
+- **Pruebas:**
+  - `__tests__/unit/bot-db-esquema.test.ts` (26) revisa permisos,
+    idempotencia, que los CHECK coincidan con `estado.ts` y los tipos.
+  - `npm run db:permisos` prueba en vivo con la clave anónima. Exige
+    «permission denied» (42501) en select, insert, update y delete de cada
+    tabla, porque 0 filas no prueba nada.
+- **Evidencia:**
+  - `db:permisos` dio 12/12 OK.
+  - `has_table_privilege` da false para anon y authenticated en las tres
+    tablas.
+  - En `get_advisors` de seguridad solo sale el aviso informativo de «RLS sin
+    políticas», que es lo buscado.
+  - `npm run verify` terminó en TODO EN VERDE.
+
+**Siguiente, fase 4:** el Route Handler con `claude-haiku-5-5`. Antes se
+carga la skill `claude-api` y se revisa la documentación. Va a necesitar:
+- un hash solo de la IP para el límite de 3 conversaciones al día;
+  `hashClientId` mezcla el navegador;
+- el contador de regalo y rebaja con `update … where gift_given_at is null`;
+- costo y tokens por respuesta.
+
 ### Chatbot de ventas — fase 2 de 7 hecha: datos del bot (12 dic)
 
 **Rama `feat/bot-datos`.** Omar confirmó las decisiones de la 9.3 el 12‑12:

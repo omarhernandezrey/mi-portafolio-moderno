@@ -19,7 +19,8 @@
     "verify": "bash scripts/verificar-tarea.sh",
     "seed:portfolio": "tsx --tsconfig tsconfig.json scripts/seed-portfolio.ts",
     "env:check": "tsx --tsconfig tsconfig.json scripts/check-env.ts",
-    "verify:github-metrics": "tsx --tsconfig tsconfig.json scripts/verify-github-metrics.ts"
+    "verify:github-metrics": "tsx --tsconfig tsconfig.json scripts/verify-github-metrics.ts",
+    "db:permisos": "tsx --tsconfig tsconfig.json --env-file=.env.local scripts/db-permisos-bot.ts"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
