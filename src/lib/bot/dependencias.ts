@@ -26,6 +26,8 @@ export interface ConfiguracionBot {
   ipSecret: string;
   /** Fuera de producción: se permite localhost y no se limita por IP. */
   esDev: boolean;
+  /** Vista previa de Vercel: se acepta el chat desde su propio host (la URL cambia en cada despliegue). */
+  esVistaPrevia: boolean;
   /** Orígenes (esquema + host) desde los que se acepta el chat. */
   origenesPermitidos: readonly string[];
 }
@@ -75,6 +77,7 @@ export function obtenerDependencias(): DependenciasBot {
       habilitado: serverEnv.BOT_VENTAS_ENABLED,
       ipSecret: serverEnv.BOT_IP_HASH_SECRET,
       esDev: clientEnv.IS_DEV,
+      esVistaPrevia: process.env.VERCEL_ENV === 'preview',
       origenesPermitidos: origenesDelSitio(),
     }),
   };
