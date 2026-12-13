@@ -37,6 +37,87 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Chatbot de ventas — fase 4 de 7 hecha: API de chat con Claude Haiku 5.5 (13 dic)
+
+**Rama `feat/bot-api`**, mergeada a `main` el 13 dic.
+
+- **Ruta `POST /api/bot/chat`** (`src/app/api/bot/chat/route.ts`, delgada) y su
+  lógica en `src/lib/bot/manejador.ts`: Origin (403), cuerpo con zod (400), límites
+  en base de datos (429 sin guardar el mensaje), mensaje guardado, tope de gasto
+  (5 USD/día, 90/mes, días de Bogotá) y turno. Respuesta `text/plain` en trozos de
+  ~4 palabras con `X-Bot-Estado: ok|respaldo`.
+- **Turno** (`turno.ts`): Haiku 5.5 con caché en el system, hasta 3 vueltas de
+  herramientas, plazo de 15 s, revisión de cifras con UNA regeneración; si falla
+  otra vez, texto fijo y aviso `cifra_bloqueada`. Costo sumado en todas las llamadas.
+- **Herramientas** (`herramientas.ts`): `cotizar`, `aplicar_concesion` (un regalo y
+  un último precio por conversación, con UPDATE condicional; el último precio exige
+  regalo previo y no puede darse en el mismo turno), `pedir_datos`, `guardar_contacto`
+  y `escalar_a_omar`. El servidor añade `AVISO_AUTORIZACION` cuando el modelo llama a
+  `pedir_datos`; `guardar_contacto` exige que el aviso haya salido en un mensaje anterior.
+- **Respaldo**: API caída, bot apagado, sin clave o tope alcanzado guardan el mensaje
+  del cliente y responden el texto fijo con `X-Bot-Estado: respaldo`.
+- **Límites** (`limites.ts`): 3 s entre mensajes, 30 por conversación, 3 conversaciones
+  por `ip_hash` cada 24 h (solo en producción). `ip_hash` es HMAC con `BOT_IP_HASH_SECRET`;
+  en producción sin secreto va el respaldo sin guardar.
+- **Cliente**: `src/lib/robot/chat/transporteBot.ts` reemplaza al transporte eco en
+  `RobotLab.tsx`; `sessionId` en `sessionStorage` (`robot-bot-sesion:v1`).
+- **Variables nuevas** (en `.env.example`): `ANTHROPIC_API_KEY`, `BOT_VENTAS_ENABLED`,
+  `BOT_IP_HASH_SECRET`. Sin ellas el bot responde el respaldo.
+- **Pruebas**: unitarias `bot-*` y `transporte-bot`, más
+  `__tests__/integration/bot-conversaciones.test.ts` con las 19 filas de la 9.14
+  (cliente de Anthropic falso con guiones adversariales en 4, 5, 6, 7, 9, 13, 14 y 19).
+  Las filas 8, 11, 15, 17 y 18 son comportamiento puro del modelo: solo significan algo
+  con una grabación real (`npm run bot:grabar`, NO ejecutado: llama a la API real).
+  Los últimos precios de las pruebas son sintéticos; hay una prueba que falla si un
+  fixture contiene un valor real de `BOT_ULTIMOS_PRECIOS` (se salta si la variable no está).
+- **Pendiente (fase 5)**: resumen de la cotización y envío real a Telegram
+  (`avisarOmar` hoy solo escribe el id de la conversación en el registro).
+
+---
+
+**Correcciones de la revisión (13 dic, sin migraciones ni RPC):** `guardarLead` solo
+rellena campos vacíos (nombre y `consent_at` intactos; notas al final);
+`gastoUsdDesde` baja a 10 páginas y, al llegar al tope, devuelve `Infinity`
+(falla cerrado: la ruta da el respaldo); `sumarUso` recalcula desde los `messages`;
+`historial` empieza en `user` y fusiona roles repetidos; `cifras.ts` trata todo
+número ≥1000 como cifra (con excepciones: años, celulares, plazos, leyes) y detecta
+espacios de miles, «lucas», porcentajes en letras, «mitad», `thousand`/`1.5M`;
+`aplicar_concesion` exige cotizar antes y el mismo producto; `escalar_a_omar` no
+degrada `with_contact` y avisa solo la primera vez; tope global de 5 llamadas al
+modelo por turno; `max_tokens` recorta a la última oración; 413 por
+`content-length`; `maxDuration = 30`; `AVISO_AUTORIZACION_EN`. Límite conocido: el
+regalo de landing, landingPremium y corporativo comparte descripción, así que el
+«mismo producto del regalo» se comprueba por la cotización vigente, no por una marca
+guardada (haría falta una columna).
+
+**Prueba con el modelo real en RobotLab (13 dic, Chrome local, `BOT_VENTAS_ENABLED=true` solo en `.env.local`):**
+
+- **400 de la API arreglado.** Un mensaje `role:'system'` a mitad de conversación
+  solo se acepta justo después de un `user` (probado contra la API: rechaza la
+  posición 0 y después de `assistant`). El estado del turno va ahora al final, tras
+  el mensaje recién recibido. El cliente falso de las pruebas hace cumplir la regla.
+- **Costo y caché medidos.** Cada llamada lee ~11.500 tokens de caché; un turno simple
+  cuesta ~0,00016 USD y uno con herramientas ~0,0005–0,0008 USD. Una conversación de
+  4 turnos costó 0,0017 USD. `cost_usd` y tokens se guardan por mensaje y por conversación.
+- **Tres arreglos en `src/lib/bot/textoFinal.ts`, sobre el texto final y deterministas:**
+  1. *Aviso duplicado:* el modelo escribía su propio aviso además del oficial.
+     Ahora se quitan las oraciones de autorización o privacidad que escriba y solo
+     queda `AVISO_AUTORIZACION`. Las instrucciones y `pedir_datos` también se lo prohíben.
+  2. *Regalo guardado pero no anunciado:* el modelo lo anunciaba en un texto previo a un
+     `tool_use`, que se descarta. Si el regalo se concedió en el turno y el texto final
+     no lo menciona, se antepone «Regalo de Omar, sin cambiar el precio: …», construido
+     desde los datos.
+  3. *Datos pedidos sin `pedir_datos`* (visto contra la API real): si una oración pide
+     al menos dos de nombre, celular y correo, el aviso oficial va igual. «A su
+     nombre» (el dominio) no cuenta.
+- **Comprobado en Supabase:** regalo guardado y anunciado, un aviso por mensaje que
+  pide datos, ninguno en la cotización, y el costo guardado.
+- **Hallazgos del modelo, sin arreglar (para afinar con grabaciones reales):**
+  - Dijo que la Página de una vista «incluye hasta 20 productos». Ese tope es de la
+    tienda; la revisión de cifras solo mira montos.
+  - En la primera objeción insinuó «un detalle adicional», cuando las instrucciones
+    dicen que no se insinúa.
+
 ### Chatbot de ventas — fase 3 de 7 hecha: base de datos (12 dic)
 
 **Rama `feat/bot-db`.** Criterio de la 9.16 cumplido: nadie anónimo puede leer

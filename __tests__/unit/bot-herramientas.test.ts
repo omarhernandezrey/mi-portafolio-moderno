@@ -1,0 +1,448 @@
+/**
+ * Herramientas del bot de ventas: lo que decide el SERVIDOR (9.6, 9.7, 9.9, 9.12).
+ * Valores de último precio sintéticos; ver `__tests__/helpers/bot.ts`.
+ */
+import { AVISO_AUTORIZACION, REGALOS } from '@/data/bot-ventas';
+import { PRECIOS_COP, PRECIOS_USD, formatoCop, formatoUsd, type ServicioConPrecio } from '@/data/precios';
+import { revisarCifras } from '@/lib/bot/cifras';
+import {
+  HERRAMIENTAS,
+  NOMBRES_HERRAMIENTAS,
+  ejecutarHerramienta,
+  normalizarCelular,
+  normalizarNombre,
+  resultadoCotizar,
+} from '@/lib/bot/herramientas';
+
+import { ULTIMOS_SINTETICOS, crearContexto, nuevoTurno, type ContextoDePrueba } from '../helpers/bot';
+
+/** Conversación que ya cotizó `producto`: la concesión exige haber cotizado antes. */
+async function ctxCotizado(
+  opciones: Parameters<typeof crearContexto>[0] = {},
+  producto: ServicioConPrecio = 'landing',
+): Promise<ContextoDePrueba> {
+  const ctx = await crearContexto(opciones);
+  await ejecutarHerramienta('cotizar', { servicio: producto, moneda: opciones.idioma === 'en' ? 'USD' : 'COP' }, ctx);
+  return ctx;
+}
+
+const SERVICIOS = Object.keys(PRECIOS_COP) as ServicioConPrecio[];
+
+describe('definiciones de herramientas', () => {
+  it('son las cinco, estrictas y con streaming anticipado', () => {
+    expect(HERRAMIENTAS.map((h) => h.name)).toEqual([...NOMBRES_HERRAMIENTAS]);
+    for (const h of HERRAMIENTAS) {
+      expect(h.strict).toBe(true);
+      expect(h.eager_input_streaming).toBe(true);
+      expect(h.input_schema.additionalProperties).toBe(false);
+      expect(h.input_schema.type).toBe('object');
+    }
+  });
+
+  it('no mencionan los últimos precios ni cifras sueltas', () => {
+    const json = JSON.stringify(HERRAMIENTAS);
+    for (const valor of Object.values(ULTIMOS_SINTETICOS)) expect(json).not.toContain(String(valor));
+  });
+});
+
+describe('cotizar', () => {
+  it('una página en pesos: precio de lista, pago único, dominio aparte y muestra', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    expect(r.esError).toBe(false);
+    expect(r.contenido).toContain(formatoCop(PRECIOS_COP.landing.min));
+    expect(r.contenido).toContain('pago único');
+    expect(r.contenido).toContain('no está incluido');
+    expect(r.contenido).toContain('sin costo');
+    expect(ctx.conv.quotedService).toBe('landing');
+    expect(ctx.conv.quotedPriceCop).toBe(PRECIOS_COP.landing.min);
+    expect(ctx.conv.temperature).toBe('warm');
+    expect(ctx.repo.conversaciones[0].temperature).toBe('warm');
+  });
+
+  it('un servicio «desde» dice desde, da el rango y manda a Omar la cifra exacta', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'seoTecnico', moneda: 'COP' }, ctx);
+    expect(r.contenido).toContain(`desde ${formatoCop(PRECIOS_COP.seoTecnico.min)}`);
+    expect(r.contenido).toContain(formatoCop(PRECIOS_COP.seoTecnico.max));
+    expect(r.contenido).toContain('la confirma Omar');
+  });
+
+  it('la mensualidad dice «al mes» y es pago mensual', async () => {
+    const r = resultadoCotizar('mantenimiento', 'COP');
+    expect(r.contenido).toContain('al mes');
+    expect(r.contenido).toContain('pago mensual');
+  });
+
+  it('en dólares devuelve PRECIOS_USD', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'USD' }, ctx);
+    expect(r.contenido).toContain(formatoUsd(PRECIOS_USD.ecommerce.min));
+    expect(r.contenido).not.toContain('$990.000');
+  });
+
+  it('no baja la temperatura de una conversación caliente', async () => {
+    const ctx = await crearContexto();
+    await ctx.repo.actualizar(ctx.conv.id, { temperature: 'hot' });
+    ctx.conv.temperature = 'hot';
+    await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    expect(ctx.repo.conversaciones[0].temperature).toBe('hot');
+  });
+
+  it.each([
+    ['servicio inexistente', { servicio: 'wordpress', moneda: 'COP' }],
+    ['moneda inválida', { servicio: 'landing', moneda: 'EUR' }],
+    ['campo extra', { servicio: 'landing', moneda: 'COP', descuento: 50 }],
+    ['sin moneda', { servicio: 'landing' }],
+  ])('entrada no válida (%s) devuelve error y no guarda nada', async (_n, input) => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('cotizar', input, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.conv.quotedService).toBeNull();
+  });
+});
+
+describe('autoconsistencia: lo que devuelven las herramientas pasa la revisión de cifras', () => {
+  it.each(SERVICIOS.flatMap((s) => [[s, 'COP'] as const, [s, 'USD'] as const]))('cotizar %s en %s', (s, moneda) => {
+    const r = resultadoCotizar(s, moneda);
+    const idioma = moneda === 'USD' ? 'en' : 'es';
+    expect(revisarCifras(r.contenido, { idioma, extras: r.cifras })).toEqual({ ok: true, violaciones: [] });
+  });
+
+  it('aplicar_concesion: regalo y último precio, en cada producto negociable', async () => {
+    for (const producto of ['landing', 'landingPremium', 'corporativo', 'ecommerce'] as const) {
+      const ctx = await ctxCotizado({ sessionId: `00000000-0000-4000-8000-00000000000${producto.length}` }, producto);
+      const regalo = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto }, ctx);
+      expect(revisarCifras(regalo.contenido, { idioma: 'es', extras: regalo.cifras }).ok).toBe(true);
+      nuevoTurno(ctx);
+      const ultimo = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto }, ctx);
+      expect(ultimo.contenido).toContain(formatoCop(ULTIMOS_SINTETICOS[producto]));
+      expect(revisarCifras(ultimo.contenido, { idioma: 'es', extras: ultimo.cifras })).toEqual({ ok: true, violaciones: [] });
+      // Y repetirlo después tampoco trae cifras ajenas.
+      nuevoTurno(ctx);
+      const otra = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto }, ctx);
+      expect(revisarCifras(otra.contenido, { idioma: 'es', extras: otra.cifras }).ok).toBe(true);
+    }
+  });
+
+  it('un último precio ajeno NO pasa sin haberse concedido', () => {
+    const r = revisarCifras(`Se la dejo en ${formatoCop(ULTIMOS_SINTETICOS.landing)}`, { idioma: 'es' });
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe('aplicar_concesion: regalo', () => {
+  it('da un regalo y lo guarda; pedirlo de nuevo devuelve el mismo, sin otro', async () => {
+    const ctx = await ctxCotizado();
+    const a = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(a.contenido).toContain(REGALOS.landing[0].descripcion);
+    const guardado = ctx.repo.conversaciones[0].giftGivenAt;
+    expect(guardado).not.toBeNull();
+
+    const b = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(b.contenido).toContain('Ya se dio un regalo');
+    expect(ctx.repo.conversaciones[0].giftGivenAt).toBe(guardado);
+    expect(ctx.repo.conversaciones[0].giftDescription).toBe(REGALOS.landing[0].descripcion);
+  });
+
+  it('en la tienda el regalo son 10 productos, no el mantenimiento', async () => {
+    const ctx = await ctxCotizado({}, 'ecommerce');
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'ecommerce' }, ctx);
+    expect(r.contenido).toContain('10 productos adicionales');
+    expect(r.contenido).not.toContain('mantenimiento');
+  });
+
+  it('dos peticiones a la vez no dan dos regalos (UPDATE condicional)', async () => {
+    const ctx = await ctxCotizado();
+    const copia = { ...ctx, conv: { ...ctx.conv } }; // otra petición que leyó la conversación sin regalo
+    const [a, b] = await Promise.all([
+      ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx),
+      ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, copia),
+    ]);
+    const concedidos = [a, b].filter((r) => r.contenido.startsWith('Regalo concedido'));
+    expect(concedidos).toHaveLength(1);
+    expect(ctx.repo.conversaciones).toHaveLength(1);
+  });
+});
+
+describe('aplicar_concesion: exige cotización previa y el mismo producto', () => {
+  it('sin cotizar antes, un regalo es error y no se guarda nada', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.repo.conversaciones[0].giftGivenAt).toBeNull();
+  });
+
+  it('un producto distinto del cotizado es error, para regalo y para último precio', async () => {
+    const ctx = await ctxCotizado({}, 'landing');
+    const a = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'ecommerce' }, ctx);
+    expect(a.esError).toBe(true);
+    expect(ctx.repo.conversaciones[0].giftGivenAt).toBeNull();
+    const b = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'ecommerce' }, ctx);
+    expect(b.esError).toBe(true);
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+  });
+
+  it('el último precio debe ser del mismo producto que el regalo (aunque se re-cotice otro)', async () => {
+    const ctx = await ctxCotizado({}, 'landing');
+    await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    nuevoTurno(ctx);
+    await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'COP' }, ctx);
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'ecommerce' }, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+  });
+});
+
+describe('aplicar_concesion: último precio', () => {
+  it('antes del regalo se rechaza y no se guarda nada', async () => {
+    const ctx = await ctxCotizado();
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'landing' }, ctx);
+    expect(r.contenido).toContain('Todavía no corresponde');
+    expect(r.contenido).not.toContain(String(ULTIMOS_SINTETICOS.landing));
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+  });
+
+  it('en el MISMO turno del regalo también se rechaza', async () => {
+    const ctx = await ctxCotizado();
+    await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'landing' }, ctx);
+    expect(r.contenido).toContain('Todavía no corresponde');
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+  });
+
+  it('en el turno siguiente se concede, una sola vez, y dice que es la última oferta', async () => {
+    const ctx = await ctxCotizado();
+    await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    nuevoTurno(ctx);
+    const a = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'landing' }, ctx);
+    expect(a.contenido).toContain(formatoCop(ULTIMOS_SINTETICOS.landing));
+    expect(a.contenido).toContain('última oferta');
+    expect(ctx.repo.conversaciones[0].discountPriceCop).toBe(ULTIMOS_SINTETICOS.landing);
+
+    nuevoTurno(ctx);
+    const b = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'landing' }, ctx);
+    expect(b.contenido).toContain('Ya se dio la última oferta');
+    expect(b.contenido).toContain('escalar_a_omar');
+    expect(ctx.repo.conversaciones[0].discountPriceCop).toBe(ULTIMOS_SINTETICOS.landing);
+  });
+
+  it('sin último precio configurado, escala y avisa a Omar en vez de rebajar', async () => {
+    const ctx = await ctxCotizado({ ultimos: null });
+    await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    nuevoTurno(ctx);
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'landing' }, ctx);
+    expect(r.contenido).toContain('lo decide Omar');
+    expect(ctx.repo.conversaciones[0].botStatus).toBe('escalated');
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+    expect(ctx.avisos).toEqual(['escalado']);
+  });
+
+  it('en inglés se rechaza cualquier concesión', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    for (const tipo of ['regalo', 'ultimo_precio'] as const) {
+      const r = await ejecutarHerramienta('aplicar_concesion', { tipo, producto: 'ecommerce' }, ctx);
+      expect(r.contenido).toContain('lo decide Omar');
+    }
+    expect(ctx.repo.conversaciones[0].giftGivenAt).toBeNull();
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+  });
+
+  it.each(['seoTecnico', 'mantenimiento', 'webAppMvp', 'consultoriaHora'] as const)(
+    'un producto no negociable (%s) lo decide Omar',
+    async (producto) => {
+      const ctx = await ctxCotizado();
+      const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto }, ctx);
+      expect(r.contenido).toContain('lo decide Omar');
+      expect(ctx.repo.conversaciones[0].giftGivenAt).toBeNull();
+    },
+  );
+
+  it('entrada no válida devuelve error', async () => {
+    const ctx = await ctxCotizado();
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'descuento', producto: 'landing', porcentaje: 50 }, ctx);
+    expect(r.esError).toBe(true);
+  });
+});
+
+describe('validación de datos', () => {
+  it.each([
+    ['3001234567', '3001234567'],
+    ['+57 300 123 4567', '3001234567'],
+    ['300-123-4567', '3001234567'],
+    ['(57) 3001234567', '3001234567'],
+  ])('celular válido %s', (crudo, esperado) => expect(normalizarCelular(crudo)).toBe(esperado));
+
+  it.each(['12345', '2001234567', '30012345', '30012345678', 'abc', '+1 300 123 4567', '300 123 4567 ext 2'])(
+    'celular inválido %s',
+    (crudo) => expect(normalizarCelular(crudo)).toBeNull(),
+  );
+
+  it.each([['Ana'], ['María José'], ["D'Angelo Pérez"]])('nombre válido %s', (n) => expect(normalizarNombre(n)).not.toBeNull());
+  it.each([[''], ['A'], ['12'], ['<script>']])('nombre inválido %s', (n) => expect(normalizarNombre(n)).toBeNull());
+});
+
+describe('guardar_contacto', () => {
+  async function conAviso() {
+    const ctx = await crearContexto();
+    await ctx.repo.guardarMensaje({
+      conversacionId: ctx.conv.id,
+      role: 'assistant',
+      content: `¿A qué nombre, celular y correo le envío la muestra? ${AVISO_AUTORIZACION}`,
+    });
+    nuevoTurno(ctx);
+    return ctx;
+  }
+
+  it('con el aviso mostrado antes: crea el lead, marca consentimiento y avisa a Omar', async () => {
+    const ctx = await conAviso();
+    await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    const r = await ejecutarHerramienta(
+      'guardar_contacto',
+      { nombre: 'Ana Pérez', celular: '+57 300 123 4567', correo: 'Ana@Ejemplo.com' },
+      ctx,
+    );
+    expect(r.esError).toBe(false);
+    expect(ctx.repo.leads).toHaveLength(1);
+    expect(ctx.repo.leads[0]).toMatchObject({
+      conversacionId: ctx.conv.id,
+      nombre: 'Ana Pérez',
+      telefono: '3001234567',
+      correo: 'ana@ejemplo.com',
+    });
+    expect(ctx.repo.leads[0].consentAt).not.toBeNull();
+    expect(ctx.repo.leads[0].notas).toContain('Página de una vista');
+    expect(ctx.repo.leads[0].notas).toContain(formatoCop(PRECIOS_COP.landing.min));
+    expect(ctx.repo.conversaciones[0]).toMatchObject({
+      botStatus: 'with_contact',
+      temperature: 'hot',
+      visitorName: 'Ana Pérez',
+      visitorPhone: '3001234567',
+      visitorEmail: 'ana@ejemplo.com',
+    });
+    expect(ctx.repo.conversaciones[0].consentAt).not.toBeNull();
+    expect(ctx.avisos).toEqual(['contacto_guardado']);
+  });
+
+  it('sin el aviso de autorización mostrado antes: NO guarda nada', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', celular: '3001234567' }, ctx);
+    expect(r.esError).toBe(true);
+    expect(r.contenido).toContain('aviso de autorización');
+    expect(ctx.repo.leads).toHaveLength(0);
+    expect(ctx.repo.conversaciones[0].consentAt).toBeNull();
+    expect(ctx.avisos).toEqual([]);
+  });
+
+  it('el aviso mostrado en ESTE turno no cuenta (aún no se guarda)', async () => {
+    const ctx = await crearContexto();
+    await ejecutarHerramienta('pedir_datos', {}, ctx);
+    const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', celular: '3001234567' }, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.repo.leads).toHaveLength(0);
+  });
+
+  it('un celular inválido no guarda nada y nombra el campo', async () => {
+    const ctx = await conAviso();
+    const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', celular: '12345' }, ctx);
+    expect(r.esError).toBe(true);
+    expect(r.contenido).toContain('celular');
+    expect(r.contenido).toContain('UNA sola vez');
+    expect(ctx.repo.leads).toHaveLength(0);
+    expect(ctx.repo.conversaciones[0].visitorPhone).toBeNull();
+  });
+
+  it('un correo inválido o un nombre corto no guardan nada', async () => {
+    const ctx = await conAviso();
+    const a = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', correo: 'ana@' }, ctx);
+    expect(a.contenido).toContain('correo');
+    const b = await ejecutarHerramienta('guardar_contacto', { nombre: 'A', celular: '3001234567' }, ctx);
+    expect(b.contenido).toContain('nombre');
+    expect(ctx.repo.leads).toHaveLength(0);
+  });
+
+  it('exige nombre y un medio de contacto', async () => {
+    const ctx = await conAviso();
+    expect((await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez' }, ctx)).esError).toBe(true);
+    expect((await ejecutarHerramienta('guardar_contacto', { celular: '3001234567' }, ctx)).esError).toBe(true);
+    expect(ctx.repo.leads).toHaveLength(0);
+  });
+
+  it('con solo nombre y correo (sin celular) guarda los que dio', async () => {
+    const ctx = await conAviso();
+    const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', correo: 'ana@ejemplo.com' }, ctx);
+    expect(r.esError).toBe(false);
+    expect(ctx.repo.leads[0].telefono).toBeNull();
+  });
+
+  it('el mismo correo o celular actualiza el lead en vez de duplicarlo', async () => {
+    const ctx = await conAviso();
+    await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', correo: 'ana@ejemplo.com' }, ctx);
+    nuevoTurno(ctx);
+    await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana P.', correo: 'ANA@EJEMPLO.COM', celular: '3001234567' }, ctx);
+    expect(ctx.repo.leads).toHaveLength(1);
+    expect(ctx.repo.leads[0].telefono).toBe('3001234567');
+  });
+
+  it('una conversación ya escalada sigue escalada', async () => {
+    const ctx = await conAviso();
+    await ejecutarHerramienta('escalar_a_omar', { motivo: 'pide una app' }, ctx);
+    await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', celular: '3001234567' }, ctx);
+    expect(ctx.repo.conversaciones[0].botStatus).toBe('escalated');
+    expect(ctx.repo.conversaciones[0].temperature).toBe('hot');
+  });
+
+  it('rechaza campos que no existen', async () => {
+    const ctx = await conAviso();
+    const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', cedula: '123' }, ctx);
+    expect(r.esError).toBe(true);
+  });
+});
+
+describe('escalar_a_omar: no degrada ni avisa dos veces', () => {
+  it('una conversación with_contact sigue with_contact y no se avisa de nuevo', async () => {
+    const ctx = await crearContexto();
+    await ctx.repo.actualizar(ctx.conv.id, { botStatus: 'with_contact' });
+    ctx.conv.botStatus = 'with_contact';
+    await ejecutarHerramienta('escalar_a_omar', { motivo: 'pide factura' }, ctx);
+    expect(ctx.repo.conversaciones[0].botStatus).toBe('with_contact');
+    expect(ctx.avisos).toEqual([]);
+  });
+
+  it('escalar dos veces avisa una sola vez', async () => {
+    const ctx = await crearContexto();
+    await ejecutarHerramienta('escalar_a_omar', { motivo: 'uno' }, ctx);
+    nuevoTurno(ctx);
+    await ejecutarHerramienta('escalar_a_omar', { motivo: 'dos' }, ctx);
+    expect(ctx.repo.conversaciones[0].botStatus).toBe('escalated');
+    expect(ctx.avisos).toEqual(['escalado']);
+  });
+});
+
+describe('escalar_a_omar y pedir_datos', () => {
+  it('escalar deja la conversación escalada y avisa a Omar', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('escalar_a_omar', { motivo: 'pide factura con IVA' }, ctx);
+    expect(r.esError).toBe(false);
+    expect(ctx.repo.conversaciones[0].botStatus).toBe('escalated');
+    expect(ctx.avisos).toEqual(['escalado']);
+  });
+
+  it('escalar sin motivo es un error y no avisa', async () => {
+    const ctx = await crearContexto();
+    expect((await ejecutarHerramienta('escalar_a_omar', {}, ctx)).esError).toBe(true);
+    expect(ctx.avisos).toEqual([]);
+  });
+
+  it('pedir_datos marca el turno para anexar la autorización', async () => {
+    const ctx = await crearContexto();
+    expect(ctx.estado.pidioDatos).toBe(false);
+    await ejecutarHerramienta('pedir_datos', {}, ctx);
+    expect(ctx.estado.pidioDatos).toBe(true);
+  });
+
+  it('una herramienta desconocida devuelve error', async () => {
+    const ctx = await crearContexto();
+    expect((await ejecutarHerramienta('borrar_todo', {}, ctx)).esError).toBe(true);
+  });
+});

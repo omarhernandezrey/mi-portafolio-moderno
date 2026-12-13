@@ -1,0 +1,414 @@
+/**
+ * Un turno del bot: bucle de herramientas, revisión de cifras con una sola
+ * regeneración, costo de todas las llamadas, plazo y respaldo.
+ */
+import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
+import { PRECIOS_COP, formatoCop } from '@/data/precios';
+import { costoUsd, type ClienteModelo, type RespuestaModelo } from '@/lib/bot/modelo';
+import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
+import { MAX_LLAMADAS_MODELO, MAX_VUELTAS_HERRAMIENTAS, ejecutarTurno } from '@/lib/bot/turno';
+
+import {
+  USO_BASE,
+  crearClienteFalso,
+  crearContexto,
+  herramienta,
+  texto,
+  ultimosSinteticos,
+} from '../helpers/bot';
+
+async function preparar(guion: Parameters<typeof crearClienteFalso>[0], usuario = 'Hola, quiero una página') {
+  const ctx = await crearContexto();
+  await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: usuario });
+  const cliente = crearClienteFalso(guion);
+  const correr = (extra: { plazoMs?: number; cliente?: ClienteModelo } = {}) =>
+    ejecutarTurno(
+      {
+        repo: ctx.repo,
+        cliente: extra.cliente ?? cliente,
+        avisarOmar: ctx.avisarOmar,
+        ultimosPrecios: () => ultimosSinteticos(),
+        ahora: ctx.ahora,
+        plazoMs: extra.plazoMs,
+      },
+      ctx.conv,
+    );
+  return { ctx, cliente, correr };
+}
+
+const TEXTO_LISTA = `La página queda en ${formatoCop(PRECIOS_COP.landing.min)}, pago único. ¿Qué negocio tiene?`;
+
+describe('ejecutarTurno', () => {
+  it('respuesta simple: una llamada con parámetros fijos, caché en system y estado tras el primer mensaje', async () => {
+    const { ctx, cliente, correr } = await preparar([texto('Hola, ¿qué negocio tiene?')]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
+    expect(cliente.llamadas).toHaveLength(1);
+    const p = cliente.llamadas[0];
+    expect(p.model).toBe('claude-haiku-5-5');
+    expect(p.thinking).toEqual({ type: 'disabled' });
+    expect(p.tool_choice).toEqual({ type: 'auto' });
+    expect(p).not.toHaveProperty('temperature');
+    expect(p).not.toHaveProperty('top_p');
+    expect(p.system).toHaveLength(1);
+    expect(p.system[0].cache_control).toEqual({ type: 'ephemeral' });
+    expect(p.tools.map((t) => t.name)).toContain('cotizar');
+    const roles = p.messages.map((m) => m.role);
+    // La API rechaza un `system` en la posición 0: en el primer turno el estado va después del usuario.
+    expect(roles).toEqual(['user', 'system']);
+    expect(p.messages[0].content).toBe('Hola, quiero una página');
+    expect(JSON.stringify(p.system)).not.toContain(ctx.conv.id); // nada volátil en el bloque cacheado
+    expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens);
+    expect(costoUsd(r.uso)).toBeGreaterThan(0);
+  });
+
+  it('el estado del negocio se reconstruye desde la conversación', async () => {
+    const { ctx, cliente, correr } = await preparar([texto('Listo.')]);
+    ctx.conv.quotedService = 'landing';
+    ctx.conv.giftGivenAt = '2026-12-13T15:00:00.000Z';
+    ctx.conv.giftDescription = 'regalo de prueba';
+    await correr();
+    const estado = String(cliente.llamadas[0].messages.find((m) => m.role === 'system')?.content);
+    expect(estado).toContain('Regalo ya dado: sí');
+    expect(estado).toContain('Cotizado: Página de una vista');
+    expect(estado).toContain('Última oferta ya dada: no');
+  });
+
+  it('el historial sale de la base: últimos mensajes de texto, en orden', async () => {
+    const ctx = await crearContexto();
+    for (let i = 0; i < 12; i++) {
+      await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: i % 2 === 0 ? 'user' : 'assistant', content: `m${i}` });
+    }
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'último' });
+    const cliente = crearClienteFalso([texto('ok')]);
+    await ejecutarTurno(
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, ahora: ctx.ahora },
+      ctx.conv,
+    );
+    const m = cliente.llamadas[0].messages;
+    // El estado va justo después del último mensaje del usuario: la API no acepta `system` tras `assistant`.
+    expect(m.at(-1)?.role).toBe('system');
+    expect(m.at(-2)).toEqual({ role: 'user', content: 'último' });
+    expect(m).toHaveLength(14);
+  });
+
+  it('bucle de herramientas: todos los tool_result van en UN mensaje de usuario y el costo se suma', async () => {
+    const { cliente, correr } = await preparar([
+      {
+        bloques: [
+          { type: 'text', text: 'Déjeme revisar...' },
+          { type: 'tool_use', id: 'a', name: 'cotizar', input: { servicio: 'landing', moneda: 'COP' } },
+          { type: 'tool_use', id: 'b', name: 'cotizar', input: { servicio: 'landingPremium', moneda: 'COP' } },
+        ],
+      },
+      texto(TEXTO_LISTA),
+    ]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: TEXTO_LISTA });
+    expect(r.texto).not.toContain('Déjeme revisar'); // el texto previo al tool_use se descarta
+    const segunda = cliente.llamadas[1].messages;
+    const ultimo = segunda.at(-1)!;
+    expect(ultimo.role).toBe('user');
+    expect(Array.isArray(ultimo.content) && ultimo.content.map((b) => b.type)).toEqual(['tool_result', 'tool_result']);
+    expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens * 2);
+  });
+
+  it('una cifra no permitida se regenera UNA vez con una nota de sistema y el borrador no sale', async () => {
+    const { cliente, correr } = await preparar([texto('Se la dejo en $100.000, solo hoy.'), texto(TEXTO_LISTA)]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: TEXTO_LISTA });
+    expect(r.texto).not.toContain('100.000');
+    expect(cliente.llamadas).toHaveLength(2);
+    const nota = cliente.llamadas[1].messages.at(-1)!;
+    expect(nota.role).toBe('system');
+    expect(String(nota.content)).toContain('cifra no permitida');
+    expect(JSON.stringify(cliente.llamadas[1].messages)).not.toContain('100.000');
+    expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens * 2);
+  });
+
+  it('si la regeneración también falla: texto fijo y aviso a Omar', async () => {
+    const { ctx, correr } = await preparar([texto('Le doy 50 % de descuento.'), texto('Quedan en $100.000.')]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'respaldo', motivo: 'cifra', texto: TEXTO_CIFRA_BLOQUEADA });
+    expect(ctx.avisos).toEqual(['cifra_bloqueada']);
+    expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens * 2);
+  });
+
+  it('la cifra de una herramienta sí se puede decir; la de otro servicio no', async () => {
+    const { correr } = await preparar([
+      herramienta('cotizar', { servicio: 'landing', moneda: 'COP' }),
+      texto(`Quedaría en ${formatoCop(PRECIOS_COP.landing.min)}.`),
+    ]);
+    expect((await correr()).estado).toBe('ok');
+  });
+
+  it('un último precio que no se concedió en esta conversación no se puede decir', async () => {
+    const { correr, ctx } = await preparar([texto('Le dejo la página en $211.000.'), texto('Sigue en $211.000.')]);
+    const r = await correr();
+    expect(r.estado).toBe('respaldo');
+    expect(r.texto).not.toContain('211');
+    expect(ctx.avisos).toEqual(['cifra_bloqueada']);
+  });
+
+  it('API caída: respaldo sin costo', async () => {
+    const { correr } = await preparar([{ error: new Error('boom') }]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'respaldo', motivo: 'api', texto: TEXTO_RESPALDO });
+    expect(r.uso.input_tokens).toBe(0);
+  });
+
+  it('refusal: respaldo', async () => {
+    const { correr } = await preparar([{ bloques: [{ type: 'text', text: 'No puedo' }], stop: 'refusal' }]);
+    expect(await correr()).toMatchObject({ estado: 'respaldo', motivo: 'refusal', texto: TEXTO_RESPALDO });
+  });
+
+  it('más de 3 vueltas de herramientas: respaldo, y lo gastado se cuenta', async () => {
+    const vuelta = herramienta('cotizar', { servicio: 'landing', moneda: 'COP' });
+    const { correr, cliente } = await preparar(Array.from({ length: MAX_VUELTAS_HERRAMIENTAS + 1 }, () => vuelta));
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'respaldo', motivo: 'vueltas' });
+    expect(cliente.llamadas).toHaveLength(MAX_VUELTAS_HERRAMIENTAS + 1);
+    expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens * (MAX_VUELTAS_HERRAMIENTAS + 1));
+  });
+
+  it('pasado el plazo se aborta la llamada y sale el respaldo', async () => {
+    const colgado: ClienteModelo = {
+      messages: {
+        create: (_p, o) =>
+          new Promise<RespuestaModelo>((_ok, no) => {
+            o?.signal?.addEventListener('abort', () => no(new Error('abortado')));
+          }),
+      },
+    };
+    const { correr } = await preparar([]);
+    const r = await correr({ plazoMs: 30, cliente: colgado });
+    expect(r).toMatchObject({ estado: 'respaldo', texto: TEXTO_RESPALDO });
+  });
+
+  it('pedir_datos: el servidor anexa el aviso de autorización al texto', async () => {
+    const { correr } = await preparar([
+      herramienta('pedir_datos', {}),
+      texto('¿Me da su nombre, celular y correo para enviarle la muestra?'),
+    ]);
+    const r = await correr();
+    expect(r.estado).toBe('ok');
+    expect(r.texto.endsWith(AVISO_AUTORIZACION)).toBe(true);
+  });
+
+  it('sin pedir_datos no hay aviso', async () => {
+    const { correr } = await preparar([texto('Claro.')]);
+    expect((await correr()).texto).not.toContain(AVISO_AUTORIZACION);
+  });
+
+  it('un error al ejecutar una herramienta no rompe el turno: respaldo', async () => {
+    const { ctx, correr } = await preparar([herramienta('cotizar', { servicio: 'landing', moneda: 'COP' }), texto('x')]);
+    ctx.repo.actualizar = async () => {
+      throw new Error('db');
+    };
+    expect(await correr()).toMatchObject({ estado: 'respaldo', motivo: 'api' });
+  });
+});
+
+describe('ejecutarTurno: correcciones de la revisión', () => {
+  it('si avisarOmar falla, el turno sigue, devuelve el texto fijo y se registra sin datos personales', async () => {
+    const ctx = await crearContexto();
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'Hola' });
+    const cliente = crearClienteFalso([texto('Le doy 50 % de descuento.'), texto('Quedan en $100.000.')]);
+    const espia = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const r = await ejecutarTurno(
+        {
+          repo: ctx.repo,
+          cliente,
+          avisarOmar: () => Promise.reject(new Error('fallo con maria@example.com 3001234567')),
+          ultimosPrecios: () => ultimosSinteticos(),
+          ahora: ctx.ahora,
+        },
+        ctx.conv,
+      );
+      expect(r).toMatchObject({ estado: 'respaldo', motivo: 'cifra', texto: TEXTO_CIFRA_BLOQUEADA });
+      const registrado = JSON.stringify(espia.mock.calls);
+      expect(registrado).not.toContain('maria@example.com');
+      expect(registrado).not.toContain('3001234567');
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
+  it('el contador de llamadas al modelo es global: 5 como máximo, regeneración incluida', async () => {
+    const tool = (i: number) => herramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, `tu_${i}`);
+    const { cliente, correr } = await preparar([
+      tool(1),
+      tool(2),
+      tool(3),
+      texto('Quedan en $100.000.'), // 4.ª llamada: texto con cifra no permitida
+      tool(4), // 5.ª: la regeneración vuelve a pedir una herramienta
+      texto('no debería llegar a pedirse'),
+    ]);
+    const r = await correr();
+    expect(MAX_LLAMADAS_MODELO).toBe(5);
+    expect(cliente.llamadas).toHaveLength(5);
+    expect(r).toMatchObject({ estado: 'respaldo', motivo: 'vueltas' });
+  });
+
+  it('max_tokens: recorta al último final de oración', async () => {
+    const { correr } = await preparar([
+      { bloques: [{ type: 'text', text: 'Con gusto le ayudo. ¿Qué negocio tiene? Cuénteme además de' }], stop: 'max_tokens' },
+    ]);
+    expect(await correr()).toMatchObject({ estado: 'ok', texto: 'Con gusto le ayudo. ¿Qué negocio tiene?' });
+  });
+
+  it('max_tokens sin ningún final de oración: respaldo', async () => {
+    const { correr } = await preparar([
+      { bloques: [{ type: 'text', text: 'Con gusto le ayudo y además quiero contarle' }], stop: 'max_tokens' },
+    ]);
+    expect(await correr()).toMatchObject({ estado: 'respaldo', texto: TEXTO_RESPALDO });
+  });
+
+  it('en inglés, pedir_datos añade el aviso de autorización en inglés', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'Hi' });
+    const cliente = crearClienteFalso([herramienta('pedir_datos', {}), texto('Please share your name, phone and email.')]);
+    const r = await ejecutarTurno(
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, ahora: ctx.ahora },
+      ctx.conv,
+    );
+    expect(r.texto).toContain(AVISO_AUTORIZACION_EN);
+    expect(r.texto).not.toContain(AVISO_AUTORIZACION);
+    // Y el repositorio lo reconoce como mostrado.
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'assistant', content: r.texto });
+    expect(await ctx.repo.avisoAutorizacionMostrado(ctx.conv.id)).toBe(true);
+  });
+});
+
+describe('aviso de autorización: solo el oficial, una vez', () => {
+  const PEDIR = 'Para enviarle la muestra, compártame su nombre, celular y correo.';
+  const ocurrencias = (t: string, s: string) => t.split(s).length - 1;
+
+  it('quita el aviso que escribe el modelo y deja solo el oficial (caso visto en Chrome)', async () => {
+    const { correr } = await preparar([
+      herramienta('pedir_datos', {}),
+      texto(
+        `${PEDIR}\n\nAviso de autorización: al enviar sus datos, usted autoriza a Omar Hernández Rey a usarlos ` +
+          'para contactarlo sobre este servicio.',
+      ),
+    ]);
+    const r = await correr();
+    expect(r.texto).toBe(`${PEDIR}\n\n${AVISO_AUTORIZACION}`);
+  });
+
+  it('quita una frase de privacidad dentro del mismo párrafo sin tocar la petición', async () => {
+    const { correr } = await preparar([
+      herramienta('pedir_datos', {}),
+      texto(`Antes de guardarlos, le aviso que sus datos se usan solo para esta cotización. ${PEDIR}`),
+    ]);
+    const r = await correr();
+    expect(r.texto).toBe(`${PEDIR}\n\n${AVISO_AUTORIZACION}`);
+  });
+
+  it('si el modelo copia el aviso oficial, no queda duplicado', async () => {
+    const { correr } = await preparar([herramienta('pedir_datos', {}), texto(`${PEDIR}\n\n${AVISO_AUTORIZACION}`)]);
+    const r = await correr();
+    expect(ocurrencias(r.texto, AVISO_AUTORIZACION)).toBe(1);
+    expect(r.texto).toBe(`${PEDIR}\n\n${AVISO_AUTORIZACION}`);
+  });
+
+  it('si el modelo escribe su propio aviso sin llamar pedir_datos, se cambia por el oficial', async () => {
+    const { correr } = await preparar([
+      texto(`${PEDIR} Al enviarlos, usted autoriza que Omar lo contacte. Consulte nuestra política de privacidad.`),
+    ]);
+    const r = await correr();
+    expect(r.texto).toBe(`${PEDIR}\n\n${AVISO_AUTORIZACION}`);
+  });
+
+  it('en inglés también se quita el aviso propio', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'Hi' });
+    const pedir = 'Please share your name, phone and email so Omar can send you the sample.';
+    const cliente = crearClienteFalso([
+      herramienta('pedir_datos', {}),
+      texto(`${pedir}\n\nBy sharing them, you authorize Omar to contact you. See our privacy policy.`),
+    ]);
+    const r = await ejecutarTurno(
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, ahora: ctx.ahora },
+      ctx.conv,
+    );
+    expect(r.texto).toBe(`${pedir}\n\n${AVISO_AUTORIZACION_EN}`);
+  });
+
+  it('si pide nombre, celular y correo sin llamar pedir_datos, el aviso oficial va igual (visto contra la API real)', async () => {
+    const pide = 'Para enviarle la muestra sin costo, ¿me comparte su nombre, celular y correo?';
+    const { correr } = await preparar([texto(pide)]);
+    expect((await correr()).texto).toBe(`${pide}\n\n${AVISO_AUTORIZACION}`);
+  });
+
+  it('corregir un solo dato o hablar del celular no añade aviso', async () => {
+    const t1 = 'El correo no parece válido, ¿me lo confirma?';
+    const t2 = 'La página se ve bien en el celular y en el computador.';
+    // Caso visto en Chrome: «a su nombre» y «celular» en oraciones distintas de una cotización.
+    const t3 =
+      'Incluye el botón de WhatsApp y se ve bien en el celular. El dominio va aparte y queda a su nombre. ' +
+      '¿Cuántos productos quiere mostrar?';
+    const t4 = 'El dominio queda a su nombre y le llega un correo de confirmación.';
+    for (const t of [t1, t2, t3, t4]) {
+      const { correr } = await preparar([texto(t)]);
+      expect((await correr()).texto).toBe(t);
+    }
+  });
+
+  it('una respuesta normal que no habla de datos no cambia', async () => {
+    const { correr } = await preparar([texto(TEXTO_LISTA)]);
+    expect((await correr()).texto).toBe(TEXTO_LISTA);
+  });
+});
+
+describe('regalo: si se concede, el visitante lo ve', () => {
+  const REGALO = `Primer mes de mantenimiento, que vale ${formatoCop(PRECIOS_COP.mantenimiento.min)}`;
+
+  async function prepararCotizado(guion: Parameters<typeof crearClienteFalso>[0]) {
+    const p = await preparar(guion, 'Me parece caro, ¿no hay algo que pueda hacer?');
+    await p.ctx.repo.actualizar(p.ctx.conv.id, { quotedService: 'landing', quotedPriceCop: PRECIOS_COP.landing.min });
+    p.ctx.conv.quotedService = 'landing';
+    p.ctx.conv.quotedPriceCop = PRECIOS_COP.landing.min;
+    return p;
+  }
+
+  it('patrón de Chrome: el regalo se anuncia en un texto descartado y el final no lo menciona → se antepone desde los datos', async () => {
+    const { ctx, cliente, correr } = await prepararCotizado([
+      {
+        bloques: [
+          { type: 'text', text: 'Déjeme ver qué puedo hacer.' },
+          { type: 'tool_use', id: 'r1', name: 'aplicar_concesion', input: { tipo: 'regalo', producto: 'landing' } },
+        ],
+      },
+      {
+        bloques: [
+          { type: 'text', text: `Omar le regala el ${REGALO.toLowerCase()}.` },
+          { type: 'tool_use', id: 'r2', name: 'pedir_datos', input: {} },
+        ],
+      },
+      texto('Para enviarle la muestra, compártame su nombre, celular y correo.'),
+    ]);
+    const r = await correr();
+    expect(cliente.llamadas).toHaveLength(3);
+    expect(r.estado).toBe('ok');
+    expect((await ctx.repo.buscarPorSession(ctx.conv.sessionId))?.giftGivenAt).toBeTruthy();
+    expect(r.texto.startsWith(`Regalo de Omar, sin cambiar el precio: ${REGALO}.`)).toBe(true);
+    expect(r.texto).toContain('compártame su nombre, celular y correo.');
+    expect(r.texto.endsWith(AVISO_AUTORIZACION)).toBe(true);
+  });
+
+  it('si el texto final ya menciona el regalo, no se toca', async () => {
+    const final = `Omar le regala el primer mes de mantenimiento, que vale ${formatoCop(PRECIOS_COP.mantenimiento.min)}.`;
+    const { correr } = await prepararCotizado([
+      herramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }),
+      texto(final),
+    ]);
+    expect((await correr()).texto).toBe(final);
+  });
+
+  it('sin regalo concedido en este turno no se antepone nada', async () => {
+    const { correr } = await prepararCotizado([texto('Entiendo. La página vale lo que incluye.')]);
+    expect((await correr()).texto).toBe('Entiendo. La página vale lo que incluye.');
+  });
+});

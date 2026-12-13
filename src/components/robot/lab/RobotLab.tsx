@@ -13,7 +13,7 @@ import type { RobotApi, RobotDebug } from '../RobotModel';
 import { useRobotBridge } from '../hooks/useRobotBridge';
 import { ChatTablet, sinLocale } from '../chat/ChatTablet';
 import { useRobotChat } from '../chat/useRobotChat';
-import { crearEchoTransport } from './echoTransport';
+import { crearTransporteBot } from '@/lib/robot/chat/transporteBot';
 import { EmotionPanel } from './EmotionPanel';
 import { BTN, BTN_ACTIVO, Deslizador, Grupo } from './LabUi';
 import { LiveReadout, type Lectura } from './LiveReadout';
@@ -52,8 +52,8 @@ export default function RobotLab() {
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const pathname = usePathname();
 
-  // Transporte eco de desarrollo: sin red ni API. El chat real se enchufará aquí en otra fase.
-  const transporte = useMemo(() => crearEchoTransport(), []);
+  // Transporte real del bot de ventas (POST /api/bot/chat). Sin clave o con el bot apagado, el servidor responde el texto de respaldo.
+  const transporte = useMemo(() => crearTransporteBot(), []);
   const chat = useRobotChat({ transporte, robot: api });
 
   useRobotBridge(api, { elementoRef: robotRef, seccionIds: SECCION_IDS, reducirForzado: reducirSim });
