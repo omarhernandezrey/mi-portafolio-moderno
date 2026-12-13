@@ -56,6 +56,14 @@ else
   mal "tsc reporta errores (ver /tmp/verify-tsc.log)"; tail -15 /tmp/verify-tsc.log
 fi
 
+# 3b ── Anti-hardcoding (el mismo chequeo que corre CI en «Auditoría de seguridad»)
+paso "Anti-hardcoding (process.env, hex, URLs)"
+if bash scripts/check-no-hardcode.sh >/tmp/verify-hardcode.log 2>&1; then
+  ok "sin hardcoding"
+else
+  mal "check-no-hardcode.sh falla (ver /tmp/verify-hardcode.log)"; tail -6 /tmp/verify-hardcode.log
+fi
+
 # 4 ── Lint ──────────────────────────────────────────────────────────────────
 paso "Lint"
 # eslint sale 0 aunque haya avisos, así que mirar solo el código de salida
