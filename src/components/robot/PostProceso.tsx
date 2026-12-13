@@ -8,8 +8,6 @@ import { useThree } from '@react-three/fiber';
 
 /** Bloom sutil: solo lo que supera el umbral (visor, ojos, propulsor) brilla. */
 export const BLOOM = { umbral: 0.9, intensidad: 0.7, radio: 0.6 } as const;
-/** En táctil el bloom (solo el bloom) se calcula a media resolución: menos relleno de píxeles y batería. */
-export const ESCALA_TACTIL = 0.5;
 
 /** Si el composer no se puede crear, el robot sigue renderizando sin bloom (con el tone mapping de `gl`). */
 class SinBloom extends Component<{ children: ReactNode }, { fallido: boolean }> {
@@ -47,24 +45,23 @@ export function admiteHalfFloat(gl: { extensions: { has(nombre: string): boolean
 
 /**
  * Bloom + ACES. Búfer HalfFloat para conservar el alfa del lienzo transparente y el HDR del
- * umbral. En táctil: sin multisampling y bloom Kawase a media resolución (`resolutionScale` del
- * efecto; con `mipmapBlur` esa propiedad no aplica, y la del composer escalaría toda la escena).
- * Montar solo con el bucle activo.
+ * umbral. Solo con ratón: en táctil el lienzo ocupa toda la pantalla y el composer HalfFloat
+ * hacía parpadear al robot en GPU móviles (12 dic 2026); allí se renderiza sin composer, con el
+ * ACES del propio renderer. Montar solo con el bucle activo.
  */
 export function PostProceso() {
   const tactil = useTactil();
   const gl = useThree((s) => s.gl);
-  if (!admiteHalfFloat(gl)) return null;
+  if (tactil || !admiteHalfFloat(gl)) return null;
   return (
     <SinBloom>
       <EffectComposer
         frameBufferType={HalfFloatType}
-        multisampling={tactil ? 0 : 4}
+        multisampling={4}
         enableNormalPass={false}
       >
         <Bloom
-          mipmapBlur={!tactil}
-          resolutionScale={tactil ? ESCALA_TACTIL : undefined}
+          mipmapBlur
           luminanceThreshold={BLOOM.umbral}
           intensity={BLOOM.intensidad}
           radius={BLOOM.radio}
