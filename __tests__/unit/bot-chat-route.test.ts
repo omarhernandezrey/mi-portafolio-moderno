@@ -26,6 +26,19 @@ describe('POST /api/bot/chat (manejador)', () => {
     expect(dep.repo.conversaciones).toHaveLength(0);
   });
 
+  it('vista previa de Vercel: acepta su propio host y sigue rechazando los ajenos', async () => {
+    const PREVIA = 'mi-portafolio-moderno-abc123.vercel.app';
+    const previa = crearDependencias({ config: { esVistaPrevia: true } });
+    const propio = await manejarChat(peticion(cuerpoValido('hola'), { origen: `https://${PREVIA}`, host: PREVIA, ip: ipNueva() }), previa);
+    expect(propio.status).toBe(200);
+    const ajeno = await manejarChat(peticion(cuerpoValido('hola'), { origen: 'https://malo.example', host: PREVIA, ip: ipNueva() }), previa);
+    expect(ajeno.status).toBe(403);
+    // En producción el mismo host de vista previa no basta.
+    const prod = crearDependencias();
+    const enProd = await manejarChat(peticion(cuerpoValido('hola'), { origen: `https://${PREVIA}`, host: PREVIA, ip: ipNueva() }), prod);
+    expect(enProd.status).toBe(403);
+  });
+
   it.each([
     ['JSON roto', '{no'],
     ['sin sessionId', { mensaje: 'hola', idioma: 'es', dispositivo: 'mobile' }],

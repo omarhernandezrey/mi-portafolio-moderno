@@ -205,6 +205,7 @@ export function crearDependencias(
       habilitado: true,
       ipSecret: 'secreto-de-prueba',
       esDev: false,
+      esVistaPrevia: false,
       origenesPermitidos: [ORIGEN_OK],
       ...opciones.config,
     }),
@@ -213,9 +214,10 @@ export function crearDependencias(
 
 export function peticion(
   cuerpo: unknown,
-  opciones: { origen?: string | null; ip?: string } = {},
+  opciones: { origen?: string | null; ip?: string; host?: string } = {},
 ): Request {
   const headers = new Headers({ 'content-type': 'application/json', 'x-real-ip': opciones.ip ?? '203.0.113.9' });
+  if (opciones.host) headers.set('host', opciones.host);
   const origen = opciones.origen === undefined ? ORIGEN_OK : opciones.origen;
   if (origen) headers.set('origin', origen);
   return new Request('https://omarhernandezrey.com/api/bot/chat', {

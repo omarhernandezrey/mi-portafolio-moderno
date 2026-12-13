@@ -34,6 +34,8 @@ export interface ConversacionBot {
   temperature: Temperatura;
   quotedService: string | null;
   quotedPriceCop: number | null;
+  /** Tipo de negocio que dijo el visitante (máx. 100 caracteres); se guarda una sola vez. */
+  businessType: string | null;
   giftGivenAt: string | null;
   giftDescription: string | null;
   discountGivenAt: string | null;
@@ -125,6 +127,8 @@ export interface RepositorioBot {
   actualizar(conversacionId: string, cambios: CambiosConversacion): Promise<void>;
   /** Recalcula los totales de la conversación sumando sus mensajes (idempotente); `uso` es solo informativo. */
   sumarUso(conversacionId: string, uso: UsoAGuardar): Promise<void>;
+  /** `true` si guardó el negocio; `false` si ya había uno (no sobrescribe). Atómico en la base. */
+  guardarNegocio(conversacionId: string, negocio: string): Promise<boolean>;
   /** `true` si este llamado dio el regalo; `false` si ya había uno (no sobrescribe). */
   concederRegalo(conversacionId: string, descripcion: string, ahoraIso: string): Promise<boolean>;
   /** `true` si este llamado dio el último precio; `false` si ya se había dado o aún no hay regalo. */
@@ -162,6 +166,7 @@ export function aConversacion(f: Fila): ConversacionBot {
     temperature: (txt(f.temperature) ?? 'cold') as Temperatura,
     quotedService: txt(f.quoted_service),
     quotedPriceCop: f.quoted_price_cop == null ? null : num(f.quoted_price_cop),
+    businessType: txt(f.business_type),
     giftGivenAt: txt(f.gift_given_at),
     giftDescription: txt(f.gift_description),
     discountGivenAt: txt(f.discount_given_at),
@@ -366,6 +371,17 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
         .update({ tokens_in: tokensIn, tokens_out: tokensOut, cost_usd: Number(costo.toFixed(6)) })
         .eq('id', conversacionId);
       lanzar('sumarUso/escribir', errorEscribir);
+    },
+
+    async guardarNegocio(conversacionId, negocio) {
+      const { data, error } = await db
+        .from('conversations')
+        .update({ business_type: negocio })
+        .eq('id', conversacionId)
+        .is('business_type', null)
+        .select('id');
+      lanzar('guardarNegocio', error);
+      return ((data as Fila[] | null) ?? []).length > 0;
     },
 
     async concederRegalo(conversacionId, descripcion, ahoraIso) {

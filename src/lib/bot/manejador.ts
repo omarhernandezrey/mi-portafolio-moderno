@@ -95,7 +95,8 @@ function origenValido(req: Request, dep: DependenciasBot): boolean {
   }
   if (cfg.esDev && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) return true;
   const host = req.headers.get('host');
-  return cfg.esDev && host !== null && url.host === host;
+  // Mismo host: en dev y en la vista previa de Vercel, nunca en producción.
+  return (cfg.esDev || cfg.esVistaPrevia) && host !== null && url.host === host;
 }
 
 /** Interruptor del admin; cualquier fallo al leerlo lo da por apagado (respaldo). */

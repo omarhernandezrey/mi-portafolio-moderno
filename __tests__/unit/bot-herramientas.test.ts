@@ -102,6 +102,98 @@ describe('cotizar', () => {
   });
 });
 
+describe('cotizar: negocio del visitante (business_type)', () => {
+  const cotizarCon = async (ctx: ContextoDePrueba, negocio?: unknown) =>
+    ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP', ...(negocio === undefined ? {} : { negocio }) }, ctx);
+
+  it('guarda el negocio sanitizado: sin control, espacios colapsados y recortado', async () => {
+    const ctx = await crearContexto();
+    const r = await cotizarCon(ctx, '  Panadería\u0000 \t del   barrio\n ');
+    expect(r.esError).toBe(false);
+    expect(ctx.conv.businessType).toBe('Panadería del barrio');
+    expect(ctx.repo.conversaciones[0].businessType).toBe('Panadería del barrio');
+  });
+
+  it('no sobrescribe un negocio que ya estaba guardado', async () => {
+    const ctx = await crearContexto();
+    await cotizarCon(ctx, 'panadería');
+    await cotizarCon(ctx, 'ferretería');
+    expect(ctx.repo.conversaciones[0].businessType).toBe('panadería');
+    expect(ctx.conv.businessType).toBe('panadería');
+  });
+
+  it.each([['vacío', ''], ['solo espacios', '   '], ['solo caracteres de control', '\u0000\u0007\n\t']])(
+    'ignora un negocio %s sin fallar',
+    async (_n, valor) => {
+      const ctx = await crearContexto();
+      const r = await cotizarCon(ctx, valor);
+      expect(r.esError).toBe(false);
+      expect(ctx.repo.conversaciones[0].businessType).toBeNull();
+    },
+  );
+
+  it('recorta a 100 caracteres (límite de la base)', async () => {
+    const ctx = await crearContexto();
+    await cotizarCon(ctx, 'a'.repeat(300));
+    expect(ctx.repo.conversaciones[0].businessType).toBe('a'.repeat(100));
+  });
+
+  it('sin negocio sigue funcionando y no guarda nada', async () => {
+    const ctx = await crearContexto();
+    const r = await cotizarCon(ctx);
+    expect(r.esError).toBe(false);
+    expect(ctx.conv.quotedService).toBe('landing');
+    expect(ctx.repo.conversaciones[0].businessType).toBeNull();
+  });
+
+  it('un negocio larguísimo o que no es texto no rechaza la cotización', async () => {
+    const ctx = await crearContexto();
+    const largo = await cotizarCon(ctx, 'x'.repeat(600));
+    expect(largo.esError).toBe(false);
+    expect(ctx.repo.conversaciones[0].businessType).toBe('x'.repeat(100));
+    const raro = await crearContexto();
+    const r = await cotizarCon(raro, 42);
+    expect(r.esError).toBe(false);
+    expect(raro.conv.quotedService).toBe('landing');
+    expect(raro.repo.conversaciones[0].businessType).toBeNull();
+  });
+
+  it('quita también los invisibles de formato (ancho cero, bidi)', async () => {
+    const ctx = await crearContexto();
+    await cotizarCon(ctx, 'pa\u200Bna\u202Edería\uFEFF');
+    expect(ctx.repo.conversaciones[0].businessType).toBe('panadería');
+    const solo = await crearContexto();
+    await cotizarCon(solo, '\u200B\u202E\u2066');
+    expect(solo.repo.conversaciones[0].businessType).toBeNull();
+  });
+
+  it('recorta por puntos de código: no parte un emoji', async () => {
+    const ctx = await crearContexto();
+    await cotizarCon(ctx, 'a'.repeat(99) + '🥖🥖');
+    const guardado = ctx.repo.conversaciones[0].businessType!;
+    expect(Array.from(guardado)).toHaveLength(100);
+    expect(guardado.endsWith('🥖')).toBe(true);
+    expect(guardado).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it('si guardar el negocio falla, cotizar sigue y devuelve el precio', async () => {
+    const ctx = await crearContexto();
+    ctx.repo.guardarNegocio = async () => {
+      throw new Error('bot-db caído');
+    };
+    const r = await cotizarCon(ctx, 'panadería');
+    expect(r.esError).toBe(false);
+    expect(r.contenido).toContain(formatoCop(PRECIOS_COP.landing.min));
+    expect(ctx.conv.quotedService).toBe('landing');
+  });
+
+  it('el esquema JSON lo declara opcional y no obligatorio', () => {
+    const cotizar = HERRAMIENTAS.find((h) => h.name === 'cotizar')!;
+    expect(Object.keys(cotizar.input_schema.properties)).toContain('negocio');
+    expect(cotizar.input_schema.required).not.toContain('negocio');
+  });
+});
+
 describe('autoconsistencia: lo que devuelven las herramientas pasa la revisión de cifras', () => {
   it.each(SERVICIOS.flatMap((s) => [[s, 'COP'] as const, [s, 'USD'] as const]))('cotizar %s en %s', (s, moneda) => {
     const r = resultadoCotizar(s, moneda);

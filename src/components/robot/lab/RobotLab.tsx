@@ -53,7 +53,7 @@ export default function RobotLab() {
   const pathname = usePathname();
 
   // Transporte real del bot de ventas (POST /api/bot/chat). Sin clave o con el bot apagado, el servidor responde el texto de respaldo.
-  const transporte = useMemo(() => crearTransporteBot(), []);
+  const transporte = useMemo(() => crearTransporteBot({ idioma: locale }), [locale]);
   const chat = useRobotChat({ transporte, robot: api });
 
   useRobotBridge(api, { elementoRef: robotRef, seccionIds: SECCION_IDS, reducirForzado: reducirSim });

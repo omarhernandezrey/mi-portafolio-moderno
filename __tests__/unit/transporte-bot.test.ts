@@ -65,6 +65,38 @@ describe('crearTransporteBot', () => {
     expect(JSON.parse(fetchFn.mock.calls[1][1].body).sessionId).toBe(UUID_X);
   });
 
+  it('reiniciarSesion rota el sessionId: el siguiente POST lleva otro y el almacén lo recuerda', async () => {
+    const alm = almacen({ [CLAVE_SESION_BOT]: UUID_X });
+    const fetchFn = jest.fn().mockImplementation(async () => respuesta(['x']));
+    const NUEVO = '11111111-2222-4333-8444-555555555555';
+    const t = crearTransporteBot({ fetchFn, almacen: alm, entorno: () => ENTORNO, generarId: () => NUEVO });
+    await juntar(t.enviar(historial, { signal: new AbortController().signal }));
+    t.reiniciarSesion?.();
+    await juntar(t.enviar(historial, { signal: new AbortController().signal }));
+    await juntar(t.enviar(historial, { signal: new AbortController().signal }));
+    const ids = fetchFn.mock.calls.map((c) => JSON.parse(c[1].body).sessionId);
+    expect(ids[0]).toBe(UUID_X);
+    expect(ids[1]).toBe(NUEVO);
+    expect(ids[2]).toBe(NUEVO);
+    expect(alm.datos[CLAVE_SESION_BOT]).toBe(NUEVO);
+  });
+
+  it('reiniciarSesion funciona aunque el almacén no se pueda escribir', async () => {
+    const alm = { getItem: () => UUID_X, setItem: () => { throw new Error('lleno'); } };
+    const fetchFn = jest.fn().mockImplementation(async () => respuesta(['x']));
+    const t = crearTransporteBot({ fetchFn, almacen: alm, entorno: () => ENTORNO, generarId: () => 'nuevo-id' });
+    t.reiniciarSesion?.();
+    await juntar(t.enviar(historial, { signal: new AbortController().signal }));
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body).sessionId).toBe('nuevo-id');
+  });
+
+  it('el idioma de la opción (locale de next-intl) manda sobre el del navegador', async () => {
+    const fetchFn = jest.fn().mockImplementation(async () => respuesta(['x']));
+    const t = crearTransporteBot({ fetchFn, almacen: almacen(), entorno: () => ({ ...ENTORNO, idioma: 'es' }), generarId: () => UUID_X, idioma: 'en' });
+    await juntar(t.enviar(historial, { signal: new AbortController().signal }));
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body).idioma).toBe('en');
+  });
+
   it('reutiliza el sessionId que ya había en el almacén', async () => {
     const fetchFn = jest.fn().mockResolvedValue(respuesta(['x']));
     const t = crearTransporteBot({ fetchFn, almacen: almacen({ [CLAVE_SESION_BOT]: UUID_X }), entorno: () => ENTORNO, generarId: () => 'no' });

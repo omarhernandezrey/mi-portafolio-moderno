@@ -2,16 +2,16 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chatCentrado, elegirPaseo, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
+import { crearTransporteBot } from '@/lib/robot/chat/transporteBot';
 import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
 import type { RobotApi } from '../RobotModel';
 import { ChatTablet } from '../chat/ChatTablet';
 import { useRobotChat } from '../chat/useRobotChat';
 import { useRobotBridge } from '../hooks/useRobotBridge';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { crearEchoTransport } from '../lab/echoTransport';
 import { medirObstaculos } from './obstaculos';
 import { CLASE_LIENZO_EXPANDIDO, CLASE_VELO } from './claseChat';
 
@@ -54,6 +54,7 @@ interface Props {
  */
 export default function RobotCompanion({ onFallo }: Props) {
   const t = useTranslations('common.robotChat');
+  const locale = useLocale() === 'en' ? 'en' : 'es';
   const pathname = usePathname();
   const reducir = useReducedMotion();
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -80,8 +81,8 @@ export default function RobotCompanion({ onFallo }: Props) {
   /** Sitio donde estaba antes de volar al centro: al cerrar el chat se vuelve ahí (o a uno mejor). */
   const sitioPrevioRef = useRef<Punto | null>(null);
 
-  // Transporte eco de desarrollo: el chat real (Route Handler con Claude) se enchufa en la fase 7.
-  const transporte = useMemo(() => crearEchoTransport(), []);
+  // Transporte real: habla con POST /api/bot/chat (el bot de ventas).
+  const transporte = useMemo(() => crearTransporteBot({ idioma: locale }), [locale]);
   const chat = useRobotChat({ transporte, robot: api });
   const cerrarChat = chat.cerrar;
   useRobotBridge(api, { elementoRef: robotRef, seccionIds: SECCION_IDS });
