@@ -6,10 +6,14 @@
  * La ruta y el manejador reciben esto por parámetro; las pruebas lo sustituyen
  * por un repositorio en memoria y un cliente falso.
  */
+import { after } from 'next/server';
+
 import { clientEnv, serverEnv } from '@/config/env';
 import { SITE_URL } from '@/lib/seo';
 import { supabaseServer } from '@/lib/supabaseServer';
-import { avisarOmarConsola, type AvisarOmar } from '@/lib/bot/avisos';
+import type { AvisarOmar } from '@/lib/bot/avisos';
+import { crearAvisarOmarTelegram } from '@/lib/bot/avisosTelegram';
+import { notifyTelegram } from '@/lib/chatbot/telegram';
 import { crearClienteAnthropic, type ClienteModelo } from '@/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
 import { crearRepositorioSupabase, type RepositorioBot } from '@/lib/bot/repositorio';
@@ -47,15 +51,17 @@ let cache: DependenciasBot | null = null;
 export function obtenerDependencias(): DependenciasBot {
   if (cache) return cache;
   let cliente: ClienteModelo | null = null;
+  const repo = crearRepositorioSupabase(supabaseServer);
   cache = {
-    repo: crearRepositorioSupabase(supabaseServer),
+    repo,
     cliente: () => {
       const clave = serverEnv.ANTHROPIC_API_KEY;
       if (!clave) return null;
       cliente ??= crearClienteAnthropic(clave);
       return cliente;
     },
-    avisarOmar: avisarOmarConsola,
+    // Telegram fuera del camino de la respuesta: `after` corre al terminar de responder.
+    avisarOmar: crearAvisarOmarTelegram({ repo, enviar: notifyTelegram, programar: after, urlAdmin: `${SITE_URL}/admin` }),
     ultimosPrecios: () => leerUltimosPrecios(),
     ahora: () => new Date(),
     config: () => ({

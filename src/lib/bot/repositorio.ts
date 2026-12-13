@@ -68,7 +68,10 @@ export type CambiosConversacion = Partial<
     | 'visitorPhone'
     | 'visitorEmail'
   >
->;
+> & {
+  /** Resumen determinista de la cotización (servicio, precio, regalo, última oferta). */
+  summary?: string;
+};
 
 export interface MensajeAGuardar {
   conversacionId: string;
@@ -92,6 +95,10 @@ export interface DatosLead {
   correo: string | null;
   consentAt: string | null;
   notas: string;
+  /** Nombre legible del servicio cotizado, para la columna «Servicio» del panel de leads. */
+  servicio?: string | null;
+  /** Precio vigente ya formateado (la última oferta si se dio, si no la cotización). */
+  presupuesto?: string | null;
 }
 
 export interface UsoAGuardar {
@@ -102,8 +109,12 @@ export interface UsoAGuardar {
 
 export interface RepositorioBot {
   buscarPorSession(sessionId: string): Promise<ConversacionBot | null>;
-  /** Inserta con `ignoreDuplicates` sobre `session_id` y luego lee: sirve para la carrera de la primera petición. */
-  crear(nueva: NuevaConversacion): Promise<ConversacionBot>;
+  buscarPorId(conversacionId: string): Promise<ConversacionBot | null>;
+  /**
+   * Inserta con `ignoreDuplicates` sobre `session_id` y luego lee: sirve para la carrera de la primera
+   * petición. `creada` es true solo para la petición cuya fila se insertó de verdad.
+   */
+  crear(nueva: NuevaConversacion): Promise<{ conversacion: ConversacionBot; creada: boolean }>;
   contarConversacionesDeIp(ipHash: string, desdeIso: string): Promise<number>;
   resumenMensajesUsuario(conversacionId: string): Promise<{ total: number; ultimoAt: string | null }>;
   guardarMensaje(mensaje: MensajeAGuardar): Promise<void>;
@@ -174,6 +185,7 @@ const CAMPOS_CAMBIOS: Record<keyof CambiosConversacion, string> = {
   visitorName: 'visitor_name',
   visitorPhone: 'visitor_phone',
   visitorEmail: 'visitor_email',
+  summary: 'summary',
 };
 
 /** Escapa `\`, `%` y `_` para usar un valor literal en `ilike`. */
@@ -217,8 +229,14 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
       return data ? aConversacion(data as Fila) : null;
     },
 
+    async buscarPorId(conversacionId) {
+      const { data, error } = await db.from('conversations').select('*').eq('id', conversacionId).maybeSingle();
+      lanzar('buscarPorId', error);
+      return data ? aConversacion(data as Fila) : null;
+    },
+
     async crear(nueva) {
-      const { error } = await db.from('conversations').upsert(
+      const { data: insertadas, error } = await db.from('conversations').upsert(
         {
           session_id: nueva.sessionId,
           variant: VARIANTE_BOT,
@@ -231,7 +249,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
           temperature: 'cold',
         },
         { onConflict: 'session_id', ignoreDuplicates: true },
-      );
+      ).select('id');
       lanzar('crear', error);
       const { data, error: errorLeer } = await db
         .from('conversations')
@@ -239,7 +257,8 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
         .eq('session_id', nueva.sessionId)
         .single();
       lanzar('crear/leer', errorLeer);
-      return aConversacion(data as Fila);
+      // ON CONFLICT DO NOTHING RETURNING: solo devuelve la fila si esta petición la insertó.
+      return { conversacion: aConversacion(data as Fila), creada: (insertadas?.length ?? 0) > 0 };
     },
 
     async contarConversacionesDeIp(ipHash, desdeIso) {
@@ -373,7 +392,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
     },
 
     async guardarLead(d) {
-      const columnas = 'id, name, email, phone, conversation_id, consent_at, notes';
+      const columnas = 'id, name, email, phone, conversation_id, consent_at, notes, service_requested, budget';
       let existente: Fila | null = null;
       if (d.correo) {
         const { data, error } = await db.from('leads').select(columnas).ilike('email', literalIlike(d.correo)).limit(1);
@@ -395,6 +414,8 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
         if (vacio(existente.phone) && d.telefono) cambios.phone = d.telefono;
         if (vacio(existente.conversation_id)) cambios.conversation_id = d.conversacionId;
         if (vacio(existente.consent_at) && d.consentAt) cambios.consent_at = d.consentAt;
+        if (vacio(existente.service_requested) && d.servicio) cambios.service_requested = d.servicio;
+        if (vacio(existente.budget) && d.presupuesto) cambios.budget = d.presupuesto;
         const id = String(existente.id);
         const { error } = await db.from('leads').update(cambios).eq('id', id);
         lanzar('guardarLead/actualizar', error);
@@ -405,6 +426,8 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
       if (d.nombre) campos.name = d.nombre;
       if (d.correo) campos.email = d.correo;
       if (d.telefono) campos.phone = d.telefono;
+      if (d.servicio) campos.service_requested = d.servicio;
+      if (d.presupuesto) campos.budget = d.presupuesto;
       const { data, error } = await db
         .from('leads')
         .insert({ ...campos, source: FUENTE_LEAD_BOT, status: 'new' })

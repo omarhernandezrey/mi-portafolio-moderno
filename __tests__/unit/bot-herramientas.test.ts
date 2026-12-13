@@ -313,6 +313,12 @@ describe('guardar_contacto', () => {
     expect(ctx.repo.leads[0].consentAt).not.toBeNull();
     expect(ctx.repo.leads[0].notas).toContain('Página de una vista');
     expect(ctx.repo.leads[0].notas).toContain(formatoCop(PRECIOS_COP.landing.min));
+    // El mismo resumen determinista queda en la conversación (9.10).
+    expect(ctx.repo.conversaciones[0].summary).toBe(ctx.repo.leads[0].notas);
+    // Servicio y precio vigente van a sus columnas para que el panel de leads no diga «Consulta general».
+    expect(ctx.repo.leads[0].servicio).toBe('Página de una vista');
+    expect(ctx.repo.leads[0].presupuesto).toBe(formatoCop(PRECIOS_COP.landing.min));
+    expect(ctx.repo.leads[0].notas).toContain('Temperatura: caliente');
     expect(ctx.repo.conversaciones[0]).toMatchObject({
       botStatus: 'with_contact',
       temperature: 'hot',
@@ -396,6 +402,19 @@ describe('guardar_contacto', () => {
     const ctx = await conAviso();
     const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', cedula: '123' }, ctx);
     expect(r.esError).toBe(true);
+  });
+});
+
+describe('escalar_a_omar: motivo y resumen', () => {
+  it('el aviso lleva el motivo y la conversación guarda su resumen', async () => {
+    const ctx = await crearContexto();
+    const datos: unknown[] = [];
+    ctx.avisarOmar = (_e, d) => {
+      datos.push(d);
+    };
+    await ejecutarHerramienta('escalar_a_omar', { motivo: 'pide factura con IVA' }, ctx);
+    expect(datos).toEqual([{ conversacionId: ctx.conv.id, motivo: 'pide factura con IVA' }]);
+    expect(ctx.repo.conversaciones[0].summary).toBe('Sin cotización. Temperatura: fría. Idioma: es.');
   });
 });
 

@@ -94,7 +94,7 @@ async function main(): Promise<void> {
     if (f.fila === 19) continue; // no usa el modelo
     const esc = f.escenarios[0];
     const repo = crearRepositorioMemoria();
-    const conv = await repo.crear({
+    const { conversacion: conv } = await repo.crear({
       sessionId: crypto.randomUUID(),
       idioma: esc.idioma,
       startPage: '/',

@@ -4,7 +4,11 @@
  *
  * Orden: Origin (403), cuerpo (400), freno en memoria (429), conversación
  * (409 si es de otra variante), límites de la base (429 SIN guardar), mensaje
- * guardado, interruptor y tope de gasto (respaldo), turno.
+ * guardado, aviso de conversación nueva, interruptor y tope de gasto (respaldo),
+ * turno, uso sumado y avisos de gasto al cruzar el 70 % o el 90 % del tope.
+ *
+ * Los avisos a Omar (9.10) van uno por evento y nunca tumban la respuesta: un
+ * aviso que lanza se registra y el turno sigue (en la ruta, Telegram va en `after`).
  *
  * Límite por IP: solo en producción (en local `clientIp` da siempre la misma).
  * Sin `BOT_IP_HASH_SECRET` en producción no se puede limitar: va el respaldo
@@ -12,14 +16,17 @@
  */
 import { z } from 'zod';
 
+import type { DatosAviso, EventoAviso, MotivoRespaldoAviso } from '@/lib/bot/avisos';
 import { VARIANTE_BOT } from '@/lib/bot/estado';
 import type { DependenciasBot } from '@/lib/bot/dependencias';
 import {
+  alcanzaTope,
   extraerIp,
+  gastoActual,
   hashIp,
   revisarLimiteIp,
   revisarLimitesConversacion,
-  topeDeGastoAlcanzado,
+  umbralesCruzados,
   type ResultadoLimite,
 } from '@/lib/bot/limites';
 import { MODELO_BOT, costoUsd } from '@/lib/bot/modelo';
@@ -124,13 +131,14 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
 
     let conv: ConversacionBot | null = await dep.repo.buscarPorSession(entrada.sessionId);
     if (conv && conv.variante !== VARIANTE_BOT) return texto(409, 'Conversación no válida.');
+    let esNueva = false;
 
     if (!conv) {
       if (!cfg.esDev && ipHash) {
         const lim: ResultadoLimite = await revisarLimiteIp(dep.repo, ipHash, ahora);
         if (!lim.ok) return texto(429, lim.texto);
       }
-      conv = await dep.repo.crear({
+      const creacion = await dep.repo.crear({
         sessionId: entrada.sessionId,
         idioma: entrada.idioma,
         startPage: entrada.pagina ?? null,
@@ -138,6 +146,8 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
         device: entrada.dispositivo,
         ipHash,
       });
+      conv = creacion.conversacion;
+      esNueva = creacion.creada;
       if (conv.variante !== VARIANTE_BOT) return texto(409, 'Conversación no válida.');
     } else {
       const lim = await revisarLimitesConversacion(dep.repo, conv.id, ahora);
@@ -146,13 +156,28 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
 
     await dep.repo.guardarMensaje({ conversacionId: conv.id, role: 'user', content: entrada.mensaje });
 
-    const cliente = cfg.habilitado ? dep.cliente() : null;
-    const respaldoFijo = async (): Promise<Response> => {
-      await dep.repo.guardarMensaje({ conversacionId: conv.id, role: 'assistant', content: TEXTO_RESPALDO });
-      return transmitir(TEXTO_RESPALDO, 'respaldo');
+    const conversacionId = conv.id;
+    /** El aviso nunca bloquea ni tumba la respuesta. */
+    const avisar = (evento: EventoAviso, datos: Omit<DatosAviso, 'conversacionId'>): void => {
+      const fallo = (error: unknown) =>
+        console.error(`[bot] aviso a Omar falló: ${error instanceof Error ? error.name : 'error'}`);
+      try {
+        const r = dep.avisarOmar(evento, { conversacionId, ...datos });
+        if (r instanceof Promise) r.catch(fallo);
+      } catch (error) {
+        fallo(error);
+      }
     };
-    if (!cliente) return respaldoFijo();
-    if (await topeDeGastoAlcanzado(dep.repo, ahora)) return respaldoFijo();
+
+    const cliente = cfg.habilitado ? dep.cliente() : null;
+    const gasto = cliente ? await gastoActual(dep.repo, ahora) : null;
+    const motivoRespaldo: MotivoRespaldoAviso | null = !cliente || !gasto ? 'apagado' : alcanzaTope(gasto) ? 'tope' : null;
+    // Un aviso por conversación nueva, con su primer mensaje, responda el bot o el respaldo.
+    if (esNueva) avisar('conversacion_nueva', { primerMensaje: entrada.mensaje, ...(motivoRespaldo ? { respaldo: motivoRespaldo } : {}) });
+    if (motivoRespaldo || !cliente || !gasto) {
+      await dep.repo.guardarMensaje({ conversacionId, role: 'assistant', content: TEXTO_RESPALDO });
+      return transmitir(TEXTO_RESPALDO, 'respaldo');
+    }
 
     const res = await ejecutarTurno(
       {
@@ -180,6 +205,13 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
       tokensOut: res.uso.output_tokens,
       costUsd: costo,
     });
+    // El cruce se decide sobre el total ya guardado (incluye lo que gastaron otras conversaciones
+    // mientras este turno esperaba al modelo), no sobre la foto previa: así no se pierde el aviso.
+    if (costo > 0) {
+      const despues = await gastoActual(dep.repo, ahora);
+      const antes = { dia: despues.dia - costo, mes: despues.mes - costo };
+      for (const cruce of umbralesCruzados(antes, costo)) avisar(cruce.evento, { gasto: cruce.gasto });
+    }
     return transmitir(res.texto, res.estado);
   } catch (error) {
     console.error(`[bot] error en la ruta: ${error instanceof Error ? error.name : 'error'}`);

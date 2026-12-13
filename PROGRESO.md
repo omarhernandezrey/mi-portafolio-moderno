@@ -7,10 +7,10 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-12
-**Rama en curso:** `feat/robot-actuacion` (actuación del robot, fases A y B commiteadas; falta el merge con OK de Omar). `feat/robot-3d-interactivo`, `fix/ci-cypress-robot`, `fix/robot-zonas-y-tablet-movil` y `feat/robot-tablet-en-mano` ya están en `main` y en producción
+**Última actualización:** 2026-12-13
+**Rama en curso:** chatbot de ventas, fases 5 a 7 (`feat/bot-avisos`, luego `feat/bot-admin` y `feat/bot-produccion`). El robot 3D (fases A y B de la actuación, GLB v11) ya está en `main` y en producción
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 1598 tests en 139 suites · typecheck 0 · 0 errores de lint (147 avisos)
+**Suite:** 2077 tests en 156 suites (1 se salta) · typecheck 0 · 0 errores de lint
 
 ---
 
@@ -36,6 +36,49 @@ tarea por tarea** del plan maestro y el inventario con MCP. No repitas lo ya
 hecho: está documentado en §3 de este archivo.
 
 ---
+
+### Chatbot de ventas — fase 5 de 7 hecha: datos, resumen y avisos por Telegram (13 dic)
+
+**Rama `feat/bot-avisos`.**
+
+- **Avisos (9.10), uno por evento**, en `avisosTelegram.ts` sobre `notifyTelegram`:
+  conversación nueva (con el primer mensaje y quién respondió: bot, respaldo por bot
+  apagado o por tope), datos capturados (contacto, resumen y enlace `wa.me` al
+  cliente con saludo en su idioma), escalado (con el motivo), cifra bloqueada y gasto
+  de la API al 70 % y al 90 % del tope diario o mensual. El aviso de respaldo de 9.12
+  va dentro de «conversación nueva» para no mandar uno por mensaje.
+- **Fuera del camino de la respuesta:** `after()` de Next programa el envío; un aviso
+  que falla solo se registra por su nombre de error, sin datos personales.
+- **Texto del visitante** recortado a 300 caracteres y escapado para el Markdown de
+  Telegram (`_ * \` [`).
+- **Alertas de gasto sin estado:** se avisa al cruzar el umbral (antes < umbral ≤
+  después); si un mensaje salta los dos, va solo el 90 %.
+- **Resumen determinista** (`resumen.ts`), solo con datos guardados: servicio y
+  precio, regalo, última oferta, temperatura e idioma. Va a `conversations.summary`, a
+  las notas del lead y al aviso. El lead guarda además `service_requested` y `budget`
+  (precio vigente) para que el panel de leads no diga «Consulta general».
+- **El enlace del aviso** apunta a `/admin/bot/<id>`, que crea la fase 6.
+- **Tras la revisión de código:**
+  - el cruce del gasto se decide releyendo el total guardado, así no se pierde el
+    aviso cuando dos conversaciones gastan a la vez;
+  - «conversación nueva» sale solo para la petición que de verdad insertó la fila
+    (`ON CONFLICT DO NOTHING RETURNING`);
+  - el aviso de gasto dice el porcentaje real si un mensaje salta varios umbrales;
+  - las URL del visitante llegan desactivadas (`hxxps://dominio[.]tld`).
+
+**Pruebas que corrieron:**
+- Unitarias e integración: `bot-avisos.test.ts` (nuevo), herramientas, ruta y las
+  19 conversaciones, con 390 pruebas del bot.
+- Prueba real en local con el bot encendido solo en el proceso, sin tocar
+  `.env.local`. Dos conversaciones reales con Haiku 5.5, a unos 0,003 USD cada una:
+  Telegram aceptó los cuatro avisos («conversación nueva» y «datos capturados» ×2),
+  el lead salió en `/admin/leads` con `source='sales_bot'`, y en Supabase el resumen
+  quedó igual en la conversación y en las notas, con servicio y precio en sus
+  columnas.
+- Los dos leads de prueba se borraron con `POST /api/privacy/delete` desde la sesión
+  de admin; en la base quedan 0 leads, 0 conversaciones y 0 mensajes de prueba.
+
+**Sigue la fase 6:** bandeja del admin en vivo (Realtime), detalle, KPI e interruptor.
 
 ### Chatbot de ventas — fase 4 de 7 hecha: API de chat con Claude Haiku 5.5 (13 dic)
 
