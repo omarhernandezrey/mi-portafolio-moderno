@@ -68,6 +68,23 @@ export const PRECIOS_COP = {
 export type ServicioConPrecio = keyof typeof PRECIOS_COP;
 
 /**
+ * Extras que se suman a una página o una tienda (revisión de diciembre de
+ * 2026, solo COP). Los cotiza el bot de ventas y la sección de inclusiones.
+ */
+export const EXTRAS_COP = {
+  /** Una sección más en una página que ya tiene sus 5 incluidas. */
+  seccionAdicional: 40_000,
+  /** Cada 10 productos más en un catálogo o una tienda que pasa de 20. */
+  productosAdicionales10: 40_000,
+} as const satisfies Record<string, number>;
+
+/**
+ * Lo que cuesta al año un dominio .com o .co. No es un precio de Omar: el
+ * cliente lo paga a un registrador, a su nombre. Se informa como referencia.
+ */
+export const COSTO_DOMINIO_ANUAL_COP: BandaPrecio = { min: 40_000, max: 150_000 };
+
+/**
  * Mismos servicios, escala del mercado de Estados Unidos. El `satisfies`
  * obliga a que tenga exactamente las claves de PRECIOS_COP: un servicio
  * nuevo no compila hasta tener precio en las dos monedas.

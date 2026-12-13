@@ -37,6 +37,53 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Chatbot de ventas — fase 2 de 7 hecha: datos del bot (12 dic)
+
+**Rama `feat/bot-datos`.** Omar confirmó las decisiones de la 9.3 el 12‑12:
+- un regalo y luego el último precio;
+- pago 50/50 y cotización vigente 15 días;
+- Omar responde en menos de 1 día hábil;
+- solo español;
+- el bot se presenta como «Asistente de Omar», con IA;
+- factura, IVA y contrato se le pasan a Omar.
+
+Hosting: Omar lo maneja si el cliente paga mantenimiento, pero **el bot no lo
+promete** hasta confirmar un plan que permita uso comercial
+(`CONDICIONES.hosting.prometer = false`).
+
+**Archivos:**
+- **`src/data/precios.ts`:** agrega `EXTRAS_COP` (sección adicional y 10
+  productos más) y `COSTO_DOMINIO_ANUAL_COP`.
+- **`src/data/bot-ventas.ts`** (público). Contiene:
+  - inclusiones y plazos;
+  - extras y regalos;
+  - condiciones;
+  - `PRIMER_MENSAJE` y `AVISO_DATOS`;
+  - las ofertas de la 5.3 para los 16 tipos de negocio más «Cualquier
+    negocio», sin conteos de la búsqueda ni tramos de reseñas;
+  - 6 objeciones;
+  - los casos Tienda Lizz y Roxana, sacados de `projectsData`.
+
+  No tiene ninguna cifra escrita a mano: todo sale de `precios.ts`.
+- **`src/lib/bot/negociacion.ts`** (solo servidor): `leerUltimosPrecios()`
+  lee y valida con zod la variable `BOT_ULTIMOS_PRECIOS`, un JSON con
+  landing, landingPremium, corporativo y ecommerce. Cada valor debe quedar por
+  debajo de la lista y en al menos el 70 % de ella. Si la variable falta o no
+  es válida, el bot no rebaja y pasa la conversación a Omar. **Los últimos
+  precios nunca van al repo**, y un test lo vigila.
+- **Objeciones:** van en tercera persona («Omar le muestra…»). «Está caro»
+  sostiene el precio; el regalo solo llega si el cliente insiste.
+- **Pruebas:** `__tests__/unit/bot-ventas-datos.test.ts` cruza cada cifra con
+  `precios.ts` y la lista 5.1. Evidencia: `npm run verify` terminó en TODO EN
+  VERDE.
+
+**Pendiente de Omar:** cargar `BOT_ULTIMOS_PRECIOS` en `.env.local` y en Vercel
+(Production y Preview).
+
+**Siguiente, fase 3:** la base de datos (conversaciones y leads, con
+migración idempotente aplicada a mano). El contador de un regalo y una rebaja
+por conversación entra en la fase 4, con el Route Handler.
+
 ### Chatbot de ventas — fase 1 de 7 hecha: precios de diciembre, solo español (12 dic)
 
 Fuente: el documento de Omar «Precios y ofertas dic 2026». Es privado y **no
