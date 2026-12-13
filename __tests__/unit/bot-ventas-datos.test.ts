@@ -311,4 +311,22 @@ describe('leerUltimosPrecios (BOT_ULTIMOS_PRECIOS, solo servidor)', () => {
     const mensaje = String((console.warn as jest.Mock).mock.calls[0][0]);
     expect(mensaje).not.toContain('landing: 1');
   });
+
+  it('sin argumento lee la variable por serverEnv, no de process.env directo', () => {
+    const antes = process.env.BOT_ULTIMOS_PRECIOS;
+    try {
+      process.env.BOT_ULTIMOS_PRECIOS = JSON.stringify(validos);
+      expect(leerUltimosPrecios()).toEqual(validos);
+      delete process.env.BOT_ULTIMOS_PRECIOS;
+      expect(leerUltimosPrecios()).toBeNull();
+    } finally {
+      if (antes === undefined) delete process.env.BOT_ULTIMOS_PRECIOS;
+      else process.env.BOT_ULTIMOS_PRECIOS = antes;
+    }
+  });
+
+  it('el módulo no lee process.env directamente (regla de la auditoría de CI)', () => {
+    const fuente = fs.readFileSync(path.join(process.cwd(), 'src/lib/bot/negociacion.ts'), 'utf8');
+    expect(fuente).not.toMatch(/process\.env/);
+  });
 });
