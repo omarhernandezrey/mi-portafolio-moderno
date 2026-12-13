@@ -357,7 +357,6 @@
     "dialogDescription": "Text chat with the assistant. Escape closes the chat.",
     "openButton": "Talk to the assistant",
     "close": "Close chat",
-    "clear": "Clear conversation",
     "send": "Send",
     "cancel": "Cancel",
     "retry": "Retry",

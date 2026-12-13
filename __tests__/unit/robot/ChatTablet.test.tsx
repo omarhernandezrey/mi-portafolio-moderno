@@ -317,19 +317,6 @@ describe('ChatTablet', () => {
     expect(track).toHaveBeenCalledWith('whatsapp_click', expect.objectContaining({ intent: 'robot-chat' }));
   });
 
-  it('Borrar conversación vacía el historial', async () => {
-    const user = userEvent.setup();
-    const c = controlable();
-    render(<Arnes transporte={c.transporte} />);
-    await abrir(user);
-    await user.type(entrada(), 'hola{Enter}');
-    await c.token('x');
-    await c.terminar();
-    await user.click(screen.getByRole('button', { name: T.clear }));
-    expect(screen.getByText(T.intro)).toBeInTheDocument();
-    expect(screen.queryByText('hola')).toBeNull();
-  });
-
   it('con transporte real y sin mensajes muestra la presentación y el aviso de datos con enlace a /privacidad', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} />);
@@ -363,24 +350,38 @@ describe('ChatTablet', () => {
     expect(within(d).getByText(T.devLabel)).toBeInTheDocument();
   });
 
-  it('Borrar conversación pide al transporte una sesión nueva', async () => {
-    const user = userEvent.setup();
-    const c = controlable();
-    render(<Arnes transporte={c.transporte} />);
-    await abrir(user);
-    await user.type(entrada(), 'hola{Enter}');
-    await c.token('x');
-    await c.terminar();
-    expect(c.reinicios.n).toBe(0);
-    await user.click(screen.getByRole('button', { name: T.clear }));
-    expect(c.reinicios.n).toBe(1);
-  });
-
-  it('el botón de borrar lleva data-testid para las pruebas e2e', async () => {
+  it('la cabecera no ofrece borrar la conversación: solo WhatsApp y cerrar', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     const d = await abrir(user);
-    expect(within(d).getByRole('button', { name: T.clear })).toHaveAttribute('data-testid', 'robot-chat-clear');
+    expect(within(d).queryByRole('button', { name: /borrar|clear/i })).toBeNull();
+    expect(d.querySelector('[data-testid="robot-chat-clear"]')).toBeNull();
+    const cabecera = d.querySelector('header')!;
+    expect(within(cabecera).getAllByRole('button')).toHaveLength(1);
+    expect(within(cabecera).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('en pantalla táctil el foco inicial va al diálogo y no al campo (no abre el teclado)', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q === '(pointer: coarse)',
+      media: q,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable().transporte} />);
+      const d = await abrir(user);
+      expect(d).toHaveFocus();
+      expect(entrada()).not.toHaveFocus();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it('los botones de acción miden al menos 44 px (clases de tamaño táctil)', async () => {

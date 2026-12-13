@@ -8,13 +8,13 @@ const FOCALIZABLES =
 /**
  * Trampa de foco para un diálogo modal: Tab/Shift+Tab circulan dentro del contenedor,
  * y al desactivarse el foco vuelve al elemento que lo tenía al activarse (el que abrió el diálogo).
- * `inicialRef` recibe el foco inicial. Se captura el opener ANTES de moverlo (por eso no se
+ * `inicial` (ref o función, para decidirlo al abrir) recibe el foco inicial. Se captura el opener ANTES de moverlo (por eso no se
  * usa `autoFocus`, que robaría el foco antes de poder recordarlo).
  */
 export function useFocusTrap(
   ref: RefObject<HTMLElement | null>,
   activo: boolean,
-  inicialRef?: RefObject<HTMLElement | null>,
+  inicial?: RefObject<HTMLElement | null> | (() => HTMLElement | null),
 ): void {
   useEffect(() => {
     if (!activo) return;
@@ -22,7 +22,8 @@ export function useFocusTrap(
     if (!contenedor) return;
     const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    (inicialRef?.current ?? contenedor.querySelector<HTMLElement>(FOCALIZABLES))?.focus({ preventScroll: true });
+    const elegido = typeof inicial === 'function' ? inicial() : inicial?.current;
+    (elegido ?? contenedor.querySelector<HTMLElement>(FOCALIZABLES))?.focus({ preventScroll: true });
 
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
@@ -47,5 +48,5 @@ export function useFocusTrap(
       document.removeEventListener('keydown', alTeclear);
       if (previo && previo.isConnected) previo.focus();
     };
-  }, [ref, activo, inicialRef]);
+  }, [ref, activo, inicial]);
 }
