@@ -23,19 +23,40 @@ class SinBloom extends Component<{ children: ReactNode }, { fallido: boolean }> 
   }
 }
 
-/** Lectura síncrona (con guarda SSR) para que el composer no se cree dos veces al montar. */
-const leerTactil = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+/** Ancho mínimo (px) para el bloom: el `lg` de Tailwind, donde empieza el escritorio. */
+export const ANCHO_BLOOM = 1024;
 
-function useTactil(): boolean {
-  const [tactil, setTactil] = useState(leerTactil);
+const CONSULTAS = ['(hover: hover) and (pointer: fine)', '(any-pointer: coarse)', '(pointer: coarse)'] as const;
+
+/**
+ * Escritorio de verdad: ratón fino, ningún puntero táctil, sin puntos táctiles y ancho de escritorio.
+ * No basta con `(pointer: coarse)`: varios móviles (Samsung, con lápiz, «sitio de escritorio»)
+ * responden `fine` y con eso el bloom seguía activo y el robot parpadeaba en el celular.
+ */
+export function esEscritorio(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  const fino = window.matchMedia(CONSULTAS[0]).matches;
+  const tactil =
+    window.matchMedia(CONSULTAS[1]).matches ||
+    window.matchMedia(CONSULTAS[2]).matches ||
+    (window.navigator?.maxTouchPoints ?? 0) > 0;
+  return fino && !tactil && window.innerWidth >= ANCHO_BLOOM;
+}
+
+function useEscritorio(): boolean {
+  const [escritorio, setEscritorio] = useState(esEscritorio);
   useEffect(() => {
-    const mq = window.matchMedia('(pointer: coarse)');
-    const alCambiar = () => setTactil(mq.matches);
+    const alCambiar = () => setEscritorio(esEscritorio());
     alCambiar();
-    mq.addEventListener('change', alCambiar);
-    return () => mq.removeEventListener('change', alCambiar);
+    const listas = CONSULTAS.map((c) => window.matchMedia(c));
+    listas.forEach((mq) => mq.addEventListener('change', alCambiar));
+    window.addEventListener('resize', alCambiar);
+    return () => {
+      listas.forEach((mq) => mq.removeEventListener('change', alCambiar));
+      window.removeEventListener('resize', alCambiar);
+    };
   }, []);
-  return tactil;
+  return escritorio;
 }
 
 /** Renderizar a un búfer half float exige una de estas extensiones; sin ellas, sin bloom. */
@@ -45,14 +66,14 @@ export function admiteHalfFloat(gl: { extensions: { has(nombre: string): boolean
 
 /**
  * Bloom + ACES. Búfer HalfFloat para conservar el alfa del lienzo transparente y el HDR del
- * umbral. Solo con ratón: en táctil el lienzo ocupa toda la pantalla y el composer HalfFloat
- * hacía parpadear al robot en GPU móviles (12 dic 2026); allí se renderiza sin composer, con el
- * ACES del propio renderer. Montar solo con el bucle activo.
+ * umbral. Solo en escritorio (`esEscritorio`): en GPU móviles el composer HalfFloat hacía parpadear
+ * al robot (12 dic 2026); allí se renderiza sin composer, con el ACES del propio renderer. Montar
+ * solo con el bucle activo.
  */
 export function PostProceso() {
-  const tactil = useTactil();
+  const escritorio = useEscritorio();
   const gl = useThree((s) => s.gl);
-  if (tactil || !admiteHalfFloat(gl)) return null;
+  if (!escritorio || !admiteHalfFloat(gl)) return null;
   return (
     <SinBloom>
       <EffectComposer
