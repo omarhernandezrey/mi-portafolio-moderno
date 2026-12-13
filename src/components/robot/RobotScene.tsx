@@ -9,7 +9,6 @@ import { TabletScreenAnchor } from './TabletScreenAnchor';
 import { detectarWebGL } from '@/lib/robot/webgl';
 import { chatCentrado } from '@/lib/robot/companion/elegirPosicion';
 import { usePunteroTactil } from './punteroTactil';
-import { PostProceso } from './PostProceso';
 
 /**
  * Caja del robot medida en el navegador sobre la malla deformada (Reposo_Flotar):
@@ -20,7 +19,7 @@ const CAJA = { centroY: 0.96, medioAlto: 0.92, medioAncho: 0.74 } as const;
 /** Holgura para gestos que abren los brazos y para la flotación. */
 const MARGEN = 1.12;
 const FOV = 30;
-/** Exposición del mapeo de tonos ACES (sin composer; con composer lo aplica ToneMapping). */
+/** Exposición del mapeo de tonos ACES del renderer. Sin composer ni bloom: hacían parpadear al robot. */
 const EXPOSICION = 1.05;
 const CAMARA_INICIAL: [number, number, number] = [0, CAJA.centroY, 4.2];
 
@@ -289,7 +288,6 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
             <Suspense fallback={null}>
               <RobotModel onReady={alListo} zoomSuaveRef={zoomSuaveRef} />
             </Suspense>
-            {visible && <PostProceso />}
           </Canvas>
         </SceneErrorBoundary>
       )}
