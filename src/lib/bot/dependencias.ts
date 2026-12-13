@@ -77,7 +77,7 @@ export function obtenerDependencias(): DependenciasBot {
       habilitado: serverEnv.BOT_VENTAS_ENABLED,
       ipSecret: serverEnv.BOT_IP_HASH_SECRET,
       esDev: clientEnv.IS_DEV,
-      esVistaPrevia: process.env.VERCEL_ENV === 'preview',
+      esVistaPrevia: serverEnv.IS_VERCEL_PREVIEW,
       origenesPermitidos: origenesDelSitio(),
     }),
   };

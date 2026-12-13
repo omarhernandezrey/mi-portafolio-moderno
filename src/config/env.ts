@@ -83,6 +83,8 @@ export const serverEnv = {
   get ANTHROPIC_API_KEY() { return process.env.ANTHROPIC_API_KEY || ""; },
   get BOT_VENTAS_ENABLED() { return process.env.BOT_VENTAS_ENABLED === "true"; },
   get BOT_IP_HASH_SECRET() { return process.env.BOT_IP_HASH_SECRET || ""; },
+  /** Vista previa de Vercel (VERCEL_ENV lo pone Vercel; no existe en local). */
+  get IS_VERCEL_PREVIEW() { return process.env.VERCEL_ENV === "preview"; },
 
   // SEO verification keys
   get INDEXNOW_API_KEY() { return process.env.INDEXNOW_API_KEY || ""; },
