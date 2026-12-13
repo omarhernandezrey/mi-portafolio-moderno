@@ -37,10 +37,10 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Chatbot de ventas — fase 7 de 7: código en `main`, bot APAGADO en producción (13 dic)
+### Chatbot de ventas — fase 7 de 7 HECHA: bot ENCENDIDO en producción (13 dic)
 
 **Rama `feat/bot-produccion`, mergeada en `5c68d86`.** El camino completo funciona
-en la vista previa. Producción espera el OK de Omar.
+en la vista previa y en producción. El bot de ventas queda terminado (7 de 7).
 
 - **El robot del sitio usa el bot real** (`crearTransporteBot`, con el idioma del
   sitio). El eco queda solo en `/robot-lab`. Con el bot apagado, el visitante
@@ -100,16 +100,24 @@ en la vista previa. Producción espera el OK de Omar.
   (`x-bot-estado: respaldo`), con el bot apagado como corresponde. La conversación
   de prueba se borró.
 
-**Pendiente de Omar, para encenderlo en producción:**
-1. confirmar las decisiones de la 9.3:
-   - precios, plazos, muestra gratis y concesiones;
-   - pago 50/50, validez de 15 días y respuesta en menos de 1 día hábil;
-   - USD sin rebajas y hosting;
-   - «Asistente de Omar» presentado como IA;
-   - facturas, IVA y contratos a cargo de Omar;
-2. después: `BOT_VENTAS_ENABLED=true` en Production, nuevo despliegue, encender el
-   interruptor en `/admin/bot`, una conversación real en omarhernandezrey.com,
-   revisión y borrado de los datos de prueba.
+**Encendido en producción (Omar confirmó la 9.3 el 13 dic):**
+- `BOT_VENTAS_ENABLED=true` en Production, nuevo despliegue
+  (`mi-portafolio-moderno-ihjcfk5ia`, con alias en omarhernandezrey.com) y el
+  interruptor de `/admin/bot` encendido.
+- **Conversación real en omarhernandezrey.com (papelería):**
+  - cotizó la Página de una vista a $249.000, con el dominio aparte, 3 días hábiles
+    y la muestra gratis, todo tomado de `bot-ventas.ts`;
+  - pidió el consentimiento y los datos, que quedaron guardados;
+  - prometió la respuesta en menos de 1 día hábil y la validez de 15 días;
+  - en Supabase: `with_contact`, `hot`, `business_type='papelería'`, `landing` a
+    249000, 8 mensajes y 1 lead;
+  - Telegram mandó un aviso `conversacion_nueva` y uno `contacto_guardado`;
+  - el detalle aparece en el admin de producción.
+- Conversación y lead de prueba borrados. En la base quedan 0 conversaciones del
+  bot y 0 leads de hoy. **El interruptor sigue encendido.**
+- **Para apagarlo:** el interruptor de `/admin/bot` (al instante) o
+  `BOT_VENTAS_ENABLED` en Vercel (necesita un nuevo despliegue). Con el bot apagado,
+  el visitante recibe el respaldo con WhatsApp.
 
 **Lo que no cambia:**
 - Revisión visual en Chrome a 375 px: la ventana de Chrome no pintaba en esta
