@@ -91,6 +91,14 @@ en la vista previa. Producción espera el OK de Omar.
   - el nombre con dígitos lo rechazó la validación, como corresponde.
 - **Al terminar:** interruptor **apagado**, 0 conversaciones del bot y 0 leads de
   prueba.
+- **CI tras el merge:** la primera corrida (`5c68d86`) falló en la «Auditoría de
+  seguridad» porque había un `process.env.VERCEL_ENV` fuera de `config/env.ts`.
+  - Quedó como `serverEnv.IS_VERCEL_PREVIEW` en `92b0a48`, y entonces los 4 jobs
+    pasaron, Cypress incluido.
+  - `npm run verify` ahora corre también `scripts/check-no-hardcode.sh`.
+- **Producción después del despliegue:** `/api/bot/chat` responde el respaldo
+  (`x-bot-estado: respaldo`), con el bot apagado como corresponde. La conversación
+  de prueba se borró.
 
 **Pendiente de Omar, para encenderlo en producción:**
 1. confirmar las decisiones de la 9.3:
