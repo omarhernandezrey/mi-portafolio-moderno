@@ -111,7 +111,9 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
 /** Chat en un teléfono con puntero táctil emulado: los mismos controles de 44 px y nada desborda. */
 function casosTelefono(ancho: number, alto: number, orientacion: 'vertical' | 'horizontal', anchoRelativo?: [number, number]) {
-describe(`Bot de ventas: chat a ${ancho}×${alto}`, { testIsolation: false }, () => {
+// viewportWidth/Height en la suite: Cypress repone el viewport al empezar cada test, y con el de por defecto
+// (1280×720) la tablet abierta se giraría a apaisado entre test y test.
+describe(`Bot de ventas: chat a ${ancho}×${alto}`, { testIsolation: false, viewportWidth: ancho, viewportHeight: alto }, () => {
   let hayWebGL = false;
 
   before(function () {

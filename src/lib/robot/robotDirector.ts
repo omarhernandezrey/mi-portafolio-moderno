@@ -87,7 +87,13 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
   const BASES_PRESENTADA: ReadonlySet<string> = new Set(['Tablet_Presentar', 'Tablet_Conversar', 'Tablet_Presentar_Vertical', 'Tablet_Conversar_Vertical']);
   const estaPresentada = () => tabletPresentada || (ctrl.baseActiva !== null && BASES_PRESENTADA.has(ctrl.baseActiva));
 
+  /** Fundido (s) con el que el robot se vuelve a encender al presentar la tablet. */
+  const FUNDIDO_ENCENDER_S = 0.4;
+
   const presentar = () => {
+    // `Propulsion_Fin` deja el robot apagado y ~9 cm más abajo hasta el próximo despegue. Con la tablet
+    // presentada flota: el encuadre de cámara (RobotScene) cuenta con esa altura para que quepa el marco.
+    ctrl.release('Propulsion_Fin', FUNDIDO_ENCENDER_S);
     ctrl.playBase(clips(vertical).presentar);
     verticalPresentada = vertical;
     tabletPresentada = true;

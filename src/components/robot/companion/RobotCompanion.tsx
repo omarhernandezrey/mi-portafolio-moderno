@@ -134,18 +134,22 @@ export default function RobotCompanion({ onFallo }: Props) {
   }, []);
 
   /**
-   * Para el vuelo: apaga los pesos y dispara `Propulsion_Fin`. Siempre, también si se corta a mitad
-   * (se abre la tablet o se activa el movimiento reducido): `Propulsion_Inicio` se queda fijado en
-   * su último fotograma hasta que lo retira el `Fin`.
+   * Para el vuelo: apaga los pesos y, al posarse, dispara `Propulsion_Fin` (también si se corta a
+   * mitad por el movimiento reducido): `Propulsion_Inicio` se queda fijado en su último fotograma
+   * hasta que lo retira el `Fin`. Con `apagar = false` (se abre la tablet en pleno vuelo) no se
+   * apaga: el `Fin` deja el robot ~9 cm más abajo y el marco de la tablet no cabría en el encuadre.
    */
-  const aterrizar = useCallback(() => {
-    if (rafRef.current === null) return;
-    cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    aplicarPesos(PESOS_CERO);
-    apiRef.current?.setVuelo(0, 0);
-    apiRef.current?.ctrl.fire('Propulsion_Fin');
-  }, [aplicarPesos]);
+  const aterrizar = useCallback(
+    (apagar = true) => {
+      if (rafRef.current === null) return;
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+      aplicarPesos(PESOS_CERO);
+      apiRef.current?.setVuelo(0, 0);
+      if (apagar) apiRef.current?.ctrl.fire('Propulsion_Fin');
+    },
+    [aplicarPesos],
+  );
 
   const paso = useCallback(
     (ahora: number) => {
@@ -249,7 +253,7 @@ export default function RobotCompanion({ onFallo }: Props) {
         // Se queda donde va: aterriza ya en su destino.
         const o = objetivoRef.current;
         if (o) vueloRef.current = { ...o, vx: 0, vy: 0 };
-        aterrizar();
+        aterrizar(false);
       }
       expandidoRef.current = v;
       setExpandido(v);
