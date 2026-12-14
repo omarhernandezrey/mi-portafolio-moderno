@@ -38,6 +38,23 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Interfaz de la tablet en retrato y marco completo en el móvil (13 dic) — rama `feat/tablet-ui-movil`
+
+- **Blender (GLB v13):** malla `TB_UI` con shape key `UI_Vertical` (cabecera arriba, tarjetas de barras y de línea apiladas). Solo la animan los 3 clips base verticales (Presentar_V 0→1 con la pantalla de canto, Conversar_V 1, Retirar_V 1→0). Script nuevo `scripts/16_ui_vertical.py`; 91/92 la validan. Respaldo en `respaldos/2026-12-13_pre_ui_vertical/`. Renders `renders/etapa26_frente_v01..03.png`.
+- **Web:** `robotcito_v13.glb` reemplaza al v12. El contrato trae `ui_vertical`, validado con Zod `.strict()`. `RobotModel` busca la cara por nombre (`EX_Cara`), porque con `TB_UI` la malla con morphs ya no es única. El morph vuelve a 0 solo, porque three restaura el valor al soltar la acción (lo cubre `uiVertical.test.ts`).
+- **Encuadre** (`RobotScene.tsx`): en el móvil encuadra el **marco** de la tablet, no la pantalla.
+  - `RETRATO`: el marco ocupa el 92 % del ancho y la pantalla queda en ~69 % (unos 250 px a 375 px).
+  - `APAISADO_MOVIL`: el marco cabe con un 4 % arriba y abajo.
+  - Escritorio sin cambios, fijado en test.
+- **Evidencia:**
+  - `npm run verify` TODO EN VERDE.
+  - Capturas de Cypress: el marco se ve completo a 375×812 y a 812×375.
+  - Ojo: `cy.screenshot({capture:'viewport'})` no captura el WebGL en viewports altos (sale el chat sin robot). La captura del runner sí lo muestra.
+- **Pendientes:**
+  - Sin probar en un teléfono real.
+  - Si algún día se añade `interactive-widget=resizes-content`, el teclado achicaría el lienzo en retrato con un salto de zoom (hallazgo del revisor).
+  - `ui_vertical` del contrato no se valida en runtime (si el GLB renombra `TB_UI`, el morph deja de animarse sin error).
+
 ### Tablet vertical en el móvil (13 dic) — HECHA y mergeada (`914d8f8`)
 
 Plan aprobado: `~/.claude/plans/ticklish-nibbling-anchor-of-a92e4612-17fd-4521-aa60-a1420abbda90.md`.
