@@ -111,6 +111,15 @@ describe('robotDirector', () => {
     expect(log).toContain('playBase:Tablet_Retirar');
   });
 
+  it('presentar retira Propulsion_Fin: el robot vuelve a flotar y la tablet queda donde la encuadra la cámara', () => {
+    for (const vertical of [false, true]) {
+      const { log, ir, director } = crear();
+      director.setVertical(vertical);
+      ir({ tipo: 'INTERACCION', fase: 'presentar' });
+      expect(log).toContain('release:Propulsion_Fin');
+    }
+  });
+
   it('saliendo de INTERACTING manual retira la tablet a una mano y no la guarda', () => {
     const { log, ir, tick } = crear();
     ir({ tipo: 'INTERACCION', fase: 'interactuar' }, { tipo: 'INTERACCION', fase: 'fin' });

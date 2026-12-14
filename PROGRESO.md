@@ -38,7 +38,22 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Interfaz de la tablet en retrato y marco completo en el móvil (13 dic) — rama `feat/tablet-ui-movil`
+### CI de Cypress en rojo tras `feat/tablet-ui-movil`: dos causas (13 dic) — rama `fix/cypress-viewport-telefono`
+
+- **Causa 1, del test:** Cypress repone el viewport al valor por defecto (1280×720) al empezar cada test. Con `cy.viewport` solo en `before()`, el segundo test de cada tamaño medía a 1280×720.
+  - **Arreglo:** `viewportWidth/viewportHeight` en la configuración del `describe` de `casosTelefono`.
+  - Un `cy.viewport` en `beforeEach` no sirve: provoca un salto a 1280 y vuelta, y la tablet se queda a mitad del giro.
+- **Causa 2, bug real que el test tapaba:** a 812×375 el diálogo bajaba hasta 399 px con un viewport de 375, y el canto de la tablet se cortaba.
+  - No era el encuadre: con el ancho ≥ 768 el robot vuela antes de abrir. Al aterrizar dispara `Propulsion_Fin`.
+  - Ese clip, por diseño (`14_movimiento.py`), deja el robot «apagado» y 0,09 m más abajo hasta el siguiente despegue. La tablet pasaba de y = 0,49 a 0,40.
+  - También pasaba en cualquier teléfono tras un paseo del robot.
+  - **Arreglo:**
+    - `robotDirector.presentar()` retira `Propulsion_Fin` con 0,4 s de fundido.
+    - `aterrizar(false)` no lo dispara si la tablet se abre en pleno vuelo.
+  - **Prueba:** `robotDirector.test.ts`, «presentar retira Propulsion_Fin».
+  - **Diagnóstico:** medido con el API del robot en Cypress. Con el `Fin` el hueso `tablet` estaba en y = 0,4005; sin él, en 0,4903, y el diálogo en [166, 70, 631, 314].
+
+### Interfaz de la tablet en retrato y marco completo en el móvil (13 dic) — mergeada (`b758411`)
 
 - **Blender (GLB v13):** malla `TB_UI` con shape key `UI_Vertical` (cabecera arriba, tarjetas de barras y de línea apiladas). Solo la animan los 3 clips base verticales (Presentar_V 0→1 con la pantalla de canto, Conversar_V 1, Retirar_V 1→0). Script nuevo `scripts/16_ui_vertical.py`; 91/92 la validan. Respaldo en `respaldos/2026-12-13_pre_ui_vertical/`. Renders `renders/etapa26_frente_v01..03.png`.
 - **Web:** `robotcito_v13.glb` reemplaza al v12. El contrato trae `ui_vertical`, validado con Zod `.strict()`. `RobotModel` busca la cara por nombre (`EX_Cara`), porque con `TB_UI` la malla con morphs ya no es única. El morph vuelve a 0 solo, porque three restaura el valor al soltar la acción (lo cubre `uiVertical.test.ts`).
