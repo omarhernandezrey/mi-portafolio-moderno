@@ -68,17 +68,23 @@ const ESCRITORIO_BAJO = { altoPantalla: 0.337, altoMinPx: 300 } as const;
 const TACTIL = { anchoMaxPx: 780, anchoPantalla: 0.549 } as const;
 
 /**
- * Primer plano con la tablet en RETRATO (clips `*_Vertical`, teléfonos y tablets en vertical). Cifras
- * medidas en `Tablet_Conversar_Vertical` del GLB v12 (contrato 37 clips): la pantalla (0.4984 x 0.2884 m)
- * gira 90°, mide 0.288 m de ancho x 0.498 m de alto, su centro está a Y 0.4575 (de 0.2085 a 0.7065) y
- * el plano de la pantalla queda 0.410 m delante del eje. La cámara se acerca para que la pantalla
- * ocupe `ocupacionAncho` del ancho visible (0.288 / 0.90 = 0.32 m de ancho visible: ~90 % en 375×812) y
- * el chat sea legible; la cabeza del robot queda fuera del encuadre si hace falta (manda el chat).
- * Si el lienzo es poco alto (375×667, tablet 768×1024) manda el alto: la pantalla debe caber con
- * `AIRE_INFERIOR_MOVIL` abajo (barra de gestos) y `margenSuperior` arriba, es decir que el alto visible
- * es al menos 0.498 / (1 − 0.14 − 0.03) = 0.6 m (medio alto 0.3 m). Con 375×667 queda ~85 % del ancho.
+ * Primer plano con la tablet en RETRATO (clips `*_Vertical`, teléfonos y tablets en vertical). Se encuadra el
+ * MARCO completo de la tablet, no la pantalla. Medidas del GLB v13 en `Tablet_Conversar_Vertical`
+ * (coordenadas glTF Y-up): marco x -0.189 → 0.191 (0.380 m de ancho), y 0.164 → 0.752 (0.588 m de alto),
+ * cara frontal en z 0.425; la pantalla útil (x ±0.1442, y 0.209 → 0.707, z 0.4005) queda dentro. La cámara se
+ * acerca hasta que el marco ocupe `ocupacionAncho` del ancho visible (en 375×812, ~92 %: la pantalla mide ~260 px
+ * de ancho) y el chat siga el marco por la proyección de las esquinas de la pantalla.
+ * Si el lienzo es poco alto (375×667, tablet 768×1024) manda el alto: el marco debe caber con
+ * `AIRE_INFERIOR_MOVIL` bajo su base (barra de gestos) y `margenSuperior` arriba, es decir que el alto visible
+ * es al menos 0.588 / (1 − 0.14 − 0.035) = 0.71 m. La cabeza del robot queda fuera del encuadre si hace falta.
  */
-const RETRATO = { anchoPantalla: 0.288, altoPantalla: 0.498, baseY: 0.2085, planoZ: 0.41, ocupacionAncho: 0.9, margenSuperior: 0.03 } as const;
+const RETRATO = { medioAnchoMarco: 0.191, altoMarco: 0.588, baseMarco: 0.164, planoZ: 0.425, ocupacionAncho: 0.92, margenSuperior: 0.035 } as const;
+/**
+ * Teléfono en horizontal (fuera de escritorio, aspecto ≥ 1). Marco de la tablet apaisada en `Tablet_Conversar`
+ * (x ±0.294, y 0.309 → 0.674, cara frontal z 0.419): el alto visible deja `margen` del lienzo arriba y abajo y se
+ * centra en el marco. Hace falta porque con baseY 0.27 y medio alto 0.21 el canto superior quedaba a ~2 % del borde.
+ */
+const APAISADO_MOVIL = { altoMarco: 0.365, centroY: 0.4915, planoZ: 0.419, margen: 0.04 } as const;
 
 /** Modo del encuadre: escritorio (≥1024 px), puntero táctil, alto del lienzo en px y tablet en retrato. */
 export interface ModoEncuadre {
@@ -124,13 +130,18 @@ const suave = (t: number): number => {
 export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = false, tactil = false, altoPx, vertical = false }: ModoEncuadre = {}): { y: number; distancia: number } {
   const tan = Math.tan(((fovGrados * Math.PI) / 180) / 2);
   if (vertical && !escritorio) {
-    const porAncho = RETRATO.anchoPantalla / RETRATO.ocupacionAncho / 2 / Math.max(aspecto, 0.1);
-    const porAltoRetrato = RETRATO.altoPantalla / (2 * (1 - AIRE_INFERIOR_MOVIL - RETRATO.margenSuperior));
+    const porAncho = RETRATO.medioAnchoMarco / RETRATO.ocupacionAncho / Math.max(aspecto, 0.1);
+    const porAltoRetrato = RETRATO.altoMarco / (2 * (1 - AIRE_INFERIOR_MOVIL - RETRATO.margenSuperior));
     const medioAlto = Math.max(porAncho, porAltoRetrato);
     return {
-      y: RETRATO.baseY - AIRE_INFERIOR_MOVIL * 2 * medioAlto + medioAlto,
+      y: RETRATO.baseMarco - AIRE_INFERIOR_MOVIL * 2 * medioAlto + medioAlto,
       distancia: medioAlto / tan + RETRATO.planoZ,
     };
+  }
+  if (!escritorio && aspecto >= 1) {
+    const { anchoVisible: lejos } = PRIMER_PLANO;
+    const medioAlto = Math.max(lejos / 2 / aspecto, APAISADO_MOVIL.altoMarco / (2 * (1 - 2 * APAISADO_MOVIL.margen)));
+    return { y: APAISADO_MOVIL.centroY, distancia: medioAlto / tan + APAISADO_MOVIL.planoZ };
   }
   const lejosEscritorio = escritorio && !tactil;
   const efectivo = lejosEscritorio ? Math.min(aspecto, ESCRITORIO.aspecto) : aspecto;
