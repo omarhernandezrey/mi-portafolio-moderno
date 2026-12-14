@@ -7,7 +7,25 @@
     "display_alto": 0.2884,
     "z_max_decorados_frontales": 0.0112
   },
-  "archivo": "robotcito_v12.glb",
+  "ui_vertical": {
+    "malla": "TB_UI",
+    "morph": "UI_Vertical",
+    "clips": {
+      "Tablet_Presentar_Vertical": {
+        "peso_inicial": 0.0,
+        "peso_final": 1.0
+      },
+      "Tablet_Conversar_Vertical": {
+        "peso_inicial": 1.0,
+        "peso_final": 1.0
+      },
+      "Tablet_Retirar_Vertical": {
+        "peso_inicial": 1.0,
+        "peso_final": 0.0
+      }
+    }
+  },
+  "archivo": "robotcito_v13.glb",
   "fps": 24,
   "clips": {
     "Reposo_Flotar": {

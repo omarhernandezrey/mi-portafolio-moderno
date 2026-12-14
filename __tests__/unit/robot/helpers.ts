@@ -14,7 +14,7 @@ import { contrato } from '@/lib/robot/contract';
 export const MORPHS = contrato.morph_targets;
 
 /** Esqueleto mínimo con los nombres reales del GLB que usan los clips sintéticos. */
-export function crearRaiz(): { root: Object3D; cara: Mesh; huesos: Record<string, Bone> } {
+export function crearRaiz(): { root: Object3D; cara: Mesh; ui: Mesh; huesos: Record<string, Bone> } {
   const root = new Object3D();
   const huesos: Record<string, Bone> = {};
   for (const n of ['raiz', 'cuerpo', 'cabeza', 'antena', 'brazo_R', 'codo_R', 'propulsor_inferior', 'propulsor_posterior']) {
@@ -33,7 +33,16 @@ export function crearRaiz(): { root: Object3D; cara: Mesh; huesos: Record<string
   cara.name = 'EX_Cara';
   cara.updateMorphTargets();
   root.add(cara);
-  return { root, cara, huesos };
+  // Interfaz de la tablet (v13): malla con UN morph `UI_Vertical`, también con diccionario de morphs.
+  const geoUi = new BoxGeometry(1, 1, 1);
+  const vertical = new BufferAttribute(new Float32Array(geoUi.attributes.position.count * 3), 3);
+  vertical.name = contrato.ui_vertical.morph;
+  geoUi.morphAttributes.position = [vertical];
+  const ui = new Mesh(geoUi);
+  ui.name = contrato.ui_vertical.malla;
+  ui.updateMorphTargets();
+  root.add(ui);
+  return { root, cara, ui, huesos };
 }
 
 /** Un clip por cada nombre del contrato, con huesos reales (incluidos brazo_R y codo_R). */
@@ -42,6 +51,15 @@ export function crearClipsSinteticos(omitir: string[] = []): AnimationClip[] {
     .filter(([n]) => !omitir.includes(n))
     .map(([nombre, info]) => {
       const t = [0, info.segundos];
+      const pesos = contrato.ui_vertical.clips[nombre];
+      const tracksUi = pesos
+        ? [
+            new NumberKeyframeTrack(`${contrato.ui_vertical.malla}.morphTargetInfluences`, t, [
+              pesos.peso_inicial,
+              pesos.peso_final,
+            ]),
+          ]
+        : [];
       const tracks =
         info.capa === 'cara'
           ? [
@@ -58,6 +76,7 @@ export function crearClipsSinteticos(omitir: string[] = []): AnimationClip[] {
               new VectorKeyframeTrack('codo_R.position', t, [0, 0, 0, 1, 0, 0]),
               new QuaternionKeyframeTrack('cabeza.quaternion', t, [0, 0, 0, 1, 0, 0.1, 0, 0.995]),
               new VectorKeyframeTrack('propulsor_inferior.scale', t, [1, 1, 1, 2, 2, 2]),
+              ...tracksUi,
             ];
       return new AnimationClip(nombre, info.segundos, tracks);
     });

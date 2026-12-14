@@ -14,7 +14,7 @@ describe('contrato del robot', () => {
   it('valida contrato.json y trae los 37 clips y 18 morphs', () => {
     expect(Object.keys(contrato.clips)).toHaveLength(37);
     expect(contrato.morph_targets).toHaveLength(18);
-    expect(contrato.archivo).toBe('robotcito_v12.glb');
+    expect(contrato.archivo).toBe('robotcito_v13.glb');
   });
 
   it('trae las medidas de la tablet del v10 y coinciden con PANTALLA', () => {

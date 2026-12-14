@@ -7,7 +7,7 @@
 /** Pantalla en el espacio local del hueso `tablet`: plano XY, +Z hacia fuera. */
 export const PANTALLA = {
   bone: 'tablet',
-  /** `TB_Fondo` (display) de robotcito_v12: 0.4984 x 0.2884 m, con bisel visible alrededor. */
+  /** `TB_Fondo` (display) de robotcito_v13: 0.4984 x 0.2884 m, con bisel visible alrededor. */
   width: 0.4984,
   height: 0.2884,
   /** Z de la superficie HTML: decorados frontales de v10 (z máx. 0.0112) + 0.0005. */
