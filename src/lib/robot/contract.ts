@@ -42,6 +42,23 @@ const tabletSchema = z.object({
   z_max_decorados_frontales: z.number().positive(),
 });
 
+/** Interfaz de la tablet con versión vertical (v13+): malla `TB_UI` con el morph `UI_Vertical`. */
+const uiVerticalSchema = z
+  .object({
+    malla: nombre,
+    morph: nombre,
+    /** Peso del morph al inicio y al final de cada clip base vertical (0 = apaisada, 1 = vertical). */
+    clips: z
+      .record(
+        nombre,
+        z
+          .object({ peso_inicial: z.number().min(0).max(1), peso_final: z.number().min(0).max(1) })
+          .strict(),
+      )
+      .refine((r) => Object.keys(r).length > 0, 'ui_vertical.clips no puede estar vacío'),
+  })
+  .strict();
+
 export const contratoSchema = z
   .object({
     /** Medidas de la tablet en metros (v10+). */
@@ -57,6 +74,7 @@ export const contratoSchema = z
     huesos_mano_ocupada: z.array(nombre).min(1),
     propulsores: z.array(nombre).min(1),
     morph_targets: z.array(nombre).min(1),
+    ui_vertical: uiVerticalSchema,
     limites: z.object({
       cabeza_giro: z.number().positive(),
       cabeza_inclinacion: z.number().positive(),
@@ -70,6 +88,9 @@ export const contratoSchema = z
 
     for (const [de, a] of Object.entries(c.siguiente)) {
       if (!esBase(de) || !esBase(a)) problema(`siguiente: "${de}" -> "${a}" debe unir dos clips de la capa base`);
+    }
+    for (const n of Object.keys(c.ui_vertical.clips)) {
+      if (!esBase(n)) problema(`ui_vertical: "${n}" no es un clip base del contrato`);
     }
     for (const n of c.bases_dos_manos) {
       if (!esBase(n)) problema(`bases_dos_manos: "${n}" no es un clip base del contrato`);

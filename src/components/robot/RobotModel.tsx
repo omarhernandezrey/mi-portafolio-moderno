@@ -6,7 +6,7 @@ import { useGLTF } from '@react-three/drei';
 import type { Mesh, Object3D } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AnimationController, ControllerSnapshot } from '@/lib/robot/animationController';
-import { nombresMorphDeMalla, prepararClips } from '@/lib/robot/clipPrep';
+import { encontrarCara, nombresMorphDeMalla, prepararClips } from '@/lib/robot/clipPrep';
 import { contrato } from '@/lib/robot/contract';
 import { createRobotRig, type RobotRig } from '@/lib/robot/robotRig';
 import { crearLlamaPropulsor, type LlamaPropulsor } from '@/lib/robot/thrusterMaterial';
@@ -91,12 +91,7 @@ export function RobotModel({ onReady, reducirInicial, zoomSuaveRef }: RobotModel
   }, [original]);
 
   const { cara, preparados } = useMemo(() => {
-    let malla: Mesh | undefined;
-    escena.traverse((o) => {
-      const m = o as Mesh;
-      if (m.isMesh && m.morphTargetDictionary) malla = m;
-    });
-    if (!malla) throw new Error('El GLB no trae ninguna malla con morph targets (cara)');
+    const malla = encontrarCara(escena);
     return { cara: malla, preparados: prepararClips(animations, contrato, nombresMorphDeMalla(malla)) };
   }, [animations, escena]);
 

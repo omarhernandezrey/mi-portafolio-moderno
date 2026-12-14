@@ -2,7 +2,7 @@
  * Preparación de clips del GLB según su capa. Funciones puras: no tocan los
  * clips de entrada (trabajan sobre clones) ni dependen de React.
  */
-import { AnimationClip, AnimationUtils, NumberKeyframeTrack, type Mesh } from 'three';
+import { AnimationClip, AnimationUtils, NumberKeyframeTrack, type Mesh, type Object3D } from 'three';
 import type { Contrato } from './contract';
 
 export const SUFIJO_SIN_BRAZO = '@sinBrazo';
@@ -11,6 +11,23 @@ const EPSILON_CONSTANTE = 1e-4;
 export const nombreSinBrazo = (clip: string) => clip + SUFIJO_SIN_BRAZO;
 export const nombreBase = (clip: string) =>
   clip.endsWith(SUFIJO_SIN_BRAZO) ? clip.slice(0, -SUFIJO_SIN_BRAZO.length) : clip;
+
+/** Nombre de la malla de la cara en el GLB. */
+export const MALLA_CARA = 'EX_Cara';
+
+/**
+ * Malla de la cara. Se busca por nombre: desde el v13 `TB_UI` también trae morph targets
+ * (`UI_Vertical`) y elegir «la última malla con morphs» podría devolverla en vez de la cara.
+ */
+export function encontrarCara(escena: Object3D): Mesh {
+  let cara: Mesh | undefined;
+  escena.traverse((o) => {
+    const m = o as Mesh;
+    if (!cara && m.isMesh && m.name === MALLA_CARA && m.morphTargetDictionary) cara = m;
+  });
+  if (!cara) throw new Error(`El GLB no trae la malla ${MALLA_CARA} con morph targets (cara)`);
+  return cara;
+}
 
 /** Morphs de una malla ordenados por su índice (el orden en que three empaqueta los pesos). */
 export function nombresMorphDeMalla(malla: Mesh): string[] {

@@ -109,11 +109,13 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
   });
 });
 
-describe('Bot de ventas: chat a 375×812', { testIsolation: false }, () => {
+/** Chat en un teléfono con puntero táctil emulado: los mismos controles de 44 px y nada desborda. */
+function casosTelefono(ancho: number, alto: number, orientacion: 'vertical' | 'horizontal', anchoRelativo?: [number, number]) {
+describe(`Bot de ventas: chat a ${ancho}×${alto}`, { testIsolation: false }, () => {
   let hayWebGL = false;
 
   before(function () {
-    cy.viewport(375, 812);
+    cy.viewport(ancho, alto);
     cy.visit('/');
     // Móvil real: puntero táctil. Sin emulación, Chrome de escritorio usa las alturas compactas de ratón (36 px).
     cy.then(() =>
@@ -160,18 +162,25 @@ describe('Bot de ventas: chat a 375×812', { testIsolation: false }, () => {
     });
   });
 
-  it('la tablet se presenta en retrato: el diálogo es más alto que ancho y cabe en el viewport', function () {
+  it(`la tablet se presenta en ${orientacion === 'vertical' ? 'retrato' : 'apaisado'} y el diálogo cabe en el viewport`, function () {
     if (!hayWebGL) return this.skip();
-    cy.get(DIALOGO).should('have.attr', 'data-orientacion', 'vertical');
+    cy.get(DIALOGO).should('have.attr', 'data-orientacion', orientacion);
     // getBoundingClientRect SÍ interesa aquí: mide la pantalla ya proyectada sobre la tablet.
     cy.get(DIALOGO).should(($d) => {
       const r = $d[0]!.getBoundingClientRect();
-      expect(r.height, 'más alto que ancho').to.be.greaterThan(r.width);
       expect(r.left, 'dentro por la izquierda').to.be.at.least(-1);
       expect(r.top, 'dentro por arriba').to.be.at.least(-1);
-      expect(r.right, 'dentro por la derecha').to.be.at.most(375 + 1);
-      expect(r.bottom, 'dentro por abajo').to.be.at.most(812 + 1);
-      expect(r.width / 375, 'ocupa casi todo el ancho').to.be.at.least(0.8);
+      expect(r.right, 'dentro por la derecha').to.be.at.most(ancho + 1);
+      expect(r.bottom, 'dentro por abajo').to.be.at.most(alto + 1);
+      expect(r.height, 'cabe en el alto del viewport').to.be.at.most(alto);
+      if (orientacion === 'vertical') expect(r.height, 'más alto que ancho').to.be.greaterThan(r.width);
+      if (anchoRelativo) expect(r.width / ancho, 'ancho del diálogo respecto al viewport').to.be.within(...anchoRelativo);
     });
   });
 });
+}
+
+// El encuadre muestra el marco completo de la tablet: la pantalla ocupa ~70 % del ancho en 375×812 (60-80 %).
+casosTelefono(375, 812, 'vertical', [0.6, 0.8]);
+// Teléfono girado: el diálogo debe caber en los 375 px de alto.
+casosTelefono(812, 375, 'horizontal');

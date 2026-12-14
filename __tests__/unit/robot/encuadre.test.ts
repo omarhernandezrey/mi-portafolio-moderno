@@ -9,6 +9,7 @@ jest.mock('@/components/robot/RobotModel', () => ({ RobotModel: () => null }));
 jest.mock('@/components/robot/TabletScreenAnchor', () => ({ TabletScreenAnchor: () => null }));
 
 import { primerPlano } from '@/components/robot/RobotScene';
+import { chatCentrado, chatVertical } from '@/lib/robot/companion/elegirPosicion';
 
 const FOV = 30;
 const PLANO_Z = 0.35;
@@ -104,18 +105,18 @@ describe('primerPlano', () => {
   });
 
   describe('tablet en retrato (móvil o tablet en vertical)', () => {
-    /** Pantalla en retrato medida en Tablet_Conversar_Vertical (m): 0.288 x 0.498, Y 0.2085 -> 0.7065, plano z 0.41. */
-    const RETRATO = { ancho: 0.288, abajo: 0.2085, arriba: 0.7065, planoZ: 0.41 };
+    /** Pantalla útil en retrato medida en Tablet_Conversar_Vertical (v13, m): 0.2884 de ancho, Y 0.209 -> 0.707, plano z 0.4005. */
+    const RETRATO = { ancho: 0.2884, abajo: 0.209, arriba: 0.707, planoZ: 0.4005 };
     function visibleV(aspecto: number) {
       const { y, distancia } = primerPlano(aspecto, FOV, { escritorio: false, tactil: false, vertical: true });
       const medioAlto = (distancia - RETRATO.planoZ) * Math.tan(((FOV * Math.PI) / 180) / 2);
       return { abajo: y - medioAlto, arriba: y + medioAlto, ancho: 2 * medioAlto * aspecto };
     }
 
-    it('375×812: la pantalla ocupa entre el 88 % y el 92 % del ancho', () => {
+    it('375×812: la pantalla ocupa entre el 66 % y el 72 % del ancho (el marco, ~92 %)', () => {
       const frac = RETRATO.ancho / visibleV(375 / 812).ancho;
-      expect(frac).toBeGreaterThanOrEqual(0.88);
-      expect(frac).toBeLessThanOrEqual(0.92);
+      expect(frac).toBeGreaterThanOrEqual(0.66);
+      expect(frac).toBeLessThanOrEqual(0.72);
     });
 
     it.each([
@@ -133,14 +134,76 @@ describe('primerPlano', () => {
       expect((RETRATO.abajo - v.abajo) / alto).toBeGreaterThanOrEqual(0.14 - 1e-9);
     });
 
-    it('en teléfonos de poca altura (375×667) sigue ocupando al menos el 84 % del ancho', () => {
-      expect(RETRATO.ancho / visibleV(375 / 667).ancho).toBeGreaterThanOrEqual(0.84);
+    it('en teléfonos de poca altura (375×667) la pantalla ocupa al menos el 65 % del ancho', () => {
+      expect(RETRATO.ancho / visibleV(375 / 667).ancho).toBeGreaterThanOrEqual(0.65);
     });
 
     it('vertical no cambia nada en escritorio ni sin la opción', () => {
       const base = primerPlano(0.46, FOV, {});
       expect(primerPlano(0.46, FOV, { vertical: false })).toEqual(base);
       expect(primerPlano(1.8, FOV, { escritorio: true, vertical: true })).toEqual(primerPlano(1.8, FOV, { escritorio: true }));
+    });
+  });
+
+  describe('marco completo de la tablet en el móvil (GLB v13)', () => {
+    /** Marco (carcasa) medido en Blender, coordenadas glTF Y-up. */
+    const MARCO_RETRATO = { x0: -0.189, x1: 0.191, y0: 0.164, y1: 0.752, z: 0.425 };
+    const MARCO_APAISADO = { x0: -0.294, x1: 0.294, y0: 0.309, y1: 0.674, z: 0.419 };
+    const MARGEN_MIN = 0.03;
+
+    /** Margen (fracción del lienzo) del marco proyectado con la cámara perspectiva del encuadre. */
+    function margenes(ancho: number, alto: number) {
+      const escritorio = chatCentrado(ancho);
+      const vertical = chatVertical(ancho, alto);
+      const aspecto = ancho / alto;
+      const { y, distancia } = primerPlano(aspecto, FOV, { escritorio, tactil: true, altoPx: alto, vertical });
+      const m = vertical && !escritorio ? MARCO_RETRATO : MARCO_APAISADO;
+      const medioAlto = (distancia - m.z) * Math.tan(((FOV * Math.PI) / 180) / 2);
+      const medioAncho = medioAlto * aspecto;
+      return {
+        izquierda: (1 + m.x0 / medioAncho) / 2,
+        derecha: (1 - m.x1 / medioAncho) / 2,
+        abajo: (m.y0 - (y - medioAlto)) / (2 * medioAlto),
+        arriba: (y + medioAlto - m.y1) / (2 * medioAlto),
+        ancho: (m.x1 - m.x0) / (2 * medioAncho),
+      };
+    }
+
+    it.each([
+      ['375×812', 375, 812],
+      ['375×667', 375, 667],
+      ['390×844', 390, 844],
+      ['812×375', 812, 375],
+      ['667×375', 667, 375],
+      ['768×1024', 768, 1024],
+    ])('el marco cabe con al menos 3 %% de margen por lado (%s)', (_n, w, h) => {
+      const m = margenes(w, h);
+      for (const lado of ['izquierda', 'derecha', 'abajo', 'arriba'] as const) {
+        expect(m[lado]).toBeGreaterThanOrEqual(MARGEN_MIN - 1e-9);
+      }
+    });
+
+    it.each([
+      ['375×812', 375, 812],
+      ['390×844', 390, 844],
+    ])('en retrato el ancho del marco no pasa del 92 %% del lienzo (%s)', (_n, w, h) => {
+      expect(margenes(w, h).ancho).toBeLessThanOrEqual(0.92 + 1e-9);
+    });
+
+    it('escritorio y tablet táctil horizontal no cambian (valores fijados)', () => {
+      const alto = (a: number, b: number, o: object) => primerPlano(a / b, FOV, o);
+      const casos: [number, number, object, number, number][] = [
+        [1440, 900, { escritorio: true, tactil: false, altoPx: 900 }, 0.6755, 2.23655168],
+        [1920, 1080, { escritorio: true, tactil: false, altoPx: 1080 }, 0.68428571, 2.26934042],
+        [1366, 650, { escritorio: true, tactil: false, altoPx: 650 }, 0.53508333, 1.71250955],
+        [1024, 768, { escritorio: true, tactil: true, altoPx: 768 }, 0.44027692, 1.35868721],
+        [1366, 1024, { escritorio: true, tactil: true, altoPx: 1024 }, 0.53036923, 1.69491628],
+      ];
+      for (const [w, h, modo, y, d] of casos) {
+        const r = alto(w, h, modo);
+        expect(r.y).toBeCloseTo(y, 6);
+        expect(r.distancia).toBeCloseTo(d, 6);
+      }
     });
   });
 });
