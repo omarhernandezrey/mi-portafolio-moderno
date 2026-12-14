@@ -30,12 +30,16 @@ export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/
 function Burbuja({ m, etiquetas }: { m: MensajeChat; etiquetas: { usuario: string; asistente: string; cancelado: string; error: string } }) {
   const esUsuario = m.rol === 'usuario';
   const nota = m.estado === 'cancelado' ? etiquetas.cancelado : m.estado === 'error' ? etiquetas.error : null;
+  // En táctil (móvil y tablet) la pantalla es estrecha: las respuestas del robot usan todo el ancho del
+  // historial en vez de dejar un 15 % libre a la derecha. Las del usuario siguen al 85 %, alineadas a la derecha.
   return (
     <li className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
       <span className="mb-0.5 text-xs text-text-muted">{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
       <p
         className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
-          esUsuario ? 'bg-primary text-background' : 'border border-primary/20 bg-secondary-bg text-text-main'
+          esUsuario
+            ? 'bg-primary text-background'
+            : 'border border-primary/20 bg-secondary-bg text-text-main [@media(pointer:coarse)]:max-w-full'
         }`}
       >
         {m.texto}
