@@ -137,3 +137,29 @@ export function tamanoNatural(quad: Cuadrilatero, vertical = false): TamanoPanta
   const width = (largo(quad[0], quad[1]) + largo(quad[3], quad[2])) / 2;
   return { width, height: width / (vertical ? ASPECTO_PANTALLA_VERTICAL : ASPECTO_PANTALLA) };
 }
+
+/**
+ * `true` si el cuadrilátero proyectado tiene la relación de aspecto de la pantalla en esa orientación
+ * (con margen para la perspectiva). Una pose a medio girar entre apaisado y retrato (casi cuadrada)
+ * no lo cumple: no debe usarse para congelar el tamaño ni para mostrar el chat.
+ */
+export function aspectoCoherente(quad: Cuadrilatero, vertical: boolean, tolerancia = 0.35): boolean {
+  const largo = (a: Punto, b: Punto) => Math.hypot(b.x - a.x, b.y - a.y);
+  const ancho = (largo(quad[0], quad[1]) + largo(quad[3], quad[2])) / 2;
+  const alto = (largo(quad[0], quad[3]) + largo(quad[1], quad[2])) / 2;
+  if (!(ancho > 0) || !(alto > 0)) return false;
+  const relacion = ancho / alto / (vertical ? ASPECTO_PANTALLA_VERTICAL : ASPECTO_PANTALLA);
+  return relacion >= 1 - tolerancia && relacion <= 1 + tolerancia;
+}
+
+/**
+ * Orientación de la pantalla según la base de la tablet realmente activa en el rig (no la pedida):
+ * las bases `*_Vertical` son retrato, `Tablet_Presentar/Conversar/Retirar` apaisado y en el resto
+ * (p. ej. `Tablet_Sostener`) se conserva la anterior.
+ */
+export function orientacionDeBase(base: string | null, previa: boolean): boolean {
+  if (base === null) return previa;
+  if (/^Tablet_(Presentar|Conversar|Retirar)_Vertical$/.test(base)) return true;
+  if (/^Tablet_(Presentar|Conversar|Retirar)$/.test(base)) return false;
+  return previa;
+}

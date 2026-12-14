@@ -7,6 +7,7 @@ import {
   candidatos,
   chatCentrado,
   chatVertical,
+  orientacionChat,
   elegirPaseo,
   elegirPosicion,
   puntoCentro,
@@ -19,6 +20,30 @@ import { esRutaAdmin, rutaSinCompanero } from '@/lib/robot/companion/rutas';
 
 const ESCRITORIO = { ancho: 1229, alto: 800 };
 const MOVIL = { ancho: 375, alto: 812 };
+
+describe('orientacionChat', () => {
+  it('sin teclado recalcula siempre: también cuando solo cambia el alto (ventana estrecha de escritorio)', () => {
+    expect(orientacionChat(true, 600, 600, 400, false)).toBe(false);
+    expect(orientacionChat(false, 600, 600, 900, false)).toBe(true);
+  });
+
+  it('girar el teléfono cambia la orientación aunque haya teclado', () => {
+    expect(orientacionChat(true, 375, 812, 375, true)).toBe(false);
+    expect(orientacionChat(false, 812, 375, 812, true)).toBe(true);
+  });
+
+  it('con el teclado abierto y el mismo ancho no cambia (el teclado solo cambia el alto)', () => {
+    expect(orientacionChat(true, 375, 375, 300, true)).toBe(true);
+    expect(orientacionChat(true, 375, 375, 320, true)).toBe(true);
+  });
+
+  it('medidas intermedias de iOS: el último resize corrige aunque tenga el mismo ancho', () => {
+    // Primer resize tras girar: ancho nuevo con alto viejo (cuadrado/apaisado); el siguiente trae el alto real.
+    expect(orientacionChat(true, 375, 812, 812, false)).toBe(false);
+    expect(orientacionChat(false, 812, 812, 375, false)).toBe(false);
+    expect(orientacionChat(false, 375, 375, 812, false)).toBe(true);
+  });
+});
 
 describe('tamanoRobot y candidatos', () => {
   it('es pequeño en móvil y grande en escritorio', () => {

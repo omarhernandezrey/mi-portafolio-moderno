@@ -243,6 +243,17 @@ describe('robotDirector', () => {
       expect(bases(log)).toEqual(['playBase:Tablet_Presentar']);
     });
 
+    it('girar durante el cierre no relanza Presentar y retirar usa la orientación presentada', () => {
+      const { log, ir, tick, director } = crear();
+      ir({ tipo: 'INTERACCION', fase: 'interactuar' });
+      ir({ tipo: 'INTERACCION', fase: 'fin' }); // cierre: ocultar
+      log.length = 0;
+      director.setVertical(true);
+      expect(bases(log)).toEqual([]);
+      tick(F.ocultar + F.alejar + 0.01);
+      expect(bases(log)).toEqual(['playBase:Tablet_Retirar']);
+    });
+
     it('con la tablet guardada, reorientar no toca ninguna base', () => {
       const { log, director } = crear();
       director.setVertical(true);

@@ -229,6 +229,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       vertical = v;
       // Con la tablet guardada (o retirándose) solo se recuerda: la próxima presentación ya sale bien.
       if (!tabletPresentada || verticalPresentada === v) return;
+      // Cierre en curso (zoom, ocultar, alejar): la tablet sale con la orientación en que está; retirar la usará.
+      if (ultimo?.secuencia?.sentido === 'cierre') return;
       verticalPresentada = v;
       if (ultimo?.reducir) cortarA(clips(v).conversar);
       else ctrl.playBase(clips(v).presentar);

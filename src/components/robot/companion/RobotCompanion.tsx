@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chatCentrado, chatVertical, elegirPaseo, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
+import { chatCentrado, chatVertical, elegirPaseo, orientacionChat, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
 import { crearTransporteBot } from '@/lib/robot/chat/transporteBot';
 import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
 import type { RobotApi } from '../RobotModel';
@@ -63,15 +63,17 @@ export default function RobotCompanion({ onFallo }: Props) {
   const [api, setApi] = useState<RobotApi | null>(null);
   const apiRef = useRef<RobotApi | null>(null);
   const [viewport, setViewport] = useState<Tamano>(leerViewport);
-  // Orientación de la tablet: retrato en móvil/tablet vertical. Solo se recalcula si cambia el ANCHO
-  // (girar el dispositivo): el teclado virtual o la barra del navegador solo cambian el alto y no
-  // deben girar la tablet a mitad de una conversación.
+  // Orientación de la tablet: retrato en móvil/tablet vertical. Se recalcula con cada medida, salvo con
+  // el teclado virtual abierto (campo editable con foco en pantalla táctil) y el mismo ancho: el teclado
+  // solo cambia el alto. `orientation: portrait` no sirve: en Android también cambia con el teclado.
   const [vertical, setVertical] = useState(() => chatVertical(viewport.ancho, viewport.alto));
   const anchoOrientacionRef = useRef(viewport.ancho);
   useEffect(() => {
-    if (viewport.ancho === anchoOrientacionRef.current) return;
+    const el = document.activeElement;
+    const editable = el instanceof HTMLElement && (el.isContentEditable || el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement);
+    const tactil = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    setVertical((previo) => orientacionChat(previo, anchoOrientacionRef.current, viewport.ancho, viewport.alto, tactil && editable));
     anchoOrientacionRef.current = viewport.ancho;
-    setVertical(chatVertical(viewport.ancho, viewport.alto));
   }, [viewport]);
   useEffect(() => {
     api?.setVertical(vertical);

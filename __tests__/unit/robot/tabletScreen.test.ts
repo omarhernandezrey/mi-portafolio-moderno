@@ -2,7 +2,9 @@ import {
   ASPECTO_PANTALLA,
   ASPECTO_PANTALLA_VERTICAL,
   PANTALLA,
+  aspectoCoherente,
   esquinasLocales,
+  orientacionDeBase,
   estaDeFrente,
   homografiaMatrix3d,
   ndcAPixeles,
@@ -122,6 +124,36 @@ describe('tabletScreen', () => {
     expect(t.height).toBeCloseTo(330 / ASPECTO_PANTALLA_VERTICAL, 6);
     expect(t.height).toBeGreaterThan(t.width);
     expect(tamanoNatural(rect).height).toBeLessThan(t.width);
+  });
+
+  it('aspectoCoherente: acepta el quad de su orientación y rechaza el de la otra o el cuadrado', () => {
+    const rect = (w: number, h: number): Cuadrilatero => [
+      { x: 0, y: 0 },
+      { x: w, y: 0 },
+      { x: w, y: h },
+      { x: 0, y: h },
+    ];
+    expect(aspectoCoherente(rect(400, 400 / ASPECTO_PANTALLA), false)).toBe(true);
+    expect(aspectoCoherente(rect(300, 300 / ASPECTO_PANTALLA_VERTICAL), true)).toBe(true);
+    // Perspectiva moderada (alto 14 % menor): sigue siendo coherente.
+    expect(aspectoCoherente(rect(400, (400 / ASPECTO_PANTALLA) * 0.86), false)).toBe(true);
+    // Pose a medio girar (casi cuadrada) o la orientación contraria: no.
+    expect(aspectoCoherente(rect(300, 300), false)).toBe(false);
+    expect(aspectoCoherente(rect(300, 300), true)).toBe(false);
+    expect(aspectoCoherente(rect(400, 400 / ASPECTO_PANTALLA), true)).toBe(false);
+    expect(aspectoCoherente(rect(300, 300 / ASPECTO_PANTALLA_VERTICAL), false)).toBe(false);
+    expect(aspectoCoherente(rect(0, 0), false)).toBe(false);
+  });
+
+  it('orientacionDeBase: sale de la base realmente activa y conserva la previa en el resto', () => {
+    expect(orientacionDeBase('Tablet_Conversar_Vertical', false)).toBe(true);
+    expect(orientacionDeBase('Tablet_Presentar_Vertical', false)).toBe(true);
+    expect(orientacionDeBase('Tablet_Retirar_Vertical', false)).toBe(true);
+    expect(orientacionDeBase('Tablet_Conversar', true)).toBe(false);
+    expect(orientacionDeBase('Tablet_Presentar', true)).toBe(false);
+    expect(orientacionDeBase('Tablet_Retirar', true)).toBe(false);
+    expect(orientacionDeBase('Tablet_Sostener', true)).toBe(true);
+    expect(orientacionDeBase(null, false)).toBe(false);
   });
 
   it('NDC a píxeles: el centro cae en el medio y y crece hacia abajo', () => {
