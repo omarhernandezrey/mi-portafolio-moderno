@@ -159,6 +159,13 @@ describe(`Bot de ventas: chat a ${ancho}×${alto}`, { testIsolation: false, view
       expect(dialogo.scrollWidth, 'el diálogo no desborda en horizontal').to.be.at.most(dialogo.clientWidth);
       const region = dialogo.querySelector<HTMLElement>('[role="region"]');
       if (region) expect(region.scrollWidth, 'el historial no desborda en horizontal').to.be.at.most(region.clientWidth);
+      // La presentación (texto largo) ocupa el historial de izquierda a derecha: sin hueco libre a la derecha.
+      const intro = region?.querySelector<HTMLElement>('ol li p');
+      if (region && intro) {
+        const estilo = getComputedStyle(region);
+        const util = region.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+        expect(intro.offsetWidth, 'la burbuja del robot usa todo el ancho del historial').to.be.at.least(util - 2);
+      }
       const padre = dialogo.parentElement!;
       expect(padre.scrollWidth, 'el contenedor de la tablet no desborda').to.be.at.most(padre.clientWidth);
     });
