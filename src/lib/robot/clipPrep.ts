@@ -141,3 +141,75 @@ export function prepararClips(
   }
   return { clips: salida, morphsDeClip, faltantes, sobrantes };
 }
+
+/** Tolerancia al comparar los pesos de `UI_Vertical` del GLB con los del contrato. */
+const EPSILON_PESO = 1e-3;
+
+/**
+ * Mallas que llevan la interfaz de la tablet. Con varias primitivas (materiales) el GLTFLoader
+ * crea un `Group` con el nombre del nodo y una malla hija por primitiva, cada una con sus morphs.
+ */
+export function mallasUi(escena: Object3D, nombre: string): Mesh[] {
+  const nodo = escena.getObjectByName(nombre);
+  if (!nodo) return [];
+  const candidatas = (nodo as Mesh).isMesh ? [nodo] : nodo.children;
+  return candidatas.filter((o): o is Mesh => (o as Mesh).isMesh === true);
+}
+
+/**
+ * Comprueba en tiempo de ejecución que el GLB cargado trae la interfaz vertical que describe el
+ * contrato: la malla, su morph en cada primitiva y, en cada clip base vertical, un track de pesos
+ * por primitiva que empieza y termina en los pesos del contrato. Ningún otro clip debe moverla.
+ * Devuelve la lista de problemas (vacía si todo cuadra). No lanza: sin la interfaz vertical la
+ * tablet sigue funcionando, solo que las gráficas se verían de lado en retrato.
+ */
+export function validarUiVertical(
+  escena: Object3D,
+  clips: ReadonlyMap<string, AnimationClip>,
+  contrato: Contrato,
+): string[] {
+  const { malla, morph, clips: pesos } = contrato.ui_vertical;
+  const mallas = mallasUi(escena, malla);
+  if (mallas.length === 0) return [`El GLB no trae la malla ${malla}`];
+
+  const problemas: string[] = [];
+  const indices = new Map<string, number>();
+  for (const m of mallas) {
+    const i = m.morphTargetDictionary?.[morph];
+    if (i === undefined) problemas.push(`${m.name} no tiene el morph ${morph}`);
+    else indices.set(m.name, i);
+  }
+  const pistaDe = (nombreMalla: string) => `${nombreMalla}.morphTargetInfluences`;
+  const pistasUi = new Set(mallas.map((m) => pistaDe(m.name)));
+
+  for (const [nombreClip, clip] of clips) {
+    const esperado = pesos[nombreBase(nombreClip)];
+    const tocaUi = clip.tracks.filter((t) => pistasUi.has(t.name));
+    if (!esperado) {
+      if (tocaUi.length > 0) problemas.push(`${nombreClip} mueve ${morph} y no es un clip vertical`);
+      continue;
+    }
+    for (const m of mallas) {
+      const pista = clip.tracks.find((t) => t.name === pistaDe(m.name));
+      const i = indices.get(m.name);
+      if (!pista) {
+        problemas.push(`${nombreClip} no anima ${morph} en ${m.name}`);
+        continue;
+      }
+      if (i === undefined) continue;
+      // Valores intercalados: un peso por morph de la malla en cada fotograma.
+      const porFotograma = pista.values.length / pista.times.length;
+      const inicial = pista.values[i];
+      const final = pista.values[pista.values.length - porFotograma + i];
+      if (Math.abs(inicial - esperado.peso_inicial) > EPSILON_PESO || Math.abs(final - esperado.peso_final) > EPSILON_PESO) {
+        problemas.push(
+          `${nombreClip}: ${morph} en ${m.name} va de ${inicial.toFixed(2)} a ${final.toFixed(2)}; el contrato dice ${esperado.peso_inicial} a ${esperado.peso_final}`,
+        );
+      }
+    }
+  }
+  for (const n of Object.keys(pesos)) {
+    if (!clips.has(n)) problemas.push(`Falta el clip vertical ${n}`);
+  }
+  return problemas;
+}
