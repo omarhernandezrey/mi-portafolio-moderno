@@ -38,6 +38,11 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Respuestas del robot a todo el ancho en táctil (14 dic) — mergeada (`9aa02be`), Omar la confirmó en su teléfono
+
+- En `ChatTablet.tsx` (`Burbuja`), con `pointer:coarse` las respuestas del robot usan `max-w-full`; las del usuario siguen al 85 %, a la derecha. Escritorio no cambia.
+- `bot.cy.ts` (casos de teléfono) mide que la burbuja de presentación ocupe el ancho útil del historial.
+
 ### Limpieza de GLB y validación de `ui_vertical` en runtime (14 dic) — rama `chore/glb-viejos-ui-vertical`
 
 - Se quitaron de `public/models/robotcito/` los GLB v06, v07, v08 y v10, que nada referenciaba (4,8 MB). Solo queda `robotcito_v13.glb`, el del contrato.
