@@ -11,10 +11,10 @@ import {
 } from '@/lib/robot/contract';
 
 describe('contrato del robot', () => {
-  it('valida contrato.json y trae los 34 clips y 18 morphs', () => {
-    expect(Object.keys(contrato.clips)).toHaveLength(34);
+  it('valida contrato.json y trae los 37 clips y 18 morphs', () => {
+    expect(Object.keys(contrato.clips)).toHaveLength(37);
     expect(contrato.morph_targets).toHaveLength(18);
-    expect(contrato.archivo).toBe('robotcito_v11.glb');
+    expect(contrato.archivo).toBe('robotcito_v12.glb');
   });
 
   it('trae las medidas de la tablet del v10 y coinciden con PANTALLA', () => {
@@ -44,8 +44,18 @@ describe('contrato del robot', () => {
     expect(siguienteDe('Tablet_Sostener')).toBeNull();
   });
 
-  it('clipsDeCapa lista 8 bases y 3 clips de cara', () => {
-    expect(clipsDeCapa('base')).toHaveLength(8);
+  it('las variantes verticales de la tablet son bases de dos manos y encadenan', () => {
+    for (const n of ['Tablet_Presentar_Vertical', 'Tablet_Conversar_Vertical', 'Tablet_Retirar_Vertical']) {
+      expect(contrato.bases_dos_manos).toContain(n);
+      expect(capaDe(n)).toBe('base');
+    }
+    expect(tipoDe('Tablet_Conversar_Vertical')).toBe('bucle');
+    expect(siguienteDe('Tablet_Presentar_Vertical')).toBe('Tablet_Conversar_Vertical');
+    expect(siguienteDe('Tablet_Retirar_Vertical')).toBe('Tablet_Sostener');
+  });
+
+  it('clipsDeCapa lista 11 bases y 3 clips de cara', () => {
+    expect(clipsDeCapa('base')).toHaveLength(11);
     expect(clipsDeCapa('cara').sort()).toEqual(['Guino', 'Hablar_Boca', 'Parpadeo']);
   });
 

@@ -102,4 +102,45 @@ describe('primerPlano', () => {
     expect(v.arriba).toBeGreaterThanOrEqual(TABLET.arriba);
     expect(v.ancho).toBeGreaterThanOrEqual(TABLET.ancho);
   });
+
+  describe('tablet en retrato (móvil o tablet en vertical)', () => {
+    /** Pantalla en retrato medida en Tablet_Conversar_Vertical (m): 0.288 x 0.498, Y 0.2085 -> 0.7065, plano z 0.41. */
+    const RETRATO = { ancho: 0.288, abajo: 0.2085, arriba: 0.7065, planoZ: 0.41 };
+    function visibleV(aspecto: number) {
+      const { y, distancia } = primerPlano(aspecto, FOV, { escritorio: false, tactil: false, vertical: true });
+      const medioAlto = (distancia - RETRATO.planoZ) * Math.tan(((FOV * Math.PI) / 180) / 2);
+      return { abajo: y - medioAlto, arriba: y + medioAlto, ancho: 2 * medioAlto * aspecto };
+    }
+
+    it('375×812: la pantalla ocupa entre el 88 % y el 92 % del ancho', () => {
+      const frac = RETRATO.ancho / visibleV(375 / 812).ancho;
+      expect(frac).toBeGreaterThanOrEqual(0.88);
+      expect(frac).toBeLessThanOrEqual(0.92);
+    });
+
+    it.each([
+      ['375×667', 375 / 667],
+      ['390×664', 390 / 664],
+      ['412×780', 412 / 780],
+      ['375×812', 375 / 812],
+      ['768×1024', 768 / 1024],
+    ])('la pantalla cabe entera y deja aire abajo (%s)', (_n, aspecto) => {
+      const v = visibleV(aspecto);
+      const alto = v.arriba - v.abajo;
+      expect(v.abajo).toBeLessThanOrEqual(RETRATO.abajo);
+      expect(v.arriba).toBeGreaterThanOrEqual(RETRATO.arriba);
+      expect(v.ancho).toBeGreaterThanOrEqual(RETRATO.ancho);
+      expect((RETRATO.abajo - v.abajo) / alto).toBeGreaterThanOrEqual(0.14 - 1e-9);
+    });
+
+    it('en teléfonos de poca altura (375×667) sigue ocupando al menos el 84 % del ancho', () => {
+      expect(RETRATO.ancho / visibleV(375 / 667).ancho).toBeGreaterThanOrEqual(0.84);
+    });
+
+    it('vertical no cambia nada en escritorio ni sin la opción', () => {
+      const base = primerPlano(0.46, FOV, {});
+      expect(primerPlano(0.46, FOV, { vertical: false })).toEqual(base);
+      expect(primerPlano(1.8, FOV, { escritorio: true, vertical: true })).toEqual(primerPlano(1.8, FOV, { escritorio: true }));
+    });
+  });
 });

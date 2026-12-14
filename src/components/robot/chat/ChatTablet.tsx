@@ -47,10 +47,18 @@ function Burbuja({ m, etiquetas }: { m: MensajeChat; etiquetas: { usuario: strin
 
 const ICONO = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
+/**
+ * Esquinas redondeadas con el mismo radio visual (~13 px) en ambas orientaciones: los porcentajes
+ * son sobre cada lado, así que se invierte la proporción en retrato (ancho 0.288 m, alto 0.498 m).
+ */
+const RADIO = { horizontal: 'rounded-[3%_/_4.5%]', vertical: 'rounded-[4.5%_/_2.6%]' } as const;
+
 export interface ChatTabletProps {
   chat: RobotChat;
   /** Contenedor que el ancla de la escena proyecta sobre la pantalla de la tablet. */
   pantallaRef?: RefObject<HTMLDivElement | null>;
+  /** Tablet en retrato (móvil o tablet en vertical): la pantalla es más alta que ancha. */
+  vertical?: boolean;
 }
 
 /**
@@ -58,7 +66,7 @@ export interface ChatTabletProps {
  * el ancla de la escena (sin `style` propio para no pisar su escritura imperativa) y el diálogo
  * aparece con un fundido cuando el primer plano está asentado. Texto plano: nunca se inyecta HTML.
  */
-export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
+export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletProps) {
   const t = useTranslations('common.robotChat');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const pathname = usePathname();
@@ -146,7 +154,8 @@ export function ChatTablet({ chat, pantallaRef }: ChatTabletProps) {
           }
         }}
         onPointerDown={detener}
-        className={`flex h-full w-full flex-col overflow-hidden rounded-[3%_/_4.5%] bg-card-bg outline-none text-text-main ${estado}`}
+        data-orientacion={vertical ? 'vertical' : 'horizontal'}
+        className={`flex h-full w-full flex-col overflow-hidden ${RADIO[vertical ? 'vertical' : 'horizontal']} bg-card-bg outline-none text-text-main ${estado}`}
       >
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">

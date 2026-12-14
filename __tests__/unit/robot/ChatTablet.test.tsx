@@ -91,14 +91,14 @@ function robotFalso(zoom = { valor: 1 }) {
   return { api, machine, eventos };
 }
 
-function Arnes({ transporte, robot = null }: { transporte: ChatTransport; robot?: RobotApi | null }) {
+function Arnes({ transporte, robot = null, vertical = false }: { transporte: ChatTransport; robot?: RobotApi | null; vertical?: boolean }) {
   const chat = useRobotChat({ transporte, robot, almacen: null });
   return (
     <>
       <button type="button" onClick={chat.abrir}>
         Hablar con el asistente
       </button>
-      <ChatTablet chat={chat} />
+      <ChatTablet chat={chat} vertical={vertical} />
     </>
   );
 }
@@ -118,6 +118,19 @@ describe('ChatTablet', () => {
     expect(d).toHaveAttribute('aria-modal', 'true');
     const titulo = d.getAttribute('aria-labelledby')!;
     expect(document.getElementById(titulo)).toHaveTextContent(T.dialogTitle);
+  });
+
+  it('marca la orientación del diálogo y solo en retrato invierte la proporción de las esquinas', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Arnes transporte={controlable().transporte} />);
+    const horizontal = await abrir(user);
+    expect(horizontal).toHaveAttribute('data-orientacion', 'horizontal');
+    expect(horizontal.className).toContain('rounded-[3%_/_4.5%]');
+    unmount();
+    render(<Arnes transporte={controlable().transporte} vertical />);
+    const vertical = await abrir(user);
+    expect(vertical).toHaveAttribute('data-orientacion', 'vertical');
+    expect(vertical.className).toContain('rounded-[4.5%_/_2.6%]');
   });
 
   it('el foco inicial va al input y Escape cierra devolviendo el foco al botón que lo abrió', async () => {

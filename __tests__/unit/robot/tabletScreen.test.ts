@@ -1,5 +1,6 @@
 import {
   ASPECTO_PANTALLA,
+  ASPECTO_PANTALLA_VERTICAL,
   PANTALLA,
   esquinasLocales,
   estaDeFrente,
@@ -93,6 +94,34 @@ describe('tabletScreen', () => {
     expect(tl[2]).toBe(PANTALLA.z);
     expect(tr[0] - tl[0]).toBeCloseTo(PANTALLA.width);
     expect(tl[1] - bl[1]).toBeCloseTo(PANTALLA.height);
+  });
+
+  it('retrato: aspecto invertido y esquinas rotadas (x = -v, y = u) del apaisado', () => {
+    expect(ASPECTO_PANTALLA_VERTICAL).toBeCloseTo(PANTALLA.height / PANTALLA.width, 9);
+    expect(ASPECTO_PANTALLA_VERTICAL).toBeCloseTo(0.5787, 3);
+    const hx = PANTALLA.width / 2;
+    const hy = PANTALLA.height / 2;
+    expect(esquinasLocales(true)).toEqual([
+      [-hx, -hy, PANTALLA.z],
+      [-hx, hy, PANTALLA.z],
+      [hx, hy, PANTALLA.z],
+      [hx, -hy, PANTALLA.z],
+    ]);
+    expect(esquinasLocales(false)).toEqual(esquinasLocales());
+  });
+
+  it('retrato: tamaño natural más alto que ancho con el aspecto vertical', () => {
+    const rect: Cuadrilatero = [
+      { x: 0, y: 0 },
+      { x: 330, y: 0 },
+      { x: 330, y: 570 },
+      { x: 0, y: 570 },
+    ];
+    const t = tamanoNatural(rect, true);
+    expect(t.width).toBeCloseTo(330, 6);
+    expect(t.height).toBeCloseTo(330 / ASPECTO_PANTALLA_VERTICAL, 6);
+    expect(t.height).toBeGreaterThan(t.width);
+    expect(tamanoNatural(rect).height).toBeLessThan(t.width);
   });
 
   it('NDC a píxeles: el centro cae en el medio y y crece hacia abajo', () => {

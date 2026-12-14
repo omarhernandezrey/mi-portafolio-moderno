@@ -6,6 +6,7 @@ import {
   TAMANO_MOVIL,
   candidatos,
   chatCentrado,
+  chatVertical,
   elegirPaseo,
   elegirPosicion,
   puntoCentro,
@@ -59,6 +60,17 @@ describe('chat centrado en escritorio', () => {
     expect(chatCentrado(375)).toBe(false);
     expect(chatCentrado(Number.NaN)).toBe(false);
   });
+  it('chatVertical: solo fuera del chat centrado y con alto mayor que ancho', () => {
+    expect(chatVertical(375, 812)).toBe(true);
+    expect(chatVertical(768, 1024)).toBe(true);
+    expect(chatVertical(812, 375)).toBe(false); // móvil apaisado
+    expect(chatVertical(600, 600)).toBe(false); // cuadrado: apaisado
+    expect(chatVertical(1024, 1366)).toBe(false); // ≥ 1024 de ancho: chat centrado
+    expect(chatVertical(1280, 800)).toBe(false);
+    expect(chatVertical(Number.NaN, 800)).toBe(false);
+    expect(chatVertical(375, Number.NaN)).toBe(false);
+  });
+
 
   it('el punto central deja al robot en el centro del viewport', () => {
     const p = puntoCentro(ESCRITORIO);

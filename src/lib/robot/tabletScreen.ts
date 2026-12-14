@@ -7,7 +7,7 @@
 /** Pantalla en el espacio local del hueso `tablet`: plano XY, +Z hacia fuera. */
 export const PANTALLA = {
   bone: 'tablet',
-  /** `TB_Fondo` (display) de robotcito_v11: 0.4984 x 0.2884 m, con bisel visible alrededor. */
+  /** `TB_Fondo` (display) de robotcito_v12: 0.4984 x 0.2884 m, con bisel visible alrededor. */
   width: 0.4984,
   height: 0.2884,
   /** Z de la superficie HTML: decorados frontales de v10 (z máx. 0.0112) + 0.0005. */
@@ -15,6 +15,8 @@ export const PANTALLA = {
 } as const;
 
 export const ASPECTO_PANTALLA = PANTALLA.width / PANTALLA.height;
+/** Ancho / alto con la tablet en retrato (clips `*_Vertical`): la pantalla gira 90° en su hueso. */
+export const ASPECTO_PANTALLA_VERTICAL = PANTALLA.height / PANTALLA.width;
 
 export interface Punto {
   x: number;
@@ -24,10 +26,22 @@ export interface Punto {
 export type Cuadrilatero = readonly [Punto, Punto, Punto, Punto];
 export type Punto3 = readonly [number, number, number];
 
-/** Esquinas TL, TR, BR, BL en el espacio local del hueso `tablet`. */
-export function esquinasLocales(): readonly [Punto3, Punto3, Punto3, Punto3] {
+/**
+ * Esquinas TL, TR, BR, BL (según las ve el usuario) en el espacio local del hueso `tablet`.
+ * En retrato (clips `*_Vertical`) la pantalla va girada 90° (x = -v, y = u): lo que el usuario
+ * ve como esquina superior izquierda es la local (-w/2, -h/2). Medido con la matriz real del hueso.
+ */
+export function esquinasLocales(vertical = false): readonly [Punto3, Punto3, Punto3, Punto3] {
   const hx = PANTALLA.width / 2;
   const hy = PANTALLA.height / 2;
+  if (vertical) {
+    return [
+      [-hx, -hy, PANTALLA.z],
+      [-hx, hy, PANTALLA.z],
+      [hx, hy, PANTALLA.z],
+      [hx, -hy, PANTALLA.z],
+    ];
+  }
   return [
     [-hx, hy, PANTALLA.z],
     [hx, hy, PANTALLA.z],
@@ -118,8 +132,8 @@ export interface TamanoPantalla {
 }
 
 /** Tamaño natural del div: ancho = media de los bordes superior e inferior, alto con el aspecto real. */
-export function tamanoNatural(quad: Cuadrilatero): TamanoPantalla {
+export function tamanoNatural(quad: Cuadrilatero, vertical = false): TamanoPantalla {
   const largo = (a: Punto, b: Punto) => Math.hypot(b.x - a.x, b.y - a.y);
   const width = (largo(quad[0], quad[1]) + largo(quad[3], quad[2])) / 2;
-  return { width, height: width / ASPECTO_PANTALLA };
+  return { width, height: width / (vertical ? ASPECTO_PANTALLA_VERTICAL : ASPECTO_PANTALLA) };
 }

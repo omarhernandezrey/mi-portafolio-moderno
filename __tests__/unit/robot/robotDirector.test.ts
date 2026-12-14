@@ -34,7 +34,7 @@ function crear() {
   log.length = 0;
   const ir = (...evs: RobotEvent[]) => evs.forEach((e) => m.dispatch(e));
   const tick = (dt: number) => m.tick(dt);
-  return { m, log, ir, tick };
+  return { m, log, ir, tick, director };
 }
 
 describe('robotDirector', () => {
@@ -189,6 +189,90 @@ describe('robotDirector', () => {
     log.length = 0;
     ir({ tipo: 'INTERACCION', fase: 'fin' });
     expect(log.filter((l) => l.startsWith('playBase'))).toEqual(['playBase:Tablet_Sostener']);
+  });
+
+  describe('tablet en vertical', () => {
+    const bases = (log: string[]) => log.filter((l) => l.startsWith('playBase'));
+
+    it('presentar en vertical usa Tablet_Presentar_Vertical y retirar su variante', () => {
+      const { log, ir, director } = crear();
+      director.setVertical(true);
+      ir({ tipo: 'INTERACCION', fase: 'presentar' });
+      expect(bases(log)).toEqual(['playBase:Tablet_Presentar_Vertical']);
+      log.length = 0;
+      ir({ tipo: 'INTERACCION', fase: 'fin' });
+      expect(bases(log)).toEqual(['playBase:Tablet_Retirar_Vertical']);
+    });
+
+    it('sin setVertical todo sigue apaisado', () => {
+      const { log, ir } = crear();
+      ir({ tipo: 'INTERACCION', fase: 'presentar' });
+      ir({ tipo: 'INTERACCION', fase: 'fin' });
+      expect(bases(log)).toEqual(['playBase:Tablet_Presentar', 'playBase:Tablet_Retirar']);
+    });
+
+    it('retirar usa la orientación con la que se presentó, aunque cambie después sin tablet presentada', () => {
+      const { log, ir, director } = crear();
+      director.setVertical(true);
+      ir({ tipo: 'INTERACCION', fase: 'presentar' });
+      log.length = 0;
+      ir({ tipo: 'INTERACCION', fase: 'fin' });
+      expect(bases(log)).toEqual(['playBase:Tablet_Retirar_Vertical']);
+    });
+
+    it('reorientar con la tablet presentada vuelve a presentarla en la nueva orientación', () => {
+      const { log, ir, tick, director } = crear();
+      ir({ tipo: 'INTERACCION', fase: 'interactuar' });
+      log.length = 0;
+      director.setVertical(true);
+      expect(bases(log)).toEqual(['playBase:Tablet_Presentar_Vertical']);
+      log.length = 0;
+      director.setVertical(true); // sin cambio: nada
+      expect(bases(log)).toEqual([]);
+      ir({ tipo: 'INTERACCION', fase: 'fin' });
+      tick(F.ocultar + F.alejar + 0.01);
+      expect(bases(log)).toEqual(['playBase:Tablet_Retirar_Vertical']);
+    });
+
+    it('reorientar de vertical a apaisado con el chat abierto', () => {
+      const { log, ir, director } = crear();
+      director.setVertical(true);
+      ir({ tipo: 'INTERACCION', fase: 'interactuar' });
+      log.length = 0;
+      director.setVertical(false);
+      expect(bases(log)).toEqual(['playBase:Tablet_Presentar']);
+    });
+
+    it('con la tablet guardada, reorientar no toca ninguna base', () => {
+      const { log, director } = crear();
+      director.setVertical(true);
+      director.setVertical(false);
+      expect(bases(log)).toEqual([]);
+    });
+
+    it('reducido: corta a Tablet_Conversar_Vertical al abrir y al reorientar', () => {
+      const { log, ir, director } = crear();
+      ir({ tipo: 'REDUCIR_MOVIMIENTO', activo: true });
+      director.setVertical(true);
+      log.length = 0;
+      ir({ tipo: 'CLIC' });
+      expect(bases(log)).toEqual(['playBase:Tablet_Conversar_Vertical']);
+      log.length = 0;
+      director.setVertical(false);
+      expect(bases(log)).toEqual(['playBase:Tablet_Conversar']);
+      log.length = 0;
+      ir({ tipo: 'INTERACCION', fase: 'fin' });
+      expect(bases(log)).toEqual(['playBase:Tablet_Sostener']);
+    });
+
+    it('INTERACTING no vuelve a presentar si ya está en la variante vertical', () => {
+      const { log, ir, director } = crear();
+      director.setVertical(true);
+      ir({ tipo: 'INTERACCION', fase: 'presentar' });
+      log.length = 0;
+      ir({ tipo: 'INTERACCION', fase: 'interactuar' });
+      expect(bases(log)).toEqual([]);
+    });
   });
 
   describe('secuencia de clic', () => {

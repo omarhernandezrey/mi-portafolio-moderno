@@ -30,6 +30,8 @@ export interface RobotApi {
   machine: RobotRig['machine'];
   /** Velocidad de vuelo (px/s, +x derecha, +y abajo) para la inercia secundaria; 0,0 al parar. */
   setVuelo: (vx: number, vy: number) => void;
+  /** Orientación de la tablet al presentarla: retrato en teléfonos y tablets en vertical. */
+  setVertical: (vertical: boolean) => void;
   /** Envía un evento a la máquina de estados. */
   dispatch: (ev: RobotEvent) => void;
   /** Estado actual de la máquina. */
@@ -124,6 +126,7 @@ export function RobotModel({ onReady, reducirInicial, zoomSuaveRef }: RobotModel
       movement: rig.movement,
       machine: rig.machine,
       setVuelo: rig.setVuelo,
+      setVertical: rig.setVertical,
       dispatch: rig.dispatch,
       estado: () => rig.machine.state,
       zoom: () => zoomObjetivo(rig.machine.state),
