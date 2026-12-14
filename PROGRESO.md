@@ -38,6 +38,19 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Limpieza de GLB y validación de `ui_vertical` en runtime (14 dic) — rama `chore/glb-viejos-ui-vertical`
+
+- Se quitaron de `public/models/robotcito/` los GLB v06, v07, v08 y v10, que nada referenciaba (4,8 MB). Solo queda `robotcito_v13.glb`, el del contrato.
+- `validarUiVertical` (`src/lib/robot/clipPrep.ts`) comprueba al cargar el GLB:
+  - que existe la malla `TB_UI`;
+  - que cada primitiva tiene el morph `UI_Vertical`;
+  - que los 3 clips verticales lo animan con los pesos del contrato;
+  - que ningún otro clip lo toca.
+- `RobotModel` la llama y, si algo falla, avisa con `console.warn('[RobotModel] Interfaz vertical de la tablet: …')`. No lanza: sin la interfaz vertical la tablet funciona, solo que las gráficas se verían de lado.
+- Dato del GLB real: `TB_UI` tiene **4 primitivas** (una por material). El GLTFLoader la carga como un `Group` llamado `TB_UI` con 4 mallas hijas (`TB_UI_1`…`TB_UI_4`), y cada clip trae un track de pesos por hija. Los clips sintéticos de los tests usan una sola malla; `uiVerticalRuntime.test.ts` cubre los dos casos.
+- Prueba sobre el archivo: `uiVerticalRuntime.test.ts` lee el JSON y el binario del GLB publicado, sin decodificar Draco, y comprueba nodo, morph, canales y pesos (Presentar_V va de 0 a 1 en los fotogramas 8 a 11 y Retirar_V de 1 a 0 en los 26 a 29).
+- Prueba en navegador: una spec temporal de Cypress a 375×812 con el GLB real dio 0 problemas y 4 hijas detectadas. Después se borró.
+
 ### CI de Cypress en rojo tras `feat/tablet-ui-movil`: dos causas (13 dic) — rama `fix/cypress-viewport-telefono`
 
 - **Causa 1, del test:** Cypress repone el viewport al valor por defecto (1280×720) al empezar cada test. Con `cy.viewport` solo en `before()`, el segundo test de cada tamaño medía a 1280×720.
@@ -68,7 +81,7 @@ hecho: está documentado en §3 de este archivo.
 - **Pendientes:**
   - Sin probar en un teléfono real.
   - Si algún día se añade `interactive-widget=resizes-content`, el teclado achicaría el lienzo en retrato con un salto de zoom (hallazgo del revisor).
-  - `ui_vertical` del contrato no se valida en runtime (si el GLB renombra `TB_UI`, el morph deja de animarse sin error).
+  - ~~`ui_vertical` sin validar en runtime~~: resuelto el 14 dic (`chore/glb-viejos-ui-vertical`, ver abajo).
 
 ### Tablet vertical en el móvil (13 dic) — HECHA y mergeada (`914d8f8`)
 
@@ -93,7 +106,7 @@ Plan aprobado: `~/.claude/plans/ticklish-nibbling-anchor-of-a92e4612-17fd-4521-a
 - Pruebas: director, contrato, `tabletScreen`, encuadre, `chatVertical`, `ChatTablet` y un caso nuevo en `cypress/e2e/bot.cy.ts` (375x812).
 - Revisión del diff (3 hallazgos, corregidos en `46798e2`): el ancla toma la orientación de la base REALMENTE activa y oculta el chat sin congelar el tamaño mientras el quad no tenga la forma de la orientación (`aspectoCoherente`, `orientacionDeBase`); orientación robusta en ventanas estrechas y en iOS; girar durante el cierre ya no relanza Presentar.
 - Captura con Cypress a 375x812 y toque emulado: diálogo de 329 x 561 px (88 % del ancho), legible y sin desborde.
-- **Pendiente:** que Omar lo pruebe en su teléfono en producción, incluido girarlo con el chat abierto (no se probó a mano). Los GLB v06 a v10 siguen en `public/models/robotcito/` sin uso: se pueden quitar en una limpieza aparte.
+- **Pendiente:** que Omar lo pruebe en su teléfono en producción, incluido girarlo con el chat abierto (no se probó a mano). Los GLB v06 a v10 se quitaron el 14 dic.
 
 ### Tablet del chat en el móvil: sin «borrar» y sin teclado al abrir (13 dic)
 
