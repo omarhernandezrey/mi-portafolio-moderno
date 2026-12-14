@@ -38,7 +38,7 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Tablet vertical en el móvil (13 dic) — HECHA (pendiente de merge)
+### Tablet vertical en el móvil (13 dic) — HECHA y mergeada (`914d8f8`)
 
 Plan aprobado: `~/.claude/plans/ticklish-nibbling-anchor-of-a92e4612-17fd-4521-aa60-a1420abbda90.md`.
 
@@ -51,14 +51,17 @@ Plan aprobado: `~/.claude/plans/ticklish-nibbling-anchor-of-a92e4612-17fd-4521-a
   - Esquinas en retrato, en orden TL, TR, BR, BL: (−w/2,−h/2), (−w/2,+h/2), (+w/2,+h/2), (+w/2,−h/2), con w = 0,4984 y h = 0,2884. Es decir, x = −v, y = u.
   - Centro de la pantalla en mundo: (0, −0,410, 0,4575) en retrato, con 0,288 de ancho × 0,498 de alto; (0, −0,366, 0,493) en apaisado, con 0,498 × 0,276.
 
-**Parte B, web: HECHA** en la rama `feat/tablet-vertical` (sin mergear).
+**Parte B, web: HECHA**, rama `feat/tablet-vertical` mergeada en `914d8f8`.
 - GLB `public/models/robotcito/robotcito_v12.glb` (el v11 se quitó) y `src/lib/robot/contrato.json` de 37 clips.
-- `chatVertical(ancho, alto)` en `elegirPosicion.ts`: `!chatCentrado(ancho) && alto > ancho`. `RobotCompanion` solo recalcula la orientación si cambia el ANCHO (girar el aparato): el teclado virtual solo cambia el alto y no gira la tablet.
+- `chatVertical(ancho, alto)` en `elegirPosicion.ts`: `!chatCentrado(ancho) && alto > ancho`. `RobotCompanion` recalcula la orientación con cada medida (`orientacionChat`), salvo con el teclado virtual abierto (táctil + campo con foco) y el mismo ancho. No se usa `orientation: portrait` porque en Android cambia con el teclado.
 - Director: `setVertical` (también en `RobotRig` y `RobotApi`). `presentar` elige `Tablet_Presentar_Vertical`; `retirar` usa la variante con la que se presentó. Si la orientación cambia con la tablet presentada, se vuelve a presentar con el clip de la nueva orientación (fundido de `Tablet_*`); con reducir se corta a `Tablet_Conversar[_Vertical]`.
 - `tabletScreen.ts`: `esquinasLocales(vertical)`, `ASPECTO_PANTALLA_VERTICAL` (0,579) y `tamanoNatural(quad, vertical)`; `PANTALLA` no cambia. `TabletScreenAnchor` recalcula esquinas y tamaño congelado al cambiar la orientación.
 - Encuadre `RETRATO` en `RobotScene.tsx`: pantalla de 0,288 x 0,498 m (Y 0,2085 a 0,7065, plano z 0,41). 375x812: ~90 % del ancho; 375x667: ~85 %; con aire inferior del 14 % para la barra de gestos. La cabeza queda fuera del encuadre.
 - `ChatTablet`: `vertical` invierte la proporción de las esquinas (`rounded-[4.5%_/_2.6%]`) y marca `data-orientacion`.
 - Pruebas: director, contrato, `tabletScreen`, encuadre, `chatVertical`, `ChatTablet` y un caso nuevo en `cypress/e2e/bot.cy.ts` (375x812).
+- Revisión del diff (3 hallazgos, corregidos en `46798e2`): el ancla toma la orientación de la base REALMENTE activa y oculta el chat sin congelar el tamaño mientras el quad no tenga la forma de la orientación (`aspectoCoherente`, `orientacionDeBase`); orientación robusta en ventanas estrechas y en iOS; girar durante el cierre ya no relanza Presentar.
+- Captura con Cypress a 375x812 y toque emulado: diálogo de 329 x 561 px (88 % del ancho), legible y sin desborde.
+- **Pendiente:** que Omar lo pruebe en su teléfono en producción, incluido girarlo con el chat abierto (no se probó a mano). Los GLB v06 a v10 siguen en `public/models/robotcito/` sin uso: se pueden quitar en una limpieza aparte.
 
 ### Tablet del chat en el móvil: sin «borrar» y sin teclado al abrir (13 dic)
 
