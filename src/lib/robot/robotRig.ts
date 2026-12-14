@@ -47,6 +47,8 @@ export interface RobotRig {
   secundario: Secundario | null;
   /** Velocidad de vuelo en px/s (+x derecha, +y abajo): la aceleración se deriva dentro. */
   setVuelo(vx: number, vy: number): void;
+  /** Orientación de la tablet al presentarla: vertical (retrato) en teléfonos y tablets en vertical. */
+  setVertical(vertical: boolean): void;
   /** Avanza un fotograma y devuelve el empuje final (clip x emoción). */
   step(dt: number): number;
   dispatch(ev: RobotEvent): void;
@@ -126,6 +128,7 @@ export function createRobotRig(opts: RigOptions): RobotRig {
     idle,
     secundario,
     setVuelo: (vx, vy) => secundario?.setVuelo(vx, vy),
+    setVertical: (v) => director.setVertical(v),
     step: (dt) => loop.step(Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0),
     dispatch: (ev) => machine.dispatch(ev),
     dispose: () => {

@@ -56,6 +56,26 @@ export function chatCentrado(anchoViewport: number): boolean {
   return finito(anchoViewport) >= ANCHO_CHAT_CENTRADO;
 }
 
+/**
+ * Teléfonos y tablets en vertical: el chat ocupa la pantalla y el robot presenta la tablet en
+ * retrato (clips `*_Vertical`). En escritorio y apaisado todo sigue como antes.
+ */
+export function chatVertical(anchoViewport: number, altoViewport: number): boolean {
+  if (!Number.isFinite(anchoViewport) || !Number.isFinite(altoViewport)) return false;
+  return !chatCentrado(anchoViewport) && altoViewport > anchoViewport;
+}
+
+/**
+ * Orientación de la tablet tras un cambio de viewport. Se recalcula con cada medida (así un
+ * resize intermedio de iOS o una ventana estrecha que solo cambia de alto se corrigen), salvo con
+ * el teclado virtual abierto y el ancho intacto: el teclado solo reduce el alto y no debe girar la
+ * tablet a mitad de la conversación. Girar el aparato cambia el ancho y sí recalcula.
+ */
+export function orientacionChat(previo: boolean, anchoPrevio: number, ancho: number, alto: number, tecladoAbierto: boolean): boolean {
+  if (tecladoAbierto && ancho === anchoPrevio) return previo;
+  return chatVertical(ancho, alto);
+}
+
 /** Esquina superior izquierda que deja al robot en el centro del viewport. */
 export function puntoCentro(viewport: Tamano): Punto {
   const { ancho, alto } = tamanoRobot(viewport.ancho);

@@ -38,6 +38,28 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Tablet vertical en el móvil (13 dic) — HECHA (pendiente de merge)
+
+Plan aprobado: `~/.claude/plans/ticklish-nibbling-anchor-of-a92e4612-17fd-4521-aa60-a1420abbda90.md`.
+
+**Parte A, Blender: HECHA.** Respaldo previo en `~/Documentos/robotcito-blender/respaldos/2026-12-13_pre_vertical/`.
+- Hay 3 clips nuevos: `Tablet_Presentar_Vertical` (36 f), `Tablet_Conversar_Vertical` (bucle de 144 f) y `Tablet_Retirar_Vertical` (36 f).
+- Salen de `Tablet_Sostener` y vuelven a él.
+- Se exportaron en `export/robotcito_v12.glb`. El contrato tiene ahora 37 clips.
+- Validación: 91 da 24/24 en verde y 92 da `criterios_ok`. Render de Conversar_V: `renders/etapa21_frente_v01.png`.
+- Medidas para la web (hueso `tablet`):
+  - Esquinas en retrato, en orden TL, TR, BR, BL: (−w/2,−h/2), (−w/2,+h/2), (+w/2,+h/2), (+w/2,−h/2), con w = 0,4984 y h = 0,2884. Es decir, x = −v, y = u.
+  - Centro de la pantalla en mundo: (0, −0,410, 0,4575) en retrato, con 0,288 de ancho × 0,498 de alto; (0, −0,366, 0,493) en apaisado, con 0,498 × 0,276.
+
+**Parte B, web: HECHA** en la rama `feat/tablet-vertical` (sin mergear).
+- GLB `public/models/robotcito/robotcito_v12.glb` (el v11 se quitó) y `src/lib/robot/contrato.json` de 37 clips.
+- `chatVertical(ancho, alto)` en `elegirPosicion.ts`: `!chatCentrado(ancho) && alto > ancho`. `RobotCompanion` solo recalcula la orientación si cambia el ANCHO (girar el aparato): el teclado virtual solo cambia el alto y no gira la tablet.
+- Director: `setVertical` (también en `RobotRig` y `RobotApi`). `presentar` elige `Tablet_Presentar_Vertical`; `retirar` usa la variante con la que se presentó. Si la orientación cambia con la tablet presentada, se vuelve a presentar con el clip de la nueva orientación (fundido de `Tablet_*`); con reducir se corta a `Tablet_Conversar[_Vertical]`.
+- `tabletScreen.ts`: `esquinasLocales(vertical)`, `ASPECTO_PANTALLA_VERTICAL` (0,579) y `tamanoNatural(quad, vertical)`; `PANTALLA` no cambia. `TabletScreenAnchor` recalcula esquinas y tamaño congelado al cambiar la orientación.
+- Encuadre `RETRATO` en `RobotScene.tsx`: pantalla de 0,288 x 0,498 m (Y 0,2085 a 0,7065, plano z 0,41). 375x812: ~90 % del ancho; 375x667: ~85 %; con aire inferior del 14 % para la barra de gestos. La cabeza queda fuera del encuadre.
+- `ChatTablet`: `vertical` invierte la proporción de las esquinas (`rounded-[4.5%_/_2.6%]`) y marca `data-orientacion`.
+- Pruebas: director, contrato, `tabletScreen`, encuadre, `chatVertical`, `ChatTablet` y un caso nuevo en `cypress/e2e/bot.cy.ts` (375x812).
+
 ### Tablet del chat en el móvil: sin «borrar» y sin teclado al abrir (13 dic)
 
 Rama `fix/chat-tablet-movil`. Lo pidió Omar tras probarla en su teléfono.

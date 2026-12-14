@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chatCentrado, elegirPaseo, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
+import { chatCentrado, chatVertical, elegirPaseo, orientacionChat, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
 import { crearTransporteBot } from '@/lib/robot/chat/transporteBot';
 import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
 import type { RobotApi } from '../RobotModel';
@@ -63,6 +63,21 @@ export default function RobotCompanion({ onFallo }: Props) {
   const [api, setApi] = useState<RobotApi | null>(null);
   const apiRef = useRef<RobotApi | null>(null);
   const [viewport, setViewport] = useState<Tamano>(leerViewport);
+  // Orientación de la tablet: retrato en móvil/tablet vertical. Se recalcula con cada medida, salvo con
+  // el teclado virtual abierto (campo editable con foco en pantalla táctil) y el mismo ancho: el teclado
+  // solo cambia el alto. `orientation: portrait` no sirve: en Android también cambia con el teclado.
+  const [vertical, setVertical] = useState(() => chatVertical(viewport.ancho, viewport.alto));
+  const anchoOrientacionRef = useRef(viewport.ancho);
+  useEffect(() => {
+    const el = document.activeElement;
+    const editable = el instanceof HTMLElement && (el.isContentEditable || el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement);
+    const tactil = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    setVertical((previo) => orientacionChat(previo, anchoOrientacionRef.current, viewport.ancho, viewport.alto, tactil && editable));
+    anchoOrientacionRef.current = viewport.ancho;
+  }, [viewport]);
+  useEffect(() => {
+    api?.setVertical(vertical);
+  }, [api, vertical]);
   const [expandido, setExpandido] = useState(false);
   const expandidoRef = useRef(false);
   const reducirRef = useRef(reducir);
@@ -371,9 +386,9 @@ export default function RobotCompanion({ onFallo }: Props) {
             api ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
           }`}
         >
-          <RobotScene className="h-full w-full" onReady={alListo} onUnsupported={onFallo} onError={onFallo} pantallaRef={pantallaRef} escritorio={chatCentrado(viewport.ancho)} />
+          <RobotScene className="h-full w-full" onReady={alListo} onUnsupported={onFallo} onError={onFallo} pantallaRef={pantallaRef} escritorio={chatCentrado(viewport.ancho)} vertical={vertical} />
         </div>
-        {api && <ChatTablet chat={chat} pantallaRef={pantallaRef} />}
+        {api && <ChatTablet chat={chat} pantallaRef={pantallaRef} vertical={vertical} />}
       </div>
     </>
   );

@@ -52,10 +52,10 @@ describe('validarClips', () => {
 describe('prepararClips', () => {
   const r = prepararClips(crearClipsSinteticos(), contrato, MORPHS);
 
-  it('trae los 34 clips y 23 variantes @sinBrazo', () => {
+  it('trae los 37 clips y 23 variantes @sinBrazo', () => {
     const aditivos = Object.values(contrato.clips).filter((c) => c.capa === 'movimiento' || c.capa === 'gesto');
     expect(r.faltantes).toEqual([]);
-    expect(r.clips.size).toBe(34 + aditivos.length);
+    expect(r.clips.size).toBe(37 + aditivos.length);
     expect(r.clips.has('Gesto_Feliz@sinBrazo')).toBe(true);
     expect(r.clips.has('Tablet_Sacar@sinBrazo')).toBe(false);
   });

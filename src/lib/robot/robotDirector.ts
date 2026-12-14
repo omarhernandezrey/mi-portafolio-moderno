@@ -28,6 +28,11 @@
  * En reposo el robot sostiene la tablet con una mano y de vez en cuando la toca (Tablet_Sostener).
  * `tabletPresentada` (a dos manos) es true desde `presentar` hasta `retirar`. Cancelar en
  * SURPRISED/HAPPY no toca la tablet (sigue en una mano).
+ * Tablet vertical (teléfonos y tablets en retrato): `setVertical(true)` hace que `presentar` use
+ * Tablet_Presentar_Vertical (encadena Tablet_Conversar_Vertical) y `retirar` Tablet_Retirar_Vertical,
+ * según la orientación con la que se presentó. Si la orientación cambia con la tablet presentada,
+ * se vuelve a presentar con la clip de la nueva orientación (fundido de Tablet_*, sin esperar a
+ * retirar); con reducir se corta a la conversación de la nueva orientación.
  * Con secuencia en curso o chat abierto (y con reducir) la mirada no sigue al cursor
  * (mira al frente) y el scroll no mueve al robot; al volver al reposo se restauran.
  *
@@ -55,6 +60,8 @@ export interface DirectorDeps {
 }
 
 export interface RobotDirector {
+  /** Orientación de la tablet al presentarla (retrato en móvil vertical). Reorienta si ya está presentada. */
+  setVertical(vertical: boolean): void;
   alCambiar(previo: MachineState, actual: MachineState): void;
 }
 
@@ -68,12 +75,27 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
   /** Emociones solo en la cara (reducir o chat abierto): sin gestos de cuerpo. */
   let soloCara = false;
 
-  const BASES_PRESENTADA: ReadonlySet<string> = new Set(['Tablet_Presentar', 'Tablet_Conversar']);
+  /** Orientación pedida para la próxima presentación y la de la tablet ya presentada. */
+  let vertical = false;
+  let verticalPresentada = false;
+
+  const clips = (v: boolean) =>
+    v
+      ? ({ presentar: 'Tablet_Presentar_Vertical', conversar: 'Tablet_Conversar_Vertical', retirar: 'Tablet_Retirar_Vertical' } as const)
+      : ({ presentar: 'Tablet_Presentar', conversar: 'Tablet_Conversar', retirar: 'Tablet_Retirar' } as const);
+
+  const BASES_PRESENTADA: ReadonlySet<string> = new Set(['Tablet_Presentar', 'Tablet_Conversar', 'Tablet_Presentar_Vertical', 'Tablet_Conversar_Vertical']);
   const estaPresentada = () => tabletPresentada || (ctrl.baseActiva !== null && BASES_PRESENTADA.has(ctrl.baseActiva));
 
   const presentar = () => {
-    ctrl.playBase('Tablet_Presentar');
+    ctrl.playBase(clips(vertical).presentar);
+    verticalPresentada = vertical;
     tabletPresentada = true;
+  };
+
+  const retirar = () => {
+    ctrl.playBase(clips(verticalPresentada).retirar);
+    tabletPresentada = false;
   };
 
   function sincronizarControles(m: MachineState): void {
@@ -115,7 +137,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     pararDisparos();
     emotion.clear();
     tabletPresentada = actual.chatAbierto;
-    cortarA(actual.chatAbierto ? 'Tablet_Conversar' : 'Tablet_Sostener');
+    if (actual.chatAbierto) verticalPresentada = vertical;
+    cortarA(actual.chatAbierto ? clips(vertical).conversar : 'Tablet_Sostener');
   }
 
   function salir(previo: RobotEstado, siguiente: RobotEstado, reducido: boolean): void {
@@ -128,7 +151,7 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     if (enSecuencia(previo) && !enSecuencia(siguiente) && estaPresentada()) {
       tabletPresentada = false;
       if (reducido) cortarA('Tablet_Sostener');
-      else ctrl.playBase('Tablet_Retirar');
+      else retirar();
     }
   }
 
@@ -140,8 +163,7 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
         presentar();
         return;
       case 'retirar':
-        ctrl.playBase('Tablet_Retirar');
-        tabletPresentada = false;
+        retirar();
         return;
       case undefined:
         if (!estaPresentada()) presentar();
@@ -188,7 +210,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       case 'INTERACTING':
         if (!estaPresentada()) {
           if (reducido) {
-            cortarA('Tablet_Conversar');
+            cortarA(clips(vertical).conversar);
+            verticalPresentada = vertical;
             tabletPresentada = true;
           } else presentar();
         }
@@ -198,8 +221,22 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     }
   }
 
+  let ultimo: MachineState | null = null;
+
   return {
+    setVertical(v) {
+      if (v === vertical) return;
+      vertical = v;
+      // Con la tablet guardada (o retirándose) solo se recuerda: la próxima presentación ya sale bien.
+      if (!tabletPresentada || verticalPresentada === v) return;
+      // Cierre en curso (zoom, ocultar, alejar): la tablet sale con la orientación en que está; retirar la usará.
+      if (ultimo?.secuencia?.sentido === 'cierre') return;
+      verticalPresentada = v;
+      if (ultimo?.reducir) cortarA(clips(v).conversar);
+      else ctrl.playBase(clips(v).presentar);
+    },
     alCambiar(previo, actual) {
+      ultimo = actual;
       sincronizarControles(actual);
       if (actual.reducir !== previo.reducir) aplicarReduccion(actual);
       if (actual.entrada === previo.entrada) return;

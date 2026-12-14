@@ -159,4 +159,19 @@ describe('Bot de ventas: chat a 375×812', { testIsolation: false }, () => {
       expect(padre.scrollWidth, 'el contenedor de la tablet no desborda').to.be.at.most(padre.clientWidth);
     });
   });
+
+  it('la tablet se presenta en retrato: el diálogo es más alto que ancho y cabe en el viewport', function () {
+    if (!hayWebGL) return this.skip();
+    cy.get(DIALOGO).should('have.attr', 'data-orientacion', 'vertical');
+    // getBoundingClientRect SÍ interesa aquí: mide la pantalla ya proyectada sobre la tablet.
+    cy.get(DIALOGO).should(($d) => {
+      const r = $d[0]!.getBoundingClientRect();
+      expect(r.height, 'más alto que ancho').to.be.greaterThan(r.width);
+      expect(r.left, 'dentro por la izquierda').to.be.at.least(-1);
+      expect(r.top, 'dentro por arriba').to.be.at.least(-1);
+      expect(r.right, 'dentro por la derecha').to.be.at.most(375 + 1);
+      expect(r.bottom, 'dentro por abajo').to.be.at.most(812 + 1);
+      expect(r.width / 375, 'ocupa casi todo el ancho').to.be.at.least(0.8);
+    });
+  });
 });

@@ -6,7 +6,7 @@
 Un personaje 3D que acompaña al visitante por la web (vuela a zonas libres de la pantalla) y abre el chat del asistente **dentro de la pantalla de la tablet física que sostiene**. No es un chatbot convencional, ni un avatar 2D, ni una ventana flotante.
 
 ## Lo que no se toca
-- `public/models/robotcito/robotcito_v11.glb` (versión vigente desde el 12 dic), `src/lib/robot/contrato.json`. `robotcito_v10.glb` (anterior), `robotcito_v06.glb`, `robotcito_v07.glb` y `robotcito_v08.glb` se conservan como respaldo (retirarlo lo decide Omar). `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB, pero la web ya no los reproduce (la tablet va siempre en la mano).
+- `public/models/robotcito/robotcito_v12.glb` (versión vigente desde el 12 dic), `src/lib/robot/contrato.json`. `robotcito_v10.glb` (anterior), `robotcito_v06.glb`, `robotcito_v07.glb` y `robotcito_v08.glb` se conservan como respaldo (retirarlo lo decide Omar). `Tablet_Sacar`, `Tablet_Guardar`, `Reposo_Flotar` y `Saludo` siguen en el GLB, pero la web ya no los reproduce (la tablet va siempre en la mano).
 - `src/components/shared/Card.tsx`, resto del portafolio. `WhatsAppFloatingButton.tsx` no se modifica: ya no se monta siempre (Omar aprobó retirarlo del `ClientProvider`), pero sigue como respaldo sin WebGL o si el modelo falla.
 - Sin claves de API en cliente, `NEXT_PUBLIC_*`, archivos públicos ni GLB (fase 7: Route Handler).
 

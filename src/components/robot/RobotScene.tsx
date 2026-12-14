@@ -67,11 +67,26 @@ const ESCRITORIO_BAJO = { altoPantalla: 0.337, altoMinPx: 300 } as const;
  */
 const TACTIL = { anchoMaxPx: 780, anchoPantalla: 0.549 } as const;
 
-/** Modo del encuadre: escritorio (≥1024 px), puntero táctil y alto del lienzo en px. */
+/**
+ * Primer plano con la tablet en RETRATO (clips `*_Vertical`, teléfonos y tablets en vertical). Cifras
+ * medidas en `Tablet_Conversar_Vertical` del GLB v12 (contrato 37 clips): la pantalla (0.4984 x 0.2884 m)
+ * gira 90°, mide 0.288 m de ancho x 0.498 m de alto, su centro está a Y 0.4575 (de 0.2085 a 0.7065) y
+ * el plano de la pantalla queda 0.410 m delante del eje. La cámara se acerca para que la pantalla
+ * ocupe `ocupacionAncho` del ancho visible (0.288 / 0.90 = 0.32 m de ancho visible: ~90 % en 375×812) y
+ * el chat sea legible; la cabeza del robot queda fuera del encuadre si hace falta (manda el chat).
+ * Si el lienzo es poco alto (375×667, tablet 768×1024) manda el alto: la pantalla debe caber con
+ * `AIRE_INFERIOR_MOVIL` abajo (barra de gestos) y `margenSuperior` arriba, es decir que el alto visible
+ * es al menos 0.498 / (1 − 0.14 − 0.03) = 0.6 m (medio alto 0.3 m). Con 375×667 queda ~85 % del ancho.
+ */
+const RETRATO = { anchoPantalla: 0.288, altoPantalla: 0.498, baseY: 0.2085, planoZ: 0.41, ocupacionAncho: 0.9, margenSuperior: 0.03 } as const;
+
+/** Modo del encuadre: escritorio (≥1024 px), puntero táctil, alto del lienzo en px y tablet en retrato. */
 export interface ModoEncuadre {
   escritorio?: boolean;
   tactil?: boolean;
   altoPx?: number;
+  /** Tablet en retrato. Solo actúa fuera de escritorio (ver `chatVertical`). */
+  vertical?: boolean;
 }
 /** Profundidad extra (m) hacia la cámara del encuadre completo. */
 const PROFUNDIDAD_COMPLETA = 0.55;
@@ -106,8 +121,17 @@ const suave = (t: number): number => {
  * Posición de la cámara (mira al punto (0, y, 0)) para un aspecto y un zoom 0..1:
  * interpola con smoothstep entre el encuadre completo y el primer plano tablet + cara.
  */
-export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = false, tactil = false, altoPx }: ModoEncuadre = {}): { y: number; distancia: number } {
+export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = false, tactil = false, altoPx, vertical = false }: ModoEncuadre = {}): { y: number; distancia: number } {
   const tan = Math.tan(((fovGrados * Math.PI) / 180) / 2);
+  if (vertical && !escritorio) {
+    const porAncho = RETRATO.anchoPantalla / RETRATO.ocupacionAncho / 2 / Math.max(aspecto, 0.1);
+    const porAltoRetrato = RETRATO.altoPantalla / (2 * (1 - AIRE_INFERIOR_MOVIL - RETRATO.margenSuperior));
+    const medioAlto = Math.max(porAncho, porAltoRetrato);
+    return {
+      y: RETRATO.baseY - AIRE_INFERIOR_MOVIL * 2 * medioAlto + medioAlto,
+      distancia: medioAlto / tan + RETRATO.planoZ,
+    };
+  }
   const lejosEscritorio = escritorio && !tactil;
   const efectivo = lejosEscritorio ? Math.min(aspecto, ESCRITORIO.aspecto) : aspecto;
   const { anchoVisible: lejos, anchoVisibleMovil: cerca, aspectoTelefono, aspectoTablet } = PRIMER_PLANO;
@@ -149,10 +173,12 @@ function Encuadre({
   apiRef,
   zoomSuaveRef,
   escritorioRef,
+  verticalRef,
 }: {
   apiRef: MutableRefObject<RobotApi | null>;
   zoomSuaveRef: MutableRefObject<number>;
   escritorioRef: MutableRefObject<boolean | undefined>;
+  verticalRef: MutableRefObject<boolean>;
 }) {
   const tactil = usePunteroTactil();
   useFrame(({ camera, size }, delta) => {
@@ -165,7 +191,7 @@ function Encuadre({
     const { y, distancia } = posicionCamara(
       size.width / size.height,
       zoomSuaveRef.current,
-      { escritorio: escritorioRef.current ?? chatCentrado(size.width), tactil: tactil.current, altoPx: size.height },
+      { escritorio: escritorioRef.current ?? chatCentrado(size.width), tactil: tactil.current, altoPx: size.height, vertical: verticalRef.current },
     );
     camera.position.set(0, y, distancia);
     camera.lookAt(0, y, 0);
@@ -213,11 +239,13 @@ export interface RobotSceneProps {
    * desplazamiento: con 1024 px de ventana el lienzo mide ~1013 y caería en el encuadre móvil.
    */
   escritorio?: boolean;
+  /** Tablet en retrato (`chatVertical`): encuadre y proyección de la pantalla en vertical. */
+  vertical?: boolean;
 }
 
 type Soporte = 'comprobando' | 'si' | 'no';
 
-export default function RobotScene({ onReady, onUnsupported, onError, className, pantallaRef, escritorio }: RobotSceneProps) {
+export default function RobotScene({ onReady, onUnsupported, onError, className, pantallaRef, escritorio, vertical = false }: RobotSceneProps) {
   const [soporte, setSoporte] = useState<Soporte>('comprobando');
   const [visible, setVisible] = useState(true);
   const apiRef = useRef<RobotApi | null>(null);
@@ -227,6 +255,10 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
   useEffect(() => {
     escritorioRef.current = escritorio;
   }, [escritorio]);
+  const verticalRef = useRef(vertical);
+  useEffect(() => {
+    verticalRef.current = vertical;
+  }, [vertical]);
   const onReadyRef = useRef(onReady);
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -269,8 +301,8 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
             frameloop={visible ? 'always' : 'never'}
             camera={{ position: CAMARA_INICIAL, fov: FOV, near: 0.1, far: 50 }}
           >
-            <Encuadre apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} escritorioRef={escritorioRef} />
-            <TabletScreenAnchor apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} pantallaRef={pantallaRef} escritorioRef={escritorioRef} />
+            <Encuadre apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} escritorioRef={escritorioRef} verticalRef={verticalRef} />
+            <TabletScreenAnchor apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} pantallaRef={pantallaRef} escritorioRef={escritorioRef} verticalRef={verticalRef} />
             <hemisphereLight args={['white', 'gray', 0.6]} />
             <directionalLight position={[2, 4, 3]} intensity={1.6} />
             {/* Luz de contorno trasera-superior: perfila el casco y los hombros contra el fondo. */}
