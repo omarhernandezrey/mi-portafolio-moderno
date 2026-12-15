@@ -6,7 +6,8 @@ import AdminCard from '@/components/admin/ui/AdminCard';
 import { AdminButtonLink } from '@/components/admin/ui/AdminButton';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { hoyEnBogota } from '@/lib/github';
-import { calcularResumenDePortafolio, type FilaMetricasRepo } from '@/lib/metrics/github-summary';
+import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
+import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-query';
 import { FUENTES_DEL_SITIO, bogotaStartOfMonth, calcularVariacionMensual } from '@/lib/admin/alcanceDelSitio';
 import { DailyActivityChart } from '@/components/admin/metrics/DailyActivityChart';
 import { ContributionHeatmap } from '@/components/admin/metrics/ContributionHeatmap';
@@ -30,44 +31,6 @@ async function contarFilas(tabla: string, soloPublicados = false): Promise<numbe
     return null;
   }
   return count ?? 0;
-}
-
-/**
- * Última fila capturada por repo (T-14). `github_metrics` guarda una fila
- * por (repo, día): se piden todas ordenadas por fecha descendente y se
- * queda la primera que aparece de cada repo, sin pedirle a Postgres un
- * `DISTINCT ON` desde el cliente de Supabase.
- */
-async function obtenerUltimasMetricasPorRepo(): Promise<FilaMetricasRepo[] | null> {
-  // T-31: sin límite, esta consulta crece una fila por repo y por día para
-  // siempre — hoy ~100 repos, dentro de un año serían ~36.500 filas solo
-  // para quedarse con la más reciente de cada uno. El cron escribe todos
-  // los repos casi en el mismo instante, así que con 300 filas (~3x el
-  // conteo actual de repos) sobra margen para encontrar la última de cada
-  // repo sin traer el historial completo.
-  const { data, error } = await supabaseServer
-    .from('github_metrics')
-    .select('repo, daily_activity, languages_bytes, captured_at')
-    .order('captured_at', { ascending: false })
-    .limit(300);
-
-  if (error) {
-    console.error(`[admin/portafolio] github_metrics: ${error.message}`);
-    return null;
-  }
-
-  const vistos = new Set<string>();
-  const filas: FilaMetricasRepo[] = [];
-  for (const fila of data ?? []) {
-    if (vistos.has(fila.repo)) continue;
-    vistos.add(fila.repo);
-    filas.push({
-      repo: fila.repo,
-      daily_activity: fila.daily_activity ?? [],
-      languages_bytes: fila.languages_bytes ?? {},
-    });
-  }
-  return filas;
 }
 
 async function contarLeads(desde: Date, hasta?: Date): Promise<number | null> {
@@ -155,7 +118,7 @@ export default async function PortafolioDashboardPage() {
   });
   const [conteos, filasMetricas, alcanceDelSitio, senalesDeNegocio] = await Promise.all([
     Promise.all(MODULOS_LISTOS.map((m) => contarFilas(m.tabla, m.soloPublicados))),
-    obtenerUltimasMetricasPorRepo(),
+    obtenerUltimasMetricasPorRepo(supabaseServer),
     obtenerAlcanceDelSitio(),
     obtenerSenalesDeNegocio(),
   ]);

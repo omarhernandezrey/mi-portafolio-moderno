@@ -385,6 +385,27 @@
       "timeout": "La respuesta tardó demasiado. Inténtalo de nuevo.",
       "vacio": "No llegó ninguna respuesta. Inténtalo de nuevo.",
       "largo": "El mensaje supera el máximo de {max} caracteres."
+    },
+    "tablero": {
+      "enVivo": "EN VIVO",
+      "titulo": "Actividad en GitHub",
+      "commits30": "commits · últimos 30 días",
+      "frente": "frente a los 30 días previos",
+      "sinBase": "Sin base de comparación",
+      "mediaMovil": "Media móvil 7 d",
+      "porDia": "Commits por día",
+      "ultimos30": "30 d",
+      "racha": "RACHA ACTUAL",
+      "rachaMaxima": "máx.",
+      "dias": "días",
+      "reposActivos": "REPOS ACTIVOS",
+      "reposActivosPie": "con commits en 30 días",
+      "lenguajePrincipal": "LENGUAJE PRINCIPAL",
+      "commitsSemana": "COMMITS POR SEMANA",
+      "lenguajes": "Lenguajes",
+      "sinDatos": "Sin datos",
+      "sinDatosDetalle": "La actividad de GitHub no está disponible ahora.",
+      "porDiaCorto": "/día"
     }
   }
 }

@@ -12,8 +12,14 @@ import { ChatTablet } from '../chat/ChatTablet';
 import { useRobotChat } from '../chat/useRobotChat';
 import { useRobotBridge } from '../hooks/useRobotBridge';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import type { TableroTextos } from '@/lib/robot/tablero/dibujar';
 import { medirObstaculos } from './obstaculos';
 import { CLASE_LIENZO_EXPANDIDO, CLASE_VELO } from './claseChat';
+
+const CLAVES_TABLERO = [
+  'enVivo', 'titulo', 'commits30', 'frente', 'sinBase', 'mediaMovil', 'porDia', 'ultimos30', 'racha', 'rachaMaxima', 'dias',
+  'reposActivos', 'reposActivosPie', 'lenguajePrincipal', 'commitsSemana', 'lenguajes', 'sinDatos', 'sinDatosDetalle', 'porDiaCorto',
+] as const satisfies ReadonlyArray<keyof TableroTextos>;
 
 const RobotScene = dynamic(() => import('../RobotScene'), { ssr: false });
 
@@ -100,6 +106,14 @@ export default function RobotCompanion({ onFallo }: Props) {
   const transporte = useMemo(() => crearTransporteBot({ idioma: locale }), [locale]);
   const chat = useRobotChat({ transporte, robot: api });
   const cerrarChat = chat.cerrar;
+  // Tablero de actividad de la tablet: textos traducidos y el idioma para los números.
+  const tablero = useMemo(
+    () => ({
+      locale,
+      textos: Object.fromEntries(CLAVES_TABLERO.map((k) => [k, t(`tablero.${k}`)])) as unknown as TableroTextos,
+    }),
+    [locale, t],
+  );
   useRobotBridge(api, { elementoRef: robotRef, seccionIds: SECCION_IDS });
 
   const alListo = useCallback((nueva: RobotApi | null) => {
@@ -390,7 +404,7 @@ export default function RobotCompanion({ onFallo }: Props) {
             api ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
           }`}
         >
-          <RobotScene className="h-full w-full" onReady={alListo} onUnsupported={onFallo} onError={onFallo} pantallaRef={pantallaRef} escritorio={chatCentrado(viewport.ancho)} vertical={vertical} />
+          <RobotScene className="h-full w-full" onReady={alListo} onUnsupported={onFallo} onError={onFallo} pantallaRef={pantallaRef} escritorio={chatCentrado(viewport.ancho)} vertical={vertical} tablero={tablero} tableroCubierto={chat.pantallaLista} />
         </div>
         {api && <ChatTablet chat={chat} pantallaRef={pantallaRef} vertical={vertical} />}
       </div>

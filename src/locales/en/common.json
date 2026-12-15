@@ -385,6 +385,27 @@
       "timeout": "The response took too long. Please try again.",
       "vacio": "No response arrived. Please try again.",
       "largo": "The message exceeds the {max} character limit."
+    },
+    "tablero": {
+      "enVivo": "LIVE",
+      "titulo": "GitHub activity",
+      "commits30": "commits · last 30 days",
+      "frente": "vs. the previous 30 days",
+      "sinBase": "No baseline",
+      "mediaMovil": "7-day moving average",
+      "porDia": "Commits per day",
+      "ultimos30": "30 d",
+      "racha": "CURRENT STREAK",
+      "rachaMaxima": "max",
+      "dias": "days",
+      "reposActivos": "ACTIVE REPOS",
+      "reposActivosPie": "with commits in 30 days",
+      "lenguajePrincipal": "TOP LANGUAGE",
+      "commitsSemana": "COMMITS PER WEEK",
+      "lenguajes": "Languages",
+      "sinDatos": "No data",
+      "sinDatosDetalle": "GitHub activity isn't available right now.",
+      "porDiaCorto": "/day"
     }
   }
 }

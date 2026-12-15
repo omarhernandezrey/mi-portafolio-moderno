@@ -6,6 +6,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import { ACESFilmicToneMapping } from 'three';
 import { RobotModel, type RobotApi } from './RobotModel';
 import { TabletScreenAnchor } from './TabletScreenAnchor';
+import { TabletTablero, type TableroProps } from './TabletTablero';
 import { detectarWebGL } from '@/lib/robot/webgl';
 import { chatCentrado } from '@/lib/robot/companion/elegirPosicion';
 import { usePunteroTactil } from './punteroTactil';
@@ -262,11 +263,15 @@ export interface RobotSceneProps {
   escritorio?: boolean;
   /** Tablet en retrato (`chatVertical`): encuadre y proyección de la pantalla en vertical. */
   vertical?: boolean;
+  /** Textos y idioma del tablero de actividad. Sin ellos se conservan las gráficas fijas del GLB. */
+  tablero?: TableroProps;
+  /** `true` mientras el chat HTML cubre la tablet: el tablero deja de redibujarse. */
+  tableroCubierto?: boolean;
 }
 
 type Soporte = 'comprobando' | 'si' | 'no';
 
-export default function RobotScene({ onReady, onUnsupported, onError, className, pantallaRef, escritorio, vertical = false }: RobotSceneProps) {
+export default function RobotScene({ onReady, onUnsupported, onError, className, pantallaRef, escritorio, vertical = false, tablero, tableroCubierto = false }: RobotSceneProps) {
   const [soporte, setSoporte] = useState<Soporte>('comprobando');
   const [visible, setVisible] = useState(true);
   const apiRef = useRef<RobotApi | null>(null);
@@ -280,6 +285,10 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
   useEffect(() => {
     verticalRef.current = vertical;
   }, [vertical]);
+  const cubiertaRef = useRef(tableroCubierto);
+  useEffect(() => {
+    cubiertaRef.current = tableroCubierto;
+  }, [tableroCubierto]);
   const onReadyRef = useRef(onReady);
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -324,6 +333,7 @@ export default function RobotScene({ onReady, onUnsupported, onError, className,
           >
             <Encuadre apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} escritorioRef={escritorioRef} verticalRef={verticalRef} />
             <TabletScreenAnchor apiRef={apiRef} zoomSuaveRef={zoomSuaveRef} pantallaRef={pantallaRef} escritorioRef={escritorioRef} verticalRef={verticalRef} />
+            {tablero && <TabletTablero apiRef={apiRef} cubiertaRef={cubiertaRef} textos={tablero.textos} locale={tablero.locale} />}
             <hemisphereLight args={['white', 'gray', 0.6]} />
             <directionalLight position={[2, 4, 3]} intensity={1.6} />
             {/* Luz de contorno trasera-superior: perfila el casco y los hombros contra el fondo. */}
