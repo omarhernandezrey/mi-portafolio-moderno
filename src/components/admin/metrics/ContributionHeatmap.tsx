@@ -90,6 +90,11 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
     return i >= 0 ? i : null;
   }
 
+  /** En los huecos (sin celda) se conserva la selección anterior en vez de apagarla. */
+  function moverA(i: number | null) {
+    if (i !== null) setActiva(i);
+  }
+
   function alTeclado(e: React.KeyboardEvent<HTMLDivElement>) {
     const actual = activa ?? indiceHoy;
     const salto: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
@@ -150,7 +155,6 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
             </g>
             <g data-hoy={hoy.fecha}>
               <rect
-                className="tr-halo"
                 x={hoy.col * PASO - 2}
                 y={hoy.fila * PASO - 2}
                 width={CELDA + 4}
@@ -195,9 +199,9 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
             className="absolute inset-0 cursor-crosshair rounded-field"
             onPointerMove={(e) => {
               if (e.pointerType === 'touch') return;
-              setActiva(indiceDesdePunto(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect()));
+              moverA(indiceDesdePunto(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect()));
             }}
-            onPointerDown={(e) => setActiva(indiceDesdePunto(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect()))}
+            onPointerDown={(e) => moverA(indiceDesdePunto(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect()))}
             onPointerLeave={(e) => {
               if (e.pointerType !== 'touch') setActiva(null);
             }}

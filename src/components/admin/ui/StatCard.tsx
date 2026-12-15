@@ -113,7 +113,7 @@ function Sparkline({ data }: { data: number[] }) {
         strokeLinejoin="round"
         filter={`url(#${glowId})`}
       />
-      <circle className="tr-halo" cx={ultimo.x} cy={ultimo.y} r={4.5} fill="var(--chart-1)" opacity={0.3} />
+      <circle cx={ultimo.x} cy={ultimo.y} r={4.5} fill="var(--chart-1)" opacity={0.3} />
       <circle cx={ultimo.x} cy={ultimo.y} r={2.2} fill="var(--chart-1)" />
     </svg>
   );

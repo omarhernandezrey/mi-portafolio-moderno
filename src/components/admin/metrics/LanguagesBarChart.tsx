@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { assignSeriesColors } from '@/lib/charts/palette';
 import type { LenguajeAgregado } from '@/lib/metrics/github-summary';
 import { decimal, entero } from './trading/formato';
@@ -26,6 +26,7 @@ function formatearBytes(bytes: number): string {
  * porcentaje se escriben en tinta.
  */
 export function LanguagesBarChart({ data }: LanguagesBarChartProps) {
+  const [pausado, setPausado] = useState(false);
   const filas = useMemo(
     () =>
       assignSeriesColors(data, (d) => d.lenguaje).map((serie) => ({
@@ -83,7 +84,7 @@ export function LanguagesBarChart({ data }: LanguagesBarChartProps) {
         ))}
       </div>
 
-      <div className="tr-ticker" data-animado={animado ? 'true' : 'false'}>
+      <div className="tr-ticker" data-animado={animado ? 'true' : 'false'} data-pausado={pausado ? 'true' : 'false'}>
         <div className="tr-ticker-pista">
           <ul className="tr-ticker-lista">{items}</ul>
           {animado && (
@@ -93,6 +94,16 @@ export function LanguagesBarChart({ data }: LanguagesBarChartProps) {
           )}
         </div>
       </div>
+
+      {animado && (
+        <button
+          type="button"
+          onClick={() => setPausado((p) => !p)}
+          className="inline-flex min-h-11 items-center self-start rounded-field border border-admin-line px-3 text-xs font-medium text-text-muted transition-colors hover:border-primary/30 hover:text-admin-ink"
+        >
+          {pausado ? 'Reanudar desplazamiento' : 'Pausar desplazamiento'}
+        </button>
+      )}
 
       <div className="sr-only">
         <table>

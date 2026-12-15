@@ -36,7 +36,7 @@ describe('StatCard (estilo tablero)', () => {
     const { container } = render(<StatCard title="x" value="1" color="danger" sparkline={[1, 3, 2, 5]} />);
     const svg = container.querySelector('svg[role="img"]')!;
     expect(svg.querySelector('polyline')).toHaveAttribute('stroke', 'var(--chart-1)');
-    expect(svg.querySelector('.tr-halo')).not.toBeNull();
+    expect(svg.querySelectorAll('circle')).toHaveLength(2);
     expect(svg.outerHTML).not.toMatch(/currentColor|admin-danger/);
   });
 

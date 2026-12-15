@@ -122,7 +122,7 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
             )}
           </div>
           <p className="mt-1 text-xs font-medium text-text-muted">
-            commits en los últimos {ventana} días · línea: media móvil de 7 días
+            commits en los últimos {n} días · línea: media móvil de 7 días
           </p>
         </div>
         <div role="group" aria-label="Ventana de tiempo" className="flex shrink-0 gap-1">
@@ -192,6 +192,18 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
           })}
 
           <path d={area} fill={`url(#${idArea})`} />
+          {/* Brillo: copia estática con filtro (aparece con fundido). El desenfoque no se
+              repinta mientras el trazo se dibuja: el trazo animado de encima va sin filtro. */}
+          <path
+            d={trazo}
+            className="tr-aparece"
+            fill="none"
+            stroke="var(--chart-1)"
+            strokeWidth={2.25}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            filter={`url(#${idBrillo})`}
+          />
           <path
             d={trazo}
             pathLength={1}
@@ -201,7 +213,6 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
             strokeWidth={2.25}
             strokeLinecap="round"
             strokeLinejoin="round"
-            filter={`url(#${idBrillo})`}
           />
 
           {marcasX.map((i, k) => (

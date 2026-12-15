@@ -79,8 +79,9 @@ export function direccionDeVariacion(v: number | null): DireccionVariacion {
 
 /** Texto con signo explícito (no solo color) y un decimal solo si hace falta. */
 export function formatearVariacion(v: number, locale: string): string {
-  const abs = Math.abs(Math.round(v * 10) / 10);
+  const redondeado = Math.round(v * 10) / 10;
+  const abs = Math.abs(redondeado);
   const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: abs % 1 === 0 ? 0 : 1 }).format(abs);
-  const signo = v > 0 ? '+' : v < 0 ? '−' : '';
+  const signo = redondeado > 0 ? '+' : redondeado < 0 ? '−' : '';
   return `${signo}${n} %`;
 }
