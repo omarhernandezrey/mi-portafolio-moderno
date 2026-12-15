@@ -192,7 +192,7 @@ describe('PortafolioDashboardPage — 5.º KPI y franja de Negocio (T-27)', () =
 
     const tarjeta = screen.getByText('LEADS DESDE EL SITIO ESTE MES').closest('article') as HTMLElement;
     expect(within(tarjeta).getByText('10')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('+150%')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('+150 %')).toBeInTheDocument();
   });
 
   it('sin leads del sitio en el mes anterior: dice "Sin base", no inventa un porcentaje', async () => {

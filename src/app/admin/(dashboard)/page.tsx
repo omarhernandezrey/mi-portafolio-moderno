@@ -7,6 +7,7 @@ import { AdminButtonLink } from '@/components/admin/ui/AdminButton';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { hoyEnBogota } from '@/lib/github';
 import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
+import { direccionDeVariacion, formatearVariacion } from '@/lib/metrics/series';
 import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-query';
 import { FUENTES_DEL_SITIO, bogotaStartOfMonth, calcularVariacionMensual } from '@/lib/admin/alcanceDelSitio';
 import { ActividadTradingChart } from '@/components/admin/metrics/ActividadTradingChart';
@@ -91,11 +92,12 @@ async function obtenerSenalesDeNegocio(): Promise<{ leadsNuevos: number; tickets
   return { leadsNuevos: leadsNuevos ?? 0, ticketsUrgentes: ticketsUrgentes ?? 0 };
 }
 
-function formatearVariacion(variacion: number | null): { value: string; direction: 'up' | 'down' | 'neutral' } | undefined {
+const DIRECCION_STAT = { sube: 'up', baja: 'down', igual: 'neutral', sinBase: 'neutral' } as const;
+
+/** Variación para el chip de un KPI; `undefined` si no hay base (no se inventa un porcentaje). */
+function variacionParaKpi(variacion: number | null): { value: string; direction: 'up' | 'down' | 'neutral' } | undefined {
   if (variacion === null) return undefined;
-  const direccion = variacion > 0 ? 'up' : variacion < 0 ? 'down' : 'neutral';
-  const signo = variacion > 0 ? '+' : '';
-  return { value: `${signo}${variacion.toFixed(0)}%`, direction: direccion };
+  return { value: formatearVariacion(variacion, 'es-CO'), direction: DIRECCION_STAT[direccionDeVariacion(variacion)] };
 }
 
 /**
@@ -169,11 +171,12 @@ export default async function PortafolioDashboardPage() {
             <StatCard
               className="sm:col-span-2"
               size="featured"
+              enVivo
               title="COMMITS, ÚLTIMOS 30 DÍAS"
               value={String(resumen.commitsUltimos30Dias)}
               icon={<GitCommit size={18} />}
               color="primary"
-              trend={formatearVariacion(resumen.variacionCommits30Dias)}
+              trend={variacionParaKpi(resumen.variacionCommits30Dias)}
               description={
                 resumen.variacionCommits30Dias === null
                   ? 'Sin actividad en los 30 días anteriores para comparar.'
@@ -218,7 +221,7 @@ export default async function PortafolioDashboardPage() {
                   ? undefined
                   : alcanceDelSitio.delta === null
                     ? { value: 'Sin base', direction: 'neutral', label: 'Primer mes con registros' }
-                    : formatearVariacion(alcanceDelSitio.delta)
+                    : variacionParaKpi(alcanceDelSitio.delta)
               }
               description={
                 alcanceDelSitio
@@ -228,6 +231,7 @@ export default async function PortafolioDashboardPage() {
             />
           </div>
 
+          {/* Móvil: gráfica, velas, lenguajes, repos, mapa. Escritorio: repos antes que lenguajes (lg:order). */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <AdminCard padding="normal" className="lg:col-span-2">
               <ActividadTradingChart data={resumen.actividadReciente} variacion30={resumen.variacionCommits30Dias} />
@@ -235,14 +239,14 @@ export default async function PortafolioDashboardPage() {
             <AdminCard padding="normal" className="lg:col-span-2">
               <VelasSemanalesChart data={resumen.actividadReciente} />
             </AdminCard>
-            <AdminCard padding="normal" className="lg:col-span-2">
-              <ContributionHeatmap data={resumen.actividadAnual} />
-            </AdminCard>
-            <AdminCard padding="normal">
+            <AdminCard padding="normal" className="lg:order-2">
               <LanguagesBarChart data={resumen.lenguajesOrdenados} />
             </AdminCard>
-            <AdminCard padding="normal">
+            <AdminCard padding="normal" className="lg:order-1">
               <RepoCommitsBarChart data={resumen.commitsPorRepositorio} />
+            </AdminCard>
+            <AdminCard padding="normal" className="lg:order-3 lg:col-span-2">
+              <ContributionHeatmap data={resumen.actividadAnual} />
             </AdminCard>
           </div>
         </div>
