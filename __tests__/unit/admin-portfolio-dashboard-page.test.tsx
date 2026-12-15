@@ -144,7 +144,8 @@ describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
     expect(screen.getByText('COMMITS, ÚLTIMOS 30 DÍAS')).toBeInTheDocument();
     const tarjetaCommits = screen.getByText('COMMITS, ÚLTIMOS 30 DÍAS').closest('article') as HTMLElement;
     expect(within(tarjetaCommits).getByText('7')).toBeInTheDocument(); // 4 + 2 + 1
-    expect(screen.getByTestId('actividad-cifra')).toHaveTextContent('7'); // la gráfica principal repite la cifra de su ventana
+    expect(screen.queryByTestId('actividad-cifra')).toBeNull(); // la cifra vive solo en la tarjeta KPI
+    expect(screen.queryByText('En vivo')).toBeNull(); // los datos se capturan a diario: no se rotulan «en vivo»
     expect(screen.getByText('REPOSITORIOS ACTIVOS')).toBeInTheDocument();
     expect(screen.getByText('LENGUAJE PRINCIPAL')).toBeInTheDocument();
     expect(screen.getAllByText('TypeScript').length).toBeGreaterThan(0); // aparece en el KPI y en la gráfica de lenguajes

@@ -2,19 +2,15 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import type { SerieDiaria } from '@/lib/metrics/github-summary';
-import { direccionDeVariacion, formatearVariacion, mediaMovil, sumarCommits } from '@/lib/metrics/series';
-import { ChipVariacion } from './trading/ChipVariacion';
+import { mediaMovil, sumarCommits } from '@/lib/metrics/series';
 import { GlowFilter } from './trading/GlowFilter';
 import { PuntoVivo } from './trading/PuntoVivo';
 import { decimal, entero, fechaCorta, fechaLarga, idSvg } from './trading/formato';
 import { useAnchoContenedor } from './trading/useAnchoContenedor';
-import { useCuentaHasta } from './trading/useCuentaHasta';
 
 export interface ActividadTradingChartProps {
   /** Actividad diaria combinada, en orden cronológico (hasta 90 días). */
   data: readonly SerieDiaria[];
-  /** % frente a los 30 días previos; `null` si no hay base de comparación. */
-  variacion30: number | null;
 }
 
 type Ventana = 30 | 90;
@@ -30,13 +26,13 @@ function etiquetaEje(v: number): string {
 }
 
 /**
- * Gráfica principal del panel (estilo del tablero de la tablet): cifra grande
- * con chip ▲/▼, área degradada y media móvil de 7 días con brillo, barras de
- * volumen (commits/día) y último punto con halo. Datos: la serie real de
+ * Gráfica principal del panel (estilo del tablero de la tablet): área degradada y media móvil de 7 días con brillo, barras de
+ * volumen (commits/día) y último punto con halo. El total y su variación no se
+ * repiten aquí: los da la tarjeta KPI de cabecera. Datos: la serie real de
  * `resumen.actividadReciente`; la media móvil de la ventana usa los días
  * previos reales, no valores inventados.
  */
-export function ActividadTradingChart({ data, variacion30 }: ActividadTradingChartProps) {
+export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
   const [ventana, setVentana] = useState<Ventana>(30);
   const [indice, setIndice] = useState<number | null>(null);
   const [ref, ancho] = useAnchoContenedor<HTMLDivElement>();
@@ -46,7 +42,6 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
 
   const n = Math.min(ventana, data.length);
   const total = sumarCommits(data, ventana);
-  const cifra = useCuentaHasta(total);
 
   const { visibles, mm } = useMemo(() => {
     const todas = mediaMovil(data.map((d) => d.commits), 7);
@@ -81,7 +76,6 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
 
   const marcasX = n > 1 ? [0, Math.round((n - 1) / 2), n - 1] : [0];
   const activo = indice !== null ? indice : null;
-  const dir = direccionDeVariacion(variacion30);
 
   function indiceDesdeX(clientX: number, rect: DOMRect): number {
     if (n <= 1) return 0;
@@ -109,20 +103,8 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-admin-ink">Actividad diaria</h3>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p data-testid="actividad-cifra" className="text-metric tabular-nums text-admin-ink">
-              {entero(cifra)}
-            </p>
-            {ventana === 30 && (
-              <ChipVariacion
-                direccion={dir}
-                texto={dir === 'sinBase' ? 'Sin base' : formatearVariacion(variacion30 ?? 0, 'es-CO')}
-                etiqueta="frente a los 30 días previos"
-              />
-            )}
-          </div>
           <p className="mt-1 text-xs font-medium text-text-muted">
-            commits en los últimos {n} días · línea: media móvil de 7 días
+            Commits por día · últimos {n} días · línea: media móvil de 7 días
           </p>
         </div>
         <div role="group" aria-label="Ventana de tiempo" className="flex shrink-0 gap-1">

@@ -40,10 +40,8 @@ describe('StatCard (estilo tablero)', () => {
     expect(svg.outerHTML).not.toMatch(/currentColor|admin-danger/);
   });
 
-  it('enVivo muestra la marca; por defecto no', () => {
-    const { rerender } = render(<StatCard title="x" value="1" />);
+  it('no rotula «En vivo»: las métricas del panel se capturan a diario', () => {
+    render(<StatCard title="x" value="1" />);
     expect(screen.queryByText('En vivo')).toBeNull();
-    rerender(<StatCard title="x" value="1" enVivo />);
-    expect(screen.getByText('En vivo')).toBeInTheDocument();
   });
 });

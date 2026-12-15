@@ -171,7 +171,6 @@ export default async function PortafolioDashboardPage() {
             <StatCard
               className="sm:col-span-2"
               size="featured"
-              enVivo
               title="COMMITS, ÚLTIMOS 30 DÍAS"
               value={String(resumen.commitsUltimos30Dias)}
               icon={<GitCommit size={18} />}
@@ -234,7 +233,7 @@ export default async function PortafolioDashboardPage() {
           {/* Móvil: gráfica, velas, lenguajes, repos, mapa. Escritorio: repos antes que lenguajes (lg:order). */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <AdminCard padding="normal" className="lg:col-span-2">
-              <ActividadTradingChart data={resumen.actividadReciente} variacion30={resumen.variacionCommits30Dias} />
+              <ActividadTradingChart data={resumen.actividadReciente} />
             </AdminCard>
             <AdminCard padding="normal" className="lg:col-span-2">
               <VelasSemanalesChart data={resumen.actividadReciente} />
