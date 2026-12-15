@@ -153,7 +153,7 @@ describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
     expect(screen.getByText('Commits por semana')).toBeInTheDocument();
     expect(screen.getByText('Mapa de contribuciones')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Lenguajes' })).toBeInTheDocument();
-    expect(screen.getByText('Commits por repositorio (30 días)')).toBeInTheDocument();
+    expect(screen.getByText('Commits por repositorio')).toBeInTheDocument();
   });
 
   it('con repos capturados pero sin languages_bytes (cron aún no corrió desde T-14): KPI de lenguaje en estado vacío propio', async () => {
