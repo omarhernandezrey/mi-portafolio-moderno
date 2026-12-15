@@ -6,6 +6,7 @@ import { Vector3, type Object3D } from 'three';
 import {
   PANTALLA,
   aspectoCoherente,
+  debeOcultarPantalla,
   esquinasLocales,
   orientacionDeBase,
   estaDeFrente,
@@ -57,8 +58,6 @@ export function TabletScreenAnchor({ apiRef, zoomSuaveRef, pantallaRef, escritor
   const locales = useRef(esquinasLocales());
   const orientacion = useRef(false);
   const orientacionInicial = useRef(false);
-  /** Cambió la orientación y el quad aún no tiene la forma de la nueva pantalla (el hueso hace el fundido). */
-  const girando = useRef(false);
   const enCamara = useRef(new Vector3());
   // Última escritura en el DOM: solo se toca el estilo cuando cambia.
   const escrito = useRef({ transform: '', width: '', height: '' });
@@ -90,7 +89,6 @@ export function TabletScreenAnchor({ apiRef, zoomSuaveRef, pantallaRef, escritor
     if (vertical !== orientacion.current) {
       orientacion.current = vertical;
       locales.current = esquinasLocales(vertical);
-      girando.current = true;
     }
 
     // Las matrices del mundo solo se refrescan en el render: se actualizan aquí antes de proyectar.
@@ -115,10 +113,10 @@ export function TabletScreenAnchor({ apiRef, zoomSuaveRef, pantallaRef, escritor
     const quad: Cuadrilatero = [p0, p1, p2, p3];
     if (!estaDeFrente(quad)) return ocultar();
     // Con el giro a medias (fundido entre poses) el quad está deformado: ni se muestra ni se congela
-    // hasta que su relación de aspecto es la de la orientación. Desde el reposo en retrato también.
+    // hasta que su relación de aspecto es la de la orientación. Vale también en apaisado: al girar el aparato
+    // con el chat abierto el rig vuelve a presentar la tablet y su volteo deformaba el diálogo visible.
     const coherente = aspectoCoherente(quad, vertical);
-    if (coherente) girando.current = false;
-    else if (girando.current || vertical) return ocultar();
+    if (debeOcultarPantalla(coherente)) return ocultar();
 
     // Tamaño natural: se congela con la pantalla asentada y se recalcula si cambia el canvas.
     let congelado = ancho.current;

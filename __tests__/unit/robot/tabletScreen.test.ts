@@ -3,6 +3,7 @@ import {
   ASPECTO_PANTALLA_VERTICAL,
   PANTALLA,
   aspectoCoherente,
+  debeOcultarPantalla,
   esquinasLocales,
   orientacionDeBase,
   estaDeFrente,
@@ -160,5 +161,11 @@ describe('tabletScreen', () => {
     expect(ndcAPixeles(0, 0, 200, 100)).toEqual({ x: 100, y: 50 });
     expect(ndcAPixeles(-1, 1, 200, 100)).toEqual({ x: 0, y: 0 });
     expect(ndcAPixeles(1, -1, 200, 100)).toEqual({ x: 200, y: 100 });
+  });
+
+  it('debeOcultarPantalla: un quad incoherente se oculta en cualquier orientación (también apaisado, sin girar)', () => {
+    expect(debeOcultarPantalla(true)).toBe(false);
+    // Volteo de Presentar en apaisado con el chat ya abierto (tras girar el aparato): antes se veía deformado.
+    expect(debeOcultarPantalla(false)).toBe(true);
   });
 });

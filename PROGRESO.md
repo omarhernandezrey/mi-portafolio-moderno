@@ -38,6 +38,15 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Tablet: encuadre en todos los dispositivos y tablero de actividad real (14 dic) — rama `feat/tablet-tablero-y-encuadre`, SIN mergear
+
+- `5bdb547`: al girar con el chat abierto, la pantalla HTML se oculta mientras el quad proyectado no es coherente (`debeOcultarPantalla` en `src/lib/robot/tabletScreen.ts`); antes, en apaisado, se veía deformada 4 de 12 fotogramas. Dos tests de rotación en `bot.cy.ts`.
+- `95fee03`: en escritorio táctil bajo (1280×720 y 1024×600) el marco se recortaba arriba. `primerPlano` en `RobotScene.tsx` sube la vista solo si no queda `AIRE_MARCO_TACTIL`; 6 viewports nuevos en `encuadre.test.ts`.
+- `0597229`: las gráficas fijas del GLB (`TB_UI`, ahora oculta) se sustituyen por un tablero tipo trading dibujado en `CanvasTexture` sobre un plano hijo del hueso `tablet` (`TabletTablero.tsx`, `src/lib/robot/tablero/*`). Datos reales de `github_metrics` por `GET /api/robot/actividad` (cliente anon, caché 1 h, sin nombres de repos, 503 genérico); si falla, «Sin datos». Dos lienzos (apaisado/retrato) según el peso del morph `UI_Vertical`. Colores leídos de los tokens CSS; se redibuja al cambiar de paleta. Consulta extraída a `src/lib/metrics/github-metrics-query.ts` (el admin la importa).
+- **Medido en navegador (Playwright + WebGL):** 320×568, 360×740, 390×844, 412×915, 344×882, sus apaisados, 820×1180, 1180×820, 1024×768, 1280×720, 1024×600. 1024×1366: la tablet queda baja con la cara visible, es el diseño documentado.
+- **Sin medir en navegador** (solo barrido analítico): 280×653, 430×932, 1920×1080, 768×1024, fronteras 767/768, 1023/1024, 600×601 y casi todo con puntero fino. Capturas en escena del tablero con paleta clara: solo en lienzo.
+- **Pendiente:** probar en el teléfono real girándolo; merge cuando Omar lo apruebe.
+
 ### Respuestas del robot a todo el ancho en táctil (14 dic) — mergeada (`9aa02be`), Omar la confirmó en su teléfono
 
 - En `ChatTablet.tsx` (`Burbuja`), con `pointer:coarse` las respuestas del robot usan `max-w-full`; las del usuario siguen al 85 %, a la derecha. Escritorio no cambia.
