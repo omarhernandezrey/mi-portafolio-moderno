@@ -1,7 +1,7 @@
 import { calcularResumenDePortafolio, type FilaMetricasRepo } from '@/lib/metrics/github-summary';
 import { ActividadSchema, construirActividad, DIAS_SERIE } from '@/lib/robot/tablero/esquema';
 import { cargarActividad } from '@/lib/robot/tablero/datos';
-import { mediaMovil, velasSemanales } from '@/lib/robot/tablero/velas';
+import { mediaMovil, velasSemanales } from '@/lib/metrics/series';
 import { esRetratoPorPeso, pesosUiVertical } from '@/lib/robot/tablero/orientacion';
 import { asegurarContraste, contraste, leerColor, mezclar } from '@/lib/robot/tablero/color';
 import { construirTema } from '@/lib/robot/tablero/tema';

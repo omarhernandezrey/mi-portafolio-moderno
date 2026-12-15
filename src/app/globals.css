@@ -1141,3 +1141,69 @@ textarea {
     padding-bottom: 3rem;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   GRÁFICAS DEL PANEL — estilo «tablero de trading»
+   Todo el movimiento vive dentro de `no-preference`: con «reducir
+   movimiento» las gráficas quedan estáticas, sin depender de la regla
+   global de más arriba. Los colores llegan por `var(--chart-*)`.
+   ═══════════════════════════════════════════════════════════════ */
+.tr-ticker-pista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.tr-ticker-copia {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tr-trazo {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: tr-trazo 1.1s var(--ease-out-expo) forwards;
+  }
+  .tr-aparece {
+    opacity: 0;
+    animation: tr-aparece 0.8s var(--ease-out-expo) 0.4s forwards;
+  }
+  .tr-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: tr-pulso 2.4s ease-out infinite;
+  }
+  .tr-ticker {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent);
+  }
+  .tr-ticker-pista {
+    width: max-content;
+    flex-wrap: nowrap;
+    gap: 0;
+    animation: tr-ticker 50s linear infinite;
+  }
+  .tr-ticker-copia {
+    display: flex;
+    gap: 1.25rem;
+    padding-right: 1.25rem;
+  }
+  .tr-ticker:hover .tr-ticker-pista,
+  .tr-ticker:focus-within .tr-ticker-pista {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes tr-trazo {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tr-aparece {
+  to { opacity: 1; }
+}
+@keyframes tr-pulso {
+  0% { transform: scale(0.6); opacity: 0.4; }
+  70%, 100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes tr-ticker {
+  to { transform: translateX(-50%); }
+}

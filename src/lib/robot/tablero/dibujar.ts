@@ -10,7 +10,7 @@ import { assignSeriesColors, CHART_VARS } from '@/lib/charts/palette';
 import type { Actividad } from './esquema';
 import { rgba, mezclar, NEGRO, type Color } from './color';
 import type { Tema } from './tema';
-import { mediaMovil, velasSemanales } from './velas';
+import { direccionDeVariacion, formatearVariacion, mediaMovil, velasSemanales } from '@/lib/metrics/series';
 
 export type Ctx2D = CanvasRenderingContext2D;
 
@@ -95,24 +95,6 @@ export function maqueta(retrato: boolean): Maqueta {
 
 const limitar = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const salida = (t: number) => 1 - (1 - limitar(t, 0, 1)) ** 3;
-
-export type DireccionVariacion = 'sube' | 'baja' | 'igual' | 'sinBase';
-
-/** Semántica del chip: sube (▲, éxito), baja (▼, peligro), igual o sin base de comparación (neutro). */
-export function direccionDeVariacion(v: number | null): DireccionVariacion {
-  if (v === null || !Number.isFinite(v)) return 'sinBase';
-  const r = Math.round(v * 10) / 10;
-  if (r > 0) return 'sube';
-  if (r < 0) return 'baja';
-  return 'igual';
-}
-
-export function formatearVariacion(v: number, locale: string): string {
-  const abs = Math.abs(Math.round(v * 10) / 10);
-  const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: abs % 1 === 0 ? 0 : 1 }).format(abs);
-  const signo = v > 0 ? '+' : v < 0 ? '−' : '';
-  return `${signo}${n} %`;
-}
 
 const entero = (n: number, locale: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(n));
 const decimal = (n: number, locale: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(n);
