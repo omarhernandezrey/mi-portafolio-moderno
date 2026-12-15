@@ -207,6 +207,8 @@ Híbrido de capas tonales y sombra difusa. La profundidad principal es tonal: ca
 ### Named Rules
 **La Regla de la Luz por Detrás.** La luz se hace con una mancha del acento al 10 % desenfocada (40, 80 o 140px) colocada detrás de la superficie. No se usan sombras de color ni halos alrededor de los elementos.
 
+**Excepción — gráficas del panel.** Brillo (glow) en la serie principal y halo en el último punto, hechos con un filtro SVG sobre `var(--chart-*)` y solo dentro de `src/components/admin/metrics/` (aprobado por Omar, 15 dic). No se extiende a tarjetas, botones ni al sitio público.
+
 ## Shapes
 
 Esquinas generosas y consistentes, con una escala corta y nombrada: chip (0.625rem), campo (0.75rem), tarjeta (1.25rem), panel (1.75rem) y lienzo (2rem); píldora completa para insignias y contadores. Los bordes son de un píxel, teñidos: el acento al 20 o 30 % en el sitio público y `admin-line` en el panel.

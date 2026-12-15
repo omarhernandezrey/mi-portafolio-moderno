@@ -1,9 +1,8 @@
+import { direccionDeVariacion, formatearVariacion } from '@/lib/metrics/series';
 import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
 import { construirActividad, type Actividad } from '@/lib/robot/tablero/esquema';
 import {
-  direccionDeVariacion,
   dibujarTablero,
-  formatearVariacion,
   maqueta,
   TAMANO_APAISADO,
   TAMANO_RETRATO,

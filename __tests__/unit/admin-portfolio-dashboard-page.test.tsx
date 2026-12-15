@@ -142,15 +142,18 @@ describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
 
     // 3 días con actividad combinada (15, 10 y 16 de noviembre) → racha actual de 1 (hoy, el 16).
     expect(screen.getByText('COMMITS, ÚLTIMOS 30 DÍAS')).toBeInTheDocument();
-    expect(screen.getByText('7')).toBeInTheDocument(); // 4 + 2 + 1
+    const tarjetaCommits = screen.getByText('COMMITS, ÚLTIMOS 30 DÍAS').closest('article') as HTMLElement;
+    expect(within(tarjetaCommits).getByText('7')).toBeInTheDocument(); // 4 + 2 + 1
+    expect(screen.getByTestId('actividad-cifra')).toHaveTextContent('7'); // la gráfica principal repite la cifra de su ventana
     expect(screen.getByText('REPOSITORIOS ACTIVOS')).toBeInTheDocument();
     expect(screen.getByText('LENGUAJE PRINCIPAL')).toBeInTheDocument();
     expect(screen.getAllByText('TypeScript').length).toBeGreaterThan(0); // aparece en el KPI y en la gráfica de lenguajes
 
-    expect(screen.getByText('Actividad diaria (últimos 90 días)')).toBeInTheDocument();
+    expect(screen.getByText('Actividad diaria')).toBeInTheDocument();
+    expect(screen.getByText('Commits por semana')).toBeInTheDocument();
     expect(screen.getByText('Mapa de contribuciones')).toBeInTheDocument();
-    expect(screen.getByText('Lenguajes (bytes agregados)')).toBeInTheDocument();
-    expect(screen.getByText('Commits por repositorio (30 días)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lenguajes' })).toBeInTheDocument();
+    expect(screen.getByText('Commits por repositorio')).toBeInTheDocument();
   });
 
   it('con repos capturados pero sin languages_bytes (cron aún no corrió desde T-14): KPI de lenguaje en estado vacío propio', async () => {
@@ -189,7 +192,7 @@ describe('PortafolioDashboardPage — 5.º KPI y franja de Negocio (T-27)', () =
 
     const tarjeta = screen.getByText('LEADS DESDE EL SITIO ESTE MES').closest('article') as HTMLElement;
     expect(within(tarjeta).getByText('10')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('+150%')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('+150 %')).toBeInTheDocument();
   });
 
   it('sin leads del sitio en el mes anterior: dice "Sin base", no inventa un porcentaje', async () => {
