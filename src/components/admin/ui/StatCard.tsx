@@ -1,5 +1,11 @@
-import React from 'react';
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+'use client';
+
+import React, { useId } from 'react';
+import { ChipVariacion } from '@/components/admin/metrics/trading/ChipVariacion';
+import { GlowFilter } from '@/components/admin/metrics/trading/GlowFilter';
+import { useCuentaHasta } from '@/components/admin/metrics/trading/useCuentaHasta';
+import { idSvg } from '@/components/admin/metrics/trading/formato';
+import type { DireccionVariacion } from '@/lib/metrics/series';
 
 type StatTone = 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -19,6 +25,8 @@ interface StatCardProps {
   sparkline?: number[];
   /** T-27: el KPI protagonista de una vista usa la voz Metric completa. */
   size?: 'default' | 'featured';
+  /** Marca de «EN VIVO» con punto pulsante; solo para el KPI principal de la vista. */
+  enVivo?: boolean;
   className?: string;
 }
 
@@ -37,48 +45,76 @@ const TONE_CLASSES: Record<StatTone, { line: string; text: string }> = {
   neutral: { line: 'via-admin-line', text: 'text-text-muted' },
 };
 
-function Sparkline({ data, tone }: { data: number[]; tone: StatTone }) {
+const DIRECCION: Record<NonNullable<StatTrend['direction']>, DireccionVariacion> = {
+  up: 'sube',
+  down: 'baja',
+  neutral: 'igual',
+};
+
+/** Cifras enteras (con sufijo opcional, p. ej. «12» o «80%») cuentan hasta su valor; el resto se muestra tal cual. */
+function partirEntero(value: string): { numero: number; sufijo: string } | null {
+  const m = /^(\d{1,9})(\D*)$/.exec(value);
+  if (!m || String(Number(m[1])) !== m[1]) return null;
+  return { numero: Number(m[1]), sufijo: m[2] };
+}
+
+function Cifra({ value, className }: { value: string; className: string }) {
+  const partes = partirEntero(value);
+  const contada = useCuentaHasta(partes?.numero ?? 0);
+  return (
+    <p className={className}>
+      {partes ? `${Math.round(contada)}${partes.sufijo}` : value}
+    </p>
+  );
+}
+
+function Sparkline({ data }: { data: number[] }) {
+  const uid = useId();
   if (data.length < 2) return null;
 
   const width = 112;
   const height = 36;
-  const padding = 3;
+  const padding = 4;
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;
-  const points = data
-    .map((value, index) => {
-      const x = (index / (data.length - 1)) * width;
-      const y = height - padding - ((value - min) / range) * (height - padding * 2);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+  const coords = data.map((value, index) => ({
+    x: (index / (data.length - 1)) * width,
+    y: height - padding - ((value - min) / range) * (height - padding * 2),
+  }));
+  const points = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
   const areaPoints = `0,${height} ${points} ${width},${height}`;
-  const gradientId = `stat-gradient-${tone}`;
+  const ultimo = coords[coords.length - 1];
+  const gradientId = idSvg(uid, 'area');
+  const glowId = idSvg(uid, 'brillo');
 
+  // La serie es datos, no estado: usa el color de serie fijo, nunca el tono del KPI.
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className={`h-9 w-28 shrink-0 ${TONE_CLASSES[tone].text}`}
+      className="h-9 w-28 shrink-0 overflow-visible"
       role="img"
       aria-label="Tendencia del indicador"
-      preserveAspectRatio="none"
     >
       <defs>
         <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" />
         </linearGradient>
+        <GlowFilter id={glowId} ancho={width} alto={height} radio={1.6} />
       </defs>
       <polygon points={areaPoints} fill={`url(#${gradientId})`} />
       <polyline
         points={points}
         fill="none"
-        stroke="currentColor"
+        stroke="var(--chart-1)"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
+        filter={`url(#${glowId})`}
       />
+      <circle className="tr-halo" cx={ultimo.x} cy={ultimo.y} r={4.5} fill="var(--chart-1)" opacity={0.3} />
+      <circle cx={ultimo.x} cy={ultimo.y} r={2.2} fill="var(--chart-1)" />
     </svg>
   );
 }
@@ -92,24 +128,12 @@ export default function StatCard({
   description,
   sparkline,
   size = 'default',
+  enVivo = false,
   className = '',
 }: StatCardProps) {
   const tone = TONE_CLASSES[color];
   const trendData: StatTrend | undefined =
     typeof trend === 'string' ? { value: trend, direction: 'neutral' } : trend;
-  const TrendIcon =
-    trendData?.direction === 'up'
-      ? ArrowUpRight
-      : trendData?.direction === 'down'
-        ? ArrowDownRight
-        : Minus;
-  const trendClass =
-    trendData?.direction === 'up'
-      ? 'text-admin-success bg-admin-success/10 border-admin-success/20'
-      : trendData?.direction === 'down'
-        ? 'text-admin-danger bg-admin-danger/10 border-admin-danger/20'
-        : 'text-text-muted bg-white/[0.04] border-admin-line';
-
   return (
     <article className={`relative overflow-hidden rounded-card border border-admin-line bg-card-bg p-5 shadow-e3 ${className}`}>
       <div
@@ -123,24 +147,34 @@ export default function StatCard({
             {title}
           </p>
         </div>
-        {trendData && (
-          <span
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-3xs font-bold ${trendClass}`}
-            title={trendData.label}
-          >
-            <TrendIcon size={11} />
-            {trendData.value}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {enVivo && (
+            <span className="inline-flex items-center gap-1.5 font-mono-label text-3xs text-text-muted">
+              <span aria-hidden="true" className="relative flex h-2 w-2">
+                <span className="tr-halo absolute inset-0 rounded-full bg-[var(--chart-1)] opacity-40" />
+                <span className="relative h-2 w-2 rounded-full bg-[var(--chart-1)]" />
+              </span>
+              En vivo
+            </span>
+          )}
+          {trendData && (
+            <ChipVariacion
+              direccion={DIRECCION[trendData.direction ?? 'neutral']}
+              texto={trendData.value}
+              etiqueta={trendData.label}
+            />
+          )}
+        </div>
       </div>
 
       <div className="relative mt-5 flex items-end justify-between gap-4">
         {/* La voz Metric del sistema (DESIGN.md): fluida, 700, tracking propio.
             tabular-nums evita el baile de dígitos cuando el dato cambia. */}
-        <p className={`${size === 'featured' ? 'text-metric' : 'text-metric-sm'} tabular-nums text-admin-ink`}>
-          {value}
-        </p>
-        {sparkline && <Sparkline data={sparkline} tone={color} />}
+        <Cifra
+          value={value}
+          className={`${size === 'featured' ? 'text-metric' : 'text-metric-sm'} tabular-nums text-admin-ink`}
+        />
+        {sparkline && <Sparkline data={sparkline} />}
       </div>
 
       {description && (
