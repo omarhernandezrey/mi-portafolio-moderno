@@ -150,6 +150,7 @@ describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
     expect(screen.getAllByText('TypeScript').length).toBeGreaterThan(0); // aparece en el KPI y en la gráfica de lenguajes
 
     expect(screen.getByText('Actividad diaria')).toBeInTheDocument();
+    expect(screen.getByText('Commits por semana')).toBeInTheDocument();
     expect(screen.getByText('Mapa de contribuciones')).toBeInTheDocument();
     expect(screen.getByText('Lenguajes (bytes agregados)')).toBeInTheDocument();
     expect(screen.getByText('Commits por repositorio (30 días)')).toBeInTheDocument();
