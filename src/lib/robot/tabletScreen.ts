@@ -163,3 +163,12 @@ export function orientacionDeBase(base: string | null, previa: boolean): boolean
   if (/^Tablet_(Presentar|Conversar|Retirar)$/.test(base)) return false;
   return previa;
 }
+
+/**
+ * ¿Se oculta el diálogo proyectado en este fotograma? Con un quad que no tiene la forma de la pantalla
+ * (la tablet a medio girar, o el volteo de `Tablet_Presentar` al re-presentarla tras girar el aparato con
+ * el chat abierto) el HTML se vería deformado. Vale para las dos orientaciones.
+ */
+export function debeOcultarPantalla(coherente: boolean): boolean {
+  return !coherente;
+}

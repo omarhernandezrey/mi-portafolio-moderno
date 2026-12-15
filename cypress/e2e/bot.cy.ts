@@ -193,3 +193,105 @@ describe(`Bot de ventas: chat a ${ancho}×${alto}`, { testIsolation: false, view
 casosTelefono(375, 812, 'vertical', [0.6, 0.8]);
 // Teléfono girado: el diálogo debe caber en los 375 px de alto.
 casosTelefono(812, 375, 'horizontal');
+
+/**
+ * Girar el teléfono con el chat abierto: el rig vuelve a presentar la tablet con el clip de la otra orientación y,
+ * mientras voltea, el quad proyectado no tiene la forma de la pantalla. Ningún fotograma con el diálogo visible
+ * puede mostrarlo deformado (antes el apaisado sí lo mostraba). La forma se mide en el DOM: la relación de
+ * aspecto del cuadrilátero que dibuja la matrix3d del contenedor frente a la del diálogo maquetado.
+ */
+describe('Bot de ventas: girar el teléfono con el chat abierto', { testIsolation: false, viewportWidth: 375, viewportHeight: 812 }, () => {
+  let hayWebGL = false;
+
+  before(function () {
+    cy.viewport(375, 812);
+    cy.visit('/');
+    cy.then(() =>
+      Cypress.automation('remote:debugger:protocol', {
+        command: 'Emulation.setTouchEmulationEnabled',
+        params: { enabled: true, maxTouchPoints: 1 },
+      }).catch(() => cy.log('No se pudo emular el toque')),
+    );
+    cy.reload();
+    conWebGL().then((v) => {
+      hayWebGL = v;
+      if (v) abrirChat();
+    });
+  });
+
+  after(() => {
+    cy.then(() =>
+      Cypress.automation('remote:debugger:protocol', {
+        command: 'Emulation.setTouchEmulationEnabled',
+        params: { enabled: false },
+      }).catch(() => undefined),
+    );
+  });
+
+  /** Fotogramas con el diálogo visible y el quad deformado, grabados desde ahora hasta `parar()`. */
+  function grabarDeformados(win: Window) {
+    const doc = win.document;
+    const resultado = { visibles: 0, deformados: [] as string[], activo: true };
+    const bucle = () => {
+      if (!resultado.activo) return;
+      const d = doc.querySelector<HTMLElement>(DIALOGO);
+      const p = d?.parentElement;
+      if (d && p && p.style.visibility === 'visible' && !d.classList.contains('invisible') && Number(win.getComputedStyle(d).opacity) > 0.05) {
+        const m = (win.getComputedStyle(p).transform.match(/matrix3d\(([^)]+)\)/)?.[1] ?? '').split(',').map(Number);
+        const w = p.offsetWidth;
+        const h = p.offsetHeight;
+        if (m.length === 16 && w > 0 && h > 0) {
+          resultado.visibles++;
+          const punto = (u: number, v: number) => {
+            const k = m[3]! * u + m[7]! * v + m[15]!;
+            return { x: (m[0]! * u + m[4]! * v + m[12]!) / k, y: (m[1]! * u + m[5]! * v + m[13]!) / k };
+          };
+          const [a, b, c, e] = [punto(0, 0), punto(w, 0), punto(w, h), punto(0, h)] as const;
+          const largo = (p1: { x: number; y: number }, p2: { x: number; y: number }) => Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const real = (largo(a, b) + largo(e, c)) / 2 / ((largo(a, e) + largo(b, c)) / 2);
+          if (Math.abs(Math.log(real / (w / h))) > 0.4) resultado.deformados.push(`aspecto proyectado ${real.toFixed(2)} vs maquetado ${(w / h).toFixed(2)}`);
+        }
+      }
+      win.requestAnimationFrame(bucle);
+    };
+    win.requestAnimationFrame(bucle);
+    return resultado;
+  }
+
+  const asentado = (orientacion: 'vertical' | 'horizontal') => {
+    cy.get(DIALOGO, { timeout: ESPERA_TABLET })
+      .should('have.attr', 'data-orientacion', orientacion)
+      .and('not.have.class', 'invisible')
+      .and('have.css', 'opacity', '1');
+    // Con el chat abierto el rig ya volvió a Conversar: el diálogo es el de la pantalla asentada.
+    cy.get(DIALOGO).should(($d) => expect($d[0]!.parentElement!.style.visibility).to.eq('visible'));
+  };
+
+  [
+    ['horizontal', 812, 375],
+    ['vertical', 375, 812],
+  ].forEach(([destino, ancho, alto]) => {
+    it(`al girar a ${destino} ningún fotograma visible muestra el diálogo deformado y el diálogo cabe`, function () {
+      if (!hayWebGL) return this.skip();
+      cy.window().then((win) => {
+        const g = grabarDeformados(win);
+        cy.wrap(g, { log: false }).as('g');
+      });
+      cy.viewport(ancho as number, alto as number);
+      asentado(destino as 'vertical' | 'horizontal');
+      cy.wait(1500);
+      cy.get('@g').then((g) => {
+        const r = g as unknown as { visibles: number; deformados: string[]; activo: boolean };
+        r.activo = false;
+        expect(r.deformados, `fotogramas deformados de ${r.visibles} visibles: ${r.deformados.slice(0, 3).join(' | ')}`).to.have.length(0);
+      });
+      cy.get(DIALOGO).should(($d) => {
+        const r = $d[0]!.getBoundingClientRect();
+        expect(r.left).to.be.at.least(-1);
+        expect(r.top).to.be.at.least(-1);
+        expect(r.right).to.be.at.most((ancho as number) + 1);
+        expect(r.bottom).to.be.at.most((alto as number) + 1);
+      });
+    });
+  });
+});
