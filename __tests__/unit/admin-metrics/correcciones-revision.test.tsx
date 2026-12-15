@@ -85,11 +85,11 @@ describe('Halo en bucle limitado', () => {
 
 describe('ActividadTradingChart', () => {
   it('con menos días que la ventana rotula el n real', () => {
-    render(<ActividadTradingChart data={serieDePrueba(12)} variacion30={null} />);
-    expect(screen.getByText(/en los últimos 12 días/)).toBeInTheDocument();
+    render(<ActividadTradingChart data={serieDePrueba(12)} />);
+    expect(screen.getByText(/Commits por día · últimos 12 días/, { selector: 'p' })).toBeInTheDocument();
   });
   it('el trazo animado va sin filtro y la copia con brillo es estática debajo', () => {
-    const { container } = render(<ActividadTradingChart data={serieDePrueba(40)} variacion30={5} />);
+    const { container } = render(<ActividadTradingChart data={serieDePrueba(40)} />);
     const animado = container.querySelector('path.tr-trazo')!;
     expect(animado).not.toHaveAttribute('filter');
     expect(container.querySelectorAll('path[filter]')).toHaveLength(1);

@@ -25,8 +25,6 @@ interface StatCardProps {
   sparkline?: number[];
   /** T-27: el KPI protagonista de una vista usa la voz Metric completa. */
   size?: 'default' | 'featured';
-  /** Marca de «EN VIVO» con punto pulsante; solo para el KPI principal de la vista. */
-  enVivo?: boolean;
   className?: string;
 }
 
@@ -128,7 +126,6 @@ export default function StatCard({
   description,
   sparkline,
   size = 'default',
-  enVivo = false,
   className = '',
 }: StatCardProps) {
   const tone = TONE_CLASSES[color];
@@ -148,15 +145,6 @@ export default function StatCard({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {enVivo && (
-            <span className="inline-flex items-center gap-1.5 font-mono-label text-3xs text-text-muted">
-              <span aria-hidden="true" className="relative flex h-2 w-2">
-                <span className="tr-halo absolute inset-0 rounded-full bg-[var(--chart-1)] opacity-40" />
-                <span className="relative h-2 w-2 rounded-full bg-[var(--chart-1)]" />
-              </span>
-              En vivo
-            </span>
-          )}
           {trendData && (
             <ChipVariacion
               direccion={DIRECCION[trendData.direction ?? 'neutral']}

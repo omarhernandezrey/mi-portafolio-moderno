@@ -51,7 +51,6 @@ export default function AdminLabPage() {
             <StatCard
               className="sm:col-span-2"
               size="featured"
-              enVivo
               title="COMMITS, ÚLTIMOS 30 DÍAS (PRUEBA)"
               value={String(ult30)}
               icon={<GitCommit size={18} />}
@@ -64,7 +63,7 @@ export default function AdminLabPage() {
           </div>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <AdminCard padding="normal" className="lg:col-span-2">
-              <ActividadTradingChart data={reciente} variacion30={variacion} />
+              <ActividadTradingChart data={reciente} />
             </AdminCard>
             <AdminCard padding="normal" className="lg:col-span-2">
               <VelasSemanalesChart data={reciente} />
