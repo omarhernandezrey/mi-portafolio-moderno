@@ -61,13 +61,15 @@ describe('primerPlano', () => {
   });
 
   it.each([
-    ['1024×600', 1024 / 600, 0.75],
-    ['1024×768', 1024 / 768, 0.6],
-  ])('en tablet táctil en horizontal (%s) la pantalla llena buena parte del alto', (_nombre, aspecto, minimo) => {
+    ['1024×600', 1024 / 600, 0.75, true],
+    ['1024×768', 1024 / 768, 0.6, false],
+  ])('en tablet táctil en horizontal (%s) la pantalla llena buena parte del alto', (_nombre, aspecto, minimo, sube) => {
     const v = visible(aspecto, true, true, Math.round(1024 / aspecto));
     expect((TABLET.arriba - TABLET.abajo) / (v.arriba - v.abajo)).toBeGreaterThanOrEqual(minimo);
-    // Misma base que el escritorio con ratón: en esa pose la tablet queda más abajo.
-    expect(v.abajo).toBeCloseTo(visible(aspecto, true).abajo, 5);
+    // Misma base que el escritorio con ratón (en esa pose la tablet queda más abajo); solo sube si no no cabría el marco.
+    const base = visible(aspecto, true).abajo;
+    if (sube) expect(v.abajo).toBeGreaterThan(base);
+    else expect(v.abajo).toBeCloseTo(base, 5);
   });
 
   it.each([
@@ -176,6 +178,12 @@ describe('primerPlano', () => {
       ['812×375', 812, 375],
       ['667×375', 667, 375],
       ['768×1024', 768, 1024],
+      ['1280×720 táctil', 1280, 720],
+      ['1180×820 táctil', 1180, 820],
+      ['1024×768 táctil', 1024, 768],
+      ['1366×1024 táctil', 1366, 1024],
+      ['1920×1080 táctil', 1920, 1080],
+      ['1024×1366 táctil', 1024, 1366],
     ])('el marco cabe con al menos 3 %% de margen por lado (%s)', (_n, w, h) => {
       const m = margenes(w, h);
       for (const lado of ['izquierda', 'derecha', 'abajo', 'arriba'] as const) {
