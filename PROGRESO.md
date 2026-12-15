@@ -53,10 +53,11 @@ hecho: está documentado en §3 de este archivo.
 - **Sin medir:**
   - el `/admin` real detrás del login (solo el laboratorio);
   - las animaciones en un navegador real con movimiento (el contador, el trazo y el halo solo con tests).
-- **Decisiones abiertas para Omar:**
-  - la marca «EN VIVO» sobre datos que el cron actualiza a diario;
-  - la cifra de commits de 30 días repetida en el KPI y en la cabecera de la gráfica;
-  - el mapa de calor de ancho fijo en escritorio.
+- **Decidido por Omar (`4b4b85b`):**
+  - se quitó «EN VIVO» del KPI y la prop `enVivo` de `StatCard`; la bandeja del bot conserva el suyo porque usa Realtime;
+  - la gráfica principal ya no repite la cifra ni la variación de la tarjeta KPI.
+- **Decisión abierta para Omar:** el mapa de calor de ancho fijo en escritorio.
+- **Test intermitente:** en el CI de `4b4b85b`, `bot.cy.ts:267` («al girar a vertical ningún fotograma…») agotó su tiempo y pasó al relanzarlo. Ese merge no tocó el robot. Si vuelve a fallar, investígalo.
 
 ### Tablet: encuadre en todos los dispositivos y tablero de actividad real (14 dic) — mergeada (`a4a3f6a`), CI en verde
 
