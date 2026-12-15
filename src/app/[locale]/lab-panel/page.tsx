@@ -9,7 +9,7 @@ import { VelasSemanalesChart } from '@/components/admin/metrics/VelasSemanalesCh
 import { ContributionHeatmap } from '@/components/admin/metrics/ContributionHeatmap';
 import { LanguagesBarChart } from '@/components/admin/metrics/LanguagesBarChart';
 import { RepoCommitsBarChart } from '@/components/admin/metrics/RepoCommitsBarChart';
-import { sumarCommits } from '@/lib/metrics/series';
+import { formatearVariacion, sumarCommits } from '@/lib/metrics/series';
 import type { LenguajeAgregado, SerieDiaria } from '@/lib/metrics/github-summary';
 
 // Laboratorio SOLO de desarrollo: muestra las gráficas del panel con datos de
@@ -55,7 +55,7 @@ export default function AdminLabPage() {
               title="COMMITS, ÚLTIMOS 30 DÍAS (PRUEBA)"
               value={String(ult30)}
               icon={<GitCommit size={18} />}
-              trend={variacion === null ? undefined : { value: `${variacion > 0 ? '+' : ''}${variacion.toFixed(0)}%`, direction: variacion >= 0 ? 'up' : 'down' }}
+              trend={variacion === null ? undefined : { value: formatearVariacion(variacion, 'es-CO'), direction: variacion >= 0 ? 'up' : 'down' }}
               description="Comparado con los 30 días anteriores."
               sparkline={reciente.slice(-14).map((d) => d.commits)}
             />
