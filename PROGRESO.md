@@ -7,11 +7,25 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-13
-**Rama en curso:** ninguna. El chatbot de ventas (7 de 7) está en `main` y ENCENDIDO en producción. El robot 3D (fases A y B, GLB v11) también está en producción.
+**Última actualización:** 2026-12-15
+**Rama en curso:** ninguna. Todo está en `main` (último merge `4b4b85b`), con el CI en verde. Producción tiene el chatbot de ventas encendido, el robot 3D con tablero de actividad real en la tablet y el panel `/admin` con estilo tablero de trading.
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 2077 tests en 156 suites (1 se salta) · typecheck 0 · 0 errores de lint
+**Suite:** 2426 tests en 179 suites · typecheck 0 · 0 errores de lint
+
+### ▶ Para retomar en la próxima sesión (15 dic)
+
+**Hecho y en producción (no repetir):**
+- Tablet del robot: encuadre en todos los dispositivos y tablero de actividad real de GitHub (`a4a3f6a`).
+- Panel `/admin` con el estilo de la tablet: brillo, velas, ticker, mapa de calor y KPI animados (`8c86acb`). Se quitaron «EN VIVO» y la cifra de 30 días repetida (`4b4b85b`). Detalle en §1, abajo.
+
+**Pendiente, en orden sugerido:**
+1. **Omar revisa el `/admin` real**, con su login y sus datos, incluidas las animaciones: contador, trazo y halo. Nadie lo ha visto con datos reales ni en movimiento, solo el laboratorio `/es/lab-panel` (solo en desarrollo, con datos de prueba).
+2. **Decisión de Omar:** si el mapa de calor (`ContributionHeatmap.tsx`) debe ocupar todo el ancho en escritorio. Hoy tiene celdas de tamaño fijo, como el de GitHub.
+3. **Probar la tablet en un teléfono real girándolo.** No se midieron en navegador: 280×653, 430×932, 1920×1080, 768×1024, las fronteras 767/768 y 1023/1024, ni el puntero fino.
+4. **Vigilar `cypress/e2e/bot.cy.ts:267`** (girar a vertical con el chat abierto): agotó su tiempo una vez en el CI de `4b4b85b` y pasó al relanzarlo. Si se repite, investígalo con `systematic-debugging`.
+5. **Limpieza opcional:** hay unas 25 ramas locales ya mergeadas (`git branch --merged main`) y la rama `worktree-agent-accf9df0db70b7ef6`. Se borran solo con el visto bueno de Omar.
+6. **Luego, el plan de fases:** Fase 0 de `portfolio-engineering-team` (ver tabla de abajo).
 
 ---
 
