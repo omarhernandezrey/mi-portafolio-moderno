@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { clientEnv } from '@/config/env';
 import { Flame, GitCommit } from 'lucide-react';
 import StatCard from '@/components/admin/ui/StatCard';
 import AdminCard from '@/components/admin/ui/AdminCard';
@@ -31,7 +32,7 @@ const LENGUAJES: LenguajeAgregado[] = [
 ].map(([lenguaje, p]) => ({ lenguaje: lenguaje as string, bytes: (p as number) * 10_000, porcentaje: p as number }));
 
 export default function AdminLabPage() {
-  if (process.env.NODE_ENV === 'production') notFound();
+  if (!clientEnv.IS_DEV) notFound();
 
   const anual = serieDePrueba(365, '2026-12-15');
   const reciente = anual.slice(-90);
