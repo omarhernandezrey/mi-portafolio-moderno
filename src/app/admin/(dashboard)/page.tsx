@@ -9,7 +9,7 @@ import { hoyEnBogota } from '@/lib/github';
 import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
 import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-query';
 import { FUENTES_DEL_SITIO, bogotaStartOfMonth, calcularVariacionMensual } from '@/lib/admin/alcanceDelSitio';
-import { DailyActivityChart } from '@/components/admin/metrics/DailyActivityChart';
+import { ActividadTradingChart } from '@/components/admin/metrics/ActividadTradingChart';
 import { ContributionHeatmap } from '@/components/admin/metrics/ContributionHeatmap';
 import { LanguagesBarChart } from '@/components/admin/metrics/LanguagesBarChart';
 import { RepoCommitsBarChart } from '@/components/admin/metrics/RepoCommitsBarChart';
@@ -229,7 +229,7 @@ export default async function PortafolioDashboardPage() {
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <AdminCard padding="normal" className="lg:col-span-2">
-              <DailyActivityChart data={resumen.actividadReciente} />
+              <ActividadTradingChart data={resumen.actividadReciente} variacion30={resumen.variacionCommits30Dias} />
             </AdminCard>
             <AdminCard padding="normal" className="lg:col-span-2">
               <ContributionHeatmap data={resumen.actividadAnual} />
