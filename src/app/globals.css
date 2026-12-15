@@ -1148,7 +1148,7 @@ textarea {
    movimiento» las gráficas quedan estáticas, sin depender de la regla
    global de más arriba. Los colores llegan por `var(--chart-*)`.
    ═══════════════════════════════════════════════════════════════ */
-.tr-ticker-pista {
+.tr-ticker-lista {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
@@ -1172,24 +1172,30 @@ textarea {
     transform-origin: center;
     animation: tr-pulso 2.4s ease-out infinite;
   }
-  .tr-ticker {
+  /* El desplazamiento solo existe si hay suficientes lenguajes (data-animado). */
+  .tr-ticker[data-animado='true'] {
+    container-type: inline-size;
     overflow: hidden;
     -webkit-mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent);
     mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent);
   }
-  .tr-ticker-pista {
+  .tr-ticker[data-animado='true'] .tr-ticker-pista {
+    display: flex;
     width: max-content;
-    flex-wrap: nowrap;
-    gap: 0;
     animation: tr-ticker 50s linear infinite;
   }
-  .tr-ticker-copia {
-    display: flex;
+  .tr-ticker[data-animado='true'] .tr-ticker-lista {
+    flex-wrap: nowrap;
     gap: 1.25rem;
+    min-width: 100cqw;
+    justify-content: space-around;
     padding-right: 1.25rem;
   }
-  .tr-ticker:hover .tr-ticker-pista,
-  .tr-ticker:focus-within .tr-ticker-pista {
+  .tr-ticker[data-animado='true'] .tr-ticker-copia {
+    display: flex;
+  }
+  .tr-ticker[data-animado='true']:hover .tr-ticker-pista,
+  .tr-ticker[data-animado='true']:focus-within .tr-ticker-pista {
     animation-play-state: paused;
   }
 }

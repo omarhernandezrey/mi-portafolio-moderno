@@ -1,50 +1,43 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { assignSeriesColors } from '@/lib/charts/palette';
 import type { LenguajeAgregado } from '@/lib/metrics/github-summary';
+import { decimal, entero } from './trading/formato';
 
 export interface LanguagesBarChartProps {
   data: readonly LenguajeAgregado[];
 }
 
-const MAX_BARRAS = 8;
-const ALTO_BARRA = 22;
-const GAP = 10;
+/** El ticker solo se desplaza con suficientes lenguajes; con pocos, una lista estática se lee mejor. */
+const MINIMO_PARA_TICKER = 4;
 
 function formatearBytes(bytes: number): string {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
-  if (bytes >= 1_000) return `${(bytes / 1_000).toFixed(1)} KB`;
-  return `${bytes} B`;
+  if (bytes >= 1_000_000) return `${decimal(bytes / 1_000_000)} MB`;
+  if (bytes >= 1_000) return `${decimal(bytes / 1_000)} KB`;
+  return `${entero(bytes)} B`;
 }
 
 /**
- * Lenguajes por bytes (T-14): barras ordenadas, color UNIFORME (`--chart-1`)
- * para todas. Los lenguajes son categorías nominales (sin orden propio: el
- * orden lo da el dato) — una rampa secuencial por barra doble-codificaría el
- * largo como color, el antipatrón que `dataviz` marca como malo para
- * categorías sin orden. El nombre es la identidad, como etiqueta directa.
+ * Lenguajes por bytes (estilo tablero): una barra apilada con el reparto y un
+ * ticker con la lista. Los lenguajes son categorías con identidad propia, así
+ * que usan `assignSeriesColors` (8 colores fijos en orden; del 9.º en
+ * adelante, «Otros» en gris) y el color solo va en la marca: el nombre y el
+ * porcentaje se escriben en tinta.
  */
 export function LanguagesBarChart({ data }: LanguagesBarChartProps) {
-  const [indiceHover, setIndiceHover] = useState<number | null>(null);
-  const [verTabla, setVerTabla] = useState(false);
+  const filas = useMemo(
+    () =>
+      assignSeriesColors(data, (d) => d.lenguaje).map((serie) => ({
+        nombre: serie.key,
+        color: serie.color,
+        bytes: serie.items.reduce((s, it) => s + it.bytes, 0),
+        porcentaje: serie.items.reduce((s, it) => s + it.porcentaje, 0),
+      })),
+    [data],
+  );
 
-  const { principales, otros } = useMemo(() => {
-    if (data.length <= MAX_BARRAS) return { principales: data, otros: null as LenguajeAgregado | null };
-    const principales = data.slice(0, MAX_BARRAS - 1);
-    const resto = data.slice(MAX_BARRAS - 1);
-    const otros: LenguajeAgregado = {
-      lenguaje: 'Otros',
-      bytes: resto.reduce((s, r) => s + r.bytes, 0),
-      porcentaje: resto.reduce((s, r) => s + r.porcentaje, 0),
-    };
-    return { principales, otros };
-  }, [data]);
-
-  const filas = otros ? [...principales, otros] : principales;
-  const max = Math.max(1, ...filas.map((f) => f.bytes));
-  const alto = filas.length * (ALTO_BARRA + GAP);
-
-  if (data.length === 0) {
+  if (filas.length === 0) {
     return (
       <p className="rounded-field border border-dashed border-admin-line bg-admin-raised/30 px-4 py-6 text-center text-xs font-medium text-text-muted">
         Sin datos de lenguajes todavía: el cron de GitHub guarda bytes por lenguaje desde esta tarea, así que aparecerán en la próxima corrida.
@@ -52,83 +45,76 @@ export function LanguagesBarChart({ data }: LanguagesBarChartProps) {
     );
   }
 
+  const animado = filas.length >= MINIMO_PARA_TICKER;
+  const resumen = filas.map((f) => `${f.nombre} ${decimal(f.porcentaje)} %`).join(', ');
+
+  const items = (
+    <>
+      {filas.map((f) => (
+        <li key={f.nombre} className="flex items-center gap-2 whitespace-nowrap text-xs">
+          <span data-marca aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: f.color }} />
+          <span className="font-medium text-admin-ink">{f.nombre}</span>
+          <span className="tabular-nums text-text-muted">{decimal(f.porcentaje)} %</span>
+        </li>
+      ))}
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono-label text-3xs text-text-muted/60">Código</p>
-          <h3 className="text-sm font-bold text-admin-ink">Lenguajes (bytes agregados)</h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => setVerTabla((v) => !v)}
-          className="inline-flex min-h-11 items-center px-2 font-mono-label text-kicker text-primary transition-colors hover:text-primary/80"
-        >
-          {verTabla ? 'Ver gráfica' : 'Ver tabla'}
-        </button>
+    <div className="flex flex-col gap-4">
+      <div className="min-w-0">
+        <h3 className="text-sm font-bold text-admin-ink">Lenguajes</h3>
+        <p className="mt-1 text-xs font-medium text-text-muted">Bytes agregados de todos los repositorios.</p>
       </div>
 
-      {verTabla ? (
-        <div className="overflow-hidden rounded-field border border-admin-line">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-admin-raised">
-              <tr>
-                <th className="px-3 py-2 font-mono-label text-kicker text-text-muted">Lenguaje</th>
-                <th className="px-3 py-2 text-right font-mono-label text-kicker text-text-muted">Bytes</th>
-                <th className="px-3 py-2 text-right font-mono-label text-kicker text-text-muted">%</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-admin-line">
-              {filas.map((f) => (
-                <tr key={f.lenguaje}>
-                  <td className="px-3 py-1.5 text-admin-ink">{f.lenguaje}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums text-admin-ink">{formatearBytes(f.bytes)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums text-admin-ink">{f.porcentaje.toFixed(1)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <svg viewBox={`0 0 100 ${alto}`} width="100%" height={alto} preserveAspectRatio="none" role="img" aria-label="Bytes por lenguaje, de mayor a menor">
-          {filas.map((f, i) => {
-            const y = i * (ALTO_BARRA + GAP);
-            const anchoBarra = Math.max(1.5, (f.bytes / max) * 70);
-            const hover = indiceHover === i;
-            return (
-              <g key={f.lenguaje}>
-                <rect
-                  x={28}
-                  y={y}
-                  width={anchoBarra}
-                  height={ALTO_BARRA}
-                  rx={3}
-                  fill="var(--chart-1)"
-                  opacity={hover ? 1 : 0.85}
-                  onPointerEnter={() => setIndiceHover(i)}
-                  onPointerLeave={() => setIndiceHover(null)}
-                  onFocus={() => setIndiceHover(i)}
-                  onBlur={() => setIndiceHover(null)}
-                  tabIndex={0}
-                  role="img"
-                  aria-label={`${f.lenguaje}: ${formatearBytes(f.bytes)}, ${f.porcentaje.toFixed(1)} por ciento`}
-                />
-              </g>
-            );
-          })}
-        </svg>
-      )}
+      <div
+        role="img"
+        aria-label={`Reparto de lenguajes por bytes: ${resumen}`}
+        className="flex h-3.5 w-full gap-0.5 overflow-hidden rounded-full"
+      >
+        {filas.map((f) => (
+          <span
+            key={f.nombre}
+            data-segmento={f.nombre}
+            title={`${f.nombre}: ${decimal(f.porcentaje)} %`}
+            className="h-full min-w-[3px] first:rounded-l-full last:rounded-r-full"
+            style={{ flexGrow: Math.max(f.porcentaje, 0.01), flexBasis: 0, backgroundColor: f.color }}
+          />
+        ))}
+      </div>
 
-      {!verTabla && (
-        <ul className="flex flex-col gap-1.5">
-          {filas.map((f, i) => (
-            <li key={f.lenguaje} className="flex items-center justify-between gap-3 text-xs">
-              <span className={`truncate font-medium ${indiceHover === i ? 'text-admin-ink' : 'text-text-muted'}`}>{f.lenguaje}</span>
-              <span className="shrink-0 tabular-nums text-admin-ink">{f.porcentaje.toFixed(1)}%</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="tr-ticker" data-animado={animado ? 'true' : 'false'}>
+        <div className="tr-ticker-pista">
+          <ul className="tr-ticker-lista">{items}</ul>
+          {animado && (
+            <ul className="tr-ticker-lista tr-ticker-copia" aria-hidden="true">
+              {items}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="sr-only">
+        <table>
+          <caption>Lenguajes por bytes agregados</caption>
+          <thead>
+            <tr>
+              <th scope="col">Lenguaje</th>
+              <th scope="col">Bytes</th>
+              <th scope="col">Porcentaje</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f) => (
+              <tr key={f.nombre}>
+                <th scope="row">{f.nombre}</th>
+                <td>{formatearBytes(f.bytes)}</td>
+                <td>{decimal(f.porcentaje)} %</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
