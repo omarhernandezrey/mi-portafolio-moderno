@@ -101,7 +101,7 @@ function Sparkline({ data }: { data: number[] }) {
           <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.3" />
           <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" />
         </linearGradient>
-        <GlowFilter id={glowId} ancho={width} alto={height} radio={1.6} />
+        <GlowFilter id={glowId} ancho={width} alto={height} radio={3} />
       </defs>
       <polygon points={areaPoints} fill={`url(#${gradientId})`} />
       <polyline

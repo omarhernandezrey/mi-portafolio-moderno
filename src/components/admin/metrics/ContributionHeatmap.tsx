@@ -147,7 +147,7 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
             className="block overflow-visible"
           >
             <defs>
-              <GlowFilter id={idBrillo} ancho={ancho} alto={alto} radio={2.5} />
+              <GlowFilter id={idBrillo} ancho={ancho} alto={alto} radio={4} />
             </defs>
             {resto.map(pintar)}
             <g data-brillo filter={`url(#${idBrillo})`}>

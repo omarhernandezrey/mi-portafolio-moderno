@@ -19,7 +19,7 @@ export interface PuntoVivoProps {
 export function PuntoVivo({ x, y, etiqueta, ancla = 'end', color = 'var(--chart-1)', idBrillo }: PuntoVivoProps) {
   return (
     <g data-punto-vivo>
-      <circle className="tr-halo" cx={x} cy={y} r={9} fill={color} opacity={0.22} />
+      <circle className="tr-halo" cx={x} cy={y} r={14} fill={color} opacity={0.3} />
       <circle
         cx={x}
         cy={y}

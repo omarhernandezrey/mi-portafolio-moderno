@@ -15,10 +15,13 @@ export interface GlowFilterProps {
  * mismo. No lleva color propio; hereda el del elemento al que se aplica.
  */
 export function GlowFilter({ id, radio = 3, ancho, alto }: GlowFilterProps) {
+  const margen = Math.max(20, radio * 4);
   return (
-    <filter id={id} filterUnits="userSpaceOnUse" x={-20} y={-20} width={ancho + 40} height={alto + 40}>
+    <filter id={id} filterUnits="userSpaceOnUse" x={-margen} y={-margen} width={ancho + margen * 2} height={alto + margen * 2}>
       <feGaussianBlur in="SourceGraphic" stdDeviation={radio} result="brillo" />
+      {/* El desenfoque se funde dos veces: así el brillo es tan intenso como el de la tablet. */}
       <feMerge>
+        <feMergeNode in="brillo" />
         <feMergeNode in="brillo" />
         <feMergeNode in="SourceGraphic" />
       </feMerge>

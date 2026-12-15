@@ -151,10 +151,10 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
         <svg width={ancho} height={ALTO} viewBox={`0 0 ${ancho} ${ALTO}`} role="img" aria-label={etiquetaGrafica} className="block">
           <defs>
             <linearGradient id={idArea} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.32" />
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.42" />
               <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" />
             </linearGradient>
-            <GlowFilter id={idBrillo} ancho={ancho} alto={ALTO} radio={3.5} />
+            <GlowFilter id={idBrillo} ancho={ancho} alto={ALTO} radio={7} />
           </defs>
 
           {ticks.map((t) => (
@@ -199,7 +199,7 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
             className="tr-aparece"
             fill="none"
             stroke="var(--chart-1)"
-            strokeWidth={2.25}
+            strokeWidth={4.5}
             strokeLinecap="round"
             strokeLinejoin="round"
             filter={`url(#${idBrillo})`}
@@ -209,8 +209,8 @@ export function ActividadTradingChart({ data, variacion30 }: ActividadTradingCha
             pathLength={1}
             className="tr-trazo"
             fill="none"
-            stroke="var(--chart-1)"
-            strokeWidth={2.25}
+            stroke="color-mix(in srgb, var(--chart-1) 65%, var(--admin-ink))"
+            strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
           />

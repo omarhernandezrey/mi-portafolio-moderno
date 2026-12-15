@@ -90,7 +90,7 @@ export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
           className="block"
         >
           <defs>
-            <GlowFilter id={idBrillo} ancho={ancho} alto={ALTO} radio={3} />
+            <GlowFilter id={idBrillo} ancho={ancho} alto={ALTO} radio={5} />
           </defs>
 
           {ticks.map((v) => (
