@@ -26,6 +26,8 @@ const Z_TABLERO = PANTALLA.z - 0.0003;
 /** Con el hueso por debajo de esta escala la tablet está (casi) guardada. */
 const ESCALA_MINIMA = 0.5;
 const FPS_MAXIMOS = 30;
+/** Tras el revelado solo se mueven el pulso y el ticker: no merece repintar y subir la textura a 30 fps. */
+const FPS_REPOSO = 15;
 const DURACION_REVELADO = 1.1;
 const BASE_ANIMADA = /^Tablet_(Presentar|Conversar|Retirar)(_Vertical)?$/;
 const BASE_PRESENTAR = /^Tablet_Presentar(_Vertical)?$/;
@@ -240,7 +242,9 @@ export function TabletTablero({ apiRef, cubiertaRef, textos, locale }: Props) {
     const reducir = api.estado().reducir || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const animando = !reducir && base !== null && BASE_ANIMADA.test(base);
     if (!animando && !sucio.current) return;
-    if (animando && ultimoDibujo.current >= 0 && ahora - ultimoDibujo.current < 1 / FPS_MAXIMOS) return;
+    const revelado = ahora - inicio.current >= DURACION_REVELADO;
+    const fps = revelado ? FPS_REPOSO : FPS_MAXIMOS;
+    if (animando && !sucio.current && ultimoDibujo.current >= 0 && ahora - ultimoDibujo.current < 1 / fps) return;
     ultimoDibujo.current = ahora;
     sucio.current = false;
 

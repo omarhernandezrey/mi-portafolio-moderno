@@ -5,8 +5,12 @@ import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-quer
 import { crearClientePublico } from '@/lib/supabase/public';
 import { ActividadSchema, construirActividad } from '@/lib/robot/tablero/esquema';
 
-/** El cron de métricas corre una vez al día: una hora de caché sobra y protege a Supabase. */
-export const revalidate = 3600;
+/**
+ * Dinámica a propósito: con `revalidate` la ruta se prerenderiza en el build y un 503
+ * de ese momento quedaría guardado. La caché (1 h) la pone el CDN con `s-maxage`, y solo
+ * en las respuestas correctas; el cron de métricas corre una vez al día.
+ */
+export const dynamic = 'force-dynamic';
 
 const CACHE_OK = 'public, s-maxage=3600, stale-while-revalidate=86400';
 

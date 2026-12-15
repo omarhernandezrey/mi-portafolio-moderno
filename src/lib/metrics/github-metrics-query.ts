@@ -26,7 +26,7 @@ export async function obtenerUltimasMetricasPorRepo(
     .limit(300);
 
   if (error) {
-    console.error(`[admin/portafolio] github_metrics: ${error.message}`);
+    console.error(`[metrics/github-metrics-query] github_metrics: ${error.message}`);
     return null;
   }
 

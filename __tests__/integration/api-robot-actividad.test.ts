@@ -15,7 +15,7 @@ jest.mock('@/lib/supabaseServer', () => {
   throw new Error('la ruta pública no debe importar el cliente de service role');
 });
 
-import { GET, revalidate } from '@/app/api/robot/actividad/route';
+import { GET, dynamic } from '@/app/api/robot/actividad/route';
 import { ActividadSchema } from '@/lib/robot/tablero/esquema';
 import { hoyEnBogota } from '@/lib/github';
 
@@ -38,7 +38,9 @@ describe('GET /api/robot/actividad', () => {
     expect(cuerpo.commits30).toBe(6);
     expect(JSON.stringify(cuerpo)).not.toContain('repo-secreto');
     expect(mockObtener).toHaveBeenCalledWith(mockCliente);
-    expect(revalidate).toBe(3600);
+    // Dinámica: un 503 nunca se prerenderiza ni se guarda; la caché la da el CDN solo en 200.
+    expect(dynamic).toBe('force-dynamic');
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=3600');
   });
 
   it('503 genérico si la consulta falla (null), lanza o no hay filas', async () => {
