@@ -38,6 +38,26 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
+### Panel `/admin` con el estilo tablero de trading de la tablet (15 dic) — mergeada (`8c86acb`)
+
+- Omar pidió que el panel se viera como el tablero de la tablet, con brillo incluido. La excepción a la Regla de la Luz por Detrás se documentó en `DESIGN.md` y vale solo para las gráficas del panel.
+- Funciones puras compartidas por la tablet y el admin en `src/lib/metrics/series.ts`: `velasSemanales`, `mediaMovil`, `sumarCommits`, `direccionDeVariacion` y `formatearVariacion` (el signo sale del valor redondeado).
+- Primitivos SVG en `src/components/admin/metrics/trading/`: `GlowFilter`, `PuntoVivo`, `ChipVariacion` y `useCuentaHasta`.
+- Gráficas:
+  - `ActividadTradingChart` sustituye a `DailyActivityChart`: media móvil de 7 días, volumen, selector de 30 o 90 días y tooltip.
+  - `VelasSemanalesChart` es nueva.
+  - Se rehicieron lenguajes (barra apilada y ticker con botón de pausa, WCAG 2.2.2), repos (barras degradadas) y mapa de calor.
+- `StatCard` mantiene la misma API y añade contador, chip ▲/▼, sparkline con brillo y la prop `enVivo`.
+- Laboratorio solo de desarrollo en `src/app/[locale]/lab-panel/` (404 en producción, `noindex`), con datos de PRUEBA rotulados como tales.
+- **Medido:** `verify` en verde con 2427 tests. Una revisión de código y sus 6 hallazgos corregidos. Capturas del laboratorio a 375 y 1440 px.
+- **Sin medir:**
+  - el `/admin` real detrás del login (solo el laboratorio);
+  - las animaciones en un navegador real con movimiento (el contador, el trazo y el halo solo con tests).
+- **Decisiones abiertas para Omar:**
+  - la marca «EN VIVO» sobre datos que el cron actualiza a diario;
+  - la cifra de commits de 30 días repetida en el KPI y en la cabecera de la gráfica;
+  - el mapa de calor de ancho fijo en escritorio.
+
 ### Tablet: encuadre en todos los dispositivos y tablero de actividad real (14 dic) — mergeada (`a4a3f6a`), CI en verde
 
 - `5bdb547`: al girar con el chat abierto, la pantalla HTML se oculta mientras el quad proyectado no es coherente (`debeOcultarPantalla` en `src/lib/robot/tabletScreen.ts`); antes, en apaisado, se veía deformada 4 de 12 fotogramas. Dos tests de rotación en `bot.cy.ts`.
