@@ -2,21 +2,27 @@ import { MetadataRoute } from 'next';
 import { clientEnv } from '@/config/env';
 import { serviciosProgramaticos } from '@/data/servicios';
 import { ciudades, CIUDADES_INDEXABLES } from '@/data/ciudades';
-import { getAllPosts } from '@/lib/blog';
-import { getFeedPosts } from '@/lib/feed';
+import { getAllPosts, alternatesDeTraduccion } from '@/lib/blog';
+import { getFeedPosts, esPostIndexable, type FeedPost } from '@/lib/feed';
 
 // Regla: el sitemap SOLO contiene URLs indexables (200, self-canonical, sin noindex).
 // Excluidos a propósito: /status (noindex), /certificates (la ruta raíz no existe,
 // solo el catch-all), y las ~740 combinaciones servicio×ciudad retiradas (ahora 301).
+// Regla de fechas: `lastModified` es una fecha real o no se emite. Las páginas
+// estáticas, los hubs de servicio y servicio×ciudad no tienen una fecha de
+// modificación por página (PRICING_LAST_REVIEWED_* es solo el mes de revisión de
+// las escalas de precio, no de cada página), así que se omite en vez de inventarla
+// o usar la fecha del build.
 // /privacy ya no es una página propia — es un 301 a /en/privacidad.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = clientEnv.NEXT_PUBLIC_SITE_URL || 'https://omarhernandezrey.com';
-  const currentDate = new Date();
 
+  // x-default → URL en español, igual que buildMetadata (src/lib/seo.ts).
   const altPair = (path: string) => ({
     languages: {
       es: `${baseUrl}${path}`,
       en: `${baseUrl}/en${path}`,
+      'x-default': `${baseUrl}${path}`,
     },
   });
 
@@ -36,14 +42,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticSitemap: MetadataRoute.Sitemap = staticRoutes.flatMap((route) => [
     {
       url: `${baseUrl}${route.url}`,
-      lastModified: currentDate,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       alternates: altPair(route.url),
     },
     {
       url: `${baseUrl}/en${route.url}`,
-      lastModified: currentDate,
       changeFrequency: route.changeFrequency,
       priority: route.priority * 0.9,
       alternates: altPair(route.url),
@@ -54,14 +58,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const serviciosPilar: MetadataRoute.Sitemap = serviciosProgramaticos.flatMap((servicio) => [
     {
       url: `${baseUrl}/servicios/${servicio.id}`,
-      lastModified: currentDate,
       changeFrequency: 'monthly' as const,
       priority: 0.9,
       alternates: altPair(`/servicios/${servicio.id}`),
     },
     {
       url: `${baseUrl}/en/servicios/${servicio.id}`,
-      lastModified: currentDate,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
       alternates: altPair(`/servicios/${servicio.id}`),
@@ -79,14 +81,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return [
         {
           url: `${baseUrl}${path}`,
-          lastModified: currentDate,
           changeFrequency: 'monthly' as const,
           priority,
           alternates: altPair(path),
         },
         {
           url: `${baseUrl}/en${path}`,
-          lastModified: currentDate,
           changeFrequency: 'monthly' as const,
           priority: priority * 0.9,
           alternates: altPair(path),
@@ -95,30 +95,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
   );
 
-  // Blog posts — cada post existe en un solo idioma (sin hreflang cruzado,
-  // ver comentario en blog/[slug]/page.tsx sobre `singleLanguage`).
+  // Blog posts — `updated ?? date` del frontmatter. Los que tienen traducción
+  // (`translation`) llevan hreflang es/en/x-default hacia la URL propia de cada
+  // idioma; los demás existen en un solo idioma y no llevan alternates.
   const posts = await getAllPosts();
-  const blogRoutes: MetadataRoute.Sitemap = posts.map((post) => {
-    const isEnglish = post.lang === 'en';
-    return {
-      url: isEnglish ? `${baseUrl}/en/blog/${post.slug}` : `${baseUrl}/blog/${post.slug}`,
-      lastModified: new Date(post.date),
-      changeFrequency: 'monthly' as const,
-      priority: isEnglish ? 0.75 : 0.82,
-    };
-  });
+  const blogRoutes: MetadataRoute.Sitemap = await Promise.all(
+    posts.map(async (post) => {
+      const isEnglish = post.lang === 'en';
+      const languages = await alternatesDeTraduccion(post, baseUrl);
+      return {
+        url: isEnglish ? `${baseUrl}/en/blog/${post.slug}` : `${baseUrl}/blog/${post.slug}`,
+        lastModified: new Date(post.updated ?? post.date),
+        changeFrequency: 'monthly' as const,
+        priority: isEnglish ? 0.75 : 0.82,
+        ...(languages ? { alternates: { languages } } : {}),
+      };
+    }),
+  );
 
-  // Posts de comunidad publicados — igual que el blog, un post existe en
+  // Posts de comunidad INDEXABLES (esPostIndexable) — igual que el blog, un post existe en
   // un solo idioma (sin hreflang cruzado). getFeedPosts limita a 50 por
   // página (mismo cap que la API pública), así que paginamos hasta 10
   // páginas (500 posts) para cubrir el crecimiento del feed.
-  const feedPosts = [];
+  const feedPosts: FeedPost[] = [];
   for (let page = 1; page <= 10; page++) {
     const { posts: pagePosts, hasMore } = await getFeedPosts({ page, limit: 50 });
     feedPosts.push(...pagePosts);
     if (!hasMore) break;
   }
-  const feedRoutes: MetadataRoute.Sitemap = feedPosts.map((post) => {
+  const feedRoutes: MetadataRoute.Sitemap = feedPosts.filter(esPostIndexable).map((post) => {
     const isEnglish = post.lang === 'en';
     return {
       url: isEnglish ? `${baseUrl}/en/comunidad/${post.id}` : `${baseUrl}/comunidad/${post.id}`,
