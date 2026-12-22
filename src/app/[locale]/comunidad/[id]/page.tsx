@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
 import { ChevronLeft } from 'lucide-react';
 import { buildMetadata, SITE_URL } from '@/lib/seo';
-import { getFeedPostById, getFeedComments } from '@/lib/feed';
+import { getFeedPostById, getFeedComments, esPostIndexable } from '@/lib/feed';
 import { Link } from '@/i18n/navigation';
 import JsonLd from '@/components/seo/JsonLd';
 import FeedPostCard from '@/components/feed/FeedPostCard';
@@ -32,6 +32,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ogSubtitle: isEn ? 'Community' : 'Comunidad',
     image: post.image_urls[0] ?? undefined,
     singleLanguage: true,
+    // Lo delgado sigue visible y enlazado, pero fuera del índice (follow se mantiene).
+    noIndex: !esPostIndexable(post),
   });
 }
 
