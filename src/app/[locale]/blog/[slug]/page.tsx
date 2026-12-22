@@ -1,7 +1,7 @@
 import React from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
-import { getPostBySlug, getAllPosts, getRelatedPosts, getFaqSection } from '@/lib/blog';
+import { getPostBySlug, getAllPosts, getRelatedPosts, getFaqSection, alternatesDeTraduccion } from '@/lib/blog';
 import { extractHeadings, slugifyHeading } from '@/lib/blogToc';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
@@ -255,6 +255,7 @@ export async function generateMetadata({
 
   const isEnglish = post.lang === 'en';
   const path = isEnglish ? `${BASE_URL}/en/blog/${slug}` : `${BASE_URL}/blog/${slug}`;
+  const languages = await alternatesDeTraduccion(post, BASE_URL);
   // Título absoluto: los `title` de posts son largos y descriptivos (se usan
   // como H1 en la página); `seoTitle` (≤60 chars) es lo que se manda a
   // <title>/OG/Twitter para no truncarse en resultados de búsqueda.
@@ -268,10 +269,11 @@ export async function generateMetadata({
     description: post.description,
     keywords: post.tags,
     authors: [{ name: post.author, url: `${BASE_URL}/#person` }],
-    // Sin hreflang: cada post existe en un solo idioma, no hay par equivalente
-    // que declarar (y un x-default hacia /blog era una señal inválida).
+    // hreflang solo si el post declara una traducción real (`translation` en el
+    // frontmatter); sin par no se emite (un x-default hacia /blog era inválido).
     alternates: {
       canonical: path,
+      ...(languages ? { languages } : {}),
     },
     openGraph: {
       title,

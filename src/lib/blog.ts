@@ -17,6 +17,8 @@ export interface PostMetadata {
   image?: string;
   author: string;
   lang?: 'es' | 'en';
+  /** Slug del post equivalente en el otro idioma (para hreflang). Opcional. */
+  translation?: string;
   readingTime?: number;
   wordCount?: number;
 }
@@ -73,6 +75,28 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
     lang: (data as PostMetadata).lang || 'es',
     ...(data as Omit<PostMetadata, 'slug' | 'readingTime' | 'wordCount'>),
   };
+}
+
+/**
+ * hreflang entre un post y su traducción. Cada alternate apunta a la URL PROPIA
+ * de su idioma (es → /blog/<slug-es>, en → /en/blog/<slug-en>): nunca a
+ * /en/blog/<slug-es>, que redirige (ver src/i18n/routing.ts). Devuelve
+ * undefined si el post no declara par, si el par no existe o si está en el
+ * mismo idioma.
+ */
+export async function alternatesDeTraduccion(
+  post: Pick<PostMetadata, 'slug' | 'lang' | 'translation'>,
+  baseUrl: string,
+): Promise<Record<'es' | 'en' | 'x-default', string> | undefined> {
+  if (!post.translation) return undefined;
+  const par = await getPostBySlug(post.translation);
+  if (!par) return undefined;
+  const lang = post.lang ?? 'es';
+  if ((par.lang ?? 'es') === lang) return undefined;
+  const slugEs = lang === 'es' ? post.slug : par.slug;
+  const slugEn = lang === 'en' ? post.slug : par.slug;
+  const es = `${baseUrl}/blog/${slugEs}`;
+  return { es, en: `${baseUrl}/en/blog/${slugEn}`, 'x-default': es };
 }
 
 export interface FaqItem {
