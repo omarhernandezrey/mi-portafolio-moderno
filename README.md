@@ -5,8 +5,7 @@
   <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=3178C6" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white&labelColor=61DAFB" alt="React" />
   <img src="https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white&labelColor=06B6D4" alt="Tailwind" />
-  <img src="https://img.shields.io/badge/Tests-2481%20Passing-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Tests" />
-  <img src="https://img.shields.io/badge/Suites-189-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Suites" />
+  <a href="https://github.com/omarhernandezrey/mi-portafolio-moderno/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/omarhernandezrey/mi-portafolio-moderno/test.yml?branch=main&style=for-the-badge&label=Tests&logo=jest&logoColor=white" alt="Estado de la suite de tests en main" /></a>
 </p>
 
 <p align="center">
@@ -237,7 +236,7 @@ Las métricas de campo se registran en Supabase con `WebVitalsReporter` (tabla `
 
 ## 🏆 Feature Completeness Matrix
 
-### Core Features (2481 tests en 189 suites)
+### Core Features
 
 | Área | Estado | Tests |
 |------|--------|-------|
@@ -359,11 +358,11 @@ __tests__/                         # Jest (unit e integration)
 ### Test Results
 
 ```
-Test Suites: 189 passed, 189 total
-Tests:       2481 passed, 2481 total
+Test Suites: 192 passed, 192 total
+Tests:       2499 passed, 2499 total
 ```
 
-Salida de `npm run verify` (puerta de calidad del repositorio).
+Salida de `npm run verify` (puerta de calidad del repositorio) del 22 de diciembre de 2026. La cifra crece con cada tarea: el estado al día lo da la insignia de CI de la cabecera.
 
 ---
 
@@ -373,7 +372,7 @@ Salida de `npm run verify` (puerta de calidad del repositorio).
 
 ```yaml
 Jobs (4 parallel):
-├── unit-integration:  Jest (2481 tests)
+├── unit-integration:  Jest (unitarias e integración)
 ├── build:            next build verification
 ├── security:         npm audit + check-no-hardcode (bloqueante)
 └── e2e:              Cypress tests (main only)
