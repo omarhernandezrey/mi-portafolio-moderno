@@ -36,7 +36,7 @@ export interface FeedComment {
   created_at: string;
 }
 
-/** Largo mínimo del cuerpo (en caracteres) para que un post de la dueña se indexe. */
+/** Largo mínimo del cuerpo (en caracteres) para que un post con rol `owner` se indexe. */
 export const MIN_CARACTERES_INDEXABLE = 400;
 
 /**
