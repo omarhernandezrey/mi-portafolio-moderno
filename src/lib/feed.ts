@@ -40,7 +40,7 @@ export interface FeedComment {
 export const MIN_CARACTERES_INDEXABLE = 400;
 
 /**
- * Solo se indexa lo sustancial: posts de la dueña (`owner`) que son proyecto o
+ * Solo se indexa lo sustancial: posts con rol `owner` que son proyecto o
  * skill, o cuyo cuerpo alcanza MIN_CARACTERES_INDEXABLE. El resto (y todo lo
  * de visitantes) queda `noindex, follow` y fuera del sitemap, pero visible.
  */

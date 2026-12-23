@@ -16,6 +16,7 @@ import ArticleToc from '@/components/blog/ArticleToc';
 import ShareButtons from '@/components/blog/ShareButtons';
 import BlogNewsletterCTA from '@/components/blog/BlogNewsletterCTA';
 import { getPrimaryTopic } from '@/data/blogTopics';
+import { buildBlogPostingSchema } from '@/lib/seoSchemas';
 
 const BASE_URL = 'https://omarhernandezrey.com';
 
@@ -356,41 +357,14 @@ export default async function BlogPostPage({
       : []),
   ];
 
-  const blogPostingSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    '@id': path,
-    headline: post.title,
-    description: post.description,
-    keywords: post.tags.join(', '),
-    datePublished: post.date,
-    dateModified: post.updated ?? post.date,
-    wordCount: post.wordCount,
-    timeRequired: `PT${post.readingTime}M`,
-    inLanguage: isEnglish ? 'en' : 'es',
-    articleSection: topic?.label ?? post.tags[0] ?? 'Desarrollo Web',
-    author: {
-      '@type': 'Person',
-      '@id': `${BASE_URL}/#person`,
-      name: post.author ?? 'Omar Hernández Rey',
-      url: BASE_URL,
-    },
-    publisher: {
-      '@type': 'Organization',
-      '@id': `${BASE_URL}/#organization`,
-      name: 'Omar Hernández Rey',
-      logo: { '@type': 'ImageObject', url: `${BASE_URL}/favicon.png` },
-    },
-    image: { '@type': 'ImageObject', url: ogImageUrl, width: 1200, height: 630 },
-    url: path,
-    mainEntityOfPage: { '@type': 'WebPage', '@id': path },
-    isPartOf: { '@id': `${BASE_URL}/#website` },
-    speakable: {
-      '@type': 'SpeakableSpecification',
-      cssSelector: ['article h1', 'article h2', 'article p:first-of-type'],
-    },
-    about: post.tags.map((tag) => ({ '@type': 'Thing', name: tag })),
-  };
+  const blogPostingSchema = buildBlogPostingSchema({
+    baseUrl: BASE_URL,
+    path,
+    ogImageUrl,
+    topicLabel: topic?.label,
+    isEnglish,
+    post,
+  });
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
