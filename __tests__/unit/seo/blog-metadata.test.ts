@@ -12,6 +12,7 @@ jest.mock('@/components/blog/ShareButtons', () => ({ __esModule: true, default: 
 jest.mock('@/components/blog/BlogNewsletterCTA', () => ({ __esModule: true, default: () => null }));
 
 import { generateMetadata } from '@/app/[locale]/blog/[slug]/page';
+import { getPostBySlug } from '@/lib/blog';
 
 const BASE = 'https://omarhernandezrey.com';
 const meta = (locale: string, slug: string) => generateMetadata({ params: Promise.resolve({ locale, slug }) });
@@ -35,8 +36,19 @@ describe('blog/[slug] generateMetadata', () => {
     expect(m.alternates?.languages).toBeUndefined();
   });
 
-  it('modifiedTime es updated ?? date', async () => {
+  it('modifiedTime es `updated` cuando el post se revisó', async () => {
+    const post = await getPostBySlug('cuanto-cuesta-ecommerce-colombia');
+    expect(post?.updated).toBeDefined();
+    expect(post?.updated).not.toBe(post?.date);
     const m = await meta('es', 'cuanto-cuesta-ecommerce-colombia');
-    expect(m.openGraph).toMatchObject({ modifiedTime: '2026-05-11' });
+    expect(m.openGraph).toMatchObject({ publishedTime: post?.date, modifiedTime: post?.updated });
+  });
+
+  it('modifiedTime es `date` cuando el post no tiene revisión', async () => {
+    const post = await getPostBySlug('why-hire-colombian-developer-2026');
+    expect(post?.date).toBeDefined();
+    expect(post?.updated).toBeUndefined();
+    const m = await meta('en', 'why-hire-colombian-developer-2026');
+    expect(m.openGraph).toMatchObject({ modifiedTime: post?.date });
   });
 });

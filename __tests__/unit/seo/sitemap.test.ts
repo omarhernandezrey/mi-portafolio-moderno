@@ -9,6 +9,7 @@ jest.mock('@/lib/feed', () => ({
 }));
 
 import sitemap from '@/app/sitemap';
+import { getAllPosts } from '@/lib/blog';
 
 const BASE = 'https://omarhernandezrey.com';
 const CENTINELA = '2031-07-07T10:00:00.000Z';
@@ -78,10 +79,32 @@ describe('sitemap', () => {
     }
   });
 
-  it('las entradas de blog usan updated ?? date, no la fecha del día', async () => {
+  it('las entradas de blog usan updated ?? date del frontmatter', async () => {
     const entradas = await sitemap();
-    const e = entradas.find((x) => x.url === `${BASE}/blog/cuanto-cuesta-ecommerce-colombia`);
-    expect(e?.lastModified).toEqual(new Date('2026-05-11'));
+    const posts = await getAllPosts();
+    const revisados = posts.filter((p) => p.updated);
+    // El caso solo prueba algo si hay posts de las dos clases.
+    expect(revisados.length).toBeGreaterThan(0);
+    expect(revisados.length).toBeLessThan(posts.length);
+    for (const p of posts) {
+      const url = p.lang === 'en' ? `${BASE}/en/blog/${p.slug}` : `${BASE}/blog/${p.slug}`;
+      expect(entradas.find((x) => x.url === url)?.lastModified).toEqual(new Date(p.updated ?? p.date));
+    }
+    for (const p of revisados) expect(p.updated).not.toBe(p.date);
+  });
+
+  it('una fecha ilegible se omite en vez de emitirse inválida', async () => {
+    getFeedPosts.mockResolvedValue({
+      posts: [post('fecha-rota', { category: 'proyecto', created_at: 'no-es-una-fecha' })],
+      hasMore: false,
+    });
+    const entradas = await sitemap();
+    const rota = entradas.find((e) => e.url === `${BASE}/comunidad/fecha-rota`);
+    expect(rota).toBeDefined();
+    expect(rota?.lastModified).toBeUndefined();
+    for (const e of entradas) {
+      if (e.lastModified !== undefined) expect(Number.isNaN(new Date(e.lastModified).getTime())).toBe(false);
+    }
   });
 
   it('un post de blog con par lleva alternates es/en/x-default propios; sin par no lleva', async () => {

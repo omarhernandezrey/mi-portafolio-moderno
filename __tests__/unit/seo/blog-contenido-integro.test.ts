@@ -63,3 +63,22 @@ describe('sintaxis que rompe la compilación de MDX', () => {
     expect(rotos).toEqual([]);
   });
 });
+
+describe('fechas del frontmatter', () => {
+  it('`date` y `updated` son fechas AAAA-MM-DD que existen', async () => {
+    const posts = await getAllPosts();
+    const malas: string[] = [];
+    for (const p of posts) {
+      for (const [campo, valor] of [['date', p.date], ['updated', p.updated]] as const) {
+        if (valor === undefined) continue;
+        const fecha = new Date(valor);
+        const legible =
+          /^\d{4}-\d{2}-\d{2}$/.test(valor) &&
+          !Number.isNaN(fecha.getTime()) &&
+          fecha.toISOString().slice(0, 10) === valor;
+        if (!legible) malas.push(`${p.slug}: ${campo} = ${valor}`);
+      }
+    }
+    expect(malas).toEqual([]);
+  });
+});

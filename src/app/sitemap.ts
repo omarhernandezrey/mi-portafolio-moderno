@@ -5,6 +5,12 @@ import { ciudades, CIUDADES_INDEXABLES } from '@/data/ciudades';
 import { getAllPosts, alternatesDeTraduccion } from '@/lib/blog';
 import { getFeedPosts, esPostIndexable, type FeedPost } from '@/lib/feed';
 
+/** Fecha real o nada: un valor ilegible no debe emitirse ni tumbar el sitemap entero. */
+function fechaValida(valor: string): Date | undefined {
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime()) ? undefined : fecha;
+}
+
 // Regla: el sitemap SOLO contiene URLs indexables (200, self-canonical, sin noindex).
 // Excluidos a propósito: /status (noindex), /certificates (la ruta raíz no existe,
 // solo el catch-all), y las ~740 combinaciones servicio×ciudad retiradas (ahora 301).
@@ -105,7 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const languages = await alternatesDeTraduccion(post, baseUrl);
       return {
         url: isEnglish ? `${baseUrl}/en/blog/${post.slug}` : `${baseUrl}/blog/${post.slug}`,
-        lastModified: new Date(post.updated ?? post.date),
+        lastModified: fechaValida(post.updated ?? post.date),
         changeFrequency: 'monthly' as const,
         priority: isEnglish ? 0.75 : 0.82,
         ...(languages ? { alternates: { languages } } : {}),
@@ -127,7 +133,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const isEnglish = post.lang === 'en';
     return {
       url: isEnglish ? `${baseUrl}/en/comunidad/${post.id}` : `${baseUrl}/comunidad/${post.id}`,
-      lastModified: new Date(post.created_at),
+      lastModified: fechaValida(post.created_at),
       changeFrequency: 'weekly' as const,
       priority: 0.6,
     };
