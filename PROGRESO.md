@@ -8,17 +8,17 @@
 > evidencia de cada tanda.
 
 **Última actualización:** 2026-12-22
-**Rama en curso:** `feat/seo-geo-base` (SEO + GEO, Tanda 1, PR 1). **Está solo en local, sin subir, a la espera del visto bueno de Omar.** `main` sigue en `1984af4` y producción no ha cambiado, salvo el dominio `www` (certificado renovado y 308 a la raíz, hecho en Vercel el 22 dic).
+**Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2), apilada sobre `feat/seo-geo-base` (PR 1). **Las dos están solo en local, sin subir, a la espera del visto bueno de Omar.** `main` sigue en `1984af4` y producción no ha cambiado, salvo el dominio `www` (certificado renovado y 308 a la raíz, hecho en Vercel el 22 dic).
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 2499 tests en 192 suites · typecheck 0 · 0 errores de lint (en `feat/seo-geo-base`; `main` sigue con 2426 en 179)
+**Suite:** 2521 tests en 193 suites · typecheck 0 · 0 errores de lint (en `feat/seo-identidad-ingeniero`; `feat/seo-geo-base` tiene 2499 en 192 y `main` sigue con 2426 en 179)
 
-### ▶ SEO + GEO (22 dic) — Tanda 1 en curso. Empieza aquí
+### ▶ SEO + GEO (22 dic) — Tanda 1 hecha en local, sin subir. Empieza aquí
 
 Omar pidió «lo mejor en posicionamiento SEO y GEO» y aprobó adelantar esta
 Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 `~/.claude/plans/typed-singing-turtle-of-83866a3e-a735-4287-b318-1cecf5252786.md`
-(fuera del repo). Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, fila del 22 dic.
+(fuera del repo). Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic.
 
 **Decisiones de Omar (no reabrir):**
 - Dos frentes: Home, Sobre mí y Proyectos posicionan «Ingeniero de Software»; `/servicios`, `/blog` y `/calculadora` siguen vendiendo freelance.
@@ -34,9 +34,16 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - `.github/workflows/indexnow.yml`: llama a `/api/indexnow` tras cada despliegue. No hace nada hasta estar en `main`.
 - El post `cuanto-cuesta-sitio-web-colombia-2026` había perdido 7 secciones en un commit anterior: restauradas. El «desde» del e-commerce básico de 4 posts sale de `src/data/precios.ts` y lo vigila `__tests__/unit/seo/blog-precio-ecommerce.test.ts`.
 
+**Hecho en `feat/seo-identidad-ingeniero` (verify en verde sobre `51d4c70`; build real y 31 comprobaciones con `next start`):**
+- La home y los valores por defecto del root layout toman título, descripción, keywords e imagen Open Graph de `src/lib/seoHome.ts`: «Omar Hernández Rey | Ingeniero de Software Full Stack» / «… | Full Stack Software Engineer», sin precio ni «contrata».
+- h1 del hero (`hero.h1`): «Ingeniero de Software · Desarrollador Web Full Stack» / «Software Engineer · Full Stack Web Developer». El resto de la home no cambió.
+- `OMAR_PROFILE.jobTitle` es «Software Engineer». **Su `description` también es el resumen del CV en PDF** (`src/lib/cv/gatherCvData.ts`) y la primera línea de `/llms.txt`.
+- JSON-LD: la home ya no declara `ProfessionalService`; `/servicios` usa `SERVICE_CATALOG_ID` (un solo `@id` en los dos idiomas); `/sobre-mi` declara `ProfilePage` con la persona global `#person`; el grafo del layout vive en `buildSiteGraph()` (`src/lib/seoSchemas.ts`).
+- Tests: `__tests__/unit/seo/home-seo.test.ts` y `schemas.test.ts`. Incluyen guardas sobre el código fuente de `layout.tsx`, la home y `/sobre-mi`, porque son componentes de servidor que Jest no renderiza.
+
 **Siguiente, en orden:**
-1. **Visto bueno de Omar** para subir la rama, abrir el PR y mergear (el merge despliega a producción). Después: `gh run watch`, `gh run list --workflow=indexnow.yml` (será la primera ejecución real de ese workflow), repetir contra producción las comprobaciones del build y validar 4 URLs en validator.schema.org.
-2. **PR 2, rama `feat/seo-identidad-ingeniero`** (aprobado en el plan, sin empezar): título, descripción y h1 de la home como «Ingeniero de Software», `OMAR_PROFILE.jobTitle`, sacar `ProfessionalService` de la home, `ProfilePage` en `/sobre-mi`. Toca UI: `impeccable context` y `craft-floor.md` antes de editar; captura del hero a 375 px antes y después.
+1. **Visto bueno de Omar** para subir las dos ramas, abrir los PR y mergear en orden: primero `feat/seo-geo-base`, luego `feat/seo-identidad-ingeniero` (cada merge despliega a producción). Después de cada uno: `gh run watch`, `gh run list --workflow=indexnow.yml` (será la primera ejecución real de ese workflow), repetir contra producción las comprobaciones del build y validar 4 URLs en validator.schema.org. Tras el PR 2, enviar `/` y `/en` a IndexNow con el `workflow_dispatch` de `indexnow.yml`.
+2. **Decisiones de Omar sobre lo que el PR 2 dejó fuera** (ver «Decisiones que esperan a Omar»).
 3. Tandas 2 a 5 (rendimiento de la home, páginas de proyecto, landings de ciudad, medición): **sin aprobar**. Dato de partida de la Tanda 2: home móvil con LCP p75 6,8 s y CLS p75 0,23 en 28 días de `analytics_vitals`.
 
 **Línea base de rutas para la Tanda 2** (`next build` sobre `d9d0387`, 408 páginas generadas):
@@ -44,11 +51,15 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - Dinámicas (ƒ): **las 15 rutas públicas bajo `/[locale]`**, sin excepción: home, `blog`, `blog/[slug]`, `calculadora`, `comunidad`, `comunidad/[id]`, `faq`, `lab-panel`, `privacidad`, `recursos`, `robot-lab`, `servicios`, `servicios/[servicio]`, `servicios/[servicio]/[ciudad]` y `sobre-mi`. También las 91 de `/api` y todo `/admin`.
 - Ninguna ruta sale como SSG (●). Es el punto de partida del hallazgo «ninguna página pública se sirve cacheada».
 
-**Desvío del plan, declarado:** el plan pedía tests de JSON-LD de home, servicio, ciudad y post. Están los de ciudad y post (`__tests__/unit/seo/schemas.test.ts`). El de la home va en el PR 2, que es quien la cambia; el de la página de servicio queda pendiente.
+**Desvío del plan, declarado:** el plan pedía tests de JSON-LD de home, servicio, ciudad y post. Están los de ciudad y post (`__tests__/unit/seo/schemas.test.ts`). El de la home llegó con el PR 2 (`home-seo.test.ts` y `buildSiteGraph` en `schemas.test.ts`); el de la página de servicio queda pendiente.
 
 **Decisiones que esperan a Omar:**
 - Los posts de precios citan otros «desde» que no coinciden con `precios.ts` (landing 1,2 M frente a 249.000; corporativo 4 M frente a 690.000). ¿Describen el mercado o sus tarifas? Solo se alineó el e-commerce básico, que es lo que pidió.
 - Los posts en inglés ahora dicen COP 990.000; su nota previa era que el inglés llevaría su propia especificación de precios.
+- `/sobre-mi` sigue titulándose «Sobre Mí | Desarrollador Full Stack Colombia» y su subtítulo visible dice «Desarrollador Web Full Stack». Su decisión fue que Sobre mí posicione «Ingeniero de Software», pero el plan aprobado solo cubría su JSON-LD: cambiar esos textos espera su visto bueno.
+- `Organization.name` del JSON-LD global sigue siendo «Omar Hernández Rey — Desarrollo Web Full Stack» (es la cara freelance). Se dejó igual a propósito.
+- La imagen Open Graph de `/en` lleva en español la pastilla «PORTAFOLIO PROFESIONAL» y «Powered by Next.js & IA»: `src/app/api/og/route.tsx` no distingue idioma, y su subtítulo por defecto sigue siendo «Full Stack Web Developer». Ya era así antes de esta tanda; no se tocó.
+- `src/lib/invoices/generate.ts:113` imprime en las facturas «NIT: 123456789-0», que parece un dato de relleno. No se tocó: el número real solo lo sabe Omar.
 - A su cargo: export de Search Console (Rendimiento → Páginas, 3 meses, e Indexación → Páginas), titular de LinkedIn y bio de GitHub acordes a la nueva identidad, reenviar el sitemap en Bing Webmaster.
 
 **Trampas conocidas (no repetir):**
