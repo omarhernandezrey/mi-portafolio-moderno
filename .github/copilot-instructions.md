@@ -1,5 +1,10 @@
 # Copilot Instructions - Mi Portafolio Moderno
 
+> **Antes de cualquier otra cosa, lee `PROGRESO.md`** (raíz del repo). Dice dónde
+> quedó el trabajo y qué preguntas hay que hacerle a Omar antes de empezar otra
+> tarea. Después lee `CLAUDE.md`: es la guía para agentes de este proyecto y, si
+> algo de este archivo la contradice, manda `CLAUDE.md`.
+
 ## Arquitectura General
 
 Este es un portafolio web moderno construido con **Next.js 15** (App Router), **React 19**, **TypeScript** y **Tailwind CSS**. El proyecto usa arquitectura de componentes con separación clara entre lógica de cliente y servidor.
