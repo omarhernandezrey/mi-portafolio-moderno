@@ -77,6 +77,27 @@ describe.each(['src/app/layout.tsx', 'src/app/[locale]/page.tsx'])('%s', (ruta) 
   });
 });
 
+describe('src/app/[locale]/sobre-mi/page.tsx', () => {
+  const fuente = readFileSync(join(process.cwd(), 'src/app/[locale]/sobre-mi/page.tsx'), 'utf8');
+
+  it('declara la persona con buildProfilePageSchema y no con un Person propio', () => {
+    expect(fuente).toMatch(/<JsonLd data=\{buildProfilePageSchema\(\{ isEn \}\)\} \/>/);
+    expect(fuente).not.toMatch(/['"]@type['"]:\s*['"]Person['"]/);
+  });
+});
+
+// PRODUCT.md: «Se presenta primero como "Ingeniero de Software" y después como
+// "Desarrollador Web Full Stack"». El h1 es lo primero que lee un buscador.
+describe('h1 del hero', () => {
+  const h1 = (locale: string): string =>
+    (JSON.parse(readFileSync(join(process.cwd(), `src/locales/${locale}/common.json`), 'utf8')) as { hero: { h1: string } }).hero.h1;
+
+  it('abre con la identidad de ingeniero y sigue con la de desarrollador', () => {
+    expect(h1('es')).toBe('Ingeniero de Software · Desarrollador Web Full Stack');
+    expect(h1('en')).toBe('Software Engineer · Full Stack Web Developer');
+  });
+});
+
 describe('homeSeo: idioma', () => {
   it('cualquier locale distinto de "en" cae en español', () => {
     expect(homeSeo('fr').locale).toBe('es');

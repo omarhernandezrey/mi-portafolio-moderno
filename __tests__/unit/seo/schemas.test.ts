@@ -128,6 +128,19 @@ describe('buildSiteGraph (grafo global del layout)', () => {
     for (const u of same) expect(u.startsWith('https://')).toBe(true);
   });
 
+  it('no pierde lo que ya emitía el layout antes de mudarse a src/lib', () => {
+    const p = de('Person');
+    expect(p.worksFor).toEqual({ '@type': 'Organization', '@id': `${BASE}/#organization` });
+    expect(p.description).toBeTruthy();
+    expect((p.knowsAbout as string[]).length).toBeGreaterThan(0);
+    expect(p.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Bogotá', addressCountry: 'CO' });
+    const o = de('Organization');
+    expect(o.founder).toEqual({ '@type': 'Person', '@id': `${BASE}/#person` });
+    expect((o.contactPoint as { telephone?: string }).telephone).toBeTruthy();
+    expect(o.areaServed).toEqual(['CO', 'US', 'MX', 'AR', 'CL', 'PE']);
+    expect(de('WebSite').inLanguage).toEqual(['es', 'en']);
+  });
+
   it('WebSite y Organization conservan sus campos', () => {
     const w = de('WebSite');
     expect(w.name).toBe('Omar Hernández Rey');
@@ -154,6 +167,19 @@ describe('buildProfilePageSchema (/sobre-mi)', () => {
     expect(en.url).toBe(`${BASE}/en/sobre-mi`);
     expect(en.inLanguage).toBe('en');
     expect(es.isPartOf).toEqual({ '@id': `${BASE}/#website` });
+  });
+
+  it('la persona conserva formación, teléfono y dirección en ambos idiomas', () => {
+    for (const pagina of [es, en]) {
+      expect(pagina.mainEntity.alumniOf.map((a) => a.name)).toEqual([
+        'Politécnico Grancolombiano',
+        'Servicio Nacional de Aprendizaje (SENA)',
+        'Talento Tech Bogotá - Ministerio TIC',
+      ]);
+      expect(pagina.mainEntity.telephone).toBeTruthy();
+      expect(pagina.mainEntity.address.addressLocality).toBe('Bogotá');
+      expect(pagina.mainEntity.jobTitle).toBe('Software Engineer');
+    }
   });
 
   it('la persona usa el mismo @id global en ambos idiomas', () => {
