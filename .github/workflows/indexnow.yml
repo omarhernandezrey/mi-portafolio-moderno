@@ -63,7 +63,7 @@ jobs:
           OUT="$RUNNER_TEMP/payload.json"
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "${MANUAL_URLS//[[:space:]]/}" ]; then
-            MANUAL_URLS="$MANUAL_URLS" node scripts/indexnow-urls.mjs "$BASE" --manual > "$OUT"
+            printf '%s' "$MANUAL_URLS" | node scripts/indexnow-urls.mjs "$BASE" --manual > "$OUT"
           else
             mapfile -t FILES < <(git diff --name-only --diff-filter=AMR HEAD~1 HEAD -- content/blog | grep -E '\.mdx$' || true)
             if [ "${#FILES[@]}" -eq 0 ]; then

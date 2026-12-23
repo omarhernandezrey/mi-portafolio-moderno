@@ -6,7 +6,7 @@
  *
  * Uso:
  *   node scripts/indexnow-urls.mjs <urlBase> <archivo.mdx> [...]
- *   MANUAL_URLS="..." node scripts/indexnow-urls.mjs <urlBase> --manual
+ *   printf '%s' "$LISTA" | node scripts/indexnow-urls.mjs <urlBase> --manual   (URLs por stdin)
  *
  * Sale con código 1 y mensaje en stderr si algo no es válido.
  */
@@ -73,7 +73,7 @@ function main(argv) {
   if (!base) throw new Error('Falta la URL base');
   let urls;
   if (resto[0] === '--manual') {
-    urls = urlsManuales(base, process.env.MANUAL_URLS);
+    urls = urlsManuales(base, readFileSync(0, 'utf8'));
   } else {
     const archivos = resto.map((ruta) => ({ ruta, contenido: readFileSync(ruta, 'utf8') }));
     urls = urlsDesdeArchivos(base, archivos);
