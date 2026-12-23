@@ -1,0 +1,112 @@
+name: IndexNow
+
+# Avisa a IndexNow (Bing y compatibles) de los posts del blog que cambiaron en
+# un despliegue a producción. También se puede lanzar a mano con una lista de URLs.
+# Nota: GitHub solo dispara `deployment_status` con el workflow de la rama por defecto.
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'URLs a enviar, separadas por espacios o saltos de línea (vacío = posts del último commit)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  indexnow:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Comprobar secrets
+        id: secrets
+        shell: bash
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Secrets no configurados. Saltando IndexNow."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout del commit desplegado
+        if: steps.secrets.outputs.ok == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+          fetch-depth: 2
+
+      - name: Construir lista de URLs
+        id: payload
+        if: steps.secrets.outputs.ok == 'true'
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_URLS: ${{ github.event.inputs.urls }}
+        run: |
+          set -euo pipefail
+          BASE="${SITE_URL%/}"
+          OUT="$RUNNER_TEMP/payload.json"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "${MANUAL_URLS//[[:space:]]/}" ]; then
+            printf '%s' "$MANUAL_URLS" | node scripts/indexnow-urls.mjs "$BASE" --manual > "$OUT"
+          else
+            mapfile -t FILES < <(git diff --name-only --diff-filter=AMR HEAD~1 HEAD -- content/blog | grep -E '\.mdx$' || true)
+            if [ "${#FILES[@]}" -eq 0 ]; then
+              echo "::notice::Ningún post del blog cambió en este despliegue. No se llama a IndexNow."
+              echo "send=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            node scripts/indexnow-urls.mjs "$BASE" "${FILES[@]}" > "$OUT"
+          fi
+
+          COUNT="$(jq '.urls | length' "$OUT")"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::notice::Sin URLs válidas que enviar. No se llama a IndexNow."
+            echo "send=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "URLs a enviar: $COUNT"
+          jq -r '.urls[]' "$OUT"
+          echo "send=true" >> "$GITHUB_OUTPUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Enviar a /api/indexnow
+        if: steps.secrets.outputs.ok == 'true' && steps.payload.outputs.send == 'true'
+        shell: bash
+        env:
+          PAYLOAD_FILE: ${{ steps.payload.outputs.file }}
+        run: |
+          set -euo pipefail
+          RESP="$RUNNER_TEMP/response.json"
+          HTTP_CODE="$(curl -sS -o "$RESP" -w '%{http_code}' -X POST "${SITE_URL%/}/api/indexnow" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            --data @"$PAYLOAD_FILE")"
+          echo "HTTP $HTTP_CODE"
+          head -c 500 "$RESP" || true
+          echo
+          case "$HTTP_CODE" in
+            2??) ;;
+            *) echo "::error::/api/indexnow respondió HTTP $HTTP_CODE"; exit 1 ;;
+          esac
+          # El endpoint devuelve 200 aunque IndexNow rechace; el estado real va en el cuerpo.
+          UPSTREAM="$(jq -r '.status // empty' "$RESP")"
+          case "$UPSTREAM" in
+            200|202) echo "IndexNow aceptó las URLs (estado $UPSTREAM)." ;;
+            *) echo "::error::IndexNow respondió estado '${UPSTREAM:-desconocido}'"; exit 1 ;;
+          esac

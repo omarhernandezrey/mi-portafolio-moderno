@@ -119,7 +119,8 @@ export default function FeedPostCard({
         <a
           href={post.link_url}
           target="_blank"
-          rel="noopener noreferrer"
+          // Enlace aportado por un visitante: contenido de usuario, no se avala.
+          rel={post.author_role === "visitor" ? "ugc nofollow noopener noreferrer" : "noopener noreferrer"}
           className="block text-xs truncate hover:underline mb-3"
           style={{ color: "var(--accent-color)" }}
         >

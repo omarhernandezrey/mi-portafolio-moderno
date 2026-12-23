@@ -1,7 +1,7 @@
 import React from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
-import { getPostBySlug, getAllPosts, getRelatedPosts, getFaqSection } from '@/lib/blog';
+import { getPostBySlug, getAllPosts, getRelatedPosts, getFaqSection, alternatesDeTraduccion } from '@/lib/blog';
 import { extractHeadings, slugifyHeading } from '@/lib/blogToc';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
@@ -16,6 +16,7 @@ import ArticleToc from '@/components/blog/ArticleToc';
 import ShareButtons from '@/components/blog/ShareButtons';
 import BlogNewsletterCTA from '@/components/blog/BlogNewsletterCTA';
 import { getPrimaryTopic } from '@/data/blogTopics';
+import { buildBlogPostingSchema } from '@/lib/seoSchemas';
 
 const BASE_URL = 'https://omarhernandezrey.com';
 
@@ -255,6 +256,7 @@ export async function generateMetadata({
 
   const isEnglish = post.lang === 'en';
   const path = isEnglish ? `${BASE_URL}/en/blog/${slug}` : `${BASE_URL}/blog/${slug}`;
+  const languages = await alternatesDeTraduccion(post, BASE_URL);
   // Título absoluto: los `title` de posts son largos y descriptivos (se usan
   // como H1 en la página); `seoTitle` (≤60 chars) es lo que se manda a
   // <title>/OG/Twitter para no truncarse en resultados de búsqueda.
@@ -268,10 +270,11 @@ export async function generateMetadata({
     description: post.description,
     keywords: post.tags,
     authors: [{ name: post.author, url: `${BASE_URL}/#person` }],
-    // Sin hreflang: cada post existe en un solo idioma, no hay par equivalente
-    // que declarar (y un x-default hacia /blog era una señal inválida).
+    // hreflang solo si el post declara una traducción real (`translation` en el
+    // frontmatter); sin par no se emite (un x-default hacia /blog era inválido).
     alternates: {
       canonical: path,
+      ...(languages ? { languages } : {}),
     },
     openGraph: {
       title,
@@ -354,41 +357,14 @@ export default async function BlogPostPage({
       : []),
   ];
 
-  const blogPostingSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    '@id': path,
-    headline: post.title,
-    description: post.description,
-    keywords: post.tags.join(', '),
-    datePublished: post.date,
-    dateModified: post.updated ?? post.date,
-    wordCount: post.wordCount,
-    timeRequired: `PT${post.readingTime}M`,
-    inLanguage: isEnglish ? 'en' : 'es',
-    articleSection: topic?.label ?? post.tags[0] ?? 'Desarrollo Web',
-    author: {
-      '@type': 'Person',
-      '@id': `${BASE_URL}/#person`,
-      name: post.author ?? 'Omar Hernández Rey',
-      url: BASE_URL,
-    },
-    publisher: {
-      '@type': 'Organization',
-      '@id': `${BASE_URL}/#organization`,
-      name: 'Omar Hernández Rey',
-      logo: { '@type': 'ImageObject', url: `${BASE_URL}/favicon.png` },
-    },
-    image: { '@type': 'ImageObject', url: ogImageUrl, width: 1200, height: 630 },
-    url: path,
-    mainEntityOfPage: { '@type': 'WebPage', '@id': path },
-    isPartOf: { '@id': `${BASE_URL}/#website` },
-    speakable: {
-      '@type': 'SpeakableSpecification',
-      cssSelector: ['article h1', 'article h2', 'article p:first-of-type'],
-    },
-    about: post.tags.map((tag) => ({ '@type': 'Thing', name: tag })),
-  };
+  const blogPostingSchema = buildBlogPostingSchema({
+    baseUrl: BASE_URL,
+    path,
+    ogImageUrl,
+    topicLabel: topic?.label,
+    isEnglish,
+    post,
+  });
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',

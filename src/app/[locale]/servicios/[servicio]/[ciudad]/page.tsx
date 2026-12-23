@@ -18,6 +18,7 @@ import RevealText from '@/components/shared/RevealText';
 import SmoothScrollProvider from '@/components/shared/SmoothScrollProvider';
 import { servicioHeroImages, servicioSecondaryImages, globalTechBanner, unsplashUrl } from '@/data/heroImages';
 import { buildMetadata, withBrand } from '@/lib/seo';
+import { buildCityServiceSchema } from '@/lib/seoSchemas';
 import { Sparkles } from 'lucide-react';
 import ParticleField from '@/components/shared/ParticleFieldLoader';
 
@@ -246,35 +247,15 @@ export default async function ServicioCiudadPage({ params }: Props) {
 
   const base = isEn ? 'https://omarhernandezrey.com/en' : 'https://omarhernandezrey.com';
 
-  const localBusinessSchema = {
-    "@context": "https://schema.org",
-    "@type": ["LocalBusiness", "ProfessionalService"],
-    "@id": `${base}/servicios/${servicioId}/${ciudadId}`,
-    "name": `Omar Hernández Rey — ${serviceName} in ${ciudad.name}`,
-    "url": `${base}/servicios/${servicioId}/${ciudadId}`,
-    "telephone": "+573219052878",
-    "priceRange": "$$-$$$",
-    "description": description,
-    "areaServed": {
-      "@type": "City",
-      "name": ciudad.name,
-      "addressCountry": ciudad.country === 'Colombia' ? 'CO' : ciudad.country === 'United States' ? 'US' : ciudad.country,
-    },
-    "provider": {
-      "@type": "Person",
-      "@id": "https://omarhernandezrey.com/#person",
-    },
-    "isPartOf": {
-      "@id": "https://omarhernandezrey.com/#organization",
-    },
-    "serviceType": serviceName,
-    "offers": {
-      "@type": "Offer",
-      "priceCurrency": isEn ? "USD" : "COP",
-      "priceRange": isEn && servicio.priceRangeUsd ? servicio.priceRangeUsd : servicio.priceRange,
-    },
-    "inLanguage": isEn ? "en" : "es",
-  };
+  const serviceSchema = buildCityServiceSchema({
+    base,
+    servicioId,
+    ciudad,
+    serviceName,
+    description,
+    isEn,
+    priceRange,
+  });
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -290,7 +271,7 @@ export default async function ServicioCiudadPage({ params }: Props) {
   return (
     <SmoothScrollProvider>
     <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30">
-      <JsonLd data={localBusinessSchema} />
+      <JsonLd data={serviceSchema} />
       <JsonLd data={breadcrumbSchema} />
 
       {/* Hero */}

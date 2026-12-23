@@ -36,6 +36,22 @@ export interface FeedComment {
   created_at: string;
 }
 
+/** Largo mínimo del cuerpo (en caracteres) para que un post con rol `owner` se indexe. */
+export const MIN_CARACTERES_INDEXABLE = 400;
+
+/**
+ * Solo se indexa lo sustancial: posts con rol `owner` que son proyecto o
+ * skill, o cuyo cuerpo alcanza MIN_CARACTERES_INDEXABLE. El resto (y todo lo
+ * de visitantes) queda `noindex, follow` y fuera del sitemap, pero visible.
+ */
+export function esPostIndexable(
+  post: Pick<FeedPost, "author_role" | "category" | "body">,
+): boolean {
+  if (post.author_role !== "owner") return false;
+  if (post.category === "proyecto" || post.category === "skill") return true;
+  return post.body.trim().length >= MIN_CARACTERES_INDEXABLE;
+}
+
 // Columnas públicas explícitas — nunca seleccionar `*` para no exponer
 // author_email/ip_hash/status en las respuestas públicas.
 const PUBLIC_POST_COLUMNS =

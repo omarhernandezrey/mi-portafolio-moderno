@@ -2,6 +2,8 @@
 ## Omar Hernández Rey · omarhernandezrey.com
 ## Objetivo: Primeras posiciones en Colombia y USA para conseguir clientes reales
 
+> **Documento histórico (auditoría de mayo de 2026).** Las cifras y los «bugs» de abajo describen el estado de entonces, no el actual. El estado vigente está en `PROGRESO.md`.
+
 > **Si estás leyendo esto como agente IA (Claude Code, OpenCode, Gemini CLI u otro):**
 > Este documento ES tu contrato de ejecución para todo lo relacionado con SEO en este portafolio.
 > Las tareas ejecutables están en CHATBOT_TASKS.md FASE 32, referenciadas desde aquí.
