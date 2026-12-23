@@ -27,9 +27,17 @@ describe('pares de traducción del blog', () => {
     }
   });
 
-  it('ningún MDX inventa la fecha `updated`', async () => {
+  it('solo llevan `updated` los posts con una revisión real, y es posterior a su fecha', async () => {
+    // Añadir un slug aquí es afirmar que el contenido cambió ese día.
+    const revisados: Record<string, string> = {
+      'cuanto-cuesta-sitio-web-colombia-2026': '2026-12-22',
+    };
     const posts = await getAllPosts();
-    expect(posts.filter((p) => p.updated)).toEqual([]);
+    const conFecha = posts.filter((p) => p.updated);
+    expect(Object.fromEntries(conFecha.map((p) => [p.slug, p.updated]))).toEqual(revisados);
+    for (const p of conFecha) {
+      expect(new Date(p.updated as string).getTime()).toBeGreaterThan(new Date(p.date).getTime());
+    }
   });
 });
 
