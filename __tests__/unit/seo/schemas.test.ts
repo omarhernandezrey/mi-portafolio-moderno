@@ -54,6 +54,19 @@ describe('JSON-LD Service de landing servicio×ciudad', () => {
   });
 });
 
+interface BlogLd {
+  '@type': string;
+  headline: string;
+  datePublished: string;
+  dateModified: string;
+  articleSection: string;
+  inLanguage: string;
+  url: string;
+  author: { '@id': string };
+  image: { url: string };
+  mainEntityOfPage: { '@id': string };
+}
+
 describe('JSON-LD BlogPosting', () => {
   it('emite las propiedades clave', () => {
     const s = buildBlogPostingSchema({
@@ -66,7 +79,7 @@ describe('JSON-LD BlogPosting', () => {
         title: 'T', slug: 'x', date: '2026-01-01', updated: '2026-02-01', description: 'D',
         tags: ['a', 'b'], author: 'Omar', readingTime: 4, wordCount: 800,
       },
-    }) as Record<string, any>;
+    }) as unknown as BlogLd;
     expect(s['@type']).toBe('BlogPosting');
     expect(s.headline).toBe('T');
     expect(s.datePublished).toBe('2026-01-01');
@@ -82,7 +95,7 @@ describe('JSON-LD BlogPosting', () => {
     const s = buildBlogPostingSchema({
       baseUrl: BASE, path: `${BASE}/en/blog/y`, ogImageUrl: 'i', isEnglish: true,
       post: { title: 'T', slug: 'y', date: '2026-01-01', description: 'D', tags: ['a'], author: 'Omar' },
-    }) as Record<string, any>;
+    }) as unknown as BlogLd;
     expect(s.dateModified).toBe('2026-01-01');
     expect(s.articleSection).toBe('a');
     expect(s.inLanguage).toBe('en');
