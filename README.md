@@ -1,19 +1,12 @@
 # Omar Hernández Rey — Full Stack Developer & AI Solutions Architect
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-15.5.18-000000?style=for-the-badge&logo=next.js&logoColor=white&labelColor=000000" alt="Next.js" />
+  <img src="https://img.shields.io/badge/Next.js-16.4.6-000000?style=for-the-badge&logo=next.js&logoColor=white&labelColor=000000" alt="Next.js" />
   <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=3178C6" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white&labelColor=61DAFB" alt="React" />
   <img src="https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white&labelColor=06B6D4" alt="Tailwind" />
-  <img src="https://img.shields.io/badge/Tests-1163%20Passing-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Tests" />
-  <img src="https://img.shields.io/badge/Suites-116-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Suites" />
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Google%20Index-356%20URLs-4285F4?style=for-the-badge&logo=google&logoColor=white&labelColor=4285F4" alt="Google Index" />
-  <img src="https://img.shields.io/badge/Core%20Web%20Vitals-Passing-22C55E?style=for-the-badge&logo=lighthouse&logoColor=white&labelColor=22C55E" alt="Core Web Vitals" />
-  <img src="https://img.shields.io/badge/Schema.org-100%25%20Valid-3367D6?style=for-the-badge&logo=json&logoColor=white&labelColor=3367D6" alt="Schema.org" />
-  <img src="https://img.shields.io/badge/SEO%20Score-98%2F100-22C55E?style=for-the-badge&logo=google-search-console&logoColor=white&labelColor=22C55E" alt="SEO Score" />
+  <img src="https://img.shields.io/badge/Tests-2477%20Passing-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Tests" />
+  <img src="https://img.shields.io/badge/Suites-189-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Suites" />
 </p>
 
 <p align="center">
@@ -24,17 +17,17 @@
 
 ---
 
-## 📊 SEO Dashboard — Performance Overview
+## 📊 SEO — Qué hay en el repositorio
 
-| Métrica | Valor | Estado | Trend |
-|---------|-------|--------|-------|
-| **URLs Indexadas** | 356 | ✅ Google Search Console | ↗️ +156 nuevas |
-| **Posts de Blog** | 7 publicados | ✅ 4 ES + 3 EN | ↗️ Activos |
-| **Páginas Programáticas** | 340 | ✅ servicio×ciudad | ↗️ Indexando |
-| **Core Web Vitals** | LCP < 2.5s | ✅ Passing | ↔️ Óptimo |
-| **Schema Validation** | 0 errores | ✅ Google Rich Results | ✅ 100% |
-| **Mobile Usability** | 100% | ✅ Sin issues | ✅ Perfecto |
-| **HTTPS Security** | A+ | ✅ SSL válido | ✅ Activo |
+Solo cifras contables desde el código. Las métricas de Search Console y de campo no se publican aquí.
+
+| Elemento | Cantidad | Cómo se cuenta |
+|----------|----------|----------------|
+| **Posts del blog** | 17 (7 ES + 10 EN) | `ls content/blog/*.mdx \| wc -l` y `grep -l '^lang: "es"' content/blog/*.mdx \| wc -l` |
+| **Páginas servicio×ciudad** | 270 URLs en el sitemap (9 servicios × 15 ciudades indexables × 2 idiomas) | `grep -c "^    id: " src/data/servicios.ts` y `sed -n '/CIUDADES_INDEXABLES = \[/,/as const/p' src/data/ciudades.ts \| grep -c "'"` |
+| **Hubs de servicio** | 18 (9 servicios × 2 idiomas) | misma cuenta de servicios × 2 |
+
+Además: `/llms.txt` y `/llms-full.txt` (resumen del sitio para modelos de lenguaje, generado desde los mismos datos y revalidado cada hora) y un workflow de IndexNow (`.github/workflows/indexnow.yml`) que avisa de los posts del blog que cambian en cada despliegue a producción.
 
 ---
 
@@ -46,105 +39,84 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │                    SEO ARCHITECTURE LAYERS                      │
 ├─────────────────────────────────────────────────────────────────┤
-│  LAYER 4: Content Generation (7 MDX Posts)                      │
-│         ├── ES: 4 posts targeting Colombia/LATAM               │
-│         └── EN: 3 posts targeting US market                    │
+│  LAYER 4: Contenido (17 posts MDX en content/blog)              │
+│         ├── ES: 7 posts                                         │
+│         └── EN: 10 posts                                        │
 ├─────────────────────────────────────────────────────────────────┤
-│  LAYER 3: Programmatic Pages (340 routes)                       │
-│         ├── 10 Service Types × 34 Cities                       │
-│         ├── Localized content per market                       │
-│         └── Anti-thin-content enrichment                       │
+│  LAYER 3: Páginas programáticas                                 │
+│         ├── 9 servicios × 15 ciudades indexables × 2 idiomas    │
+│         ├── Contenido local por ciudad (CIUDAD_CONTEXTO)        │
+│         └── Solo las ciudades de CIUDADES_INDEXABLES            │
 ├─────────────────────────────────────────────────────────────────┤
-│  LAYER 2: Technical SEO Foundation                              │
-│         ├── Dynamic sitemap.ts (356 URLs)                      │
-│         ├── robots.txt with intelligent crawling               │
-│         ├── OG Images @vercel/og (dynamic generation)          │
-│         └── JSON-LD Schemas (6 types)                          │
+│  LAYER 2: SEO técnico                                           │
+│         ├── src/app/sitemap.ts (dinámico)                       │
+│         ├── src/app/robots.ts                                   │
+│         ├── Imágenes OG con next/og (src/app/api/og)            │
+│         ├── /llms.txt y /llms-full.txt                          │
+│         └── JSON-LD (ver tabla más abajo)                       │
 ├─────────────────────────────────────────────────────────────────┤
-│  LAYER 1: Performance & Accessibility                           │
-│         ├── ISR (Incremental Static Regeneration)              │
-│         ├── Image optimization (WebP/AVIF)                     │
-│         ├── Code splitting & lazy loading                      │
-│         └── ARIA labels & semantic HTML                        │
+│  LAYER 1: Rendimiento y accesibilidad                           │
+│         ├── Optimización de imágenes (AVIF/WebP en next.config) │
+│         ├── Carga diferida de componentes pesados               │
+│         └── ARIA y HTML semántico                               │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ### 2. Geographic Coverage Strategy
 
-**🇨🇴 Colombia + LATAM (Primary Market)**
-- 28 ciudades colombianas cubiertas
-- Keywords: "desarrollador web bogotá", "chatbot ia colombia", "landing page medellín"
+`src/data/ciudades.ts` define 81 ciudades (`grep -c "country: '" src/data/ciudades.ts`): 12 de Colombia, 53 de Estados Unidos y 16 de otros países. De ellas, **15 son indexables** (`CIUDADES_INDEXABLES`): 5 colombianas y 10 de EE. UU.
+
+**🇨🇴 Colombia (mercado principal)**
+- Indexables: Bogotá, Medellín, Cali, Barranquilla, Bucaramanga
 - Contenido en español con precios en COP
 
-**🇺🇸 United States (Secondary Market)**
-- 6 ciudades USA: Miami, New York, Los Angeles, Houston, Chicago, Austin
-- Keywords: "hire colombian developer", "next.js freelance remote"
+**🇺🇸 Estados Unidos (mercado secundario)**
+- Indexables: Miami, New York, Austin, San Francisco, Chicago, Los Angeles, Houston, Seattle, Boston, Denver
 - Contenido en inglés con precios en USD
 
-**🌎 Additional Markets**
-- México, Argentina, Chile, Perú (via content ES genérico)
+---
 
 ---
 
 ## 🏗️ JSON-LD Schema Implementation
 
-### Complete Schema.org Coverage
+### Schema.org en el código
 
-| Schema Type | Location | Purpose | Status |
-|-------------|----------|---------|--------|
-| **Person** | `layout.tsx` | Knowledge Panel | ✅ Validated |
-| **ProfessionalService** | `page.tsx` | Business identity | ✅ Validated |
-| **FAQPage** | `/faq` | Rich results (accordions) | ✅ Validated |
-| **Article** | `/blog/[slug]` | Blog rich snippets | ✅ Validated |
-| **BreadcrumbList** | All nested pages | Navigation breadcrumbs | ✅ Validated |
-| **LocalBusiness** | Service×City pages | Local SEO | ✅ Validated |
+| Tipo | Ubicación | Propósito |
+|------|-----------|-----------|
+| **Person**, **Organization**, **WebSite** | `src/app/layout.tsx` | Identidad de la persona y del sitio |
+| **ProfessionalService** | `src/app/[locale]/page.tsx` | Identidad profesional en la home |
+| **FAQPage** | `/faq`, `/servicios/[servicio]`, y posts del blog que tienen sección FAQ | Preguntas frecuentes |
+| **BlogPosting** | `/blog/[slug]` (`buildBlogPostingSchema` en `src/lib/seoSchemas.ts`) | Datos del artículo |
+| **Service** | `/servicios/[servicio]` y `/servicios/[servicio]/[ciudad]` (`buildCityServiceSchema`) | Servicio con área atendida; sin dirección ni local físico |
+| **BreadcrumbList** | páginas anidadas (faq, blog, servicios, sobre-mí, recursos, calculadora, comunidad) | Migas de pan |
 
-### Schema Implementation Example
+También hay `CollectionPage`/`ItemList` (comunidad, recursos), `DiscussionForumPosting` (comunidad), `WebApplication` (calculadora) y `WebPage`/`Person` (sobre-mí).
 
-```typescript
-// Person Schema — Unified across all pages
-{
-  "@context": "https://schema.org",
-  "@type": "Person",
-  "@id": "https://omarhernandezrey.com/#person",
-  "name": "Omar Hernández Rey",
-  "url": "https://omarhernandezrey.com",
-  "image": "https://omarhernandezrey.com/portfolio-preview.jpg",
-  "jobTitle": "Full Stack Web Developer",
-  "description": "Desarrollador Full Stack freelance...",
-  "sameAs": [
-    "https://github.com/omarhernandezrey",
-    "https://www.linkedin.com/in/omarhernandezrey/",
-    "https://twitter.com/omarhernandezrey"
-  ],
-  "knowsAbout": [
-    "React", "Next.js", "TypeScript", "Node.js",
-    "PostgreSQL", "Supabase", "IA Generativa", "Chatbots"
-  ],
-  "worksFor": { "@type": "Organization", "name": "Freelance" },
-  "address": {
-    "@type": "PostalAddress",
-    "addressLocality": "Bogotá",
-    "addressCountry": "CO"
-  }
-}
-```
+### Schema Implementation
+
+La entidad `Person` (`@id: https://omarhernandezrey.com/#person`) se construye en `src/app/layout.tsx` a partir de `OMAR_PROFILE` (`src/data/omarProfile.ts`), la única fuente de nombre, cargo, descripción, ciudad, `sameAs` y `knowsAbout`. Las demás páginas la referencian por `@id` (por ejemplo, `provider` en los `Service` de ciudad).
 
 ---
 
 ## 📝 Content Strategy — Blog Posts
 
-### Published Content (7 Posts)
+### Contenido publicado (17 posts)
 
-| # | Title | Language | Target Keywords | Status |
-|---|-------|----------|-----------------|--------|
-| 1 | ¿Cuánto cuesta un sitio web en Colombia 2026? | 🇪🇸 ES | precio sitio web colombia, desarrollador bogotá | ✅ Indexed |
-| 2 | Chatbot IA para negocios en Colombia | 🇪🇸 ES | chatbot ia colombia, bot whatsapp | ✅ Indexed |
-| 3 | Landing page vs sitio web completo | 🇪🇸 ES | landing page colombia, página web negocio | ✅ Indexed |
-| 4 | Cómo elegir desarrollador web 2026 | 🇪🇸 ES | elegir desarrollador colombia | ✅ Indexed |
-| 5 | Why Hire a Colombian Developer? | 🇬🇧 EN | hire developer colombia, latam developer | ✅ Indexed |
-| 6 | Building MVP with Next.js in 30 Days | 🇬🇧 EN | next.js developer freelance, mvp development | ✅ Indexed |
-| 7 | Freelance Developer vs Agency | 🇬🇧 EN | freelance vs agency, hire web developer | ✅ Indexed |
+Cada post declara su idioma y, si existe, su traducción en el frontmatter (`lang`, `translation`).
+
+| Español | Inglés |
+|---------|--------|
+| `cuanto-cuesta-sitio-web-colombia-2026` | `how-much-website-colombia-2026` |
+| `cuanto-cuesta-ecommerce-colombia` | `how-much-ecommerce-colombia` |
+| `cuanto-cobra-desarrollador-web-freelance-colombia` | `how-much-freelance-web-developer-colombia` |
+| `conseguir-clientes-pagina-web-profesional` | `get-customers-professional-website-colombia` |
+| `desarrollo-web-negocios-pequenos-colombia` | `web-development-small-business-colombia` |
+| `landing-page-vs-sitio-web-colombia` | `landing-page-vs-website-colombia` |
+| `react-vs-wordpress-empresas-colombia` | `react-vs-wordpress-business-colombia` |
+| — | `build-mvp-nextjs-30-days-process` |
+| — | `freelance-developer-vs-agency-web-project` |
+| — | `why-hire-colombian-developer-2026` |
 
 ### Content Distribution Strategy
 
@@ -161,24 +133,9 @@ Blog Post
 
 ## 🔍 Technical SEO Specifications
 
-### 1. Sitemap Architecture
+### 1. Sitemap
 
-```typescript
-// Dynamic sitemap generation — 356 URLs
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Static pages (priority 1.0)
-  const staticRoutes = ['/', '/calculadora', '/faq', '/recursos'];
-  
-  // Blog posts (priority 0.8)
-  const blogPosts = await getAllPosts(); // 7 posts
-  
-  // Programmatic pages (priority 0.6)
-  const serviceCityRoutes = generateServiceCityUrls(); 
-  // 10 services × 34 cities = 340 URLs
-  
-  return [...staticRoutes, ...blogPosts, ...serviceCityRoutes];
-}
-```
+Fuente: `src/app/sitemap.ts`, servido en `/sitemap.xml`. Incluye páginas estáticas, posts del blog (con fecha de modificación real y hreflang entre traducciones), hubs de servicio, servicio×ciudad solo de las ciudades indexables, y posts de comunidad sustanciales con rol `owner`.
 
 ### 2. Open Graph & Twitter Cards
 
@@ -186,25 +143,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 |----------|----------------|-------|
 | `og:title` | Dynamic per page | Page-specific title |
 | `og:description` | Dynamic per page | 155 chars, CTA-focused |
-| `og:image` | `@vercel/og` | 1200×630, auto-generated |
+| `og:image` | `next/og` (`/api/og`) | 1200×630, auto-generated |
 | `og:url` | Absolute URL | `https://omarhernandezrey.com/*` |
 | `og:type` | Context-aware | website / article |
 | `twitter:card` | `summary_large_image` | Rich preview |
 
-### 3. Meta Descriptions (Conversion-Optimized)
+### 3. Meta Descriptions
 
-```
-Pattern: [Acción] + [Beneficio] + [Diferenciador] + [CTA implícito]
-Max: 155 caracteres
-
-Homepage ES:
-"Desarrollo webs y apps con React & Next.js. Atiendo clientes en 
-Colombia y USA. Proyectos desde $500 USD. Consulta gratis, respuesta en 24h."
-
-Service Page (chatbot-ia/bogota):
-"Chatbots con IA para empresas en Bogotá. Automatiza ventas y atención 
-24/7. Integración WhatsApp. Resultados en 2 semanas. Consulta gratis."
-```
+Máximo 155 caracteres (`DESCRIPTION_MAX` en `src/lib/seo.ts`). Cada página define la suya con `buildMetadata`.
 
 ---
 
@@ -212,76 +158,50 @@ Service Page (chatbot-ia/bogota):
 
 ### Language Targeting
 
-| Language | Target Market | URLs | hreflang |
-|----------|---------------|------|----------|
-| 🇪🇸 Spanish (ES) | Colombia, LATAM | `/`, `/blog/*` | `hreflang="es"` |
-| 🇬🇧 English (EN) | USA, International | `/blog/*` | `hreflang="en"` |
-| 🇧🇷 Portuguese (PT) | Brazil (chatbot only) | Chatbot UI | `hreflang="pt"` |
+| Idioma | URLs | hreflang |
+|--------|------|----------|
+| 🇪🇸 Español | sin prefijo: `/`, `/blog/*`, `/servicios/*` | `es` |
+| 🇬🇧 Inglés | bajo `/en`: `/en`, `/en/blog/*`, `/en/servicios/*` | `en` |
 
-### Implementation
+Cada post del blog existe en un solo idioma; solo los posts con traducción emiten hreflang cruzado, apuntando a la URL propia de cada idioma (ejemplo real de `cuanto-cuesta-ecommerce-colombia`):
 
 ```html
-<!-- Language alternates -->
-<link rel="alternate" hreflang="es" href="https://omarhernandezrey.com/" />
-<link rel="alternate" hreflang="en" href="https://omarhernandezrey.com/blog/why-hire-colombian-developer-2026" />
-<link rel="alternate" hreflang="x-default" href="https://omarhernandezrey.com/" />
+<link rel="alternate" hreflang="es" href="https://omarhernandezrey.com/blog/cuanto-cuesta-ecommerce-colombia" />
+<link rel="alternate" hreflang="en" href="https://omarhernandezrey.com/en/blog/how-much-ecommerce-colombia" />
+<link rel="alternate" hreflang="x-default" href="https://omarhernandezrey.com/blog/cuanto-cuesta-ecommerce-colombia" />
 ```
+
+---
 
 ---
 
 ## 🎯 Search Console & Indexing
 
-### Google Search Console Setup
+### Search Console
 
-✅ **Property verified:** `https://omarhernandezrey.com`
-✅ **Sitemap submitted:** `/sitemap.xml` (356 URLs)
-✅ **No crawl errors:** 0 errors reported
-✅ **Mobile usability:** 100% passing
-✅ **Core Web Vitals:** All metrics passing
-
-### Indexing Status
-
-```
-Sitemap Status: Success
-Discovered URLs: 356
-Indexed URLs: Processing (24-48h from deploy)
-Last Updated: 2026-05-13
-Crawl Frequency: Daily (due to frequent updates)
-```
+✅ **Propiedad verificada** en Google Search Console y en Bing Webmaster Tools: `https://omarhernandezrey.com`
+✅ **Sitemap:** `/sitemap.xml`
 
 ---
 
 ## 🚀 Performance Optimization
 
-### Core Web Vitals — Target vs Actual
+### Core Web Vitals
 
-| Metric | Target | Actual | Status |
-|--------|--------|--------|--------|
-| **LCP** (Largest Contentful Paint) | < 2.5s | ~1.8s | ✅ Pass |
-| **FID** (First Input Delay) | < 100ms | ~45ms | ✅ Pass |
-| **CLS** (Cumulative Layout Shift) | < 0.1 | ~0.02 | ✅ Pass |
-| **FCP** (First Contentful Paint) | < 1.8s | ~1.2s | ✅ Pass |
-| **TTFB** (Time to First Byte) | < 600ms | ~350ms | ✅ Pass |
+Objetivos: **LCP < 2,5 s**, **INP < 200 ms** y **CLS < 0,1**.
+
+Las métricas de campo se registran en Supabase con `WebVitalsReporter` (tabla `analytics_vitals`). La optimización de la home en móvil está en curso; no se publican cifras medidas en este documento.
 
 ### Optimization Techniques
 
-1. **Image Optimization**
-   - Next.js `<Image />` component
-   - WebP/AVIF format auto-selection
-   - Lazy loading below fold
-   - Blur placeholder on load
+1. **Imágenes**
+   - Componente `<Image />` de Next.js
+   - Formatos AVIF/WebP (`images.formats` en `next.config`)
+   - Carga diferida bajo el pliegue
 
-2. **Code Optimization**
-   - Tree shaking & dead code elimination
-   - Dynamic imports for heavy components
-   - Service worker for caching
-   - Prefetching critical routes
-
-3. **Build Optimization**
-   - Static generation (SSG) for blog posts
-   - ISR for service×city pages (revalidate: 86400)
-   - Edge runtime for API routes
-   - Bundle analysis with `@next/bundle-analyzer`
+2. **Código**
+   - Importaciones dinámicas para componentes pesados
+   - `generateStaticParams` declarado en blog, hubs de servicio y servicio×ciudad
 
 ---
 
@@ -293,7 +213,6 @@ Crawl Frequency: Daily (due to frequent updates)
 |-----|---------|---------|---------|----------|
 | **Impressions (GSC)** | 500/mes | 1,000/mes | 3,000/mes | 10,000/mes |
 | **Clics orgánicos** | 20/mes | 50/mes | 150/mes | 500/mes |
-| **Páginas indexadas** | 356 | 356 | 400+ | 500+ |
 | **Keywords top 30** | 2 | 5 | 15 | 30+ |
 | **Leads orgánicos** | 1/mes | 3/mes | 8/mes | 20+/mes |
 | **CTR promedio** | 1.5% | 2.5% | 3.5% | 5%+ |
@@ -306,13 +225,11 @@ Crawl Frequency: Daily (due to frequent updates)
 |------|---------|------|
 | **Next.js Metadata API** | Meta tags, canonicals, alternates | $0 |
 | **Schema.org JSON-LD** | Structured data | $0 |
-| **@vercel/og** | Dynamic OG images | $0 |
+| **next/og** | Dynamic OG images | $0 |
 | **Google Search Console** | Indexing monitoring | $0 |
 | **Bing Webmaster Tools** | Alternative search engine | $0 |
 | **IndexNow Protocol** | Instant indexing | $0 |
-| **Google My Business** | Local pack visibility | $0 |
 | **Vercel Analytics** | Web vitals tracking | $0 |
-| **Lighthouse CI** | Performance audits | $0 |
 
 **Total SEO Infrastructure Cost: $0.00/month**
 
@@ -320,7 +237,7 @@ Crawl Frequency: Daily (due to frequent updates)
 
 ## 🏆 Feature Completeness Matrix
 
-### Core Features (1163 tests en 116 suites)
+### Core Features (2477 tests en 189 suites)
 
 | Área | Estado | Tests |
 |------|--------|-------|
@@ -334,15 +251,17 @@ Crawl Frequency: Daily (due to frequent updates)
 | Opciones de pago | ✅ | PayPal, Wompi, Nequi (QR) |
 | Agendado Cal.com | ✅ | Auto-detection timezone |
 | GDPR/Privacidad | ✅ | Derecho al olvido |
-| SEO Programático | ✅ | 356 URLs indexadas |
-| Blog MDX | ✅ | 7 posts publicados |
-| OG Dinámico | ✅ | @vercel/og |
+| SEO Programático | ✅ | 270 URLs servicio×ciudad en el sitemap |
+| Blog MDX | ✅ | 17 posts (7 ES, 10 EN) |
+| OG Dinámico | ✅ | next/og |
 | Lead Magnets | ✅ | PDFs gated por email |
 | Newsletter | ✅ | Resend + Supabase |
 | Calculadora presupuesto | ✅ | API + UI |
 | RAG pgvector | ✅ | Citas proyectos reales |
-| GitHub Actions | ✅ | 9 workflows |
+| GitHub Actions | ✅ | 15 workflows |
 | Status Page | ✅ | Pública |
+| llms.txt | ✅ | `/llms.txt` y `/llms-full.txt` |
+| IndexNow | ✅ | Workflow tras cada despliegue a producción |
 | Webhooks | ✅ | Sistema eventos |
 | Auto-onboarding | ✅ | Brief → contrato → pago |
 | Generación propuestas | ✅ | Templates dinámicos |
@@ -364,63 +283,54 @@ Crawl Frequency: Daily (due to frequent updates)
 ```
 src/
 ├── app/                           # Next.js App Router
-│   ├── api/
-│   │   ├── chat/                  # Chatbot endpoint principal
-│   │   ├── og/                    # Open Graph dynamic images
-│   │   ├── health/                # Health check público
-│   │   ├── calculator/            # API calculadora
-│   │   └── ...                    # 15+ endpoints
-│   ├── (seo)/
-│   │   ├── servicios/[servicio]/[ciudad]/  # 340 rutas SEO
-│   │   ├── blog/[slug]/           # 7 posts MDX
+│   ├── [locale]/                  # Rutas públicas (es sin prefijo, en bajo /en)
+│   │   ├── servicios/[servicio]/[ciudad]/  # Landings servicio×ciudad
+│   │   ├── blog/[slug]/           # Posts MDX
 │   │   ├── faq/                   # FAQPage schema
 │   │   └── recursos/              # Lead magnets
+│   ├── api/
+│   │   ├── og/                    # Imágenes Open Graph dinámicas
+│   │   ├── indexnow/              # Envío de URLs a IndexNow
+│   │   └── ...                    # chat, health, calculator, cron, etc.
 │   ├── admin/                     # Dashboard privado
+│   ├── llms.txt/route.ts          # /llms.txt
+│   ├── llms-full.txt/route.ts     # /llms-full.txt
+│   ├── feed.xml/route.ts          # RSS del blog
 │   ├── layout.tsx                 # Root layout + schemas
-│   ├── page.tsx                   # Homepage + schemas
-│   ├── sitemap.ts                 # 356 URLs dinámicas
+│   ├── sitemap.ts                 # Sitemap dinámico
 │   └── robots.ts                  # Crawl directives
 ├── components/
-│   ├── seo/
-│   │   ├── JsonLd.tsx             # JSON-LD component
-│   │   ├── ArticleSchema.tsx      # Blog post schema
-│   │   ├── BreadcrumbSchema.tsx   # BreadcrumbList
-│   │   └── ServiceSchema.tsx      # LocalBusiness
-│   └── ...
+│   └── seo/
+│       └── JsonLd.tsx             # Componente JSON-LD
 ├── lib/
-│   ├── chatbot/                   # Core chatbot logic
-│   ├── seo/                       # SEO utilities
-│   └── utils/
+│   ├── seo.ts                     # buildMetadata y utilidades de metadatos
+│   ├── seoSchemas.ts              # JSON-LD de Service (ciudad) y BlogPosting
+│   ├── llms.ts                    # Generador de llms.txt
+│   └── chatbot/                   # Core chatbot logic
 ├── data/
-│   ├── servicios.ts               # 10 tipos de servicio
-│   ├── ciudades.ts                # 34 ciudades
+│   ├── servicios.ts               # 9 tipos de servicio
+│   ├── ciudades.ts                # 81 ciudades (15 indexables)
 │   └── ...
 └── config/
     └── env.ts                     # Environment validation
 
 content/
-└── blog/                          # 7 posts MDX
-    ├── cuanto-cuesta-sitio-web-colombia-2026.mdx
-    ├── chatbot-ia-negocio-colombia.mdx
-    ├── landing-page-vs-sitio-web-colombia.mdx
-    ├── como-elegir-dev-web-2026.mdx
-    ├── why-hire-colombian-developer-2026.mdx
-    ├── build-mvp-nextjs-30-days-process.mdx
-    └── freelance-developer-vs-agency-web-project.mdx
+└── blog/                          # 17 posts MDX (7 ES, 10 EN)
+
+scripts/
+└── indexnow-urls.mjs              # Posts cambiados → URLs para IndexNow
 
 public/
 ├── portfolio-preview.jpg          # OG fallback image
-├── manifest.json                  # PWA manifest
+├── manifest.json                  # Web manifest
 └── docs/                          # Templates & resources
 
-__tests__/                         # 1163 tests
-├── unit/                          # 896 tests
-└── integration/                   # 267 tests
+__tests__/                         # Jest (unit e integration)
 
-.github/workflows/                 # 9 CI/CD workflows
-├── test.yml                       # Main CI pipeline
-├── backup.yml                     # Daily Supabase backup
-├── health-check.yml               # Uptime monitoring
+.github/workflows/                 # 15 workflows
+├── test.yml                       # Pipeline principal de CI
+├── indexnow.yml                   # IndexNow tras desplegar a producción
+├── vitals-check.yml               # Revisión de Web Vitals
 └── ...
 ```
 
@@ -449,9 +359,11 @@ __tests__/                         # 1163 tests
 ### Test Results
 
 ```
-Test Suites: 116 passed, 116 total
-Tests:       1163 passed, 1163 total
+Test Suites: 189 passed, 189 total
+Tests:       2477 passed, 2477 total
 ```
+
+Salida de `npm run verify` (puerta de calidad del repositorio).
 
 ---
 
@@ -461,7 +373,7 @@ Tests:       1163 passed, 1163 total
 
 ```yaml
 Jobs (4 parallel):
-├── unit-integration:  Jest 1163 tests
+├── unit-integration:  Jest (2477 tests)
 ├── build:            next build verification
 ├── security:         npm audit + check-no-hardcode (bloqueante)
 └── e2e:              Cypress tests (main only)
@@ -514,15 +426,9 @@ ser 100% o 0%.
 Retención: `cron/database-cleanup` borra comprobaciones de más de 180 días, el
 doble de la ventana que se muestra.
 
-### Deployment Specs
+### Despliegue
 
-| Metric | Value |
-|--------|-------|
-| **Build Time** | ~2 minutes |
-| **Pages Generated** | 149 (SSG + ISR) |
-| **Edge Regions** | Global (Vercel Edge) |
-| **Cache Strategy** | ISR 24h for dynamic routes |
-| **Bundle Size** | ~245KB (gzipped) |
+Alojado en Vercel. Las páginas públicas se sirven dinámicas; no se usa ISR.
 
 ### Environment Configuration
 
@@ -531,7 +437,7 @@ doble de la ventana que se muestra.
 npm run dev              # Turbopack
 
 # Production build
-npm run build           # Static + ISR generation
+npm run build           # Build de producción
 npm run start           # Production server
 
 # Testing
@@ -548,7 +454,7 @@ npx tsc --noEmit        # Type check
 
 ## 📚 Documentation
 
-1. **[SEO.md](./SEO.md)** — Estrategia SEO completa (Colombia + USA)
+1. **[SEO.md](./SEO.md)** — Auditoría y plan SEO de mayo de 2026 (documento histórico; el estado actual está en `PROGRESO.md`)
 2. **[01-OPERACION_DIARIA.md](./01-OPERACION_DIARIA.md)** — Hábitos de conversión
 3. **[02-MARKETING_DISTRIBUCION.md](./02-MARKETING_DISTRIBUCION.md)** — Canales de distribución
 4. **[03-ESTRATEGIA_INGRESOS.md](./03-ESTRATEGIA_INGRESOS.md)** — Nicho y pricing
