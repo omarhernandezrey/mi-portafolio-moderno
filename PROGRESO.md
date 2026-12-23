@@ -7,7 +7,8 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-22
+**Última actualización:** 2026-12-23
+**⛔ Antes de nada:** hay 5 preguntas pendientes para Omar. Están en el bloque «Lo primero al abrir sesión», justo debajo. Se le hacen antes de empezar cualquier otra tarea.
 **Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2). **Está solo en local, sin subir, a la espera del visto bueno de Omar.** El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
@@ -15,10 +16,65 @@
 
 ### ▶ SEO + GEO (22 dic) — PR 1 en producción; PR 2 en local, sin subir. Empieza aquí
 
+#### ⛔ Lo primero al abrir sesión: hazle a Omar estas 5 preguntas
+
+Omar lo pidió el 23 dic: «a la próxima que entre con cualquier IA debe seguir y
+solucionar esto preguntándome». Antes de empezar otra tarea:
+
+- Hazle las cinco preguntas **en un solo mensaje**, cada una con sus opciones. No des ninguna por respondida.
+- Aplica solo lo que responda. Lo que no responda se queda en esta lista.
+- Al resolver y verificar una, bórrala de aquí y anota la decisión en «Decisiones de Omar (no reabrir)».
+- Las cinco se preguntan a la vez. Las respuestas 1 y 2 deciden qué entra en el PR 2: se aplican en su rama antes de subirla (pregunta 5).
+- Los números de línea son de la rama `feat/seo-identidad-ingeniero` y, entre paréntesis, de `main`.
+
+**1. `/sobre-mi`: ¿cambio su título y su subtítulo visible a «Ingeniero de Software» dentro del PR 2?**
+- Archivo: `src/app/[locale]/sobre-mi/page.tsx`. Hoy dice:
+  - Título: «Sobre Mí | Desarrollador Full Stack Colombia» (l.45; 44) y «About Me | Full Stack Developer Colombia» (l.29; 28).
+  - Subtítulo de la imagen Open Graph: «Desarrollador Full Stack | Colombia» (l.49; 48) y «Full Stack Developer | Colombia» (l.33; 32).
+  - Subtítulo visible, dos veces: «Desarrollador Web Full Stack» / «Full Stack Web Developer» (l.251 y 337; 278 y 364).
+  - La descripción (l.46 y 30; 45 y 29) y el primer párrafo (l.257–258; 284–285) también empiezan por «Desarrollador Full Stack con 3+ años…»: pregúntale si entran.
+- Por qué espera: Omar decidió que Sobre mí posicione «Ingeniero de Software», pero el plan aprobado solo cubría su JSON-LD (`ProfilePage`, ya hecho en el PR 2).
+- Opciones: (a) sí, dentro del PR 2; (b) sí, en un PR aparte después; (c) se queda como está.
+- Si es sí: enséñale el texto exacto antes de aplicarlo. Punto de partida, sin aprobar: la fórmula de la home («Ingeniero de Software · Desarrollador Web Full Stack» / «Software Engineer · Full Stack Web Developer»). Es texto de interfaz en dos idiomas: `impeccable context` y `reference/craft-floor.md` antes de editar, prueba primero (modelo: `__tests__/unit/seo/home-seo.test.ts`, en la rama del PR 2), revisión a 375 px y una comprobación nueva en `scripts/seo/comprobar-identidad.mjs`.
+
+**2. CV en PDF: su resumen cambia con el PR 2. ¿Le sirve o lo separo?**
+- `src/lib/cv/gatherCvData.ts:73` toma el resumen de `OMAR_PROFILE.description` (`src/data/omarProfile.ts`). El plan (punto 11) decía que el CV usaba su propia constante: no es así.
+- El PR 2 cambia ese texto. Antes: «Desarrollador Web Full Stack especializado en React, Next.js y Node.js. Proyectos para Colombia y clientes remotos en USA.». Después: «Ingeniero de Software y Desarrollador Web Full Stack especializado en React, Next.js y Node.js. Proyectos para Colombia y clientes remotos en USA.». Al mergear, el PDF del CV dirá lo segundo.
+- Opciones: (a) le sirve: no se toca nada; (b) separarlo: el CV conserva el texto anterior en una constante propia de `src/data/`, con su prueba, en la rama del PR 2 antes de subirla.
+
+**3. Posts en inglés: ya citan COP 990.000 en producción. ¿Lo dejo o lo quito?**
+- `content/blog/how-much-ecommerce-colombia.mdx` y `content/blog/how-much-website-colombia-2026.mdx` dicen «$990,000 COP» desde `4a52424` (22 dic); antes decían «$6,000,000 COP» y «$6M». Omar pidió «deja el precio de precios.ts» y se aplicó a los 4 posts, los 2 en inglés incluidos.
+- La duda: su nota anterior, más abajo en este archivo: «Inglés y USD no se tocaron: Omar decidió que el inglés llevará su propia especificación».
+- Opciones: (a) se queda; (b) los 2 posts en inglés vuelven a lo que decían (`git show 4a52424 -- content/blog/how-much-ecommerce-colombia.mdx content/blog/how-much-website-colombia-2026.mdx`); (c) llevan otra cifra, que tiene que dar él.
+- Si es (b) o (c): rama propia. Hay que tocar también `__tests__/unit/seo/blog-precio-ecommerce.test.ts`, que hoy exige esa cifra en los 4 posts; poner `updated` en el frontmatter; correr todo `__tests__/unit/seo` y `next build`, porque verify no compila MDX.
+
+**4. NIT de las facturas: hace falta el número real.**
+- `src/lib/invoices/generate.ts:113` imprime «Full Stack Web Developer / NIT: 123456789-0» en la cabecera de cada factura en PDF que genera el panel (`/admin/invoices/new`). Parece un dato de relleno y la regla es «ningún dato inventado».
+- **El repositorio es público** y el NIT de una persona natural es su número de cédula con dígito de verificación. No lo escribas en el código, en este archivo, en un commit ni en un PR.
+- Propuesta para llevarle a Omar: el número va en una variable de entorno (solo el nombre en `.env.example`, leída desde `src/config/env.ts`; él la pone en Vercel y en su `.env.local`). Si falta, la factura sale sin NIT en vez de con uno falso.
+- Opciones: (a) da el número y va en variable de entorno; (b) las facturas salen sin NIT por ahora; (c) se queda como está.
+- Rama propia y prueba primero. La misma línea dice «Full Stack Web Developer»: pregúntale si la factura conserva ese título.
+
+**5. ¿Subo y mergeo el PR 2?**
+- Rama `feat/seo-identidad-ingeniero`: la home pasa a «Ingeniero de Software» (título, descripción, h1, imagen Open Graph y JSON-LD). Está hecha y comprobada, pero **solo existe en el disco de Omar, no en GitHub**. Si `git branch --list 'feat/seo-identidad-ingeniero'` no la muestra, estás en otro clon: pídele que la suba con `git push -u origin feat/seo-identidad-ingeniero` antes de seguir.
+- El merge a `main` despliega a producción: necesita su sí explícito.
+- Con el sí, en orden:
+  1. `git checkout feat/seo-identidad-ingeniero` y aplica ahí lo que haya respondido en 1 y 2.
+  2. `npm run verify` y `npm run build`.
+  3. Sube la rama y abre el PR. `gh pr edit` falla en este repo: el cuerpo se cambia con `gh api -X PATCH repos/omarhernandezrey/mi-portafolio-moderno/pulls/<n> -F body=@archivo`.
+  4. Con el CI en verde, mergea con commit de merge («merge: feat/seo-identidad-ingeniero — …») y sigue el CI de `main` con `gh run watch`.
+  5. Contra producción: `node scripts/seo/comprobar-identidad.mjs https://omarhernandezrey.com <carpeta>` debe dar 31 de 31 y `node scripts/seo/comprobar-base.mjs https://omarhernandezrey.com`, 21 de 21.
+  6. Valida `/` y `/sobre-mi` en validator.schema.org.
+  7. Envía `/` y `/en` a IndexNow con el `workflow_dispatch` de `.github/workflows/indexnow.yml`.
+  8. Pasa a ✅ la fila del PR 2 en §6 de `PLAN_MAESTRO_DASHBOARD.md` y actualiza este archivo.
+
+#### Contexto de la tanda
+
 Omar pidió «lo mejor en posicionamiento SEO y GEO» y aprobó adelantar esta
-Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
-`~/.claude/plans/typed-singing-turtle-of-83866a3e-a735-4287-b318-1cecf5252786.md`
-(fuera del repo). Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, fila del 22 dic.
+Fase 6 sobre las Fases 0 a 5. El plan aprobado está en `docs/specs/seo-geo.md`
+(copia en el repo desde el 23 dic). Las comprobaciones contra un build o contra
+producción están en `scripts/seo/`; cada script explica su uso en la cabecera.
+Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, fila del 22 dic.
 
 **Decisiones de Omar (no reabrir):**
 - Dos frentes: Home, Sobre mí y Proyectos posicionan «Ingeniero de Software»; `/servicios`, `/blog` y `/calculadora` siguen vendiendo freelance.
@@ -31,7 +87,7 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - Blog: frontmatter `translation` y `updated`; hreflang entre los 7 pares; `dateModified` real.
 - Landings de ciudad: JSON-LD `Service` (`buildCityServiceSchema` en `src/lib/seoSchemas.ts`).
 - `/llms.txt` y `/llms-full.txt` (`src/lib/llms.ts`, `src/lib/llmsData.ts`).
-- `.github/workflows/indexnow.yml`: llama a `/api/indexnow` tras cada despliegue a producción. En los despliegues de vista previa se salta solo.
+- `.github/workflows/indexnow.yml`: corre tras cada despliegue a producción y llama a `/api/indexnow` solo si ese commit cambió algún `content/blog/*.mdx` (comprobado en los dos sentidos el 22 dic: 16 URLs con `c8c3dba`, ninguna llamada con `16c7aee`, que solo traía documentación). Lo demás se envía a mano con su `workflow_dispatch`. En los despliegues de vista previa se salta solo.
 - El post `cuanto-cuesta-sitio-web-colombia-2026` había perdido 7 secciones en un commit anterior: restauradas. El «desde» del e-commerce básico de 4 posts sale de `src/data/precios.ts` y lo vigila `__tests__/unit/seo/blog-precio-ecommerce.test.ts`.
 - **Fuera del plan:** `hast-util-from-html` 2.0.3 → 2.1.0 (`9dcbfdb`, solo `package-lock.json`). La auditoría bloqueante del CI falló en el PR por un aviso alto de `parse5` (GHSA-wp8c-jm64-5g84) publicado después del último CI verde de `main`; `main` también habría fallado. Llega por `rehype-pretty-code`, el resaltado de código del blog: ningún post tiene bloques de código y los dos con código en línea generan el mismo HTML que antes.
 
@@ -43,8 +99,8 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - validator.schema.org sobre 4 URLs (home, servicio, ciudad y post): 0 errores. Cuatro avisos de «campo no reconocido», todos anteriores a esta tanda y sin corregir: `provider` en el `ProfessionalService` de la home (el PR 2 quita ese nodo), `priceRange` en `Offer` e `inLanguage` en `Service` en la página de servicio, y `addressCountry` en `City` en la landing de ciudad.
 
 **Siguiente, en orden:**
-1. **Visto bueno de Omar para el PR 2**, rama `feat/seo-identidad-ingeniero`. Está hecho en local y sin subir: título, descripción y h1 de la home como «Ingeniero de Software», `OMAR_PROFILE.jobTitle`, `ProfessionalService` fuera de la home y `ProfilePage` en `/sobre-mi`. Su detalle y su evidencia están en esa rama (este archivo y su fila de §6). El merge despliega a producción. Después: `gh run watch`, repetir contra producción sus comprobaciones, validar en validator.schema.org y enviar `/` y `/en` a IndexNow con el `workflow_dispatch` de `indexnow.yml`.
-2. **Decisiones de Omar sobre lo que el PR 2 dejó fuera** (ver «Decisiones que esperan a Omar»).
+1. **Las 5 preguntas a Omar** del bloque «Lo primero al abrir sesión», arriba. Incluyen el visto bueno del PR 2 (rama `feat/seo-identidad-ingeniero`, hecha en local y sin subir) y los pasos de después del merge. El detalle y la evidencia del PR 2 están en esa rama: este archivo y su fila de §6.
+2. **Las demás decisiones que esperan a Omar** (lista de abajo). No bloquean.
 3. Tandas 2 a 5 (rendimiento de la home, páginas de proyecto, landings de ciudad, medición): **sin aprobar**. Dato de partida de la Tanda 2: home móvil con LCP p75 6,8 s y CLS p75 0,23 en 28 días de `analytics_vitals`.
 
 **Línea base de rutas para la Tanda 2** (`next build` sobre `d9d0387`, 408 páginas generadas):
@@ -54,9 +110,9 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 
 **Desvío del plan, declarado:** el plan pedía tests de JSON-LD de home, servicio, ciudad y post. Están los de ciudad y post (`__tests__/unit/seo/schemas.test.ts`). El de la home va en el PR 2, que es quien la cambia; el de la página de servicio queda pendiente.
 
-**Decisiones que esperan a Omar:**
+**Decisiones que esperan a Omar** (además de las 5 preguntas de arriba; estas no bloquean):
 - Los posts de precios citan otros «desde» que no coinciden con `precios.ts` (landing 1,2 M frente a 249.000; corporativo 4 M frente a 690.000). ¿Describen el mercado o sus tarifas? Solo se alineó el e-commerce básico, que es lo que pidió.
-- Los posts en inglés ahora dicen COP 990.000; su nota previa era que el inglés llevaría su propia especificación de precios.
+- Los posts en inglés ahora dicen COP 990.000: es la pregunta 3 de arriba.
 - A su cargo: export de Search Console (Rendimiento → Páginas, 3 meses, e Indexación → Páginas), titular de LinkedIn y bio de GitHub acordes a la nueva identidad, reenviar el sitemap en Bing Webmaster.
 
 **Trampas conocidas (no repetir):**
