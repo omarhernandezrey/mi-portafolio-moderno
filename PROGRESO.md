@@ -31,7 +31,7 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - Blog: frontmatter `translation` y `updated`; hreflang entre los 7 pares; `dateModified` real.
 - Landings de ciudad: JSON-LD `Service` (`buildCityServiceSchema` en `src/lib/seoSchemas.ts`).
 - `/llms.txt` y `/llms-full.txt` (`src/lib/llms.ts`, `src/lib/llmsData.ts`).
-- `.github/workflows/indexnow.yml`: llama a `/api/indexnow` tras cada despliegue a producción. En los despliegues de vista previa se salta solo.
+- `.github/workflows/indexnow.yml`: corre tras cada despliegue a producción y llama a `/api/indexnow` solo si ese commit cambió algún `content/blog/*.mdx` (comprobado en los dos sentidos el 22 dic: 16 URLs con `c8c3dba`, ninguna llamada con `16c7aee`, que solo traía documentación). Lo demás se envía a mano con su `workflow_dispatch`. En los despliegues de vista previa se salta solo.
 - El post `cuanto-cuesta-sitio-web-colombia-2026` había perdido 7 secciones en un commit anterior: restauradas. El «desde» del e-commerce básico de 4 posts sale de `src/data/precios.ts` y lo vigila `__tests__/unit/seo/blog-precio-ecommerce.test.ts`.
 - **Fuera del plan:** `hast-util-from-html` 2.0.3 → 2.1.0 (`9dcbfdb`, solo `package-lock.json`). La auditoría bloqueante del CI falló en el PR por un aviso alto de `parse5` (GHSA-wp8c-jm64-5g84) publicado después del último CI verde de `main`; `main` también habría fallado. Llega por `rehype-pretty-code`, el resaltado de código del blog: ningún post tiene bloques de código y los dos con código en línea generan el mismo HTML que antes.
 
@@ -42,7 +42,7 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - `www`: certificado válido hasta el 22 mar 2027 y 308 a la raíz.
 - validator.schema.org sobre 4 URLs (home, servicio, ciudad y post): 0 errores. Cuatro avisos de «campo no reconocido», todos anteriores a esta tanda y sin corregir: `provider` en el `ProfessionalService` de la home (el PR 2 quita ese nodo), `priceRange` en `Offer` e `inLanguage` en `Service` en la página de servicio, y `addressCountry` en `City` en la landing de ciudad.
 
-**Hecho en `feat/seo-identidad-ingeniero` (verify en verde sobre `51d4c70`; build real y 31 comprobaciones con `next start`):**
+**Hecho en `feat/seo-identidad-ingeniero` (verify en verde sobre `51d4c70`; build real y 31 comprobaciones con `next start`). La rama trae `main` desde el 22 dic (merge `8a53adb`); sobre ese commit se repitió todo: verify en verde, build de 408 páginas, 31 de 31 y las 21 del PR 1:**
 - La home y los valores por defecto del root layout toman título, descripción, keywords e imagen Open Graph de `src/lib/seoHome.ts`: «Omar Hernández Rey | Ingeniero de Software Full Stack» / «… | Full Stack Software Engineer», sin precio ni «contrata».
 - h1 del hero (`hero.h1`): «Ingeniero de Software · Desarrollador Web Full Stack» / «Software Engineer · Full Stack Web Developer». El resto de la home no cambió.
 - `OMAR_PROFILE.jobTitle` es «Software Engineer». **Su `description` también es el resumen del CV en PDF** (`src/lib/cv/gatherCvData.ts`) y la primera línea de `/llms.txt`.
