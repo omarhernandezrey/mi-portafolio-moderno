@@ -39,6 +39,11 @@ describe('esPostIndexable', () => {
     expect(esPostIndexable(post({ category: 'status' }))).toBe(false);
   });
 
+  it('el relleno con espacios no cuenta: se mide el cuerpo ya recortado', () => {
+    const relleno = ' '.repeat(300) + 'a'.repeat(100);
+    expect(esPostIndexable(post({ category: 'curso', body: relleno }))).toBe(false);
+  });
+
   it('un visitante nunca es indexable', () => {
     expect(esPostIndexable(post({ author_role: 'visitor', category: 'general', body: 'a'.repeat(900) }))).toBe(false);
     expect(esPostIndexable(post({ author_role: 'visitor', category: 'proyecto' }))).toBe(false);

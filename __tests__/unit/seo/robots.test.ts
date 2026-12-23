@@ -14,11 +14,22 @@ describe('robots.txt', () => {
     }
   });
 
-  it('los privados siguen bloqueados en cada grupo que los bloquea', () => {
+  it('todo grupo que permite rastrear bloquea los privados y /api/ pero permite /api/og', () => {
     const privados = ['/admin/', '/api/', '/onboarding/', '/proposal/', '/auth/'];
-    const grupos = reglas().filter((r) => lista(r.disallow).includes('/api/'));
-    for (const r of grupos) {
+    const rastreadores = reglas().filter((r) => !lista(r.disallow).includes('/'));
+    expect(rastreadores.length).toBeGreaterThan(0);
+    for (const r of rastreadores) {
       for (const p of privados) expect(lista(r.disallow)).toContain(p);
+      expect(lista(r.allow)).toContain('/api/og');
+    }
+  });
+
+  it('los rastreadores de IA imprescindibles siguen pudiendo leer /', () => {
+    for (const bot of ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']) {
+      const r = reglas().find((x) => x.userAgent === bot);
+      expect(r).toBeDefined();
+      expect(lista(r?.allow)).toContain('/');
+      expect(lista(r?.disallow)).not.toContain('/');
     }
   });
 
