@@ -38,6 +38,7 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - La home y los valores por defecto del root layout toman título, descripción, keywords e imagen Open Graph de `src/lib/seoHome.ts`: «Omar Hernández Rey | Ingeniero de Software Full Stack» / «… | Full Stack Software Engineer», sin precio ni «contrata».
 - h1 del hero (`hero.h1`): «Ingeniero de Software · Desarrollador Web Full Stack» / «Software Engineer · Full Stack Web Developer». El resto de la home no cambió.
 - `OMAR_PROFILE.jobTitle` es «Software Engineer». **Su `description` también es el resumen del CV en PDF** (`src/lib/cv/gatherCvData.ts`) y la primera línea de `/llms.txt`.
+- Las páginas sin metadata propia (`/status`, `/certificates/…`, `/proposal/[id]`, `/onboarding/[token]`) heredan del layout la descripción, keywords e imagen nuevas. Ninguna es indexable: solo cambia la vista previa al compartir su enlace. De 16 rutas comparadas contra producción (título, descripción, keywords, Open Graph y Twitter) solo cambian `/`, `/en` y `/status`; `/servicios`, `/blog` y `/calculadora` salen idénticas.
 - JSON-LD: la home ya no declara `ProfessionalService`; `/servicios` usa `SERVICE_CATALOG_ID` (un solo `@id` en los dos idiomas); `/sobre-mi` declara `ProfilePage` con la persona global `#person`; el grafo del layout vive en `buildSiteGraph()` (`src/lib/seoSchemas.ts`).
 - Tests: `__tests__/unit/seo/home-seo.test.ts` y `schemas.test.ts`. Incluyen guardas sobre el código fuente de `layout.tsx`, la home y `/sobre-mi`, porque son componentes de servidor que Jest no renderiza.
 
