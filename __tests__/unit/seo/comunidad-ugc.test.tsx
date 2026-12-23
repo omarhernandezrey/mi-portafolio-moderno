@@ -34,7 +34,7 @@ describe('enlace externo de un post de comunidad', () => {
   it('el de un visitante lleva ugc nofollow', () => {
     expect(rel({ ...base, author_role: 'visitor' })).toBe('ugc nofollow noopener noreferrer');
   });
-  it('el de la dueña no cambia', () => {
+  it('el de un post del owner no cambia', () => {
     expect(rel(base)).toBe('noopener noreferrer');
   });
 });
