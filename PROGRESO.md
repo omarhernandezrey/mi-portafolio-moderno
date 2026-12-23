@@ -8,12 +8,12 @@
 > evidencia de cada tanda.
 
 **Última actualización:** 2026-12-22
-**Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2), apilada sobre `feat/seo-geo-base` (PR 1). **Las dos están solo en local, sin subir, a la espera del visto bueno de Omar.** `main` sigue en `1984af4` y producción no ha cambiado, salvo el dominio `www` (certificado renovado y 308 a la raíz, hecho en Vercel el 22 dic).
+**Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2). **Está solo en local, sin subir, a la espera del visto bueno de Omar.** El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 2521 tests en 193 suites · typecheck 0 · 0 errores de lint (en `feat/seo-identidad-ingeniero`; `feat/seo-geo-base` tiene 2499 en 192 y `main` sigue con 2426 en 179)
+**Suite:** 2521 tests en 193 suites · typecheck 0 · 0 errores de lint (en `feat/seo-identidad-ingeniero`; `main` tiene 2499 en 192)
 
-### ▶ SEO + GEO (22 dic) — Tanda 1 hecha en local, sin subir. Empieza aquí
+### ▶ SEO + GEO (22 dic) — PR 1 en producción; PR 2 en local, sin subir. Empieza aquí
 
 Omar pidió «lo mejor en posicionamiento SEO y GEO» y aprobó adelantar esta
 Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
@@ -25,14 +25,22 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - Las 270 landings servicio×ciudad no se tocan hasta tener su export de Search Console. Única excepción hecha: su JSON-LD.
 - Comunidad: solo se indexa lo sustancial; nada se borra.
 
-**Hecho en `feat/seo-geo-base` (verify en verde sobre `cc63d8c`; build real y 21 comprobaciones con `next start`):**
+**Hecho en `feat/seo-geo-base`, mergeado en `main` con el PR #12 (`c8c3dba`, 22 dic). Verify en verde sobre `9dcbfdb`; build real y 21 comprobaciones con `next start`:**
 - Robots permite `/api/og`. Sitemap de 422 a 329 URLs, con fecha real o ninguna y `x-default`.
 - Comunidad: `esPostIndexable` en `src/lib/feed.ts` (8 de 101 indexables; el resto `noindex, follow`).
 - Blog: frontmatter `translation` y `updated`; hreflang entre los 7 pares; `dateModified` real.
 - Landings de ciudad: JSON-LD `Service` (`buildCityServiceSchema` en `src/lib/seoSchemas.ts`).
 - `/llms.txt` y `/llms-full.txt` (`src/lib/llms.ts`, `src/lib/llmsData.ts`).
-- `.github/workflows/indexnow.yml`: llama a `/api/indexnow` tras cada despliegue. No hace nada hasta estar en `main`.
+- `.github/workflows/indexnow.yml`: llama a `/api/indexnow` tras cada despliegue a producción. En los despliegues de vista previa se salta solo.
 - El post `cuanto-cuesta-sitio-web-colombia-2026` había perdido 7 secciones en un commit anterior: restauradas. El «desde» del e-commerce básico de 4 posts sale de `src/data/precios.ts` y lo vigila `__tests__/unit/seo/blog-precio-ecommerce.test.ts`.
+- **Fuera del plan:** `hast-util-from-html` 2.0.3 → 2.1.0 (`9dcbfdb`, solo `package-lock.json`). La auditoría bloqueante del CI falló en el PR por un aviso alto de `parse5` (GHSA-wp8c-jm64-5g84) publicado después del último CI verde de `main`; `main` también habría fallado. Llega por `rehype-pretty-code`, el resaltado de código del blog: ningún post tiene bloques de código y los dos con código en línea generan el mismo HTML que antes.
+
+**Comprobado en producción (22 dic, tras el merge):**
+- CI de `main` sobre `c8c3dba` en verde: Jest, build, auditoría y Cypress.
+- Las mismas 21 comprobaciones del build, contra `omarhernandezrey.com`: robots con `Allow: /api/og`, `/llms.txt` y `/llms-full.txt`, sitemap de 329 URLs (25 con fecha, 8 posts de comunidad), `noindex, follow` en un post corto de comunidad, hreflang del par de e-commerce, JSON-LD `Service` sin `LocalBusiness` en una landing de ciudad y el post restaurado.
+- IndexNow: primera ejecución real del workflow, 16 URLs enviadas, estado 202.
+- `www`: certificado válido hasta el 22 mar 2027 y 308 a la raíz.
+- validator.schema.org sobre 4 URLs (home, servicio, ciudad y post): 0 errores. Cuatro avisos de «campo no reconocido», todos anteriores a esta tanda y sin corregir: `provider` en el `ProfessionalService` de la home (el PR 2 quita ese nodo), `priceRange` en `Offer` e `inLanguage` en `Service` en la página de servicio, y `addressCountry` en `City` en la landing de ciudad.
 
 **Hecho en `feat/seo-identidad-ingeniero` (verify en verde sobre `51d4c70`; build real y 31 comprobaciones con `next start`):**
 - La home y los valores por defecto del root layout toman título, descripción, keywords e imagen Open Graph de `src/lib/seoHome.ts`: «Omar Hernández Rey | Ingeniero de Software Full Stack» / «… | Full Stack Software Engineer», sin precio ni «contrata».
@@ -43,7 +51,7 @@ Fase 6 sobre las Fases 0 a 5. El plan aprobado está en
 - Tests: `__tests__/unit/seo/home-seo.test.ts` y `schemas.test.ts`. Incluyen guardas sobre el código fuente de `layout.tsx`, la home y `/sobre-mi`, porque son componentes de servidor que Jest no renderiza.
 
 **Siguiente, en orden:**
-1. **Visto bueno de Omar** para subir las dos ramas, abrir los PR y mergear en orden: primero `feat/seo-geo-base`, luego `feat/seo-identidad-ingeniero` (cada merge despliega a producción). Después de cada uno: `gh run watch`, `gh run list --workflow=indexnow.yml` (será la primera ejecución real de ese workflow), repetir contra producción las comprobaciones del build y validar 4 URLs en validator.schema.org. Tras el PR 2, enviar `/` y `/en` a IndexNow con el `workflow_dispatch` de `indexnow.yml`.
+1. **Visto bueno de Omar para el PR 2**, rama `feat/seo-identidad-ingeniero`: subirla, abrir el PR y mergear. Está hecho en local y sin subir; su detalle está arriba y su evidencia en su fila de §6. El merge despliega a producción. Después: `gh run watch`, repetir contra producción sus 31 comprobaciones, validar la home y `/sobre-mi` en validator.schema.org y enviar `/` y `/en` a IndexNow con el `workflow_dispatch` de `indexnow.yml`.
 2. **Decisiones de Omar sobre lo que el PR 2 dejó fuera** (ver «Decisiones que esperan a Omar»).
 3. Tandas 2 a 5 (rendimiento de la home, páginas de proyecto, landings de ciudad, medición): **sin aprobar**. Dato de partida de la Tanda 2: home móvil con LCP p75 6,8 s y CLS p75 0,23 en 28 días de `analytics_vitals`.
 
