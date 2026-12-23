@@ -29,7 +29,7 @@ describe('JSON-LD Service de landing servicio×ciudad', () => {
 
     expect(s['@context']).toBe('https://schema.org');
     expect(s['@type']).toBe('Service');
-    expect(s.name).toContain(ciudad.name);
+    expect(s.name).toBe(`Omar Hernández Rey — Desarrollo web en ${ciudad.name}`);
     expect(s.url).toBe(`${BASE}/servicios/desarrollo-web/${ciudad.id}`);
     expect(s.serviceType).toBe('Desarrollo web');
     expect(s.provider).toEqual({ '@id': `${BASE}/#person` });
@@ -48,7 +48,8 @@ describe('JSON-LD Service de landing servicio×ciudad', () => {
       description: 'd',
       isEn: true,
       priceRange: '$1,000 – $2,000',
-    }) as { url: string; offers: { priceCurrency: string } };
+    }) as { name: string; url: string; offers: { priceCurrency: string } };
+    expect(s.name).toMatch(/^Omar Hernández Rey — Web development in \S/);
     expect(s.url.startsWith(`${BASE}/en/servicios/`)).toBe(true);
     expect(s.offers.priceCurrency).toBe('USD');
   });

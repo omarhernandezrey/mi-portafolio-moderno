@@ -31,7 +31,7 @@ export function buildCityServiceSchema(i: CityServiceSchemaInput) {
     '@context': 'https://schema.org',
     '@type': 'Service',
     '@id': url,
-    name: `Omar Hernández Rey — ${i.serviceName} in ${i.ciudad.name}`,
+    name: `Omar Hernández Rey — ${i.serviceName} ${i.isEn ? 'in' : 'en'} ${i.ciudad.name}`,
     url,
     description: i.description,
     serviceType: i.serviceName,
