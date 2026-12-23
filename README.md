@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=3178C6" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white&labelColor=61DAFB" alt="React" />
   <img src="https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white&labelColor=06B6D4" alt="Tailwind" />
-  <img src="https://img.shields.io/badge/Tests-2477%20Passing-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-2481%20Passing-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Tests" />
   <img src="https://img.shields.io/badge/Suites-189-22C55E?style=for-the-badge&logo=jest&logoColor=white&labelColor=22C55E" alt="Suites" />
 </p>
 
@@ -237,7 +237,7 @@ Las métricas de campo se registran en Supabase con `WebVitalsReporter` (tabla `
 
 ## 🏆 Feature Completeness Matrix
 
-### Core Features (2477 tests en 189 suites)
+### Core Features (2481 tests en 189 suites)
 
 | Área | Estado | Tests |
 |------|--------|-------|
@@ -360,7 +360,7 @@ __tests__/                         # Jest (unit e integration)
 
 ```
 Test Suites: 189 passed, 189 total
-Tests:       2477 passed, 2477 total
+Tests:       2481 passed, 2481 total
 ```
 
 Salida de `npm run verify` (puerta de calidad del repositorio).
@@ -373,7 +373,7 @@ Salida de `npm run verify` (puerta de calidad del repositorio).
 
 ```yaml
 Jobs (4 parallel):
-├── unit-integration:  Jest (2477 tests)
+├── unit-integration:  Jest (2481 tests)
 ├── build:            next build verification
 ├── security:         npm audit + check-no-hardcode (bloqueante)
 └── e2e:              Cypress tests (main only)
