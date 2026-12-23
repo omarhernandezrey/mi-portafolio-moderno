@@ -31,6 +31,9 @@ describe('pares de traducción del blog', () => {
     // Añadir un slug aquí es afirmar que el contenido cambió ese día.
     const revisados: Record<string, string> = {
       'cuanto-cuesta-sitio-web-colombia-2026': '2026-12-22',
+      'how-much-website-colombia-2026': '2026-12-22',
+      'cuanto-cuesta-ecommerce-colombia': '2026-12-22',
+      'how-much-ecommerce-colombia': '2026-12-22',
     };
     const posts = await getAllPosts();
     const conFecha = posts.filter((p) => p.updated);
