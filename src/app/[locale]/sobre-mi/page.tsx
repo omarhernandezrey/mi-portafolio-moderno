@@ -1,5 +1,6 @@
 import React from 'react';
 import { buildMetadata } from '@/lib/seo';
+import { buildProfilePageSchema } from '@/lib/seoSchemas';
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
 import { ArrowRight, GraduationCap, Briefcase, Code2, CheckCircle, Sparkles, MapPin, ExternalLink, BookOpen, Wrench, ShoppingCart, Zap, Search, Target } from 'lucide-react';
@@ -213,39 +214,11 @@ export default async function SobreMiPage({ params }: Props) {
     ],
   };
 
-  const personSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${pageUrl}#person`,
-    'name': OMAR_PROFILE.name,
-    'url': OMAR_PROFILE.url,
-    'image': OMAR_PROFILE.image,
-    'sameAs': OMAR_PROFILE.sameAs,
-    'jobTitle': OMAR_PROFILE.jobTitle,
-    'telephone': OMAR_PROFILE.telephone,
-    'description': OMAR_PROFILE.description,
-    'knowsAbout': OMAR_PROFILE.knowsAbout,
-    'alumniOf': [
-      { '@type': 'CollegeOrUniversity', 'name': 'Politécnico Grancolombiano' },
-      { '@type': 'EducationalOrganization', 'name': 'Servicio Nacional de Aprendizaje (SENA)' },
-      { '@type': 'EducationalOrganization', 'name': 'Talento Tech Bogotá - Ministerio TIC' },
-    ],
-    'address': {
-      '@type': 'PostalAddress',
-      'addressLocality': OMAR_PROFILE.addressLocality,
-      'addressCountry': OMAR_PROFILE.addressCountry,
-    },
-    'mainEntityOfPage': {
-      '@type': 'WebPage',
-      '@id': pageUrl,
-    },
-  };
-
   return (
     <SmoothScrollProvider>
     <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30">
       <JsonLd data={breadcrumbSchema} />
-      <JsonLd data={personSchema} />
+      <JsonLd data={buildProfilePageSchema({ isEn })} />
 
       <main className="flex-1 w-full min-w-0 max-w-[90rem] mx-auto px-[var(--grid-margin)] pt-32 pb-16 space-y-24 md:space-y-32">
 

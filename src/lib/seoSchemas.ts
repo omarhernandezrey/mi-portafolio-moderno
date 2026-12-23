@@ -3,6 +3,7 @@
  * poder probarlos. Las páginas solo los llaman.
  */
 import type { PostMetadata } from '@/lib/blog';
+import { OMAR_PROFILE } from '@/data/omarProfile';
 
 const SITE = 'https://omarhernandezrey.com';
 
@@ -95,5 +96,102 @@ export function buildBlogPostingSchema({ baseUrl, path, ogImageUrl, topicLabel, 
       cssSelector: ['article h1', 'article h2', 'article p:first-of-type'],
     },
     about: post.tags.map((tag) => ({ '@type': 'Thing', name: tag })),
+  };
+}
+
+/** Identificador único del catálogo de servicios (igual en todos los idiomas). */
+export const SERVICE_CATALOG_ID = `${SITE}/servicios#service-catalog`;
+
+/** Grafo global del root layout: WebSite + Person + Organization. */
+export function buildSiteGraph() {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE}/#website`,
+        url: SITE,
+        name: 'Omar Hernández Rey',
+        description:
+          'Portafolio de Omar Hernández Rey, Ingeniero de Software Full Stack: proyectos, servicios de desarrollo web y blog.',
+        publisher: { '@id': `${SITE}/#organization` },
+        inLanguage: ['es', 'en'],
+      },
+      {
+        '@type': 'Person',
+        '@id': `${SITE}/#person`,
+        name: OMAR_PROFILE.name,
+        url: OMAR_PROFILE.url,
+        image: OMAR_PROFILE.image,
+        sameAs: OMAR_PROFILE.sameAs,
+        jobTitle: OMAR_PROFILE.jobTitle,
+        worksFor: { '@type': 'Organization', '@id': `${SITE}/#organization` },
+        description: OMAR_PROFILE.description,
+        knowsAbout: OMAR_PROFILE.knowsAbout,
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: OMAR_PROFILE.addressLocality,
+          addressCountry: OMAR_PROFILE.addressCountry,
+        },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE}/#organization`,
+        name: 'Omar Hernández Rey — Desarrollo Web Full Stack',
+        url: SITE,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE}/portfolio-preview.jpg`,
+          width: 1200,
+          height: 630,
+        },
+        founder: { '@type': 'Person', '@id': `${SITE}/#person` },
+        sameAs: OMAR_PROFILE.sameAs,
+        contactPoint: {
+          '@type': 'ContactPoint',
+          telephone: OMAR_PROFILE.telephone,
+          contactType: 'customer service',
+          availableLanguage: ['Spanish', 'English'],
+        },
+        description:
+          'Servicios profesionales de desarrollo web full stack, e-commerce y automatización para Colombia y LATAM.',
+        areaServed: ['CO', 'US', 'MX', 'AR', 'CL', 'PE'],
+      },
+    ],
+  };
+}
+
+/** `ProfilePage` de /sobre-mi; la persona reutiliza el `@id` global. */
+export function buildProfilePageSchema({ isEn }: { isEn: boolean }) {
+  const pageUrl = isEn ? `${SITE}/en/sobre-mi` : `${SITE}/sobre-mi`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    '@id': `${pageUrl}#profilepage`,
+    url: pageUrl,
+    inLanguage: isEn ? 'en' : 'es',
+    isPartOf: { '@id': `${SITE}/#website` },
+    mainEntity: {
+      '@type': 'Person',
+      '@id': `${SITE}/#person`,
+      name: OMAR_PROFILE.name,
+      url: OMAR_PROFILE.url,
+      image: OMAR_PROFILE.image,
+      sameAs: OMAR_PROFILE.sameAs,
+      jobTitle: OMAR_PROFILE.jobTitle,
+      telephone: OMAR_PROFILE.telephone,
+      description: OMAR_PROFILE.description,
+      knowsAbout: OMAR_PROFILE.knowsAbout,
+      alumniOf: [
+        { '@type': 'CollegeOrUniversity', name: 'Politécnico Grancolombiano' },
+        { '@type': 'EducationalOrganization', name: 'Servicio Nacional de Aprendizaje (SENA)' },
+        { '@type': 'EducationalOrganization', name: 'Talento Tech Bogotá - Ministerio TIC' },
+      ],
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: OMAR_PROFILE.addressLocality,
+        addressCountry: OMAR_PROFILE.addressCountry,
+      },
+    },
   };
 }
