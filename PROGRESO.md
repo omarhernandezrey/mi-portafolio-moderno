@@ -7,8 +7,8 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-23
-**⛔ Antes de nada:** hay 5 preguntas pendientes para Omar. Están en el bloque «Lo primero al abrir sesión», justo debajo. Se le hacen antes de empezar cualquier otra tarea.
+**Última actualización:** 2026-12-24
+**⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Quedan por aplicar la 1, la 4 y la 5: están en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2). **Está solo en local, sin subir, a la espera del visto bueno de Omar.** El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
@@ -16,18 +16,19 @@
 
 ### ▶ SEO + GEO (22 dic) — PR 1 en producción; PR 2 en local, sin subir. Empieza aquí
 
-#### ⛔ Lo primero al abrir sesión: hazle a Omar estas 5 preguntas
+#### ⛔ Lo primero al abrir sesión: aplica las respuestas de Omar (24 dic)
 
-Omar lo pidió el 23 dic: «a la próxima que entre con cualquier IA debe seguir y
-solucionar esto preguntándome». Antes de empezar otra tarea:
+Omar pidió el 23 dic: «a la próxima que entre con cualquier IA debe seguir y
+solucionar esto preguntándome». El 24 dic respondió las cinco, cada una en un
+diálogo con sus opciones. **No se le vuelven a preguntar.**
 
-- Hazle las cinco preguntas **en un solo mensaje**, cada una con sus opciones. No des ninguna por respondida.
-- Aplica solo lo que responda. Lo que no responda se queda en esta lista.
-- Al resolver y verificar una, bórrala de aquí y anota la decisión en «Decisiones de Omar (no reabrir)».
-- Las cinco se preguntan a la vez. Las respuestas 1 y 2 deciden qué entra en el PR 2: se aplican en su rama antes de subirla (pregunta 5).
+- Se aplica solo lo que respondió. Lo que falta por preguntarle está marcado como «falta» en cada una.
+- Al aplicar y verificar una, bórrala de aquí y anota la decisión en «Decisiones de Omar (no reabrir)».
+- La 2 y la 3 no cambian nada: ya están en «Decisiones de Omar». Conservan su número porque otras notas las citan.
 - Los números de línea son de la rama `feat/seo-identidad-ingeniero` y, entre paréntesis, de `main`.
 
 **1. `/sobre-mi`: ¿cambio su título y su subtítulo visible a «Ingeniero de Software» dentro del PR 2?**
+- **Respuesta (24 dic): sí, dentro del PR 2, solo el título y el subtítulo visible.** La descripción y el primer párrafo no entran. Falta que apruebe el texto exacto antes de aplicarlo.
 - Archivo: `src/app/[locale]/sobre-mi/page.tsx`. Hoy dice:
   - Título: «Sobre Mí | Desarrollador Full Stack Colombia» (l.45; 44) y «About Me | Full Stack Developer Colombia» (l.29; 28).
   - Subtítulo de la imagen Open Graph: «Desarrollador Full Stack | Colombia» (l.49; 48) y «Full Stack Developer | Colombia» (l.33; 32).
@@ -37,18 +38,12 @@ solucionar esto preguntándome». Antes de empezar otra tarea:
 - Opciones: (a) sí, dentro del PR 2; (b) sí, en un PR aparte después; (c) se queda como está.
 - Si es sí: enséñale el texto exacto antes de aplicarlo. Punto de partida, sin aprobar: la fórmula de la home («Ingeniero de Software · Desarrollador Web Full Stack» / «Software Engineer · Full Stack Web Developer»). Es texto de interfaz en dos idiomas: `impeccable context` y `reference/craft-floor.md` antes de editar, prueba primero (modelo: `__tests__/unit/seo/home-seo.test.ts`, en la rama del PR 2), revisión a 375 px y una comprobación nueva en `scripts/seo/comprobar-identidad.mjs`.
 
-**2. CV en PDF: su resumen cambia con el PR 2. ¿Le sirve o lo separo?**
-- `src/lib/cv/gatherCvData.ts:73` toma el resumen de `OMAR_PROFILE.description` (`src/data/omarProfile.ts`). El plan (punto 11) decía que el CV usaba su propia constante: no es así.
-- El PR 2 cambia ese texto. Antes: «Desarrollador Web Full Stack especializado en React, Next.js y Node.js. Proyectos para Colombia y clientes remotos en USA.». Después: «Ingeniero de Software y Desarrollador Web Full Stack especializado en React, Next.js y Node.js. Proyectos para Colombia y clientes remotos en USA.». Al mergear, el PDF del CV dirá lo segundo.
-- Opciones: (a) le sirve: no se toca nada; (b) separarlo: el CV conserva el texto anterior en una constante propia de `src/data/`, con su prueba, en la rama del PR 2 antes de subirla.
+**2. CV en PDF.** Respondida el 24 dic: le sirve. El resumen del CV cambia con el PR 2 (sale de `OMAR_PROFILE.description`, vía `src/lib/cv/gatherCvData.ts:73`) y no se separa. Nada que aplicar.
 
-**3. Posts en inglés: ya citan COP 990.000 en producción. ¿Lo dejo o lo quito?**
-- `content/blog/how-much-ecommerce-colombia.mdx` y `content/blog/how-much-website-colombia-2026.mdx` dicen «$990,000 COP» desde `4a52424` (22 dic); antes decían «$6,000,000 COP» y «$6M». Omar pidió «deja el precio de precios.ts» y se aplicó a los 4 posts, los 2 en inglés incluidos.
-- La duda: su nota anterior, más abajo en este archivo: «Inglés y USD no se tocaron: Omar decidió que el inglés llevará su propia especificación».
-- Opciones: (a) se queda; (b) los 2 posts en inglés vuelven a lo que decían (`git show 4a52424 -- content/blog/how-much-ecommerce-colombia.mdx content/blog/how-much-website-colombia-2026.mdx`); (c) llevan otra cifra, que tiene que dar él.
-- Si es (b) o (c): rama propia. Hay que tocar también `__tests__/unit/seo/blog-precio-ecommerce.test.ts`, que hoy exige esa cifra en los 4 posts; poner `updated` en el frontmatter; correr todo `__tests__/unit/seo` y `next build`, porque verify no compila MDX.
+**3. Posts en inglés.** Respondida el 24 dic: `how-much-ecommerce-colombia` y `how-much-website-colombia-2026` se quedan en «$990,000 COP». Nada que aplicar.
 
 **4. NIT de las facturas: hace falta el número real.**
+- **Respuesta (24 dic): variable de entorno.** El valor lo pone Omar en Vercel y en su `.env.local`; no se le pide en el chat. Falta preguntarle si la factura conserva «Full Stack Web Developer». Antes de elegir el nombre de la variable, comprueba si `generate.ts` corre en el navegador: una `NEXT_PUBLIC_` publicaría su cédula en el bundle. Va después del PR 2, en rama propia desde `main`; su merge despliega y necesita otro sí.
 - `src/lib/invoices/generate.ts:113` imprime «Full Stack Web Developer / NIT: 123456789-0» en la cabecera de cada factura en PDF que genera el panel (`/admin/invoices/new`). Parece un dato de relleno y la regla es «ningún dato inventado».
 - **El repositorio es público** y el NIT de una persona natural es su número de cédula con dígito de verificación. No lo escribas en el código, en este archivo, en un commit ni en un PR.
 - Propuesta para llevarle a Omar: el número va en una variable de entorno (solo el nombre en `.env.example`, leída desde `src/config/env.ts`; él la pone en Vercel y en su `.env.local`). Si falta, la factura sale sin NIT en vez de con uno falso.
@@ -56,6 +51,7 @@ solucionar esto preguntándome». Antes de empezar otra tarea:
 - Rama propia y prueba primero. La misma línea dice «Full Stack Web Developer»: pregúntale si la factura conserva ese título.
 
 **5. ¿Subo y mergeo el PR 2?**
+- **Respuesta (24 dic): sí, subir y mergear**, con lo respondido en la 1 aplicado antes.
 - Rama `feat/seo-identidad-ingeniero`: la home pasa a «Ingeniero de Software» (título, descripción, h1, imagen Open Graph y JSON-LD). Está hecha y comprobada, pero **solo existe en el disco de Omar, no en GitHub**. Si `git branch --list 'feat/seo-identidad-ingeniero'` no la muestra, estás en otro clon: pídele que la suba con `git push -u origin feat/seo-identidad-ingeniero` antes de seguir.
 - El merge a `main` despliega a producción: necesita su sí explícito.
 - Con el sí, en orden:
@@ -68,6 +64,42 @@ solucionar esto preguntándome». Antes de empezar otra tarea:
   7. Envía `/` y `/en` a IndexNow con el `workflow_dispatch` de `.github/workflows/indexnow.yml`.
   8. Pasa a ✅ la fila del PR 2 en §6 de `PLAN_MAESTRO_DASHBOARD.md` y actualiza este archivo.
 
+#### Auditoría de indexación en Search Console (24 dic)
+
+Omar pidió auditar la propiedad en Search Console «para que Google anexe todas
+las páginas». Se hizo antes de las 5 preguntas, que respondió ese mismo día. En
+el repo solo se añadió `scripts/seo/auditar-sitemap.mjs`; nada de `src/`.
+
+**Foto de Google (informe del 20 dic, anterior al PR 1): 293 indexadas, 163 sin indexar.**
+- De las 163, unas 113 no deben indexarse: 14 redirecciones 308 que llegan a su destino, 2 de 404 (`/$` y un `/opengraph-image` con hash), 2 de `/api/og`, 2 `noindex` de ciudades retiradas, 6 recursos (`/feed.xml`, favicon, fuentes) y 87 posts de comunidad que el PR 1 ya dejó en `noindex`.
+- No hay bloqueo técnico. Las 329 URLs del sitemap dan 200, con canonical propio, sin `noindex` y sin títulos ni descripciones duplicados (`auditar-sitemap.mjs`). No hay redirección por idioma ni por país. La inspección de `/sobre-mi` dice: rastreo permitido, obtención correcta, indexación permitida, canónica la propia; estado «Rastreada: actualmente sin indexar».
+- **Cruce sitemap × indexadas: faltan 49 de 329** (18 propias y 31 landings de ciudad).
+  - «Descubierta», Google nunca las ha rastreado (aquí pedir la indexación puede bastar): `/blog` y `/calculadora`; los posts `cuanto-cuesta-sitio-web-colombia-2026` y `landing-page-vs-sitio-web-colombia`; en inglés, `get-customers-professional-website-colombia`, `how-much-ecommerce-colombia` y `how-much-freelance-web-developer-colombia`.
+  - «Rastreada», Google las leyó y no las indexó (pedir la indexación probablemente no cambie su veredicto): `/sobre-mi` (leída el 3 dic); los pilares en español `desarrollo-web`, `e-commerce`, `aplicacion-movil` y `seo-tecnico` (agosto); el post `cuanto-cuesta-ecommerce-colombia` (julio); en inglés, `web-development-small-business-colombia` y `landing-page-vs-website-colombia`.
+  - 3 posts de comunidad de los 8 indexables (estado sin comprobar).
+  - 31 landings. En español: `desarrollo-web` (medellin, new-york, miami), `automatizacion` (bogota, miami), `consultoria-tech` (denver), `landing-page` (medellin, cali, new-york), `aplicacion-movil` (cali, barranquilla, new-york, boston, miami, chicago), `seo-tecnico` (cali, barranquilla, bucaramanga) e `integracion-apis` (barranquilla, bucaramanga, new-york, boston, miami, austin, houston, los-angeles). En inglés: `desarrollo-web/medellin`, `automatizacion/cali`, `automatizacion/new-york`, `e-commerce/miami` y `consultoria-tech/barranquilla`.
+  - Están indexadas `/en/sobre-mi`, `/en/blog` y `/en/calculadora`, pero no sus versiones en español.
+- El índice son landings: 240 de las 293 indexadas (82 %).
+- Cada pilar es más corto que sus propias landings: 367 a 441 palabras frente a 595 a 699, y las 15 landings de un mismo servicio se diferencian entre sí en unas 25 palabras. Es un dato medido (`auditar-sitemap.mjs` con salida a archivo). Que por eso Google descarte los pilares es una hipótesis, no un hecho.
+- Rastreo, 90 días: 5,23 mil solicitudes, respuesta media 304 ms, host sin problemas. Solo el 12 % es HTML (unas 7 páginas al día); el 40 % es JavaScript.
+- Rendimiento, 3 meses: 69 clics y 3,61 mil impresiones en 136 páginas. `/` 38 clics; el post `cuanto-cobra-desarrollador-web-freelance-colombia` 21 clics y 2.381 impresiones; `/servicios` 6. **Las landings de ciudad suman 1 clic y 708 impresiones** entre las 91 que aparecieron alguna vez (384 son de `/en/servicios/integracion-apis/austin`); solo 9 tienen 10 impresiones o más. Se leyó en pantalla: quedaron estos agregados, no el detalle por URL.
+
+**Enviado a Google el 24 dic:**
+- Sitemap reenviado. Lo leyó ese mismo día: 329 URLs, estado Correcto (en su lectura anterior, del 20 dic, contaba 422).
+- «Solicitar indexación», aceptada en 11 URLs: `/blog`, `/calculadora`, los 4 pilares, los 3 posts en español y 2 en inglés (`web-development-small-business-colombia` y `landing-page-vs-website-colombia`, los dos en «Rastreada»). En la 12.ª saltó la cuota diaria. Una solicitud no se puede retirar.
+
+**Decidido por Omar el 24 dic:**
+- Solicitar la indexación de lo que falta: sí. Ese día no había cuota; queda para otra sesión, con su navegador. Son los 3 posts en inglés en «Descubierta» (`get-customers-professional-website-colombia`, `how-much-freelance-web-developer-colombia` y `how-much-ecommerce-colombia`) y, con el PR 2 ya en producción, `/`, `/en` y `/sobre-mi`: antes sería pedirle a Google que lea un título que va a cambiar. Esa sesión le confirma el sí antes de pulsar, porque una solicitud no se puede retirar.
+- Las 270 landings se quedan como están. No se ha tocado ninguna.
+
+**Sin decidir, no bloquea:**
+- El export en archivo de Search Console, con el detalle por URL, sigue a cargo de Omar: aquí solo quedaron los agregados leídos en pantalla.
+- Enlaces de la home, higiene opcional y no causa demostrada: la home no enlaza `/sobre-mi`, ningún pilar, ningún post ni `/recursos` (sus enlaces internos son `/servicios`, `/comunidad`, `/calculadora`, `/blog`, `/faq`, `/privacidad` y `/status`). Pero `/blog` y `/calculadora` sí están enlazadas y Google nunca las ha rastreado, y los pilares los enlaza `/servicios` y se rastrearon en agosto. Si se hace, necesita plan aprobado.
+
+**Para volver a medir:**
+- Repetir el cruce hacia el 7 ene: `node scripts/seo/auditar-sitemap.mjs https://omarhernandezrey.com` y, en Search Console, Indexación → Páginas → «Ver datos de páginas indexadas» a 500 filas.
+- «Indexadas» va a bajar y «Excluida por noindex» va a subir: es el efecto buscado del PR 1 (comunidad y ciudades retiradas), no una regresión. No se usa «Validar corrección» ni «Retirada de URLs».
+
 #### Contexto de la tanda
 
 Omar pidió «lo mejor en posicionamiento SEO y GEO» y aprobó adelantar esta
@@ -78,8 +110,10 @@ Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic
 
 **Decisiones de Omar (no reabrir):**
 - Dos frentes: Home, Sobre mí y Proyectos posicionan «Ingeniero de Software»; `/servicios`, `/blog` y `/calculadora` siguen vendiendo freelance.
-- Las 270 landings servicio×ciudad no se tocan hasta tener su export de Search Console. Única excepción hecha: su JSON-LD.
+- Las 270 landings servicio×ciudad se quedan como están (24 dic, con el dato de Search Console a la vista: 240 indexadas y 1 clic en 3 meses). Única excepción hecha: su JSON-LD.
 - Comunidad: solo se indexa lo sustancial; nada se borra.
+- CV en PDF: su resumen cambia con el PR 2 a «Ingeniero de Software y Desarrollador Web Full Stack…» y le sirve; no se separa (24 dic).
+- Posts en inglés: los 2 que citan el e-commerce básico se quedan en «$990,000 COP» (24 dic).
 
 **Hecho en `feat/seo-geo-base`, mergeado en `main` con el PR #12 (`c8c3dba`, 22 dic). Verify en verde sobre `9dcbfdb`; build real y 21 comprobaciones con `next start`:**
 - Robots permite `/api/og`. Sitemap de 422 a 329 URLs, con fecha real o ninguna y `x-default`.
@@ -108,7 +142,7 @@ Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic
 - El 23 dic la rama volvió a traer `main`: solo documentación, el plan y `scripts/seo/`. `src/`, `__tests__/`, `content/` y las dependencias siguen idénticos a `8a53adb`, así que no se repitió verify ni el build; se repiten al aplicar las respuestas de Omar (pregunta 5, paso 2).
 
 **Siguiente, en orden:**
-1. **Las 5 preguntas a Omar** del bloque «Lo primero al abrir sesión», arriba. Incluyen el visto bueno del PR 2 (rama `feat/seo-identidad-ingeniero`, hecha en local y sin subir) y los pasos de después del merge. El detalle y la evidencia del PR 2 están en esa rama: este archivo y su fila de §6.
+1. **Aplicar las respuestas de Omar** del bloque «Lo primero al abrir sesión», arriba: la 1 y la 5 son el PR 2 (rama `feat/seo-identidad-ingeniero`, hecha en local y sin subir) con sus pasos de después del merge; la 4, el NIT, va después en rama propia. El detalle y la evidencia del PR 2 están en esa rama: este archivo y su fila de §6.
 2. **Las demás decisiones que esperan a Omar** (lista de abajo). No bloquean.
 3. Tandas 2 a 5 (rendimiento de la home, páginas de proyecto, landings de ciudad, medición): **sin aprobar**. Dato de partida de la Tanda 2: home móvil con LCP p75 6,8 s y CLS p75 0,23 en 28 días de `analytics_vitals`.
 
