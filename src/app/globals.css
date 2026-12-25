@@ -868,6 +868,17 @@ body.admin-menu-open {
   clip-path: polygon(0 0, 100% 3%, 100% 100%, 0 97%);
 }
 
+/* El body no debe ser contenedor de desplazamiento. Con `overflow-x: hidden`
+   y `overflow-y: auto` (arriba) lo era, aunque quien desplaza es la raíz, y
+   eso dejaba sin efecto todo `position: sticky`. `clip` recorta el desborde
+   horizontal igual que `hidden`, pero sin crear ese contenedor. Los
+   navegadores sin `clip` conservan el comportamiento anterior. */
+@supports (overflow: clip) {
+  body {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
+}
 /* ═══════════════════════════════════════════════════════════════
    SITIO PÚBLICO — primitivos `site-*`
    La capa común de las páginas públicas: lienzo, ritmo de secciones,

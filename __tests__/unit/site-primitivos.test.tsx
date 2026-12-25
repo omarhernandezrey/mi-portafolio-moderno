@@ -185,6 +185,19 @@ describe('capa site-* de globals.css', () => {
     expect(sinComentarios).not.toMatch(/\bh[1-3]\s*\{[^}]*font-size:[^;}]*!important/);
   });
 
+  // `html, body { overflow-x: hidden; overflow-y: auto }` hacía del body un
+  // contenedor de desplazamiento que nunca desplaza (quien lo hace es la raíz),
+  // y con eso `position: sticky` no pegaba en ninguna página: el resumen de la
+  // calculadora, el índice de la FAQ y el del artículo se iban con el texto.
+  // `clip` recorta igual el desborde horizontal sin crear ese contenedor.
+  it('el body no es contenedor de desplazamiento: position: sticky pega', () => {
+    const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const regla = sinComentarios.match(/@supports \(overflow: clip\)\s*\{\s*body\s*\{([^}]*)\}/);
+    expect(regla).not.toBeNull();
+    expect(regla![1]).toMatch(/overflow-x:\s*clip\s*!important/);
+    expect(regla![1]).toMatch(/overflow-y:\s*visible\s*!important/);
+  });
+
   it('las proporciones que mide esta prueba son las que declara la hoja', () => {
     expect(capa).toMatch(/--site-ink-soft:\s*color-mix\(in srgb, var\(--text-color\) 80%, var\(--background-color\)\)/);
     expect(capa).toMatch(/--site-ink-faint:\s*color-mix\(in srgb, var\(--text-color\) 66%, var\(--background-color\)\)/);
