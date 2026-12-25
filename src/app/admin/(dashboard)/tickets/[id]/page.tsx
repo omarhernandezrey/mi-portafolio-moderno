@@ -200,7 +200,7 @@ export default function TicketDetailPage({ params }: Props) {
                 messages.map((msg) => {
                   const isAdmin = msg.sender === 'admin';
                   return (
-                    <div key={msg.id} className="[&>div>div:last-child]:whitespace-pre-wrap [&>div>div:last-child]:break-words">
+                    <div key={msg.id}>
                       <ChatBubble
                         role={isAdmin ? 'admin' : 'client'}
                         senderName={isAdmin ? 'Omar Hernández' : ticket.lead?.name || 'Cliente'}

@@ -22,7 +22,9 @@ export default function ChatBubble({ role, senderName, content, timestamp }: Cha
         </span>
       </div>
 
-      <div className={`max-w-[85%] rounded-panel px-4 py-3 text-sm leading-relaxed sm:max-w-[75%] ${
+      {/* Un mensaje es texto escrito por una persona: sus saltos de línea son
+          contenido, y una URL larga no puede ensanchar la burbuja. */}
+      <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-panel px-4 py-3 text-sm leading-relaxed sm:max-w-[75%] ${
         isOutgoing
           ? 'rounded-tr-none bg-primary font-medium text-background'
           : 'rounded-tl-none border border-admin-line bg-admin-raised text-admin-ink'

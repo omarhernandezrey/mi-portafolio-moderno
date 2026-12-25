@@ -31,7 +31,7 @@ export default function ErrorState({
       action={
         <AdminButton
           size="sm"
-          icon={<RefreshCw size={14} />}
+          icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />}
           onClick={() => window.location.reload()}
         >
           Reintentar
