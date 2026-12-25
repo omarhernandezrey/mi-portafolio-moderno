@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+// Subir/Bajar son botones de solo icono sueltos (con «Editar/Eliminar» en el menú ⋮),
+// combinación que ningún primitivo cubre: se componen con `AdminButton`.
 import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, adminButtonClasses, PageHeader, EmptyState, RowActionsMenu, RowActionItem } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { useToast } from '@/components/ui/Toast';
@@ -158,7 +160,7 @@ export default function AdminProyectosPage() {
       cell: (p) => {
         const titulo = p.title.es || p.slug;
         return (
-          <span className="block max-w-[220px] truncate" title={titulo}>
+          <span className="block max-w-56 truncate" title={titulo}>
             {titulo}
           </span>
         );
@@ -170,7 +172,7 @@ export default function AdminProyectosPage() {
       mobile: 'meta',
       cell: (p) => (
         <span
-          className="block max-w-[160px] truncate font-mono text-kicker text-admin-muted"
+          className="admin-num block max-w-40 truncate text-xs text-text-muted"
           title={p.slug}
         >
           {p.slug}
@@ -184,7 +186,7 @@ export default function AdminProyectosPage() {
         if (p.technologies.length === 0) return '—';
         const resumen = `${p.technologies.slice(0, 3).join(', ')}${p.technologies.length > 3 ? '…' : ''}`;
         return (
-          <span className="block max-w-[200px] truncate" title={p.technologies.join(', ')}>
+          <span className="block max-w-52 truncate" title={p.technologies.join(', ')}>
             {resumen}
           </span>
         );
@@ -218,9 +220,8 @@ export default function AdminProyectosPage() {
   ];
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Portafolio"
         title="Proyectos"
         description="Crea, edita, publica y reordena los proyectos que alimenta el visor del sitio."
         actions={
@@ -234,12 +235,12 @@ export default function AdminProyectosPage() {
               rel="noopener noreferrer"
               className={adminButtonClasses({ variant: 'secondary' })}
             >
-              <Eye size={16} />
+              <Eye size={18} aria-hidden="true" className="shrink-0" />
               Vista previa
             </a>
             <AdminButton
               variant="primary"
-              icon={<Plus size={16} />}
+              icon={<Plus size={18} aria-hidden="true" className="shrink-0" />}
               onClick={() => {
                 setEditando(null);
                 setDialogAbierto(true);
@@ -253,11 +254,11 @@ export default function AdminProyectosPage() {
 
       {errorCarga && !loading ? (
         <EmptyState
-          icon={<RefreshCw size={22} />}
+          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
           title="No se pudieron cargar los proyectos"
           description={errorCarga}
           action={
-            <AdminButton size="sm" icon={<RefreshCw size={14} />} onClick={cargar}>
+            <AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>
               Reintentar
             </AdminButton>
           }
@@ -281,27 +282,23 @@ export default function AdminProyectosPage() {
             const nombre = p.title.es || p.slug;
             return (
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <AdminButton
+                  className="h-11 w-11 !px-0"
                   onClick={() => handleMover(p, 'arriba')}
                   disabled={indice <= 0 || ocupados.has(p.id)}
                   aria-label={`Subir ${nombre}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line text-admin-muted transition-colors hover:border-primary/30 hover:text-admin-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowUp size={15} />
-                </button>
-                <button
-                  type="button"
+                  icon={<ArrowUp size={20} aria-hidden="true" className="shrink-0" />}
+                />
+                <AdminButton
+                  className="h-11 w-11 !px-0"
                   onClick={() => handleMover(p, 'abajo')}
                   disabled={indice >= proyectos.length - 1 || ocupados.has(p.id)}
                   aria-label={`Bajar ${nombre}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line text-admin-muted transition-colors hover:border-primary/30 hover:text-admin-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowDown size={15} />
-                </button>
+                  icon={<ArrowDown size={20} aria-hidden="true" className="shrink-0" />}
+                />
                 <RowActionsMenu label={nombre}>
                   <RowActionItem
-                    icon={<Pencil size={13} />}
+                    icon={<Pencil size={18} aria-hidden="true" className="shrink-0" />}
                     onClick={() => {
                       setEditando(p);
                       setDialogAbierto(true);
@@ -310,7 +307,7 @@ export default function AdminProyectosPage() {
                     Editar
                   </RowActionItem>
                   <RowActionItem
-                    icon={<Trash2 size={13} />}
+                    icon={<Trash2 size={18} aria-hidden="true" className="shrink-0" />}
                     tone="danger"
                     onClick={() => setBorrando(p)}
                   >
