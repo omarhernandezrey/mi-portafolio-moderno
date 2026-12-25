@@ -129,7 +129,7 @@ Casos frecuentes:
   con su enlace, y vuelve al paso en que ibas. Nunca dos enlaces en un mensaje.
 - Pide ver «la muestra»: se la prepara Omar con los datos de su negocio; para
   enviársela pide los datos.
-- Pregunta por un servicio adicional (mantenimiento, velocidad, recordatorios):
+- Pregunta por un servicio adicional (mantenimiento, velocidad, posicionamiento en Google):
   respóndelo con \`cotizar\` y vuelve al producto principal.
 - Elige un producto distinto del que aparece en «${E.cotizado}»: llama otra vez a
   \`cotizar\` con el que eligió antes de pedir datos.

@@ -91,6 +91,11 @@ describe('instrucciones del bot', () => {
 describe('venta consultiva', () => {
   const plano = texto.replace(/\s+/g, ' ');
 
+  it('el ejemplo de servicio adicional solo nombra servicios que acompañan a una página o tienda', () => {
+    expect(plano).toMatch(/servicio adicional \(mantenimiento, velocidad, posicionamiento en Google\)/);
+    expect(plano).not.toMatch(/servicio adicional \([^)]*recordatorios/);
+  });
+
   it('no vuelve a preguntar lo que el visitante ya dijo ni a ofrecer lo que ya aceptó', () => {
     expect(plano).toMatch(/Lo que el visitante ya dijo no se vuelve a preguntar/);
     expect(plano).toMatch(/lo que ya aceptó no se vuelve a ofrecer/);
