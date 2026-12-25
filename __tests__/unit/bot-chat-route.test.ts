@@ -67,6 +67,16 @@ describe('POST /api/bot/chat (manejador)', () => {
     expect(dep.repo.conversaciones[0].costUsd).toBeGreaterThan(0);
   });
 
+  it('el costo y el model guardados son los del modelo que respondió, no los de Haiku', async () => {
+    const uso = { input_tokens: 1000, output_tokens: 500, cache_creation_input_tokens: 2000, cache_read_input_tokens: 10000 };
+    const cliente = crearClienteFalso([{ ...texto('Hola, ¿qué negocio tiene?'), model: 'claude-opus-5-5', uso }]);
+    const dep = crearDependencias({ cliente });
+    await manejarChat(peticion(cuerpoValido('Hola'), { ip: ipNueva() }), dep);
+    expect(dep.repo.mensajes[1].model).toBe('claude-opus-5-5');
+    expect(dep.repo.mensajes[1].costUsd).toBe(0.026);
+    expect(dep.repo.conversaciones[0].costUsd).toBe(0.026);
+  });
+
   it('el texto sale en trozos de unas 4 palabras', async () => {
     const cliente = crearClienteFalso([texto('uno dos tres cuatro cinco seis siete ocho nueve')]);
     const dep = crearDependencias({ cliente });

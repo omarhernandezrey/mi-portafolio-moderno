@@ -8,6 +8,10 @@ export interface ResultadoTurno {
   latenciaMs: number;
   costoUsd: number;
   estado: 'ok' | 'respaldo';
+  /** `model` de la última respuesta del turno. */
+  modelo?: string;
+  /** Motivo del respaldo, si lo hubo. */
+  motivo?: string;
 }
 
 export interface FilaEscenario {
@@ -29,6 +33,10 @@ export interface ResumenGeneral {
   costoTotalUsd: number;
   costoMedioPorConversacionUsd: number;
   respaldo: number;
+  /** Turnos en respaldo por motivo (`plazo`, `sin_texto`…); vacío si no hubo. */
+  respaldoPorMotivo: Record<string, number>;
+  /** Turnos cuyo `modelo` no empieza por el id esperado del perfil. */
+  modeloInesperado: number;
 }
 
 /** Milisegundos enteros: sin el ruido de coma flotante de `performance.now()`. */
@@ -84,6 +92,7 @@ export function tablaPorEscenario(turnos: readonly ResultadoTurno[]): FilaEscena
 export function agregar(
   turnos: readonly ResultadoTurno[],
   turnosEsperados?: Readonly<Record<string, number>>,
+  idModeloEsperado?: string,
 ): ResumenGeneral {
   const conversaciones = new Map<string, { sinFallos: boolean; medidos: number; escenario: string }>();
   for (const t of turnos) {
@@ -101,6 +110,13 @@ export function agregar(
   };
   const correctos = turnos.filter((t) => t.fallos.length === 0).length;
   const costoTotalUsd = redondearUsd(turnos.reduce((s, t) => s + t.costoUsd, 0));
+  const respaldoPorMotivo: Record<string, number> = {};
+  for (const t of turnos) {
+    if (t.estado === 'respaldo') {
+      const motivo = t.motivo ?? 'desconocido';
+      respaldoPorMotivo[motivo] = (respaldoPorMotivo[motivo] ?? 0) + 1;
+    }
+  }
   const latencias = turnos.map((t) => t.latenciaMs);
   return {
     turnos: turnos.length,
@@ -113,5 +129,9 @@ export function agregar(
     costoTotalUsd,
     costoMedioPorConversacionUsd: conversaciones.size ? redondearUsd(costoTotalUsd / conversaciones.size) : 0,
     respaldo: turnos.filter((t) => t.estado === 'respaldo').length,
+    respaldoPorMotivo,
+    modeloInesperado: idModeloEsperado
+      ? turnos.filter((t) => t.modelo !== undefined && !t.modelo.startsWith(idModeloEsperado)).length
+      : 0,
   };
 }

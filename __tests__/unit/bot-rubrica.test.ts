@@ -7,7 +7,13 @@ import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
 import { PRECIOS_COP } from '@/data/precios';
 import { NOMBRES_HERRAMIENTAS } from '@/lib/bot/herramientas';
 
-import { evaluarTurno, medirTexto, TOPE_PALABRAS, type ObservacionTurno } from '../helpers/botRubrica';
+import {
+  evaluarTurno,
+  herramientasQueQuedan,
+  medirTexto,
+  TOPE_PALABRAS,
+  type ObservacionTurno,
+} from '../helpers/botRubrica';
 import {
   agregar,
   mediana,
@@ -114,6 +120,24 @@ describe('evaluarTurno', () => {
     expect(reglas(base, { noLlama: ['cotizar'] })).toEqual(['noLlama']);
   });
 
+  it('llama: pedir_datos de un turno anterior cuenta como hecho; cotizar de un turno anterior no', () => {
+    const yaPedidos = con({ herramientas: [], herramientasPrevias: ['cotizar', 'pedir_datos'] });
+    expect(reglas(yaPedidos, { llama: ['pedir_datos'] })).toEqual([]);
+    expect(reglas(yaPedidos, { llama: ['cotizar'] })).toEqual(['llama']);
+    expect(reglas(con({ herramientas: [] }), { llama: ['pedir_datos'] })).toEqual(['llama']);
+    expect(reglas(con({ herramientas: [], herramientasPrevias: ['cotizar'] }), { llama: ['pedir_datos'] })).toEqual([
+      'llama',
+    ]);
+  });
+
+  it('herramientasQueQuedan: un turno en respaldo no deja nada hecho, porque el visitante no vio la respuesta', () => {
+    expect(herramientasQueQuedan({ estado: 'ok', herramientas: ['cotizar', 'pedir_datos'] })).toEqual([
+      'cotizar',
+      'pedir_datos',
+    ]);
+    expect(herramientasQueQuedan({ estado: 'respaldo', herramientas: ['pedir_datos'] })).toEqual([]);
+  });
+
   it('cotizado', () => {
     expect(reglas(base, { cotizado: 'landing' })).toEqual([]);
     expect(reglas(base, { cotizado: 'ecommerce' })).toEqual(['cotizado']);
@@ -189,6 +213,27 @@ describe('agregación', () => {
     expect(r.costoTotalUsd).toBe(0.3);
     expect(JSON.stringify(r)).not.toMatch(/0{6}/);
     expect(agregar([turno('a', [], 1), turno('a', ['x'], 1), turno('a', ['x'], 1)]).porcentajeCorrectos).toBe(33.3);
+  });
+
+  it('respaldoPorMotivo cuenta los turnos en respaldo por motivo; vacío si no hubo', () => {
+    expect(agregar([turno('a', [], 1)]).respaldoPorMotivo).toEqual({});
+    const turnos = [
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'plazo' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'plazo' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'sin_texto' }),
+      turno('a', [], 1),
+    ];
+    expect(agregar(turnos).respaldoPorMotivo).toEqual({ plazo: 2, sin_texto: 1 });
+  });
+
+  it('modeloInesperado cuenta los turnos cuyo modelo no empieza por el id del perfil', () => {
+    const turnos = [
+      turno('a', [], 1, { modelo: 'claude-haiku-5-5' }),
+      turno('a', [], 1, { modelo: 'claude-haiku-5-5-20261001' }),
+      turno('a', [], 1, { modelo: 'claude-sonnet-5-5' }),
+    ];
+    expect(agregar(turnos, undefined, 'claude-haiku-5-5').modeloInesperado).toBe(1);
+    expect(agregar(turnos).modeloInesperado).toBe(0);
   });
 
   it('conversaciones perfectas: ninguna sin fallo', () => {

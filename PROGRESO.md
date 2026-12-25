@@ -11,7 +11,7 @@
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. Queda `feat/rediseno-sitio-publico`, en local y sin subir: cuando entre le toca traer `main` y resolver los conflictos a mano. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
-**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**) está abierta y espera su sí para el merge; las entregas 2 a 4 van apiladas sobre ella. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
+**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**) y la 2 (`feat/bot-modelo-razonamiento`, **PR #16**, apilada sobre la 1) están abiertas y esperan su sí para el merge; siguen la 3 (tema fijo de la tablet) y la 4 (tarjetas de proyectos), apiladas igual. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
@@ -198,7 +198,7 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Robot vendedor: plan de cuatro entregas (25 dic) — Entrega 1 en PR #15, sin mergear
+### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1 y 2 en PR #15 y #16, sin mergear
 
 - **Pedido de Omar (25 dic):** que el robot razone y venda mucho mejor, que la pantalla de la tablet se lea bien sin depender de las paletas, que los proyectos se vean bien dentro de la tablet y la mejor tecnología posible.
 - **Decisiones de Omar (25 dic), no se vuelven a preguntar:** la pantalla de la tablet lleva un **tema fijo propio** (aislado, como `.admin-shell`; las diez paletas no se tocan); el modelo es **el más capaz que responda rápido**, elegido por medición (mediana de 6 s o menos y ningún turno vencido por plazo).
@@ -207,8 +207,8 @@ hecho: está documentado en §3 de este archivo.
   | # | Rama | Qué hace | Estado |
   |---|---|---|---|
   | 1 | `feat/bot-vendedor-guion` | Guion de venta consultiva, estado del turno, `cotizar` sin pisar el servicio, medición del vendedor | **PR #15 abierto** |
-  | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | siguiente |
-  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | pendiente |
+  | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | **PR #16 abierto** (base: la rama de la 1) |
+  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | siguiente |
   | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | pendiente |
 
 - **Entrega 1, qué cambió:** «CÓMO VENDES» reescrito (`src/lib/bot/instrucciones.ts`); el estado que el servidor le pasa al modelo dice el negocio, qué datos ya están guardados y el siguiente paso (`src/lib/bot/mensajeEstado.ts`, nuevo); la primera cotización del turno fija el servicio y una consulta por un servicio complementario no lo reemplaza (`src/lib/bot/herramientas.ts`, `SERVICIOS_COMPLEMENTARIOS` en `src/data/bot-ventas.ts`); `npm run bot:medir` con 7 escenarios sintéticos y una rúbrica (`scripts/bot-medir.ts`, `__tests__/helpers/botRubrica.ts`).
@@ -218,7 +218,21 @@ hecho: está documentado en §3 de este archivo.
   - mediana por turno de 1,5 a 2,3 s; coste por conversación USD 0,0016, sin cambio; ningún turno en respaldo;
   - `npm run verify` sobre `63db2f2`: 2752 tests, typecheck 0, 0 errores de lint, 0 antipatrones → TODO EN VERDE.
 - **Lo que no quedó resuelto** (filas 9 a 12 de `docs/bot-ventas.md` §4): pide los datos sin llamar a `pedir_datos` (1 y 5 veces en dos corridas); no guarda el contacto cuando llegan el nombre y un solo medio (2 y 4 de 21); se pasa de 60 palabras al comparar dos productos. Con el guion de `main` las dos primeras pasaban 4 veces cada una. La Entrega 2 las vuelve a medir con razonamiento.
-- **No repitas:** la línea base del guion antiguo ya está medida; las grabaciones de `__tests__/fixtures/bot/grabadas/` se regraban en la Entrega 2, con el modelo que gane.
+- **No repitas:** la línea base del guion antiguo ya está medida.
+- **Entrega 2, qué cambió:** producción responde con **Opus 5.5, razonamiento adaptativo y esfuerzo bajo** (`PERFIL_BOT = opus-razona-low`, `src/lib/bot/modelo.ts`); cambiar de modelo es esa línea. El coste de cada turno se calcula con la tarifa del modelo que respondió (antes había una sola, la de Haiku: con Opus habría contado 40 veces menos y los topes no habrían protegido). El aviso de autorización ya no se repite con el contacto guardado (`textoFinal.ts`) y el estado dice lo mismo que `pedir_datos` cuando el visitante da sus datos antes de que se los pidan. `npm run bot:medir -- --perfil <nombre>` mide cualquier perfil; `bot:grabar` tiene tope de gasto.
+- **Entrega 2, medido** (7 escenarios sintéticos, 24 turnos por corrida; tabla y costes en `docs/bot-ventas.md` §5):
+  - `haiku-razona-low`: 24 de 24 turnos, mediana 1,66 s, USD 0,003 por conversación con caché fría;
+  - `sonnet-razona-low`: 24 de 24, mediana 2,65 s, USD 0,057;
+  - `opus-razona-low`: 23 de 24 y, con el texto final, 22 de 24 (23 con la rúbrica corregida después); mediana 3,0 a 3,1 s, turno más lento 5,6 s, USD 0,114 a 0,116;
+  - ningún turno pasó de 6 s ni cayó en respaldo. Los tres cumplen la regla de Omar **medida sobre el turno del modelo** (base simulada en memoria); queda Opus por ser el más capaz, no por la rúbrica;
+  - con Opus, 5 USD al día son unas 43 conversaciones y 90 USD al mes, unas 780;
+  - `npm run verify` sobre `f28a6e5` (último commit con código): 2782 tests, typecheck 0, 0 errores de lint (169 avisos), 0 antipatrones, visor intacto → TODO EN VERDE. Pruebas del bot: 660 en 19 suites.
+- **Entrega 2, cerrado y abierto:** las filas 9 y 10 de `docs/bot-ventas.md` §4 quedan atendidas: con razonamiento no se repitieron en 28 conversaciones. Entra la 13: Opus pasa de 60 palabras en 3 de 51 turnos; se ajusta en la Entrega 4, donde el guion cambia por las tarjetas y se vuelve a medir.
+- **Entrega 2, revisión del diff:** 4 hallazgos. Arreglados 2: la rúbrica daba por hecho un `pedir_datos` de un turno que acabó en respaldo, y una respuesta sin `model` rompía el cálculo del coste. Documentados como límite 2: **una llamada al modelo cortada por el plazo no suma coste** (fila 14 de `docs/bot-ventas.md` §4; anterior a esta rama, pesa más con Opus, no se vio en 131 turnos; se revisa en la Entrega 4, con la respuesta en streaming) y el recorte por `max_tokens`, que toma una abreviatura por fin de oración.
+- **Entrega 2, conversación de prueba (25 dic):** en la vista previa de Vercel el despliegue compila, acepta su origen y guarda en Supabase, pero respondió el respaldo sin llamar al modelo y sin ningún error del turno en el registro de la función (lo más probable: `BOT_VENTAS_ENABLED` no está en `true` en Preview; no se tocó). **Opus en Vercel: no ejecutado.** La misma conversación en local, con Opus real y la base compartida: 4 de 4 turnos `ok`, `model = claude-opus-5-5`, USD 0,142 en total, contacto y lead guardados, visible en `/admin/bot`. Datos sintéticos, borrados después (33 conversaciones y 42 leads, como antes).
+- **Entrega 2, hallazgo sin resolver: la espera real pasa de 6 s.** De extremo a extremo esa conversación tardó 10,0 / 8,3 / 4,1 / 6,5 s; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. La ruta espera a Supabase unas once veces seguidas por turno (función en `iad1`, base en `sa-east-1`) y eso es anterior a esta rama. En Vercel está sin medir. Si el #16 se mergea antes de arreglar la ruta, los turnos con herramientas probablemente pasen de 6 s en producción; pasar a Sonnet no lo evita (0,3 a 0,45 s menos de mediana). Fila 15 de `docs/bot-ventas.md` §4; se trabaja en la Entrega 4 (consultas en paralelo, estados inmediatos, medición de extremo a extremo).
+- **Entrega 2, CI:** el flujo de pruebas de GitHub solo se dispara en PR contra `main`; en el #16, apilado, solo corre Vercel. Correrá completo cuando el #15 se mergee y el #16 apunte a `main`.
+- **No repitas (Entrega 2):** los tres candidatos ya están medidos y las grabaciones de `__tests__/fixtures/bot/grabadas/` ya son de Opus. Una pasada de Opus cuesta unos USD 0,35 a 0,41: se repite solo si cambian el guion, las herramientas o el modelo. El gasto de API de esta entrega fue de USD 1,49 a 1,71, de un tope de 2: no cabe otra pasada de Opus dentro de él.
 - **Lo que no se tocó:** precios, paletas, `Card.tsx`, los textos de `OBJECIONES` y la regla de que ninguna cifra la inventa el modelo.
 
 ### Panel `/admin`: La Terminal de Mercado (25 dic) — mergeada (PR #14, `69666d5`)

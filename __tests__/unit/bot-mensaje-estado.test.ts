@@ -4,7 +4,8 @@
  * siguiente. Nunca lleva valores personales ni deja que el texto del visitante
  * se lea como una orden.
  */
-import { ETIQUETAS_ESTADO, mensajeDeEstado, siguientePaso } from '@/lib/bot/mensajeEstado';
+import { revisarCifras } from '@/lib/bot/cifras';
+import { ETIQUETAS_ESTADO, SI_YA_ESCRIBIO_DATOS, mensajeDeEstado, siguientePaso } from '@/lib/bot/mensajeEstado';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
 
 import { crearRepositorioMemoria, nuevaConversacion } from '../helpers/bot';
@@ -123,6 +124,28 @@ describe('siguientePaso', () => {
     const paso = siguientePaso(await conversacion({ quotedService: 'landing' }), false);
     expect(paso).toMatch(/pedir_datos/);
     expect(paso).toMatch(/en este turno/);
+  });
+
+  it('con precio: si el visitante ya escribió sus datos, el paso dice lo mismo que el resultado de pedir_datos', async () => {
+    const paso = siguientePaso(await conversacion({ quotedService: 'landing' }), false);
+    expect(SI_YA_ESCRIBIO_DATOS).toBe(
+      'Si el visitante ya los escribió, no los pida otra vez: pídale confirmar que Omar le escriba a ese contacto.',
+    );
+    expect(paso.endsWith(SI_YA_ESCRIBIO_DATOS)).toBe(true);
+  });
+
+  it('ningún paso lleva cifras ni la palabra prohibida del guardarraíl', async () => {
+    const casos: Array<[Partial<ConversacionBot>, boolean]> = [
+      [{}, false],
+      [{ quotedService: 'landing' }, false],
+      [{ quotedService: 'landing' }, true],
+      [{ quotedService: 'landing', visitorName: 'Ana Prueba', visitorPhone: '3001234567' }, true],
+    ];
+    for (const [cambios, aviso] of casos) {
+      const paso = siguientePaso(await conversacion(cambios), aviso);
+      expect(revisarCifras(paso, { idioma: 'es' })).toEqual({ ok: true, violaciones: [] });
+      expect(paso).not.toMatch(/m[ií]nimo/i);
+    }
   });
 
   it('con los datos ya pedidos: guardar lo que dé o confirme, sin repetir la petición', async () => {
