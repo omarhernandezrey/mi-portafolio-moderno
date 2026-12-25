@@ -8,7 +8,7 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 const mockAdminFetch = jest.fn();
 jest.mock('@/lib/admin/client-fetch', () => {
@@ -18,8 +18,23 @@ jest.mock('@/lib/admin/client-fetch', () => {
 
 import SubscribersPage from '@/app/admin/(dashboard)/subscribers/page';
 
-describe('SubscribersPage — borrar a 44px en la tarjeta móvil (T-29)', () => {
-  it('el botón de borrar lleva h-11 w-11', async () => {
+// Headless UI (RowActionsMenu) observa tamaños con ResizeObserver; jsdom no lo trae.
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+beforeAll(() => {
+  // @ts-expect-error — jsdom no implementa ResizeObserver.
+  global.ResizeObserver = ResizeObserverMock;
+});
+
+// El borrado ya no es un botón suelto en la tarjeta móvil: vive en el menú de
+// acciones de la fila (RowActionsMenu), que `DataTable` monta igual en la
+// tarjeta de móvil y en la tabla de escritorio. La garantía de 44 px pasa al
+// disparador del menú (y a sus ítems, `min-h-11`).
+describe('SubscribersPage — acciones de fila a 44px (T-29)', () => {
+  it('el disparador del menú de acciones (donde está Eliminar) lleva h-11 w-11, también en la tarjeta móvil', async () => {
     mockAdminFetch.mockResolvedValueOnce({
       data: [
         {
@@ -39,7 +54,8 @@ describe('SubscribersPage — borrar a 44px en la tarjeta móvil (T-29)', () => 
 
     render(<SubscribersPage />);
 
-    const boton = await screen.findByRole('button', { name: 'Eliminar ada@example.com' });
+    const tarjetaMovil = await screen.findByRole('list', { name: 'Suscriptores' });
+    const boton = within(tarjetaMovil).getByRole('button', { name: 'Más acciones para ada@example.com' });
     expect(boton.className).toContain('h-11');
     expect(boton.className).toContain('w-11');
   });
