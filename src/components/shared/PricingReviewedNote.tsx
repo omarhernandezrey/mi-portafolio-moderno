@@ -9,7 +9,7 @@ export default function PricingReviewedNote({ isEn }: { isEn: boolean }) {
   }).format(new Date(`${revisado}-01T00:00:00`));
 
   return (
-    <p className="text-center text-3xs text-text-muted/40 font-medium py-6">
+    <p className="py-6 text-center text-xs font-medium text-[color:var(--site-ink-faint)]">
       {isEn ? `Reference pricing last updated ${label}.` : `Precios de referencia actualizados a ${label}.`}
     </p>
   );
