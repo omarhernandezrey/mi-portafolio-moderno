@@ -8,7 +8,10 @@ interface ChatBubbleProps {
 }
 
 export default function ChatBubble({ role, senderName, content, timestamp }: ChatBubbleProps) {
-  const isOutgoing = role === 'user' || role === 'admin' || role === 'system';
+  // Habla la casa (Omar, el bot, un aviso del sistema) → derecha. Habla el
+  // cliente → izquierda. `user` y `assistant` son los roles tal cual los guarda
+  // el chat del bot: `user` es el visitante, no quien mira el panel.
+  const isOutgoing = role === 'admin' || role === 'assistant' || role === 'system';
 
   return (
     <div className={`flex flex-col ${isOutgoing ? 'items-end' : 'items-start'} group`}>
