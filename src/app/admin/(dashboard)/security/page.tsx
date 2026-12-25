@@ -39,6 +39,7 @@ export default function SecurityPage() {
   const [confirmandoBaja, setConfirmandoBaja] = useState(false);
 
   const cargarFactores = useCallback(async () => {
+    setCargando(true);
     const supabase = createClient();
     const { data, error: listError } = await supabase.auth.mfa.listFactors();
     // Un fallo de lectura no es «sin activar»: se avisa aparte.
@@ -95,11 +96,20 @@ export default function SecurityPage() {
 
   const desactivar = async () => {
     if (!factorVerificado) return;
+    setError('');
     setOcupado(true);
     const supabase = createClient();
-    await supabase.auth.mfa.unenroll({ factorId: factorVerificado.id });
+    const { error: unenrollError } = await supabase.auth.mfa.unenroll({
+      factorId: factorVerificado.id,
+    });
     setOcupado(false);
     setConfirmandoBaja(false);
+    if (unenrollError) {
+      // Callar aquí sería afirmar que la cuenta quedó sin segundo paso cuando
+      // sigue teniéndolo (o al revés): el estado no se toca y se avisa.
+      setError('No se pudo desactivar la verificación en dos pasos. Sigue activa; intenta de nuevo.');
+      return;
+    }
     await cargarFactores();
   };
 
@@ -115,7 +125,10 @@ export default function SecurityPage() {
           <Skeleton className="h-24 w-full" />
         </Panel>
       ) : lecturaFallida ? (
-        <ErrorState description="No se pudo leer el estado de la verificación en dos pasos. Intenta de nuevo en unos segundos." />
+        <ErrorState
+          description="No se pudo leer el estado de la verificación en dos pasos. Intenta de nuevo en unos segundos."
+          onRetry={cargarFactores}
+        />
       ) : factorVerificado ? (
         <Panel
           title="Verificación activa"

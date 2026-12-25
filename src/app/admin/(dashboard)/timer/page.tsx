@@ -57,11 +57,11 @@ function Contador({ desde }: { desde: string }) {
   }, []);
 
   return (
-    <p
-      className="admin-num text-4xl font-semibold leading-none tabular-nums text-admin-ink sm:text-5xl"
-      aria-label={`Tiempo transcurrido ${formatoTranscurrido(desde, ahora)}`}
-    >
-      <span aria-hidden="true">{formatoTranscurrido(desde, ahora)}</span>
+    <p className="admin-num text-4xl font-semibold leading-none tabular-nums text-admin-ink sm:text-5xl">
+      {/* Un párrafo no admite `aria-label`: el rótulo va como texto oculto y
+          la cifra es el contenido, que un lector de pantalla lee al pasar. */}
+      <span className="sr-only">Tiempo transcurrido: </span>
+      {formatoTranscurrido(desde, ahora)}
     </p>
   );
 }
