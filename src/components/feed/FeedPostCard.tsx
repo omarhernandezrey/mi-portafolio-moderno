@@ -9,24 +9,8 @@ import FeedBadge from "./FeedBadge";
 import FeedImageGrid from "./FeedImageGrid";
 import ReactionButton, { REACTIONS } from "./ReactionButton";
 import ShareButton from "./ShareButton";
+import { FEED_ACTION_CLASS, relativeTime } from "./actionStyles";
 import type { FeedPost } from "@/lib/feed";
-
-function relativeTime(iso: string, locale: string): string {
-  const date = new Date(iso);
-  const diffMs = date.getTime() - Date.now();
-  const diffMin = Math.round(diffMs / 60000);
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  if (Math.abs(diffMin) < 60) return rtf.format(diffMin, "minute");
-  const diffH = Math.round(diffMin / 60);
-  if (Math.abs(diffH) < 24) return rtf.format(diffH, "hour");
-  const diffD = Math.round(diffH / 24);
-  if (Math.abs(diffD) < 30) return rtf.format(diffD, "day");
-  const diffMonth = Math.round(diffD / 30);
-  if (Math.abs(diffMonth) < 12) return rtf.format(diffMonth, "month");
-  // Más de un año: una cuenta de "hace N años" pierde sentido para
-  // contenido histórico con fecha estimada — se muestra la fecha absoluta.
-  return date.toLocaleDateString(locale, { month: "short", year: "numeric" });
-}
 
 const MAX_CARD_CHARS = 280;
 
@@ -49,34 +33,28 @@ export default function FeedPostCard({
 
   return (
     <article
-      className="rounded-2xl border p-4 sm:p-6 transition-all overflow-hidden"
-      style={{
-        backgroundColor: "var(--card-bg-color)",
-        borderColor: "color-mix(in srgb, var(--muted-color) 15%, transparent)",
-      }}
+      className={`min-w-0 py-8 ${variant === "card" ? "border-t border-[color:var(--site-line)]" : ""}`}
     >
-      <header className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <div
-            className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center font-black text-sm"
-            style={{ backgroundColor: "color-mix(in srgb, var(--primary-color) 15%, transparent)", color: "var(--primary-color)" }}
-          >
-            {post.author_name.charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sm truncate" style={{ color: "var(--text-color)" }}>
-                {post.author_name}
-              </span>
-              {post.author_role === "owner" && (
-                <BadgeCheck size={15} className="shrink-0" style={{ color: "var(--primary-color)" }} aria-label={t("feed.verified")} />
-              )}
-            </div>
-            <span className="text-xs" style={{ color: "var(--muted-color)" }}>
-              {relativeTime(post.created_at, language === "en" ? "en" : "es")}
-            </span>
-          </div>
+      <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate font-semibold text-[color:var(--text-color)]">
+            {post.author_name}
+          </span>
+          {post.author_role === "owner" && (
+            <BadgeCheck
+              size={16}
+              role="img"
+              className="shrink-0 text-[color:var(--site-accent-ink)]"
+              aria-label={t("feed.verified")}
+            />
+          )}
         </div>
+        <time
+          dateTime={post.created_at}
+          className="font-mono-label text-xs text-[color:var(--site-ink-faint)]"
+        >
+          {relativeTime(post.created_at, language === "en" ? "en" : "es")}
+        </time>
         <FeedBadge tone="accent">
           <span className="shrink-0">{t(`feed.category.${post.category}`)}</span>
         </FeedBadge>
@@ -88,26 +66,21 @@ export default function FeedPostCard({
       </header>
 
       {variant === "full" ? (
-        <h1 className="font-display italic text-xl sm:text-2xl font-medium mb-2 break-words" style={{ color: "var(--text-color)" }}>
+        <h1 className="site-title site-title--sm mb-3 break-words">
           {post.title ?? bodyText.slice(0, 80)}
         </h1>
       ) : (
         post.title && (
-          <h3 className="font-display italic text-lg font-medium mb-2 break-words" style={{ color: "var(--text-color)" }}>
-            {post.title}
-          </h3>
+          <h3 className="site-title site-title--sm mb-3 break-words">{post.title}</h3>
         )
       )}
 
-      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words mb-3" style={{ color: "var(--text-color)" }}>
-        {bodyText}
-      </p>
+      <p className="site-prose whitespace-pre-wrap break-words">{bodyText}</p>
 
       {isTruncated && (
         <Link
           href={`/comunidad/${post.id}`}
-          className="text-xs font-bold hover:underline"
-          style={{ color: "var(--primary-color)" }}
+          className="site-link mt-2 inline-flex min-h-11 items-center text-sm"
         >
           {t("feed.readMore")}
         </Link>
@@ -121,18 +94,17 @@ export default function FeedPostCard({
           target="_blank"
           // Enlace aportado por un visitante: contenido de usuario, no se avala.
           rel={post.author_role === "visitor" ? "ugc nofollow noopener noreferrer" : "noopener noreferrer"}
-          className="block text-xs truncate hover:underline mb-3"
-          style={{ color: "var(--accent-color)" }}
+          className="site-link my-1 flex min-h-11 max-w-full items-center text-sm"
         >
           {post.link_url}
         </a>
       )}
 
       {(likesCount > 0 || post.comments_count > 0) && (
-        <div className="flex items-center justify-between gap-2 text-xs mt-1 mb-1" style={{ color: "var(--muted-color)" }}>
+        <div className="mt-3 flex items-center justify-between gap-2 font-mono-label text-xs text-[color:var(--site-ink-faint)]">
           {likesCount > 0 ? (
-            <span className="inline-flex items-center gap-1 shrink-0">
-              <span className="inline-flex -space-x-1">
+            <span className="inline-flex shrink-0 items-center gap-1.5">
+              <span className="inline-flex -space-x-1" aria-hidden="true">
                 {topReactions.map(({ type, emoji }) => (
                   <span key={type} className="text-sm leading-none">
                     {emoji}
@@ -152,19 +124,11 @@ export default function FeedPostCard({
         </div>
       )}
 
-      <footer
-        className="flex items-stretch gap-1 pt-1 mt-1 border-t"
-        style={{ borderColor: "color-mix(in srgb, var(--muted-color) 12%, transparent)" }}
-      >
+      <footer className="-mx-2.5 mt-2 flex flex-wrap items-center gap-0.5">
         <ReactionButton postId={post.id} onLikesCountChange={setLikesCount} />
-        <Link
-          href={`/comunidad/${post.id}`}
-          aria-label={commentLabel}
-          title={commentLabel}
-          className="flex-1 flex items-center justify-center py-3 rounded-lg transition-all hover:bg-[color-mix(in_srgb,var(--muted-color)_10%,transparent)] active:scale-95"
-          style={{ color: "var(--muted-color)" }}
-        >
-          <MessageCircle size={18} />
+        <Link href={`/comunidad/${post.id}`} title={commentLabel} className={FEED_ACTION_CLASS}>
+          <MessageCircle size={18} aria-hidden="true" />
+          <span>{commentLabel}</span>
         </Link>
         <ShareButton url={postUrl} title={post.title ?? post.body.slice(0, 60)} />
       </footer>
