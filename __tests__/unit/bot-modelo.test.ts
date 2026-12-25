@@ -26,7 +26,7 @@ describe('costoUsd', () => {
   });
 
   it('cada modelo se cobra con su tarifa (uso de referencia)', () => {
-    expect(costoUsd(USO_REF, 'claude-haiku-5-5')).toBe(0.0007); // el contrato decía 0.00065: la fórmula da 700 / 1e6
+    expect(costoUsd(USO_REF, 'claude-haiku-5-5')).toBe(0.0007);
     expect(costoUsd(USO_REF, 'claude-sonnet-5-5')).toBe(0.013);
     expect(costoUsd(USO_REF, 'claude-opus-5-5')).toBe(0.026);
   });
@@ -93,8 +93,8 @@ describe('perfiles de modelo', () => {
     });
   });
 
-  it('producción usa el perfil haiku', () => {
-    expect(PERFIL_BOT).toBe(PERFILES.haiku);
+  it('producción usa opus-razona-low: el más capaz que pasó la medición del 25 dic 2026', () => {
+    expect(PERFIL_BOT).toBe(PERFILES['opus-razona-low']);
   });
 
   it('haiku: parámetros idénticos a los de hoy, sin output_config', () => {

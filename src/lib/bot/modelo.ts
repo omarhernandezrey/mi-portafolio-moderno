@@ -101,8 +101,14 @@ export interface PerfilModelo extends PerfilModeloBase {
   readonly nombre: NombrePerfil;
 }
 
-/** Perfil que usa producción. */
-export const PERFIL_BOT: PerfilModelo = PERFILES.haiku;
+/**
+ * Perfil que usa producción. Elegido por medición (25 dic 2026, `npm run bot:medir`):
+ * el más capaz de los que respondieron con mediana por debajo de 6 s y sin ningún
+ * turno en respaldo por plazo. Cambiar de modelo es cambiar esta línea: el coste y
+ * los topes de gasto siguen al modelo que respondió (`costoUsd`). La tabla medida y
+ * el coste por conversación de cada candidato están en `docs/bot-ventas.md`.
+ */
+export const PERFIL_BOT: PerfilModelo = PERFILES['opus-razona-low'];
 
 /** Parámetros del perfil para la llamada. `output_config` solo viaja si el perfil define esfuerzo. */
 export function parametrosDePerfil(
