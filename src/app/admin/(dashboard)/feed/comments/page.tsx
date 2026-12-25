@@ -1,8 +1,14 @@
-import Link from 'next/link';
-import { ArrowLeft, MessageSquare, Mail } from 'lucide-react';
+import { Filter } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabaseServer';
-import { PageHeader, EmptyState } from '@/components/admin/ui';
-import FeedCommentRowActions from '@/components/admin/FeedCommentRowActions';
+import {
+  AdminButton,
+  ErrorState,
+  FilterBar,
+  PageHeader,
+  Pagination,
+  Select,
+} from '@/components/admin/ui';
+import TablaComentarios, { type FilaComentario } from '@/components/admin/feed/TablaComentarios';
 import { DEFAULT_PAGE_SIZE } from '@/lib/admin/types';
 import { parsePage, pageRange } from '@/lib/admin/query';
 import { getAdminRole } from '@/lib/admin/auth';
@@ -34,8 +40,14 @@ async function getAdminFeedComments(status: string, page: number, pageSize: numb
   const { data, error, count } = await query;
   if (error) console.error('Error fetching feed comments:', error);
 
-  return { comments: (data ?? []) as AdminFeedComment[], total: count ?? 0 };
+  return { comments: (data ?? []) as AdminFeedComment[], total: count ?? 0, error: Boolean(error) };
 }
+
+const OPCIONES_ESTADO = [
+  { value: '', label: 'Todos' },
+  { value: 'published', label: 'Publicados' },
+  { value: 'hidden', label: 'Ocultos' },
+];
 
 export default async function AdminFeedCommentsPage({
   searchParams,
@@ -45,145 +57,65 @@ export default async function AdminFeedCommentsPage({
   const params = await searchParams;
   const statusFilter = params.status || '';
   const page = parsePage(params.page);
-  const { comments, total } = await getAdminFeedComments(statusFilter, page, DEFAULT_PAGE_SIZE);
+  const { comments, total, error: cargaFallida } = await getAdminFeedComments(statusFilter, page, DEFAULT_PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil(total / DEFAULT_PAGE_SIZE));
 
   const role = await getAdminRole();
   const canWrite = hasMinRole(role ?? 'viewer', 'assistant');
   const canDelete = hasMinRole(role ?? 'viewer', 'owner');
 
+  const filas: FilaComentario[] = comments.map((c) => ({
+    id: c.id,
+    postId: c.post_id,
+    authorName: c.author_name,
+    authorEmail: c.author_email,
+    body: c.body,
+    status: c.status,
+  }));
+
   return (
-    <div className="space-y-6 sm:space-y-10">
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/feed"
-          className="p-2.5 rounded-xl bg-white/[0.04] border border-admin-line text-text-muted hover:text-admin-ink transition-all"
-        >
-          <ArrowLeft size={18} />
-        </Link>
-        <PageHeader overline="Feed Público" title="Comentarios" description="Moderación de comentarios del feed de comunidad." />
-      </div>
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader
+        title="Comentarios"
+        description="Moderación de comentarios del feed de comunidad."
+        back={{ href: '/admin/feed', label: 'comunidad' }}
+      />
 
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/feed/comments"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            !statusFilter ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
-          }`}
-        >
-          Todos
-        </Link>
-        <Link
-          href="/admin/feed/comments?status=published"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            statusFilter === 'published' ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
-          }`}
-        >
-          Publicados
-        </Link>
-        <Link
-          href="/admin/feed/comments?status=hidden"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            statusFilter === 'hidden' ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
-          }`}
-        >
-          Ocultos
-        </Link>
-      </div>
+      <FilterBar label="Filtrar comentarios" method="GET" action="/admin/feed/comments">
+        <Select
+          label="Filtrar por estatus"
+          hideLabel
+          name="status"
+          defaultValue={statusFilter}
+          options={OPCIONES_ESTADO}
+          containerClassName="sm:w-52"
+        />
+        <AdminButton type="submit" icon={<Filter size={18} className="shrink-0" aria-hidden="true" />}>
+          Filtrar
+        </AdminButton>
+      </FilterBar>
 
-      <div className="bg-card-bg rounded-2xl border border-admin-line shadow-2xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-separate border-spacing-0 min-w-[720px]">
-            <thead>
-              <tr className="bg-white/[0.02]">
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Autor</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Comentario</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Publicación</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-center">Estatus</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-admin-line">
-              {comments.length > 0 ? (
-                comments.map((comment) => (
-                  <tr key={comment.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="px-6 py-5">
-                      <div className="font-bold text-admin-ink text-sm">{comment.author_name}</div>
-                      <div className="flex items-center gap-1 text-3xs text-text-muted/50">
-                        <Mail size={10} />
-                        {comment.author_email}
-                      </div>
-                    </td>
-                    <td className="px-6 py-5 max-w-sm">
-                      <p className="text-xs text-text-muted line-clamp-2">{comment.body}</p>
-                    </td>
-                    <td className="px-6 py-5">
-                      <Link
-                        href={`/comunidad/${comment.post_id}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 text-3xs font-black uppercase tracking-widest text-primary hover:underline"
-                      >
-                        Ver post
-                      </Link>
-                    </td>
-                    <td className="px-6 py-5 text-center">
-                      <span
-                        className={`text-3xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${
-                          comment.status === 'published'
-                            ? 'text-admin-success bg-admin-success/10 border-admin-success/20'
-                            : 'text-text-muted bg-white/[0.04] border-admin-line'
-                        }`}
-                      >
-                        {comment.status === 'published' ? 'Publicado' : 'Oculto'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5">
-                      <FeedCommentRowActions
-                        commentId={comment.id}
-                        status={comment.status}
-                        canWrite={canWrite}
-                        canDelete={canDelete}
-                      />
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="px-8 py-24 text-center">
-                    <EmptyState icon={<MessageSquare size={40} />} title="Sin comentarios" description="No se encontraron comentarios con este filtro." />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {total > 0 && (
-          <div className="p-4 sm:p-6 border-t border-admin-line bg-white/[0.01] flex items-center justify-between gap-3">
-            <span className="text-3xs font-black uppercase tracking-[0.2em] text-text-muted/40">
-              Página {page} / {totalPages} · {total} comentarios
-            </span>
-            <div className="flex gap-2">
-              {page > 1 && (
-                <Link
-                  href={`/admin/feed/comments?${statusFilter ? `status=${statusFilter}&` : ''}page=${page - 1}`}
-                  className="px-4 py-2 rounded-lg border text-3xs font-black uppercase tracking-widest bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink transition-all"
-                >
-                  Anterior
-                </Link>
-              )}
-              {page < totalPages && (
-                <Link
-                  href={`/admin/feed/comments?${statusFilter ? `status=${statusFilter}&` : ''}page=${page + 1}`}
-                  className="px-4 py-2 rounded-lg border text-3xs font-black uppercase tracking-widest bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink transition-all"
-                >
-                  Siguiente
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      {cargaFallida ? (
+        <ErrorState description="No se pudieron cargar los comentarios. Intenta de nuevo en unos segundos." />
+      ) : (
+        <TablaComentarios
+          filas={filas}
+          canWrite={canWrite}
+          canDelete={canDelete}
+          footer={
+            filas.length > 0 ? (
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                total={total}
+                pageSize={DEFAULT_PAGE_SIZE}
+                basePath="/admin/feed/comments"
+                query={{ status: statusFilter || undefined }}
+              />
+            ) : undefined
+          }
+        />
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
  *
  * La paleta se calculó en OKLCH y se verificó con el validador de la guía de
  * visualización: banda de lightness, piso de croma, separación
- * protan/deutan/tritan y contraste, sobre superficie oscura (#070c11) y clara
+ * protan/deutan/tritan y contraste, sobre superficie oscura (#06080b) y clara
  * (#fff). Resultado registrado en esa verificación:
  *
  *   CVD separación   peor par adyacente #0897be↔#ab448e  ΔE 8.4 (deutan) · 11.5 (tritan)
@@ -34,7 +34,7 @@ const css = readFileSync(
   'utf8',
 );
 
-const ADMIN_SURFACE = '#070c11';
+const ADMIN_SURFACE = '#06080b';
 
 // ── Color: sRGB → OKLab / OKLCH ────────────────────────────────────────────
 const srgbToLinear = (c: number) =>

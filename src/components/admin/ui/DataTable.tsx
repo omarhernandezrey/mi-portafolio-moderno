@@ -32,7 +32,20 @@ export interface DataTableProps<T> {
   /** Acciones por fila (editar, borrar). Van al pie de la tarjeta en móvil. */
   actions?: (row: T) => React.ReactNode;
   onRowClick?: (row: T) => void;
+  /**
+   * Pie de la lista, normalmente `Pagination`. En escritorio cierra la misma
+   * superficie de la tabla; en móvil va en su propia franja bajo las tarjetas.
+   * No se pinta mientras carga ni con la lista vacía.
+   */
+  footer?: React.ReactNode;
   className?: string;
+}
+
+/** ¿El clic nació en un control propio de la fila (enlace, botón, campo)? */
+function vieneDeUnControl(origen: EventTarget, fila: HTMLElement): boolean {
+  if (!(origen instanceof Element)) return false;
+  const control = origen.closest('a, button, input, select, textarea, [role="menuitem"]');
+  return control !== null && fila.contains(control);
 }
 
 /**
@@ -58,6 +71,7 @@ export function DataTable<T>({
   empty,
   actions,
   onRowClick,
+  footer,
   className,
 }: DataTableProps<T>) {
   const primary = columns.find((c) => c.mobile === 'primary') ?? columns[0];
@@ -87,15 +101,24 @@ export function DataTable<T>({
         {rows.map((row) => {
           const Wrapper = interactive ? 'button' : 'div';
           return (
-            <li key={rowKey(row)}>
+            <li
+              key={rowKey(row)}
+              className={cn(
+                'flex flex-col rounded-card border border-admin-line bg-card-bg shadow-e3',
+                interactive &&
+                  'transition-colors duration-fast ease-in-out-soft hover:border-text-muted/50',
+              )}
+            >
+              {/* Las acciones van FUERA del envoltorio: con `onRowClick` este es
+                  un <button>, y un botón no puede contener otros botones. */}
               <Wrapper
                 {...(interactive
                   ? { type: 'button' as const, onClick: () => onRowClick?.(row) }
                   : {})}
                 className={cn(
-                  'flex w-full flex-col gap-3 rounded-card border border-admin-line bg-card-bg p-4 text-left shadow-e3',
+                  'flex w-full flex-col gap-3 p-3.5 text-left',
                   interactive &&
-                    'transition-colors duration-base ease-in-out-soft hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                    'rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                 )}
               >
                 <div className="flex flex-col gap-1">
@@ -115,38 +138,50 @@ export function DataTable<T>({
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-admin-line pt-3">
                     {pairs.map((c) => (
                       <div key={c.id} className="flex flex-col gap-0.5">
-                        <dt className="font-mono text-3xs uppercase tracking-[0.2em] text-admin-muted/70">
+                        <dt className="text-2xs font-semibold uppercase tracking-[0.06em] text-admin-muted">
                           {c.header}
                         </dt>
-                        <dd className="text-sm text-admin-ink">{c.cell(row)}</dd>
+                        <dd
+                          className={cn(
+                            'text-sm tabular-nums text-admin-ink',
+                            c.align === 'right' && 'font-mono',
+                          )}
+                        >
+                          {c.cell(row)}
+                        </dd>
                       </div>
                     ))}
                   </dl>
                 )}
 
-                {actions && (
-                  <div className="flex flex-wrap gap-2 border-t border-admin-line pt-3">
-                    {actions(row)}
-                  </div>
-                )}
               </Wrapper>
+              {actions && (
+                <div className="mx-3.5 flex flex-wrap gap-2 border-t border-admin-line py-3">
+                  {actions(row)}
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
+      {footer && (
+        <div className="mt-3 overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:hidden [&>*]:border-t-0">
+          {footer}
+        </div>
+      )}
 
       {/* ── Escritorio: tabla ───────────────────────────────────────────── */}
       <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-admin-line">
+            <tr className="border-b border-admin-line bg-admin-surface">
               {columns.map((c) => (
                 <th
                   key={c.id}
                   scope="col"
                   className={cn(
-                    'px-4 py-3 font-mono text-3xs font-semibold uppercase tracking-[0.2em] text-admin-muted',
+                    'h-9 px-3.5 text-2xs font-semibold uppercase tracking-[0.06em] text-admin-muted',
                     c.align === 'right' ? 'text-right' : 'text-left',
                     c.width,
                   )}
@@ -155,7 +190,7 @@ export function DataTable<T>({
                 </th>
               ))}
               {actions && (
-                <th scope="col" className="w-px px-4 py-3">
+                <th scope="col" className="h-9 w-px px-3.5">
                   <span className="sr-only">Acciones</span>
                 </th>
               )}
@@ -165,26 +200,43 @@ export function DataTable<T>({
             {rows.map((row) => (
               <tr
                 key={rowKey(row)}
-                onClick={interactive ? () => onRowClick?.(row) : undefined}
+                {...(interactive
+                  ? {
+                      // La fila entera es el objetivo: con ratón y con teclado.
+                      // Lo que ocurre dentro de un control de la fila (un
+                      // enlace, el menú de acciones) es de ese control.
+                      tabIndex: 0,
+                      onClick: (e: React.MouseEvent<HTMLTableRowElement>) => {
+                        if (vieneDeUnControl(e.target, e.currentTarget)) return;
+                        onRowClick?.(row);
+                      },
+                      onKeyDown: (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        onRowClick?.(row);
+                      },
+                    }
+                  : {})}
                 className={cn(
-                  'border-b border-admin-line/60 last:border-0',
+                  'border-b border-admin-line/70 last:border-0',
                   interactive &&
-                    'cursor-pointer transition-colors duration-fast hover:bg-white/[0.03]',
+                    'cursor-pointer transition-colors duration-fast hover:bg-admin-raised/60 focus-visible:bg-admin-raised/60',
                 )}
               >
                 {columns.map((c) => (
                   <td
                     key={c.id}
                     className={cn(
-                      'px-4 py-3.5 text-admin-ink',
-                      c.align === 'right' && 'text-right tabular-nums',
+                      'px-3.5 py-2.5 text-admin-ink',
+                      c.align === 'right' && 'text-right font-mono tabular-nums',
                     )}
                   >
                     {c.cell(row)}
                   </td>
                 ))}
                 {actions && (
-                  <td className="px-4 py-3.5">
+                  <td className="px-3.5 py-1.5">
                     <div className="flex items-center justify-end gap-2">
                       {actions(row)}
                     </div>
@@ -194,6 +246,7 @@ export function DataTable<T>({
             ))}
           </tbody>
         </table>
+        {footer}
       </div>
     </div>
   );
@@ -228,7 +281,7 @@ function DataTableSkeleton({
 
       <div className="hidden flex-col gap-px overflow-hidden rounded-card border border-admin-line bg-card-bg lg:flex">
         {Array.from({ length: 5 }, (_, r) => (
-          <div key={r} className="flex gap-4 px-4 py-4">
+          <div key={r} className="flex gap-4 px-3.5 py-3.5">
             {Array.from({ length: columns }, (_, c) => (
               <Skeleton key={c} shape="text" className="flex-1" />
             ))}

@@ -14,7 +14,7 @@ import { ChipVariacion } from '@/components/admin/metrics/trading/ChipVariacion'
 import { GlowFilter } from '@/components/admin/metrics/trading/GlowFilter';
 import { PuntoVivo } from '@/components/admin/metrics/trading/PuntoVivo';
 import { useCuentaHasta } from '@/components/admin/metrics/trading/useCuentaHasta';
-import { idSvg, fechaCorta, fechaLarga } from '@/components/admin/metrics/trading/formato';
+import { idSvg, fechaCorta, fechaLarga, mesCorto, mesLargo } from '@/components/admin/metrics/trading/formato';
 
 describe('ChipVariacion', () => {
   it('sube: triángulo, texto con signo y palabra para lectores; tokens de éxito', () => {
@@ -109,5 +109,11 @@ describe('formato', () => {
     expect(fechaCorta('2026-11-16')).toBe('16 nov');
     expect(fechaLarga('2026-11-16')).toBe('16 de noviembre de 2026');
     expect(idSvg(':r1:', 'brillo')).toBe('r1-brillo');
+  });
+
+  it('meses: el año va completo para que «jun 26» no se lea como el 26 de junio', () => {
+    expect(mesCorto('2026-06-01')).toBe('jun');
+    expect(mesCorto('2026-06-01', true)).toBe('jun 2026');
+    expect(mesLargo('2026-06-01')).toBe('junio de 2026');
   });
 });

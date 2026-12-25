@@ -17,12 +17,12 @@ const COLUMNAS: readonly Column<FilaConversacion>[] = [
     mobile: 'primary',
     cell: (f) => (
       <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate font-bold text-admin-ink">{f.visitorName ?? 'Sin nombre'}</span>
+        <span className="truncate font-semibold text-admin-ink">{f.visitorName ?? 'Sin nombre'}</span>
         {f.noLeida && <EtiquetaNoLeida />}
       </span>
     ),
   },
-  { id: 'hora', header: 'Último mensaje', mobile: 'meta', cell: (f) => fechaHora(f.ultimoMensajeAt ?? f.createdAt) },
+  { id: 'hora', header: 'Último mensaje', mobile: 'meta', cell: (f) => <span className="admin-num">{fechaHora(f.ultimoMensajeAt ?? f.createdAt)}</span> },
   { id: 'estado', header: 'Estado', cell: (f) => <EtiquetaEstado estado={f.botStatus} /> },
   { id: 'temperatura', header: 'Temperatura', cell: (f) => <EtiquetaTemperatura temperatura={f.temperature} /> },
   { id: 'negocio', header: 'Negocio', cell: (f) => f.businessType ?? 'Sin dato' },
@@ -34,7 +34,13 @@ const COLUMNAS: readonly Column<FilaConversacion>[] = [
   },
 ];
 
-export default function TablaConversaciones({ filas }: { filas: readonly FilaConversacion[] }) {
+export default function TablaConversaciones({
+  filas,
+  footer,
+}: {
+  filas: readonly FilaConversacion[];
+  footer?: React.ReactNode;
+}) {
   return (
     <DataTable
       caption="Conversaciones del bot de ventas"
@@ -48,9 +54,10 @@ export default function TablaConversaciones({ filas }: { filas: readonly FilaCon
           aria-label={`Abrir la conversación de ${f.visitorName ?? 'un cliente sin nombre'}`}
         >
           Abrir
-          <ChevronRight size={14} aria-hidden="true" />
+          <ChevronRight size={16} aria-hidden="true" className="shrink-0" />
         </Link>
       )}
+      footer={footer}
     />
   );
 }

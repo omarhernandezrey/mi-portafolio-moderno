@@ -1,18 +1,18 @@
 import React from 'react';
 import { supabaseServer } from '@/lib/supabaseServer';
+import { Clock, Filter, Plus, Ticket, User } from 'lucide-react';
 import {
-  ChevronRight,
-  Ticket,
-  AlertCircle,
-  Clock,
-  Filter,
-  Plus,
-  User,
-  Building2,
-} from 'lucide-react';
-import Link from 'next/link';
-import { PageHeader, StatusBadge, EmptyState, ErrorState, StatCard, PriorityBadge, Pagination } from '@/components/admin/ui';
-import { AdminButton, AdminButtonLink } from '@/components/admin/ui/AdminButton';
+  AdminButton,
+  AdminButtonLink,
+  ErrorState,
+  FilterBar,
+  KpiStrip,
+  PageHeader,
+  Pagination,
+  Select,
+  StatCard,
+} from '@/components/admin/ui';
+import TablaTickets, { type FilaTicket } from '@/components/admin/tickets/TablaTickets';
 import {
   DEFAULT_PAGE_SIZE,
   TICKET_STATUS_OPTIONS,
@@ -106,10 +106,20 @@ export default async function AdminTicketsPage({
   const role = await getAdminRole();
   const canWrite = hasMinRole(role ?? 'viewer', 'assistant');
 
+  const filas: FilaTicket[] = tickets.map((t) => ({
+    id: t.id,
+    title: t.title,
+    status: t.status,
+    priority: t.priority,
+    actualizado: formatDateTime(t.updated_at),
+    cliente: t.lead?.name ?? null,
+    empresa: t.lead?.company ?? null,
+    fueraDeSla: isOverSLA(t.updated_at, t.status),
+  }));
+
   return (
-    <div className="space-y-5 lg:space-y-6">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Soporte Técnico"
         title="Tickets"
         description="Seguimiento de incidencias y soporte al cliente."
         actions={
@@ -117,8 +127,7 @@ export default async function AdminTicketsPage({
             <AdminButtonLink
               href="/admin/tickets/new"
               variant="primary"
-              size="sm"
-              icon={<Plus size={15} />}
+              icon={<Plus size={18} className="shrink-0" />}
             >
               Nuevo ticket
             </AdminButtonLink>
@@ -130,274 +139,67 @@ export default async function AdminTicketsPage({
         <ErrorState description="No se pudieron cargar los tickets. Intenta de nuevo en unos segundos." />
       ) : (
         <>
-      <section
-        aria-label="Resumen de tickets"
-        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
-      >
-        <StatCard
-          title="Abiertos"
-          value={counts.open.toString()}
-          icon={<Ticket size={19} />}
-          color="info"
-          description="Sin atender todavía"
-        />
-        <StatCard
-          title="En proceso"
-          value={counts.in_progress.toString()}
-          icon={<Clock size={19} />}
-          color="warning"
-          description="Trabajo en curso"
-        />
-        <StatCard
-          title="Esperando cliente"
-          value={counts.waiting_client.toString()}
-          icon={<User size={19} />}
-          color="accent"
-          description="Pendientes de respuesta"
-        />
-        <StatCard
-          title="Cerrados"
-          value={counts.closed.toString()}
-          icon={<Ticket size={19} />}
-          color="success"
-          description="Resueltos"
-        />
-      </section>
-
-      <form
-        method="GET"
-        action="/admin/tickets"
-        className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-admin-line bg-card-bg p-3"
-      >
-        <select
-          name="status"
-          defaultValue={statusFilter}
-          aria-label="Filtrar por estado"
-          className="min-w-0 flex-1 rounded-xl border border-admin-line bg-admin-bg/60 px-3 py-2.5 text-xs font-bold text-text-muted outline-none transition-colors focus:border-primary/40 sm:w-52 sm:flex-none"
-        >
-          <option value="">Todos los estados</option>
-          {TICKET_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <AdminButton type="submit" size="sm" icon={<Filter size={14} />}>
-          Filtrar
-        </AdminButton>
-      </form>
-
-      <div className="space-y-3 lg:hidden">
-        {tickets.length > 0 ? (
-          tickets.map((ticket) => {
-            const overSLA = isOverSLA(ticket.updated_at, ticket.status);
-
-            return (
-              <article
-                key={ticket.id}
-                className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      {overSLA && (
-                        <AlertCircle
-                          size={13}
-                          className="shrink-0 animate-pulse text-admin-danger"
-                        />
-                      )}
-                      <p className="truncate text-sm font-bold text-admin-ink">
-                        {ticket.title}
-                      </p>
-                    </div>
-                    <p className="mt-0.5 font-mono-label text-4xs text-text-muted/50">
-                      ID: {ticket.id.substring(0, 8)}
-                    </p>
-                  </div>
-                  <StatusBadge status={ticket.status} size="sm" />
-                </div>
-
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-admin-line bg-admin-raised/40 p-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03]">
-                    <User size={13} className="text-text-muted/60" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-admin-ink">
-                      {ticket.lead?.name || 'Sin cliente'}
-                    </p>
-                    {ticket.lead?.company && (
-                      <p className="flex items-center gap-1 text-4xs text-text-muted/60">
-                        <Building2 size={8} className="shrink-0" />
-                        <span className="truncate">{ticket.lead.company}</span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
-                      Prioridad
-                    </p>
-                    <PriorityBadge priority={ticket.priority} className="mt-1" />
-                  </div>
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
-                      Actualizado
-                    </p>
-                    <p className="mt-1 flex items-center gap-1 text-3xs font-medium text-text-muted">
-                      <Clock size={9} />
-                      {formatDateTime(ticket.updated_at)}
-                    </p>
-                  </div>
-                </div>
-
-                <Link
-                  href={`/admin/tickets/${ticket.id}`}
-                  className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2.5 text-2xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:text-primary"
-                >
-                  Ver ticket
-                  <ChevronRight size={14} />
-                </Link>
-              </article>
-            );
-          })
-        ) : (
-          <EmptyState
-            icon={<Ticket size={24} />}
-            title="No hay tickets activos"
-            description="Crea un nuevo ticket para comenzar."
-          />
-        )}
-
-        {tickets.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg">
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              total={total}
-              pageSize={pageSize}
-              basePath="/admin/tickets"
-              query={{ status: statusFilter || undefined }}
+          <KpiStrip label="Resumen de tickets" columns={4}>
+            <StatCard
+              title="Abiertos"
+              value={counts.open.toString()}
+              icon={<Ticket />}
+              color="info"
+              description="Sin atender todavía"
             />
-          </div>
-        )}
-      </div>
+            <StatCard
+              title="En proceso"
+              value={counts.in_progress.toString()}
+              icon={<Clock />}
+              color="warning"
+              description="Trabajo en curso"
+            />
+            <StatCard
+              title="Esperando cliente"
+              value={counts.waiting_client.toString()}
+              icon={<User />}
+              color="accent"
+              description="Pendientes de respuesta"
+            />
+            <StatCard
+              title="Cerrados"
+              value={counts.closed.toString()}
+              icon={<Ticket />}
+              color="success"
+              description="Resueltos"
+            />
+          </KpiStrip>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3 lg:block">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left">
-            <thead>
-              <tr className="border-b border-admin-line bg-white/[0.02]">
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                  Ticket / Asunto
-                </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                  Cliente
-                </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                  Prioridad
-                </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                  Estado
-                </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                  Última actividad
-                </th>
-                <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
-                  Acción
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-admin-line">
-              {tickets.length > 0 ? (
-                tickets.map((ticket) => {
-                  const overSLA = isOverSLA(
-                    ticket.updated_at,
-                    ticket.status
-                  );
+          <FilterBar label="Filtrar tickets" method="GET" action="/admin/tickets">
+            <Select
+              label="Filtrar por estado"
+              hideLabel
+              name="status"
+              defaultValue={statusFilter}
+              options={[{ value: '', label: 'Todos los estados' }, ...TICKET_STATUS_OPTIONS]}
+              containerClassName="sm:w-52"
+            />
+            <AdminButton type="submit" icon={<Filter size={18} className="shrink-0" />}>
+              Filtrar
+            </AdminButton>
+          </FilterBar>
 
-                  return (
-                    <tr
-                      key={ticket.id}
-                      className="group transition-colors hover:bg-white/[0.03]"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2.5">
-                          {overSLA && (
-                            <AlertCircle
-                              size={14}
-                              className="shrink-0 animate-pulse text-admin-danger"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-admin-ink transition-colors group-hover:text-primary">
-                              {ticket.title}
-                            </p>
-                            <p className="font-mono-label text-4xs text-text-muted/50">
-                              ID: {ticket.id.substring(0, 8)}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <p className="text-xs font-semibold text-admin-ink">
-                          {ticket.lead?.name || 'Sin cliente'}
-                        </p>
-                        <p className="text-3xs text-text-muted/60">
-                          {ticket.lead?.company || '—'}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <PriorityBadge priority={ticket.priority} />
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusBadge status={ticket.status} size="sm" />
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <span className="flex items-center gap-1.5 text-3xs font-medium text-text-muted">
-                          <Clock size={10} />
-                          {formatDateTime(ticket.updated_at)}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          href={`/admin/tickets/${ticket.id}`}
-                          aria-label={`Ver ticket ${ticket.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03] text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
-                        >
-                          <ChevronRight size={14} />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-5 py-10">
-                    <EmptyState
-                      icon={<Ticket size={24} />}
-                      title="No hay tickets activos"
-                      description="Crea un nuevo ticket para comenzar."
-                      className="border-0 bg-transparent"
-                    />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          total={total}
-          pageSize={pageSize}
-          basePath="/admin/tickets"
-          query={{ status: statusFilter || undefined }}
-        />
-      </div>
-      </>
+          <TablaTickets
+            filas={filas}
+            footer={
+              filas.length > 0 ? (
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  total={total}
+                  pageSize={pageSize}
+                  basePath="/admin/tickets"
+                  query={{ status: statusFilter || undefined }}
+                />
+              ) : undefined
+            }
+          />
+        </>
       )}
     </div>
   );

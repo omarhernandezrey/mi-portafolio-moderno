@@ -41,7 +41,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           htmlFor={ids.id}
           className="group flex min-h-11 cursor-pointer items-start gap-3 py-1.5"
         >
-          <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
             <input
               ref={(node) => {
                 innerRef.current = node;

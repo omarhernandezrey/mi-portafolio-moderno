@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { clientEnv } from '@/config/env';
-import { Flame, GitCommit } from 'lucide-react';
-import StatCard from '@/components/admin/ui/StatCard';
-import AdminCard from '@/components/admin/ui/AdminCard';
-import { ActividadTradingChart } from '@/components/admin/metrics/ActividadTradingChart';
-import { VelasSemanalesChart } from '@/components/admin/metrics/VelasSemanalesChart';
-import { ContributionHeatmap } from '@/components/admin/metrics/ContributionHeatmap';
-import { LanguagesBarChart } from '@/components/admin/metrics/LanguagesBarChart';
-import { RepoCommitsBarChart } from '@/components/admin/metrics/RepoCommitsBarChart';
-import { formatearVariacion, sumarCommits } from '@/lib/metrics/series';
-import type { LenguajeAgregado, SerieDiaria } from '@/lib/metrics/github-summary';
+import { FolderKanban, Gauge, GraduationCap, LayoutGrid, Plus } from 'lucide-react';
+import AdminClientWrapper from '@/components/admin/AdminClientWrapper';
+import AdminFrame from '@/components/admin/AdminFrame';
+import { AdminButton, AdminCard, PageHeader } from '@/components/admin/ui';
+import { SerieTemporalChart } from '@/components/admin/metrics/SerieTemporalChart';
+import { serieDiaria, serieMensual, serieSemanal } from '@/lib/metrics/agrupar';
+import { AccesosPortafolio, TableroPortafolio } from '@/components/admin/portfolio/TableroPortafolio';
+import { Muestrario } from './Muestrario';
+import { FormaDetalle, FormaFormulario, FormaLista } from './Formas';
+import { sumarCommits } from '@/lib/metrics/series';
+import type { LenguajeAgregado, ResumenDePortafolio, SerieDiaria } from '@/lib/metrics/github-summary';
 
 // Laboratorio SOLO de desarrollo: muestra las gráficas del panel con datos de
 // PRUEBA para poder revisarlas sin sesión de administrador. En producción 404.
@@ -31,62 +32,138 @@ const LENGUAJES: LenguajeAgregado[] = [
   ['TypeScript', 52], ['JavaScript', 14], ['CSS', 9], ['Python', 8], ['HTML', 5], ['Shell', 4], ['PLpgSQL', 3], ['Go', 2], ['Rust', 2], ['Lua', 1],
 ].map(([lenguaje, p]) => ({ lenguaje: lenguaje as string, bytes: (p as number) * 10_000, porcentaje: p as number }));
 
-export default function AdminLabPage() {
+const FORMAS = {
+  lista: FormaLista,
+  formulario: FormaFormulario,
+  detalle: FormaDetalle,
+} as const;
+
+function esForma(valor: unknown): valor is keyof typeof FORMAS {
+  return typeof valor === 'string' && Object.prototype.hasOwnProperty.call(FORMAS, valor);
+}
+
+const AVISO_DE_PRUEBA = (
+  <p className="rounded-field border border-dashed border-admin-line px-3 py-2 text-xs font-semibold text-admin-ink">
+    Laboratorio de desarrollo: todos los datos de esta página son de PRUEBA, no son métricas reales.
+  </p>
+);
+
+export default async function AdminLabPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ forma?: string | string[] }>;
+}) {
   if (!clientEnv.IS_DEV) notFound();
 
-  const anual = serieDePrueba(365, '2026-12-15');
+  // `?forma=lista|formulario|detalle` pinta solo esa forma de página de
+  // referencia; sin parámetro, el banco completo.
+  const { forma } = await searchParams;
+  if (esForma(forma)) {
+    const Forma = FORMAS[forma];
+    return (
+      <div className="admin-root contents">
+        <AdminClientWrapper>
+          <AdminFrame role="owner" email="prueba@ejemplo.test">
+            <div className="space-y-4 lg:space-y-5">
+              {AVISO_DE_PRUEBA}
+              <Forma />
+            </div>
+          </AdminFrame>
+        </AdminClientWrapper>
+      </div>
+    );
+  }
+
+  // El «hoy» de prueba cae en enero a propósito: es el caso difícil del eje de
+  // fechas (cambio de año en la vista por meses y en la de 30 días).
+  const finDePrueba = '2027-01-15';
+  const anual = serieDePrueba(365, finDePrueba);
+  // Filas de PRUEBA con la forma de las reales: un lead por fila; una factura con su importe.
+  const hoyDePrueba = new Date(`${finDePrueba}T17:00:00Z`);
+  const leadsDePrueba = anual.flatMap((dia, i) =>
+    Array.from({ length: (i * 7 + 3) % 5 < 2 ? (i * 11) % 4 : 0 }, () => ({ fecha: `${dia.fecha}T15:00:00Z` })),
+  );
+  const facturasDePrueba = anual
+    .filter((_, i) => i % 23 === 4)
+    .map((dia, i) => ({ fecha: dia.fecha, valor: 450_000 + ((i * 7) % 5) * 380_000 }));
   const reciente = anual.slice(-90);
   const ult30 = sumarCommits(reciente, 30);
   const ant30 = sumarCommits(reciente.slice(0, 60), 30);
-  const variacion = ant30 > 0 ? ((ult30 - ant30) / ant30) * 100 : null;
+
+  // Mismo contrato que la portada real, con valores de PRUEBA.
+  const resumen: ResumenDePortafolio = {
+    totalRepos: 12,
+    reposActivos: 4,
+    commitsUltimos30Dias: ult30,
+    variacionCommits30Dias: ant30 > 0 ? ((ult30 - ant30) / ant30) * 100 : null,
+    rachaActual: 6,
+    rachaMaxima: 21,
+    lenguajePrincipal: LENGUAJES[0],
+    lenguajesOrdenados: LENGUAJES,
+    actividadReciente: reciente,
+    actividadAnual: anual,
+    commitsPorRepositorio: [
+      { repo: 'prueba/portafolio', commits: 41 },
+      { repo: 'prueba/robot-tablet', commits: 23 },
+      { repo: 'prueba/api-leads', commits: 12 },
+      { repo: 'prueba/scripts', commits: 5 },
+    ],
+  };
 
   return (
     <div className="admin-root contents">
-      <div className="admin-shell min-h-dvh p-4 lg:p-8">
-        <p className="mb-4 rounded-field border border-dashed border-admin-line px-3 py-2 text-xs font-bold text-admin-ink">
-          LABORATORIO DE DESARROLLO — todos los datos son de PRUEBA, no son métricas reales.
-        </p>
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              className="sm:col-span-2"
-              size="featured"
-              title="COMMITS, ÚLTIMOS 30 DÍAS (PRUEBA)"
-              value={String(ult30)}
-              icon={<GitCommit size={18} />}
-              trend={variacion === null ? undefined : { value: formatearVariacion(variacion, 'es-CO'), direction: variacion >= 0 ? 'up' : 'down' }}
-              description="Comparado con los 30 días anteriores."
-              sparkline={reciente.slice(-14).map((d) => d.commits)}
+      <AdminClientWrapper>
+        <AdminFrame role="owner" email="prueba@ejemplo.test">
+          <div className="space-y-4 lg:space-y-5">
+            {AVISO_DE_PRUEBA}
+            <PageHeader
+              title="Laboratorio del panel"
+              description="Banco de pruebas del lenguaje visual: la portada con datos de prueba y, debajo, los primitivos."
+              actions={
+                <AdminButton variant="primary" icon={<Plus size={18} className="shrink-0" />}>
+                  Acción principal
+                </AdminButton>
+              }
             />
-            <StatCard title="RACHA ACTUAL (PRUEBA)" value="6 días" icon={<Flame size={18} />} color="neutral" description="Racha máxima registrada: 21 días." />
-            <StatCard title="REPOSITORIOS ACTIVOS (PRUEBA)" value="7" color="neutral" description="De 12 repositorios capturados en total." />
+            <TableroPortafolio resumen={resumen} alcance={{ esteMes: 14, delta: 40 }} />
+            <AccesosPortafolio
+              modulos={[
+                { nombre: 'Proyectos', href: '#proyectos', icono: FolderKanban, detalle: 'Crea, edita, publica y reordena los proyectos del sitio.', total: 22, unidad: ['proyecto', 'proyectos'] },
+                { nombre: 'Skills', href: '#skills', icono: Gauge, detalle: 'Crea, edita, publica y reordena las skills.', total: 8, unidad: ['skill', 'skills'] },
+                { nombre: 'Educación', href: '#educacion', icono: GraduationCap, detalle: 'Categorías de formación, cursos e insignias destacadas.' },
+                { nombre: 'Contenido', href: '#contenido', icono: LayoutGrid, detalle: 'Servicios, tecnologías, timeline e intereses del perfil.' },
+              ]}
+              senales={{ leadsNuevos: 14, ticketsUrgentes: 2 }}
+            />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <AdminCard padding="normal">
+                <SerieTemporalChart
+                  nivel={2}
+                  titulo="Leads recibidos"
+                  subtitulo="Contactos nuevos por fecha de llegada, hora de Bogotá."
+                  vistas={[
+                    { clave: 'dia', etiqueta: 'Día', granularidad: 'dia', data: serieDiaria(leadsDePrueba, 30, hoyDePrueba) },
+                    { clave: 'semana', etiqueta: 'Semana', granularidad: 'semana', data: serieSemanal(leadsDePrueba, 12, hoyDePrueba) },
+                    { clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data: serieMensual(leadsDePrueba, 12, hoyDePrueba) },
+                  ]}
+                  unidad={['lead', 'leads']}
+                  forma="area"
+                />
+              </AdminCard>
+              <AdminCard padding="normal">
+                <SerieTemporalChart
+                  nivel={2}
+                  titulo="Facturado por mes, COP"
+                  subtitulo="Facturas vigentes por fecha de emisión. El mes en curso sigue abierto."
+                  vistas={[{ clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data: serieMensual(facturasDePrueba, 12, hoyDePrueba) }]}
+                  formato={{ tipo: 'moneda', moneda: 'COP' }}
+                />
+              </AdminCard>
+            </div>
+            <Muestrario />
           </div>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <AdminCard padding="normal" className="lg:col-span-2">
-              <ActividadTradingChart data={reciente} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:col-span-2">
-              <VelasSemanalesChart data={reciente} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:order-2">
-              <LanguagesBarChart data={LENGUAJES} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:order-1">
-              <RepoCommitsBarChart
-                data={[
-                  { repo: 'prueba/portafolio', commits: 41 },
-                  { repo: 'prueba/robot-tablet', commits: 23 },
-                  { repo: 'prueba/api-leads', commits: 12 },
-                  { repo: 'prueba/scripts', commits: 5 },
-                ]}
-              />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:order-3 lg:col-span-2">
-              <ContributionHeatmap data={anual} />
-            </AdminCard>
-          </div>
-        </div>
-      </div>
+        </AdminFrame>
+      </AdminClientWrapper>
     </div>
   );
 }

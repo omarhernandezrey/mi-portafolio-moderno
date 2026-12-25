@@ -16,10 +16,10 @@ const TONO_ESTADO: Readonly<Record<EstadoConversacion, string>> = {
   open: 'border-admin-info/25 bg-admin-info/10 text-admin-info',
   with_contact: 'border-admin-success/25 bg-admin-success/10 text-admin-success',
   escalated: 'border-admin-warning/25 bg-admin-warning/10 text-admin-warning',
-  closed: 'border-admin-line bg-white/[0.04] text-text-muted',
+  closed: 'border-admin-line bg-admin-raised text-text-muted',
 };
 
-const BASE = 'inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-3xs font-bold';
+const BASE = 'inline-flex items-center whitespace-nowrap rounded-chip border px-2 py-1 text-2xs font-semibold';
 
 export function EtiquetaEstado({ estado }: { estado: EstadoConversacion }) {
   return <span className={`${BASE} ${TONO_ESTADO[estado] ?? TONO_ESTADO.closed}`}>{NOMBRE_ESTADO[estado] ?? estado}</span>;

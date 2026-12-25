@@ -19,6 +19,17 @@ jest.mock('@/lib/admin/client-fetch', () => {
 
 import SubscribersPage from '@/app/admin/(dashboard)/subscribers/page';
 
+// Headless UI (RowActionsMenu) observa tamaños con ResizeObserver; jsdom no lo trae.
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+beforeAll(() => {
+  // @ts-expect-error — jsdom no implementa ResizeObserver.
+  global.ResizeObserver = ResizeObserverMock;
+});
+
 describe('SubscribersPage — conteos reales, no del array cargado (T-31)', () => {
   it('muestra el total del servidor aunque la lista cargada tenga menos filas', async () => {
     mockAdminFetch.mockResolvedValueOnce({

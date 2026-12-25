@@ -70,7 +70,7 @@ export default function ExportLeadsButton({ leads }: ExportLeadsButtonProps) {
       disabled={isExporting}
       className={adminButtonClasses({ size: 'sm' })}
     >
-      <Download size={16} />
+      <Download size={18} aria-hidden="true" className="shrink-0" />
       <span>{isExporting ? 'Exportando...' : `Exportar página (${leads.length})`}</span>
     </button>
   );

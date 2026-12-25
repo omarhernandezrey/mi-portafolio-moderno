@@ -1,7 +1,25 @@
 // src/lib/utils.ts
 
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/**
+ * tailwind-merge solo conoce la escala de Tailwind por defecto. Sin declararle
+ * los tokens propios de `tailwind.config.js`, toma `text-label` o `text-2xs`
+ * por un COLOR y los descarta en cuanto aparece `text-admin-ink` detrás: el
+ * tamaño desaparecía en silencio y el texto heredaba el del contenedor. Lo
+ * mismo con los radios y las sombras por rol, que no se pisaban entre sí.
+ * Si se añade un token a esas tres escalas del config, se añade aquí.
+ */
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: ["kicker", "label", "metric", "metric-sm", "section", "2xs", "3xs", "4xs"],
+      radius: ["field", "chip", "card", "panel", "canvas"],
+      shadow: ["e1", "e2", "e3", "e4"],
+    },
+  },
+});
 
 // Combina clases Tailwind condicionalmente y evita conflictos
 export function cn(...inputs: ClassValue[]) {

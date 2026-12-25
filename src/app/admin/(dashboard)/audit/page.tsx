@@ -1,18 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollText, Search, RefreshCw, AlertCircle } from 'lucide-react';
 import {
-  ScrollText,
-  Search,
-  RefreshCw,
-  User,
-  Clock,
-  Filter,
-  Shield,
-  AlertCircle,
-} from 'lucide-react';
-import { PageHeader, EmptyState } from '@/components/admin/ui';
-import { AdminButton } from '@/components/admin/ui/AdminButton';
+  AdminButton,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  Input,
+  PageHeader,
+  Select,
+  type Column,
+} from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 
 interface AuditLog {
@@ -44,6 +43,9 @@ const ACTION_LABELS: Record<string, string> = {
   'webhook.test': 'Webhook testeado',
 };
 
+/** Tamaño de la ventana que lee la página: son las últimas N entradas, no el total. */
+const VENTANA_ENTRADAS = 200;
+
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString('es-CO', {
     day: '2-digit',
@@ -54,6 +56,58 @@ function formatWhen(iso: string): string {
     timeZone: 'America/Bogota',
   });
 }
+
+const COLUMNAS: readonly Column<AuditLog>[] = [
+  {
+    id: 'actor',
+    header: 'Actor',
+    mobile: 'primary',
+    cell: (log) => (
+      <span className="block min-w-0">
+        <span className="block truncate font-semibold text-admin-ink" title={log.actor_email}>
+          {log.actor_email}
+        </span>
+        <span className="block text-2xs text-text-muted">{log.actor_role}</span>
+      </span>
+    ),
+  },
+  {
+    id: 'accion',
+    header: 'Acción',
+    mobile: 'meta',
+    cell: (log) => (
+      <span className="font-semibold text-admin-ink">{ACTION_LABELS[log.action] || log.action}</span>
+    ),
+  },
+  {
+    id: 'cuando',
+    header: 'Cuándo',
+    mobile: 'meta',
+    cell: (log) => <span className="admin-num text-xs text-text-muted">{formatWhen(log.created_at)}</span>,
+  },
+  {
+    id: 'recurso',
+    header: 'Recurso',
+    cell: (log) => (
+      <span className="admin-num break-all text-xs text-text-muted">
+        {log.resource_type}
+        {log.resource_id ? ` · ${log.resource_id.slice(0, 8)}…` : ''}
+      </span>
+    ),
+  },
+  {
+    id: 'detalle',
+    header: 'Detalle',
+    cell: (log) =>
+      log.metadata && Object.keys(log.metadata).length > 0 ? (
+        <pre className="admin-num max-w-full whitespace-pre-wrap break-all rounded-field border border-admin-line bg-admin-bg p-2 text-2xs text-text-muted lg:max-w-xs">
+          {JSON.stringify(log.metadata, null, 0)}
+        </pre>
+      ) : (
+        <span className="text-xs text-text-muted">Sin detalle</span>
+      ),
+  },
+];
 
 /** Espera tras la última tecla antes de consultar — ver T-28: hoy es una
  * petición por tecla, con respuestas fuera de orden que pueden pintar un
@@ -76,7 +130,7 @@ export default function AdminAuditPage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    const params = new URLSearchParams({ limit: '200' });
+    const params = new URLSearchParams({ limit: String(VENTANA_ENTRADAS) });
     if (actionFilter) params.set('action', actionFilter);
     if (busquedaDebounced.trim()) params.set('actor', busquedaDebounced.trim());
 
@@ -107,19 +161,31 @@ export default function AdminAuditPage() {
     return Array.from(set).sort();
   }, [logs]);
 
+  const opcionesAccion = useMemo(
+    () => [
+      { value: '', label: 'Todas las acciones' },
+      ...Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label })),
+      ...actions.filter((a) => !ACTION_LABELS[a]).map((a) => ({ value: a, label: a })),
+    ],
+    [actions],
+  );
+
   return (
-    <div className="space-y-6 sm:space-y-10">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Seguridad"
         title="Auditoría"
-        description="Registro de acciones administrativas (quién, qué, cuándo)."
+        description={
+          <>
+            Registro de acciones administrativas (quién, qué, cuándo). Muestra las últimas{' '}
+            <span className="admin-num">{VENTANA_ENTRADAS}</span> entradas, no el historial completo.
+          </>
+        }
         actions={
           <AdminButton
             onClick={() => load()}
             disabled={loading}
-            size="sm"
             icon={
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={18} aria-hidden="true" className={loading ? 'shrink-0 animate-spin' : 'shrink-0'} />
             }
           >
             Actualizar
@@ -130,104 +196,51 @@ export default function AdminAuditPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/30 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1 group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar por email del actor..."
-            className="w-full pl-12 pr-4 py-3.5 bg-card-bg border border-admin-line rounded-2xl text-admin-ink outline-none focus:border-primary/30 text-sm"
-          />
-        </div>
-        <div className="relative">
-          <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
-          <select
-            value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
-            className="w-full sm:w-56 appearance-none pl-11 pr-8 py-3.5 bg-card-bg border border-admin-line rounded-2xl text-xs font-bold text-text-muted outline-none focus:border-primary/30"
-          >
-            <option value="">Todas las acciones</option>
-            {Object.entries(ACTION_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>{label}</option>
-            ))}
-            {actions.filter((a) => !ACTION_LABELS[a]).map((a) => (
-              <option key={a} value={a}>{a}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <FilterBar label="Filtrar auditoría" onSubmit={(e) => e.preventDefault()}>
+        <Input
+          label="Actor"
+          hideLabel
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filtrar por email del actor..."
+          startAdornment={<Search size={18} className="shrink-0" aria-hidden="true" />}
+          containerClassName="sm:min-w-64 sm:flex-1"
+        />
+        <Select
+          label="Filtrar por acción"
+          hideLabel
+          value={actionFilter}
+          onChange={(e) => setActionFilter(e.target.value)}
+          options={opcionesAccion}
+          containerClassName="sm:w-56"
+        />
+      </FilterBar>
 
-      <div className="bg-card-bg rounded-2xl border border-admin-line shadow-2xl overflow-hidden">
-        {loading ? (
-          <div className="p-16 flex justify-center">
-            <RefreshCw className="animate-spin text-primary" size={28} />
-          </div>
-        ) : logs.length === 0 ? (
-          <div className="p-12">
+      {/* Un fallo de lectura se avisa arriba; no se pinta además como «Sin eventos». */}
+      {!error && (
+        <DataTable
+          caption="Registro de auditoría"
+          columns={COLUMNAS}
+          rows={logs}
+          rowKey={(log) => log.id}
+          loading={loading}
+          empty={
             <EmptyState
-              icon={<ScrollText size={36} />}
+              icon={<ScrollText size={20} aria-hidden="true" />}
               title="Sin eventos"
               description="Aún no hay acciones registradas. Aplica la migración admin_audit_logs si es la primera vez."
             />
-          </div>
-        ) : (
-          <div className="divide-y divide-admin-line">
-            {logs.map((log) => (
-              <div
-                key={log.id}
-                className="p-4 sm:p-6 hover:bg-white/[0.02] transition-colors flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-6"
-              >
-                <div className="flex items-center gap-3 sm:w-56 shrink-0">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                    <Shield size={18} />
-                  </div>
-                  <div className="min-w-0">
-                    <div
-                      className="flex items-center gap-1.5 text-sm font-bold text-admin-ink"
-                      title={log.actor_email}
-                    >
-                      <User size={12} className="shrink-0 text-text-muted" />
-                      <span className="truncate">{log.actor_email}</span>
-                    </div>
-                    <div className="text-3xs uppercase tracking-widest font-black text-primary/70">
-                      {log.actor_role}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-admin-ink">
-                    {ACTION_LABELS[log.action] || log.action}
-                  </div>
-                  <div className="text-xs text-text-muted mt-1 font-mono">
-                    {log.resource_type}
-                    {log.resource_id ? ` · ${log.resource_id.slice(0, 8)}…` : ''}
-                  </div>
-                  {log.metadata && Object.keys(log.metadata).length > 0 && (
-                    <pre className="mt-2 text-3xs text-text-muted/70 bg-background/40 rounded-lg p-2 overflow-x-auto max-w-full">
-                      {JSON.stringify(log.metadata, null, 0)}
-                    </pre>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5 text-3xs font-black uppercase tracking-wider text-text-muted/50 shrink-0">
-                  <Clock size={12} />
-                  {formatWhen(log.created_at)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+          }
+        />
+      )}
     </div>
   );
 }

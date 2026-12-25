@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Link2, Loader2, Check, Copy } from 'lucide-react';
+import { AdminButton } from '@/components/admin/ui';
 import { useAdminToast } from '@/hooks/useAdminToast';
 import { adminFetch } from '@/lib/admin/client-fetch';
 
@@ -31,37 +32,36 @@ export default function OnboardingLinkButton({ leadId }: { leadId: string }) {
 
   return (
     <div className="space-y-3">
-      <h4 className="text-3xs font-black uppercase tracking-widest text-text-muted/60 ml-2">
-        Onboarding del Cliente
-      </h4>
-      <button
+      <AdminButton
         type="button"
         onClick={generate}
         disabled={loading}
-        className="flex items-center gap-3 w-full px-6 py-4 rounded-[20px] border text-3xs font-black uppercase tracking-widest transition-all text-accent hover:bg-accent/10 border-accent/20 disabled:opacity-50 active:scale-[0.98]"
+        className="w-full"
+        icon={
+          loading ? (
+            <Loader2 size={18} aria-hidden="true" className="shrink-0 animate-spin" />
+          ) : copied ? (
+            <Check size={18} aria-hidden="true" className="shrink-0 text-admin-success" />
+          ) : (
+            <Link2 size={18} aria-hidden="true" className="shrink-0" />
+          )
+        }
       >
-        {loading ? (
-          <Loader2 size={18} className="animate-spin" />
-        ) : copied ? (
-          <Check size={18} className="text-emerald-400" />
-        ) : (
-          <Link2 size={18} />
-        )}
         {loading ? 'Generando...' : copied ? '¡Copiado!' : 'Generar link de onboarding'}
-      </button>
+      </AdminButton>
       {url && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-background/50 border border-white/10">
-          <code className="flex-1 text-3xs text-text-muted truncate font-mono">{url}</code>
+        <div className="flex items-center gap-2 rounded-field border border-admin-line bg-admin-bg py-1 pl-3 pr-1">
+          <code className="min-w-0 flex-1 truncate font-mono text-xs text-text-muted">{url}</code>
           <button
             type="button"
             onClick={async () => {
               await navigator.clipboard.writeText(url).catch(() => {});
               toast.success('Copiado');
             }}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-text-muted transition-colors"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-admin-raised hover:text-admin-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             aria-label="Copiar link"
           >
-            <Copy size={14} />
+            <Copy size={20} aria-hidden="true" />
           </button>
         </div>
       )}

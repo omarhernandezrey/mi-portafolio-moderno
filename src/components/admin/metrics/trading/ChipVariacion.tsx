@@ -22,8 +22,8 @@ const PALABRA: Record<DireccionVariacion, string> = {
 const CLASES: Record<DireccionVariacion, string> = {
   sube: 'text-admin-success bg-admin-success/10 border-admin-success/20',
   baja: 'text-admin-danger bg-admin-danger/10 border-admin-danger/20',
-  igual: 'text-text-muted bg-white/[0.04] border-admin-line',
-  sinBase: 'text-text-muted bg-white/[0.04] border-admin-line',
+  igual: 'text-text-muted bg-admin-raised border-admin-line',
+  sinBase: 'text-text-muted bg-admin-raised border-admin-line',
 };
 
 /** Chip ▲/▼ del tablero: triángulo dibujado + texto con signo + palabra para lectores de pantalla. */
@@ -32,7 +32,7 @@ export function ChipVariacion({ direccion, texto, etiqueta, className = '' }: Ch
     <span
       data-direccion={direccion}
       title={etiqueta}
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-3xs font-bold tabular-nums ${CLASES[direccion]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-chip border px-2 py-1 text-2xs font-bold tabular-nums ${CLASES[direccion]} ${className}`}
     >
       {direccion === 'sube' && (
         <svg aria-hidden="true" viewBox="0 0 10 10" width={9} height={9} fill="currentColor">

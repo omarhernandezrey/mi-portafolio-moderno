@@ -57,10 +57,10 @@ export function TechnologyPicker({ value, onChange, label, hint, className }: Te
         <ul className="flex flex-wrap gap-2" aria-label="Tecnologías elegidas">
           {value.map((nombre) => (
             <li key={nombre}>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-admin-line bg-admin-raised/70 py-1 pl-3 pr-1.5 text-xs font-semibold text-admin-ink">
-                {nombre}
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-chip border border-admin-line bg-admin-raised pl-3 text-xs font-semibold text-admin-ink">
+                <span className="min-w-0 break-words">{nombre}</span>
                 {!CLAVES_CONOCIDAS.includes(nombre) && (
-                  <span className="font-mono-label text-kicker text-admin-warning" title="Sin icono: saldrá como texto en el visor">
+                  <span className="font-mono-label text-2xs text-admin-warning" title="Sin icono: saldrá como texto en el visor">
                     sin icono
                   </span>
                 )}
@@ -68,9 +68,9 @@ export function TechnologyPicker({ value, onChange, label, hint, className }: Te
                   type="button"
                   onClick={() => quitar(nombre)}
                   aria-label={`Quitar ${nombre}`}
-                  className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-admin-muted transition-colors before:absolute before:-inset-3 before:content-[''] hover:bg-white/10 hover:text-admin-ink"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip text-text-muted transition-colors hover:text-admin-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                  <X size={12} />
+                  <X size={16} aria-hidden="true" />
                 </button>
               </span>
             </li>
@@ -90,10 +90,10 @@ export function TechnologyPicker({ value, onChange, label, hint, className }: Te
           }}
           placeholder="Elegir…"
           options={disponibles.map((clave) => ({ value: clave, label: clave }))}
-          containerClassName="min-w-[12rem] flex-1"
+          containerClassName="min-w-0 flex-1 basis-48"
         />
 
-        <div className="flex flex-1 items-end gap-2">
+        <div className="flex min-w-0 flex-1 basis-64 items-end gap-2">
           <Input
             id={libreId}
             type="text"
@@ -108,11 +108,12 @@ export function TechnologyPicker({ value, onChange, label, hint, className }: Te
               }
             }}
             placeholder="p. ej. Supabase"
-            containerClassName="flex-1"
+            containerClassName="min-w-0 flex-1"
           />
           <AdminButton
             type="button"
             size="sm"
+            className="shrink-0"
             onClick={() => {
               agregar(libre);
               setLibre('');
@@ -124,7 +125,7 @@ export function TechnologyPicker({ value, onChange, label, hint, className }: Te
         </div>
       </div>
 
-      {hint && <p className="text-xs text-admin-muted">{hint}</p>}
+      {hint && <p className="text-xs text-text-muted">{hint}</p>}
     </div>
   );
 }

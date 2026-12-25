@@ -3,7 +3,7 @@
  * contexto. Sin dato, se dice «Sin datos»: nunca se inventa una cifra.
  */
 import { CircleDollarSign, Gauge, MessagesSquare, Receipt, UserCheck, Wallet } from 'lucide-react';
-import { StatCard } from '@/components/admin/ui';
+import { KpiStrip, StatCard } from '@/components/admin/ui';
 import type { Kpis, ValorConAnterior } from '@/lib/bot/admin';
 
 /** Los centavos reales no se redondean a cero: «Menos de US$0.01». */
@@ -28,27 +28,27 @@ export default function IndicadoresBot({ kpis }: { kpis: Kpis }) {
   const tonoGasto = kpis.gasto.fraccion >= 0.9 ? 'danger' : kpis.gasto.fraccion >= 0.7 ? 'warning' : 'neutral';
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <KpiStrip label="Indicadores del bot en el mes" columns={3}>
       <StatCard
-        title="CONVERSACIONES DEL MES"
+        title="Conversaciones del mes"
         value={String(kpis.conversaciones.valor)}
-        icon={<MessagesSquare size={18} />}
+        icon={<MessagesSquare size={16} />}
         color="primary"
         trend={variacion(kpis.conversaciones)}
         description={delMesAnterior(kpis.conversaciones.anterior)}
       />
       <StatCard
-        title="CON DATOS DE CONTACTO"
+        title="Con datos de contacto"
         value={String(kpis.conDatos.valor)}
-        icon={<UserCheck size={18} />}
+        icon={<UserCheck size={16} />}
         color="neutral"
         trend={variacion(kpis.conDatos)}
         description={delMesAnterior(kpis.conDatos.anterior)}
       />
       <StatCard
-        title="TASA DE CAPTURA"
+        title="Tasa de captura"
         value={kpis.tasaCaptura === null ? 'Sin datos' : `${Math.round(kpis.tasaCaptura * 100)} %`}
-        icon={<Gauge size={18} />}
+        icon={<Gauge size={16} />}
         color="neutral"
         description={
           kpis.tasaCaptura === null
@@ -57,17 +57,17 @@ export default function IndicadoresBot({ kpis }: { kpis: Kpis }) {
         }
       />
       <StatCard
-        title="COTIZACIONES DADAS"
+        title="Cotizaciones dadas"
         value={String(kpis.cotizaciones.valor)}
-        icon={<Receipt size={18} />}
+        icon={<Receipt size={16} />}
         color="neutral"
         trend={variacion(kpis.cotizaciones)}
         description={delMesAnterior(kpis.cotizaciones.anterior)}
       />
       <StatCard
-        title="GASTO DE LA API"
+        title="Gasto de la API"
         value={gastoConocido ? usd(kpis.gasto.usd) : 'Sin datos'}
-        icon={<Wallet size={18} />}
+        icon={<Wallet size={16} />}
         color={gastoConocido ? tonoGasto : 'neutral'}
         description={
           gastoConocido
@@ -76,9 +76,9 @@ export default function IndicadoresBot({ kpis }: { kpis: Kpis }) {
         }
       />
       <StatCard
-        title="COSTO POR LEAD"
+        title="Costo por lead"
         value={kpis.costoPorLead === null || !gastoConocido ? 'Sin datos' : usd(kpis.costoPorLead)}
-        icon={<CircleDollarSign size={18} />}
+        icon={<CircleDollarSign size={16} />}
         color="neutral"
         description={
           kpis.costoPorLead === null
@@ -86,6 +86,6 @@ export default function IndicadoresBot({ kpis }: { kpis: Kpis }) {
             : 'Gasto de la API dividido entre las conversaciones con datos.'
         }
       />
-    </div>
+    </KpiStrip>
   );
 }

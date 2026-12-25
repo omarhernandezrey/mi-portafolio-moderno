@@ -2,8 +2,19 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, CheckCircle, Loader2, FileText, Link2, Image as ImageIcon, Pin } from 'lucide-react';
+import { CheckCircle, Loader2, Link2 } from 'lucide-react';
+import {
+  AdminButton,
+  AdminButtonLink,
+  AdminCard,
+  Checkbox,
+  FormActions,
+  FormSection,
+  Input,
+  PageHeader,
+  Select,
+  Textarea,
+} from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 
 const CATEGORY_OPTIONS = [
@@ -13,6 +24,11 @@ const CATEGORY_OPTIONS = [
   { value: 'skill', label: 'Skill' },
   { value: 'proyecto', label: 'Proyecto' },
   { value: 'postulacion', label: 'Postulación laboral' },
+];
+
+const LANG_OPTIONS = [
+  { value: 'es', label: 'Español' },
+  { value: 'en', label: 'English' },
 ];
 
 interface FormData {
@@ -34,21 +50,6 @@ const INITIAL: FormData = {
   image_urls: '',
   pinned: false,
 };
-
-function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <div className="space-y-2">
-      <label className="block text-3xs uppercase tracking-widest font-black text-text-muted">
-        {label}
-        {required && <span className="text-primary ml-1">*</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-const inputClass =
-  'w-full bg-admin-bg/60 border border-admin-line rounded-xl px-4 py-3 text-sm text-admin-ink placeholder:text-text-muted/30 outline-none focus:border-primary/40 transition-all';
 
 export default function NewFeedPostPage() {
   const router = useRouter();
@@ -99,136 +100,122 @@ export default function NewFeedPostPage() {
 
   if (done) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 text-center">
-        <div className="w-20 h-20 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center">
-          <CheckCircle size={40} className="text-primary" />
-        </div>
+      <div
+        role="status"
+        className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center"
+      >
+        <CheckCircle size={32} className="shrink-0 text-admin-success" aria-hidden="true" />
         <div>
-          <h2 className="font-display text-2xl font-medium text-admin-ink">Publicación creada</h2>
-          <p className="text-text-muted text-sm mt-1">Redirigiendo a Comunidad...</p>
+          <h2 className="text-xl font-bold text-admin-ink">Publicación creada</h2>
+          <p className="mt-1 text-sm text-text-muted">Redirigiendo a Comunidad...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-10">
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/feed"
-          className="p-2.5 rounded-xl bg-white/[0.04] border border-admin-line text-text-muted hover:text-admin-ink transition-all"
-        >
-          <ArrowLeft size={18} />
-        </Link>
-        <div>
-          <p className="font-mono-label text-[0.6rem] text-primary/60">Feed Público</p>
-          <h1 className="font-display text-3xl font-medium text-admin-ink tracking-tight">Nueva publicación</h1>
-        </div>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-4 lg:space-y-5">
+      <PageHeader
+        title="Nueva publicación"
+        description="Publica una novedad en el feed de comunidad."
+        back={{ href: '/admin/feed', label: 'comunidad' }}
+      />
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              <FileText size={18} />
-            </div>
-            <h2 className="font-bold text-admin-ink">Contenido</h2>
-          </div>
+      <AdminCard padding="large">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <FormSection title="Contenido" description="Idioma, categoría y texto de la publicación." columns={2}>
+            <Select
+              label="Idioma"
+              value={form.lang}
+              onChange={set('lang')}
+              options={LANG_OPTIONS}
+              required
+            />
+            <Select
+              label="Categoría"
+              value={form.category}
+              onChange={set('category')}
+              options={CATEGORY_OPTIONS}
+              required
+            />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Field label="Idioma" required>
-              <select value={form.lang} onChange={set('lang')} className={inputClass}>
-                <option value="es">Español</option>
-                <option value="en">English</option>
-              </select>
-            </Field>
-            <Field label="Categoría" required>
-              <select value={form.category} onChange={set('category')} className={inputClass}>
-                {CATEGORY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-
-          <Field label="Título (opcional)">
-            <input
+            <Input
+              label="Título (opcional)"
               type="text"
               value={form.title}
               onChange={set('title')}
               placeholder="Ej: Completé el curso de Agile Explorer"
               maxLength={120}
-              className={inputClass}
+              containerClassName="sm:col-span-2"
             />
-          </Field>
 
-          <Field label="Cuerpo" required>
-            <textarea
+            <Textarea
+              label="Cuerpo"
               value={form.body}
               onChange={set('body')}
               placeholder="Cuenta la novedad..."
               rows={5}
               required
               maxLength={5000}
-              className={`${inputClass} resize-none`}
+              showCount
+              containerClassName="sm:col-span-2"
             />
-          </Field>
 
-          <Field label="Link (opcional)">
-            <div className="relative">
-              <Link2 size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
-              <input
-                type="url"
-                value={form.link_url}
-                onChange={set('link_url')}
-                placeholder="https://..."
-                className={`${inputClass} pl-10`}
-              />
-            </div>
-          </Field>
+            <Input
+              label="Link (opcional)"
+              type="url"
+              value={form.link_url}
+              onChange={set('link_url')}
+              placeholder="https://..."
+              startAdornment={<Link2 size={18} className="shrink-0" aria-hidden="true" />}
+              containerClassName="sm:col-span-2"
+            />
 
-          <Field label="Imágenes — una URL por línea (opcional, hasta 10)">
-            <div className="relative">
-              <ImageIcon size={14} className="absolute left-4 top-3.5 text-text-muted/40" />
-              <textarea
-                value={form.image_urls}
-                onChange={set('image_urls')}
-                placeholder={'https://...\n/images/...'}
-                rows={3}
-                className={`${inputClass} pl-10 resize-none`}
-              />
-            </div>
-          </Field>
+            <Textarea
+              label="Imágenes — una URL por línea (opcional, hasta 10)"
+              value={form.image_urls}
+              onChange={set('image_urls')}
+              placeholder={'https://...\n/images/...'}
+              rows={3}
+              containerClassName="sm:col-span-2"
+            />
 
-          <label className="flex items-center gap-3 cursor-pointer w-fit">
-            <input
-              type="checkbox"
+            <Checkbox
+              label="Fijar al inicio del feed"
               checked={form.pinned}
               onChange={(e) => setForm((prev) => ({ ...prev, pinned: e.target.checked }))}
-              className="w-4 h-4 accent-primary"
+              className="sm:col-span-2"
             />
-            <span className="text-xs font-bold text-text-muted flex items-center gap-1.5">
-              <Pin size={13} />
-              Fijar al inicio del feed
-            </span>
-          </label>
-        </div>
+          </FormSection>
 
-        {error && (
-          <div role="alert" className="rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-4 text-sm text-admin-danger">{error}</div>
-        )}
+          {error && (
+            <div
+              role="alert"
+              className="rounded-field border border-admin-danger/30 bg-admin-danger/10 px-4 py-3 text-sm text-admin-danger"
+            >
+              {error}
+            </div>
+          )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-background text-sm font-black hover:scale-105 transition-all shadow-lg shadow-primary/20 disabled:opacity-50 disabled:hover:scale-100"
-        >
-          {loading ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
-          {loading ? 'Publicando...' : 'Publicar'}
-        </button>
-      </form>
+          <FormActions note="El cuerpo de la publicación es obligatorio.">
+            <AdminButtonLink href="/admin/feed">Cancelar</AdminButtonLink>
+            <AdminButton
+              type="submit"
+              variant="primary"
+              disabled={loading}
+              icon={
+                loading ? (
+                  <Loader2 size={18} className="shrink-0 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCircle size={18} className="shrink-0" aria-hidden="true" />
+                )
+              }
+            >
+              {loading ? 'Publicando...' : 'Publicar'}
+            </AdminButton>
+          </FormActions>
+        </form>
+      </AdminCard>
     </div>
   );
 }

@@ -89,14 +89,36 @@ type NavItemConIcono = (typeof NAV_ITEMS)[number] & {
   icon: React.ComponentType<{ size?: number; className?: string }>;
 };
 
+type AreaId = (typeof AREAS)[number]['id'];
+
+/**
+ * Altura de fila. En el riel de escritorio la fila es densa (36 px) con
+ * puntero fino y vuelve a 44 px en cuanto el dispositivo es táctil; en el
+ * cajón móvil siempre son 44 px.
+ */
+const FILA_DENSA = 'min-h-9 [@media(pointer:coarse)]:min-h-11';
+const FILA_TACTIL = 'min-h-11';
+
+function Marca({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-primary text-background ${className}`}
+    >
+      <ShieldCheck size={17} strokeWidth={2.25} />
+    </span>
+  );
+}
+
 function NavLink({
   item,
   esRutaActiva,
   onClick,
+  tactil = false,
 }: {
   item: NavItemConIcono;
   esRutaActiva: (href: string) => boolean;
   onClick?: () => void;
+  tactil?: boolean;
 }) {
   const isActive = esRutaActiva(item.href);
   const Icon = item.icon;
@@ -106,29 +128,21 @@ function NavLink({
       href={item.href}
       onClick={onClick}
       aria-current={isActive ? 'page' : undefined}
-      className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors duration-200 ${
+      className={`group flex items-center gap-2.5 rounded-field px-2.5 text-label font-medium transition-colors duration-fast ${
+        tactil ? FILA_TACTIL : FILA_DENSA
+      } ${
         isActive
-          ? 'border-primary/20 bg-primary/10 text-primary shadow-[inset_3px_0_0_var(--primary-color)]'
-          : 'border-transparent text-text-muted hover:border-admin-line hover:bg-white/[0.04] hover:text-admin-ink'
+          ? 'bg-admin-raised font-semibold text-admin-ink'
+          : 'text-text-muted hover:bg-admin-raised/60 hover:text-admin-ink'
       }`}
     >
       <Icon
-        size={18}
-        className={
-          isActive
-            ? 'text-primary'
-            : 'text-text-muted transition-colors group-hover:text-primary'
-        }
-      />
-      <span className="truncate">{item.label}</span>
-      <ChevronRight
-        size={14}
-        className={`ml-auto transition-all ${
-          isActive
-            ? 'translate-x-0 text-primary/70'
-            : '-translate-x-1 text-transparent group-hover:translate-x-0 group-hover:text-text-muted/60'
+        size={tactil ? 20 : 18}
+        className={`shrink-0 transition-colors duration-fast ${
+          isActive ? 'text-primary' : 'text-text-muted group-hover:text-admin-ink'
         }`}
       />
+      <span className="truncate">{item.label}</span>
     </Link>
   );
 }
@@ -137,9 +151,9 @@ function NavLink({
 // página: por eso no llevan role="tablist"/"tab" (que promete flechas de
 // teclado que esto no tiene), sino el mismo patrón aria-current que ya usa
 // NavLink justo arriba.
-function AreaSwitch({ areaActiva }: { areaActiva: (typeof AREAS)[number]['id'] }) {
+function AreaSwitch({ areaActiva, tactil = false }: { areaActiva: AreaId; tactil?: boolean }) {
   return (
-    <div className="mb-4 flex gap-5 border-b border-admin-line px-1">
+    <div className="mb-4 grid grid-cols-2 gap-0.5 rounded-field border border-admin-line bg-admin-bg p-0.5">
       {AREAS.map((area) => {
         const activa = area.id === areaActiva;
         return (
@@ -147,12 +161,15 @@ function AreaSwitch({ areaActiva }: { areaActiva: (typeof AREAS)[number]['id'] }
             key={area.id}
             href={area.href}
             aria-current={activa ? 'page' : undefined}
-            className={`relative flex min-h-11 items-end pb-2.5 text-sm font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 ${
-              activa ? 'text-admin-ink' : 'text-text-muted/60 hover:text-text-muted'
+            className={`flex items-center justify-center rounded-chip px-2 text-label font-semibold transition-colors duration-fast ${
+              tactil ? FILA_TACTIL : FILA_DENSA
+            } ${
+              activa
+                ? 'bg-admin-raised text-admin-ink shadow-e1'
+                : 'text-text-muted hover:text-admin-ink'
             }`}
           >
             {area.label}
-            {activa && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary" />}
           </Link>
         );
       })}
@@ -166,15 +183,17 @@ function NavGroups({
   mostrarEncabezadosDeGrupo,
   esRutaActiva,
   onNavigate,
+  tactil = false,
 }: {
   itemsDelArea: NavItemConIcono[];
-  areaActiva: (typeof AREAS)[number]['id'];
+  areaActiva: AreaId;
   mostrarEncabezadosDeGrupo: boolean;
   esRutaActiva: (href: string) => boolean;
   onNavigate?: () => void;
+  tactil?: boolean;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {(['core', 'ops', 'system'] as const).map((group) => {
         const groupItems = itemsDelArea.filter((item) => item.group === group);
         if (groupItems.length === 0) return null;
@@ -182,19 +201,43 @@ function NavGroups({
         return (
           <div key={group}>
             {mostrarEncabezadosDeGrupo && (
-              <div className="mb-2 px-3 font-mono-label text-kicker text-text-muted/50">
+              <div className="mb-1.5 px-2.5 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">
                 {GROUP_LABELS[areaActiva][group]}
               </div>
             )}
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {groupItems.map((item) => (
-                <NavLink key={item.href} item={item} esRutaActiva={esRutaActiva} onClick={onNavigate} />
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  esRutaActiva={esRutaActiva}
+                  onClick={onNavigate}
+                  tactil={tactil}
+                />
               ))}
             </div>
           </div>
         );
       })}
     </div>
+  );
+}
+
+function BuscadorLeads() {
+  return (
+    <form action="/admin/leads" className="group relative">
+      <Search
+        size={16}
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted transition-colors group-focus-within:text-primary"
+      />
+      <input
+        type="search"
+        name="q"
+        placeholder="Buscar leads..."
+        aria-label="Buscar leads"
+        className="min-h-11 w-full rounded-field border border-admin-line bg-admin-bg py-2 pl-9 pr-3 text-label font-medium text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/60 lg:min-h-9 lg:[@media(pointer:coarse)]:min-h-11"
+      />
+    </form>
   );
 }
 
@@ -208,13 +251,13 @@ function UserCard({
   roleLabel: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-admin-line bg-admin-raised/70 p-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-xs font-black text-primary">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip border border-admin-line bg-admin-raised text-xs font-bold text-admin-ink">
         {userInitial}
       </div>
       <div className="min-w-0">
-        <p className="truncate text-xs font-bold text-admin-ink">{userEmail}</p>
-        <p className="font-mono-label mt-0.5 text-kicker text-primary/70">{roleLabel}</p>
+        <p className="truncate text-xs font-semibold text-admin-ink">{userEmail}</p>
+        <p className="mt-0.5 truncate text-2xs text-text-muted">{roleLabel}</p>
       </div>
     </div>
   );
@@ -323,105 +366,99 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
     window.location.href = '/admin/login';
   };
 
-
-
-
+  // Contexto de la página actual para la barra superior y la cabecera móvil:
+  // sustituye al rótulo que cada página ponía sobre su título.
+  const contextoActual =
+    itemActivo?.group === 'system'
+      ? GROUP_LABELS[areaActiva].system
+      : (AREAS.find((area) => area.id === areaActiva)?.label ?? 'Panel');
+  const paginaActual = itemActivo?.label ?? 'Panel';
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col border-r border-admin-line bg-admin-surface/95 backdrop-blur-xl lg:flex">
-        <div className="border-b border-admin-line p-5">
-          <Link href="/admin" className="group flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-e1 transition-transform duration-200 group-hover:scale-105">
-              <ShieldCheck size={22} />
-            </div>
-            <div className="min-w-0">
-              <p className="font-display text-xl italic leading-none text-admin-ink">
+      <aside className="fixed inset-y-0 left-0 z-50 hidden w-60 flex-col border-r border-admin-line bg-admin-surface lg:flex">
+        <div className="flex h-12 shrink-0 items-center border-b border-admin-line px-3">
+          <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
+            <Marca />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold leading-none tracking-tight text-admin-ink">
                 Admin Suite
-              </p>
-              <p className="font-mono-label mt-1.5 text-kicker text-primary/70">
+              </span>
+              <span className="mt-1 block truncate text-2xs leading-none text-text-muted">
                 Omar Hernández
-              </p>
-            </div>
+              </span>
+            </span>
           </Link>
-
-          {areaActiva === 'negocio' && (
-            <form action="/admin/leads" className="group relative mt-5">
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted transition-colors group-focus-within:text-primary"
-              />
-              <input
-                type="search"
-                name="q"
-                placeholder="Buscar leads..."
-                aria-label="Buscar leads"
-                className="w-full rounded-xl border border-admin-line bg-admin-bg/60 py-2.5 pl-9 pr-3 text-xs font-medium text-admin-ink outline-none transition-colors placeholder:text-text-muted/60 focus:border-primary/40 focus:ring-2 focus:ring-primary/10"
-              />
-            </form>
-          )}
         </div>
 
-        <nav
-          className="flex-1 overflow-y-auto px-3 py-4"
-          aria-label="Navegación principal"
-        >
+        <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label="Navegación principal">
           <AreaSwitch areaActiva={areaActiva} />
+          {areaActiva === 'negocio' && (
+            <div className="mb-4">
+              <BuscadorLeads />
+            </div>
+          )}
           <NavGroups
-              itemsDelArea={itemsDelArea}
-              areaActiva={areaActiva}
-              mostrarEncabezadosDeGrupo={mostrarEncabezadosDeGrupo}
-              esRutaActiva={esRutaActiva}
-            />
+            itemsDelArea={itemsDelArea}
+            areaActiva={areaActiva}
+            mostrarEncabezadosDeGrupo={mostrarEncabezadosDeGrupo}
+            esRutaActiva={esRutaActiva}
+          />
         </nav>
 
-        <div className="space-y-3 border-t border-admin-line p-4">
-          <div className="flex items-center justify-between px-1">
-            <span className="inline-flex items-center gap-1.5 font-mono-label text-kicker text-admin-success">
-              <span className="h-1.5 w-1.5 rounded-full bg-admin-success" />
-              Sistema operativo
-            </span>
-            <Link
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-3xs font-bold text-text-muted transition-colors hover:text-primary"
-            >
-              Ver sitio
-              <ExternalLink size={11} />
-            </Link>
+        <div className="space-y-1 border-t border-admin-line p-2">
+          <div className="px-1 py-1.5">
+            <UserCard userInitial={userInitial} userEmail={userEmail} roleLabel={roleLabel} />
           </div>
-
-          <UserCard userInitial={userInitial} userEmail={userEmail} roleLabel={roleLabel} />
-
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm font-semibold text-admin-danger transition-colors hover:border-admin-danger/20 hover:bg-admin-danger/10"
+            className={`flex w-full items-center gap-2.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-danger/10 hover:text-admin-danger ${FILA_DENSA}`}
           >
-            <LogOut size={17} />
+            <LogOut size={18} className="shrink-0" />
             <span>Cerrar sesión</span>
           </button>
         </div>
       </aside>
 
-      <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-admin-line bg-admin-surface/90 px-4 backdrop-blur-xl lg:hidden">
-        <Link href="/admin" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-            <ShieldCheck size={19} />
-          </div>
-          <span className="font-display text-lg italic text-admin-ink">
-            Admin Suite
-          </span>
+      {/* Barra superior de escritorio: dónde estoy, y la salida al sitio. */}
+      <div className="fixed left-60 right-0 top-0 z-40 hidden h-12 items-center justify-between gap-4 border-b border-admin-line bg-admin-bg px-6 lg:flex xl:px-8">
+        <p className="flex min-w-0 items-center gap-1.5 text-label">
+          <span className="shrink-0 text-text-muted">{contextoActual}</span>
+          <ChevronRight size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
+          <span className="truncate font-semibold text-admin-ink">{paginaActual}</span>
+        </p>
+        <Link
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-raised/60 hover:text-admin-ink ${FILA_DENSA}`}
+        >
+          Ver sitio
+          <ExternalLink size={14} className="shrink-0" />
         </Link>
+      </div>
 
-        <div className="flex items-center gap-2">
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b border-admin-line bg-admin-surface pl-2 pr-2 lg:hidden">
+        <Link
+          href="/admin"
+          aria-label="Admin Suite: ir al resumen"
+          className="flex h-11 w-11 shrink-0 items-center justify-center"
+        >
+          <Marca />
+        </Link>
+        <p className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-2xs text-text-muted">{contextoActual}</span>
+          <span className="block truncate text-sm font-semibold text-admin-ink">{paginaActual}</span>
+        </p>
+
+        <div className="flex shrink-0 items-center gap-1">
           {areaActiva === 'negocio' && (
             <Link
               href="/admin/leads"
               aria-label="Buscar leads"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-white/[0.04] p-0 text-text-muted transition-colors hover:text-primary"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-admin-raised/60 hover:text-admin-ink"
             >
-              <Search size={18} />
+              <Search size={20} />
             </Link>
           )}
           <button
@@ -431,9 +468,9 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
             aria-label="Abrir menú de administración"
             aria-controls="admin-mobile-nav"
             aria-expanded={isMobileMenuOpen}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-white/[0.04] p-0 text-admin-ink transition-colors hover:text-primary"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-admin-ink transition-colors hover:bg-admin-raised/60"
           >
-            <Menu size={21} />
+            <Menu size={22} />
           </button>
         </div>
       </header>
@@ -448,7 +485,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
               transition={{ duration: 0.18 }}
               onClick={() => closeMobileMenu(true)}
               aria-hidden="true"
-              className="fixed inset-0 z-[55] bg-black/65 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-[55] bg-admin-bg/80 lg:hidden"
             />
             <motion.div
               ref={mobileMenuRef}
@@ -459,21 +496,17 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-              className="fixed inset-y-0 right-0 z-[60] flex w-[min(88vw,22rem)] flex-col border-l border-admin-line bg-admin-surface shadow-2xl lg:hidden"
+              transition={{ type: 'spring', damping: 30, stiffness: 340 }}
+              className="fixed inset-y-0 right-0 z-[60] flex w-[min(88vw,21rem)] flex-col border-l border-admin-line bg-admin-surface shadow-e4 lg:hidden"
             >
-              <div className="flex items-center justify-between border-b border-admin-line p-5">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-                    <ShieldCheck size={19} />
-                  </div>
-                  <div>
-                    <p className="font-display text-lg italic leading-none text-admin-ink">
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-admin-line pl-3 pr-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Marca />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold leading-none tracking-tight text-admin-ink">
                       Admin Suite
                     </p>
-                    <p className="font-mono-label mt-1 text-kicker text-primary/70">
-                      {roleLabel}
-                    </p>
+                    <p className="mt-1 truncate text-2xs leading-none text-text-muted">{roleLabel}</p>
                   </div>
                 </div>
                 <button
@@ -481,66 +514,47 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
                   type="button"
                   onClick={() => closeMobileMenu(true)}
                   aria-label="Cerrar menú de administración"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-admin-line p-0 text-text-muted transition-colors hover:bg-white/5 hover:text-admin-ink"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-admin-raised/60 hover:text-admin-ink"
                 >
-                  <X size={20} />
+                  <X size={22} />
                 </button>
               </div>
 
-              {areaActiva === 'negocio' && (
-                <div className="border-b border-admin-line p-4">
-                  <form action="/admin/leads" className="group relative">
-                    <Search
-                      size={15}
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted transition-colors group-focus-within:text-primary"
-                    />
-                    <input
-                      type="search"
-                      name="q"
-                      placeholder="Buscar leads..."
-                      aria-label="Buscar leads"
-                      className="w-full rounded-xl border border-admin-line bg-admin-bg/60 py-2.5 pl-9 pr-3 text-xs font-medium text-admin-ink outline-none transition-colors placeholder:text-text-muted/60 focus:border-primary/40 focus:ring-2 focus:ring-primary/10"
-                    />
-                  </form>
-                </div>
-              )}
-
-              <nav
-                className="flex-1 overflow-y-auto p-4"
-                aria-label="Navegación principal móvil"
-              >
-                <AreaSwitch areaActiva={areaActiva} />
+              <nav className="flex-1 overflow-y-auto p-3" aria-label="Navegación principal móvil">
+                <AreaSwitch areaActiva={areaActiva} tactil />
+                {areaActiva === 'negocio' && (
+                  <div className="mb-4">
+                    <BuscadorLeads />
+                  </div>
+                )}
                 <NavGroups
                   itemsDelArea={itemsDelArea}
                   areaActiva={areaActiva}
                   mostrarEncabezadosDeGrupo={mostrarEncabezadosDeGrupo}
                   esRutaActiva={esRutaActiva}
                   onNavigate={() => closeMobileMenu()}
+                  tactil
                 />
               </nav>
 
-              <div className="space-y-3 border-t border-admin-line p-4">
-                <UserCard userInitial={userInitial} userEmail={userEmail} roleLabel={roleLabel} />
-                <div className="flex items-center justify-between">
-                  <Link
-                    href="/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-3xs font-bold text-text-muted transition-colors hover:text-primary"
-                  >
-                    Ver sitio
-                    <ExternalLink size={11} />
-                  </Link>
-                  <span className="inline-flex items-center gap-1.5 font-mono-label text-kicker text-admin-success">
-                    <span className="h-1.5 w-1.5 rounded-full bg-admin-success" />
-                    En línea
-                  </span>
+              <div className="space-y-1 border-t border-admin-line p-3">
+                <div className="px-1 pb-2">
+                  <UserCard userInitial={userInitial} userEmail={userEmail} roleLabel={roleLabel} />
                 </div>
+                <Link
+                  href="/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`flex items-center gap-2.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-raised/60 hover:text-admin-ink ${FILA_TACTIL}`}
+                >
+                  <ExternalLink size={20} className="shrink-0" />
+                  Ver sitio
+                </Link>
                 <button
                   onClick={handleLogout}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-admin-danger/20 bg-admin-danger/10 px-4 py-3 text-sm font-bold text-admin-danger transition-colors hover:bg-admin-danger/15"
+                  className={`flex w-full items-center gap-2.5 rounded-field px-2.5 text-label font-medium text-admin-danger transition-colors duration-fast hover:bg-admin-danger/10 ${FILA_TACTIL}`}
                 >
-                  <LogOut size={17} />
+                  <LogOut size={20} className="shrink-0" />
                   Cerrar sesión
                 </button>
               </div>

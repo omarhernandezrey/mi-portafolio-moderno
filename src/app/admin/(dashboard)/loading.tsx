@@ -1,34 +1,37 @@
-import PageHeader from '@/components/admin/ui/PageHeader';
-import AdminCard from '@/components/admin/ui/AdminCard';
-import { Skeleton, SkeletonStatCard } from '@/components/admin/ui/Skeleton';
+import { Skeleton } from '@/components/admin/ui/Skeleton';
 
-export default function CargandoResumen() {
+/**
+ * Esqueleto de cualquier vista del panel que no tenga el suyo. No sabe en qué
+ * ruta está, así que no afirma nada: ni título ni indicadores. Solo la
+ * silueta común a todas —cabecera, una barra de controles y un bloque de
+ * contenido— para que el armazón no salte al llegar los datos.
+ *
+ * La portada tiene su propio esqueleto en `(resumen)/loading.tsx`; las listas
+ * con filtros (leads, tickets, facturas, comunidad), el suyo.
+ */
+export default function CargandoPanel() {
   return (
-    <div aria-busy="true" aria-live="polite" className="space-y-6 lg:space-y-8">
-      <span className="sr-only">Cargando el resumen del portafolio…</span>
-      <PageHeader overline="Portafolio" title="Resumen" description={<Skeleton shape="text" className="w-56" />} />
+    <div aria-busy="true" aria-live="polite" className="space-y-4 lg:space-y-5">
+      <span className="sr-only">Cargando la vista…</span>
 
-      <div className="space-y-5 lg:space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SkeletonStatCard className="sm:col-span-2" />
-          <SkeletonStatCard />
-          <SkeletonStatCard />
-          <SkeletonStatCard className="sm:col-span-2" />
-        </div>
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <AdminCard padding="normal" className="lg:col-span-2">
-            <Skeleton className="h-48 w-full" />
-          </AdminCard>
-          <AdminCard padding="normal" className="lg:col-span-2">
-            <Skeleton className="h-32 w-full" />
-          </AdminCard>
-          <AdminCard padding="normal">
-            <Skeleton className="h-40 w-full" />
-          </AdminCard>
-          <AdminCard padding="normal">
-            <Skeleton className="h-40 w-full" />
-          </AdminCard>
-        </div>
+      <div className="space-y-2.5 border-b border-admin-line pb-4">
+        <Skeleton className="h-7 w-44 sm:h-8" />
+        <Skeleton shape="text" className="w-full max-w-sm" />
+      </div>
+
+      <Skeleton className="h-11 w-full sm:w-80" />
+
+      <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div
+            key={i}
+            className="flex flex-col gap-2 border-b border-admin-line/70 px-3.5 py-3.5 last:border-0 lg:flex-row lg:gap-4"
+          >
+            <Skeleton shape="text" className="w-2/3 lg:flex-1" />
+            <Skeleton shape="text" className="w-1/3 lg:flex-1" />
+            <Skeleton shape="text" className="hidden lg:block lg:flex-1" />
+          </div>
+        ))}
       </div>
     </div>
   );
