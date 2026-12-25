@@ -4,7 +4,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { Segmented } from '@/components/admin/ui';
 import type { SerieDiaria } from '@/lib/metrics/github-summary';
 import { mediaMovil, sumarCommits } from '@/lib/metrics/series';
-import { EtiquetaEje } from './trading/EtiquetaEje';
+import { EtiquetaEje, cajaDeFecha, tapaMarca } from './trading/EtiquetaEje';
 import { GlowFilter } from './trading/GlowFilter';
 import { PuntoVivo } from './trading/PuntoVivo';
 import { escalaBonita, marcasDeFecha } from './trading/escala';
@@ -104,6 +104,8 @@ export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
   const activo = indice !== null && indice < n ? indice : null;
   const leido = activo ?? n - 1;
   const dia = visibles[leido];
+  // La etiqueta del cursor manda sobre el eje: las marcas que pisaría no se pintan.
+  const cajaCursor = activo === null ? null : cajaDeFecha(xDe(activo), fechaCorta(visibles[activo].fecha), [0, ancho]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -219,11 +221,13 @@ export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
             strokeLinejoin="round"
           />
 
-          {marcasX.map((i) => (
-            <text key={`f${i}`} x={xDe(i)} y={baseVolumen + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
-              {fechaCorta(visibles[i].fecha)}
-            </text>
-          ))}
+          {marcasX.map((i) =>
+            cajaCursor && tapaMarca(xDe(i), fechaCorta(visibles[i].fecha), cajaCursor) ? null : (
+              <text key={`f${i}`} data-marca-fecha x={xDe(i)} y={baseVolumen + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
+                {fechaCorta(visibles[i].fecha)}
+              </text>
+            ),
+          )}
 
           <PuntoVivo
             x={ultimo.x}

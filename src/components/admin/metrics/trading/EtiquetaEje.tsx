@@ -18,6 +18,28 @@ export function anchoEtiqueta(texto: string): number {
   return Math.ceil(ancho) + RELLENO * 2;
 }
 
+/** Aire que se deja a cada lado de la etiqueta del cursor antes de la marca vecina. */
+const RESPIRO = 4;
+
+/**
+ * Tramo horizontal `[izquierda, derecha]` que ocupa una etiqueta del eje de
+ * fechas centrada en `x`, ya corrida para no salirse del lienzo.
+ */
+export function cajaDeFecha(x: number, texto: string, limites: readonly [number, number]): readonly [number, number] {
+  const ancho = anchoEtiqueta(texto);
+  const izquierda = Math.min(Math.max(x - ancho / 2, limites[0]), Math.max(limites[0], limites[1] - ancho));
+  return [izquierda, izquierda + ancho];
+}
+
+/**
+ * ¿La marca de fecha centrada en `x` queda pisada por la etiqueta del cursor?
+ * Una marca a medias («1 dic» leído como «dic») es peor que ninguna: se oculta.
+ */
+export function tapaMarca(x: number, texto: string, caja: readonly [number, number]): boolean {
+  const medio = (anchoEtiqueta(texto) - RELLENO * 2) / 2;
+  return x + medio > caja[0] - RESPIRO && x - medio < caja[1] + RESPIRO;
+}
+
 export interface EtiquetaEjeProps {
   /** Papel de la etiqueta; sale como `data-etiqueta-eje`. */
   nombre: 'ultimo' | 'cursor-valor' | 'cursor-fecha';
@@ -45,10 +67,7 @@ export function EtiquetaEje({ nombre, eje, x, y, texto, limites, color = 'var(--
   const ancho = anchoEtiqueta(texto);
   const esUltimo = nombre === 'ultimo';
 
-  const izquierda =
-    eje === 'valores'
-      ? Math.min(x, limites[1] - ancho)
-      : Math.min(Math.max(x - ancho / 2, limites[0]), Math.max(limites[0], limites[1] - ancho));
+  const izquierda = eje === 'valores' ? Math.min(x, limites[1] - ancho) : cajaDeFecha(x, texto, limites)[0];
   const anchoCaja = eje === 'valores' ? limites[1] - izquierda : ancho;
   const arriba = eje === 'valores' ? y - ALTO / 2 : y;
 

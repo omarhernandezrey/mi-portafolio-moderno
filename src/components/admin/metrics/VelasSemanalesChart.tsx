@@ -3,7 +3,7 @@
 import React, { useId, useMemo, useState } from 'react';
 import type { SerieDiaria } from '@/lib/metrics/github-summary';
 import { velasSemanales } from '@/lib/metrics/series';
-import { EtiquetaEje } from './trading/EtiquetaEje';
+import { EtiquetaEje, cajaDeFecha, tapaMarca } from './trading/EtiquetaEje';
 import { GlowFilter } from './trading/GlowFilter';
 import { escalaBonita } from './trading/escala';
 import { entero, fechaCorta, fechaLarga, idSvg } from './trading/formato';
@@ -70,6 +70,8 @@ export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
   const ultima = velas[n - 1];
   const yUltimo = y(ultima.cierre);
   const cadaFecha = Math.max(1, Math.ceil(SEPARACION_FECHAS / ranura));
+  // La etiqueta del cursor manda sobre el eje: las marcas que pisaría no se pintan.
+  const cajaCursor = activo === null ? null : cajaDeFecha(xCentro(activo), fechaCorta(velas[activo].desde), [0, ancho]);
 
   function indiceDesdeX(clientX: number, rect: DOMRect): number {
     const escalaPx = rect.width > 0 ? ancho / rect.width : 1;
@@ -161,8 +163,8 @@ export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
           })}
 
           {velas.map((v, i) =>
-            (n - 1 - i) % cadaFecha === 0 ? (
-              <text key={v.desde} x={xCentro(i)} y={base + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
+            (n - 1 - i) % cadaFecha === 0 && !(cajaCursor && tapaMarca(xCentro(i), fechaCorta(v.desde), cajaCursor)) ? (
+              <text key={v.desde} data-marca-fecha x={xCentro(i)} y={base + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
                 {fechaCorta(v.desde)}
               </text>
             ) : null,

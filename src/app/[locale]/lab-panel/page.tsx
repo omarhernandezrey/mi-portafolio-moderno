@@ -34,9 +34,12 @@ const LENGUAJES: LenguajeAgregado[] = [
 export default function AdminLabPage() {
   if (!clientEnv.IS_DEV) notFound();
 
-  const anual = serieDePrueba(365, '2026-12-15');
+  // El «hoy» de prueba cae en enero a propósito: es el caso difícil del eje de
+  // fechas (cambio de año en la vista por meses y en la de 30 días).
+  const finDePrueba = '2027-01-15';
+  const anual = serieDePrueba(365, finDePrueba);
   // Filas de PRUEBA con la forma de las reales: un lead por fila; una factura con su importe.
-  const hoyDePrueba = new Date('2026-12-15T17:00:00Z');
+  const hoyDePrueba = new Date(`${finDePrueba}T17:00:00Z`);
   const leadsDePrueba = anual.flatMap((dia, i) =>
     Array.from({ length: (i * 7 + 3) % 5 < 2 ? (i * 11) % 4 : 0 }, () => ({ fecha: `${dia.fecha}T15:00:00Z` })),
   );

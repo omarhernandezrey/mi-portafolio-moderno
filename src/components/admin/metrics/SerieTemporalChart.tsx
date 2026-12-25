@@ -3,7 +3,7 @@
 import React, { useId, useMemo, useState } from 'react';
 import { Segmented } from '@/components/admin/ui';
 import type { PuntoTemporal } from '@/lib/metrics/agrupar';
-import { EtiquetaEje, anchoEtiqueta } from './trading/EtiquetaEje';
+import { EtiquetaEje, anchoEtiqueta, cajaDeFecha, tapaMarca } from './trading/EtiquetaEje';
 import { GlowFilter } from './trading/GlowFilter';
 import { PuntoVivo } from './trading/PuntoVivo';
 import { escalaBonita, marcasDeFecha } from './trading/escala';
@@ -73,9 +73,10 @@ function nombreLargo(g: Granularidad, fecha: string): string {
   return g === 'semana' ? `Semana del ${fechaLarga(fecha)}` : fechaLarga(fecha);
 }
 
+/** Marca del eje de fechas. En la vista por meses, enero se rotula con el año: marca el cambio y ocupa poco. */
 function marcaDeEje(g: Granularidad, fecha: string): string {
   if (g !== 'mes') return fechaCorta(fecha);
-  return mesCorto(fecha, fecha.slice(5, 7) === '01');
+  return fecha.slice(5, 7) === '01' ? fecha.slice(0, 4) : mesCorto(fecha);
 }
 
 /** Formateadores del valor: completo para la lectura y abreviado para el eje. */
@@ -173,10 +174,16 @@ export function SerieTemporalChart({
   const activo = indice !== null && indice < n ? indice : null;
   const leido = datos[activo ?? n - 1];
   const yUltimo = y(ultimo.valor);
-  const marcas =
+  const textoCursor = granularidad === 'mes' ? mesCorto(leido.fecha, true) : fechaCorta(leido.fecha);
+  const cajaCursor = activo === null ? null : cajaDeFecha(xCentro(activo), textoCursor, [0, ancho]);
+  const marcasPosibles =
     granularidad === 'dia'
       ? marcasDeFecha(n, ranura, SEPARACION_FECHAS)
       : datos.map((_, i) => i).filter((i) => (n - 1 - i) % Math.max(1, Math.ceil(SEPARACION_FECHAS / ranura)) === 0);
+  // La etiqueta del cursor manda sobre el eje: las marcas que pisaría no se pintan.
+  const marcas = marcasPosibles.filter(
+    (i) => cajaCursor === null || !tapaMarca(xCentro(i), marcaDeEje(granularidad, datos[i].fecha), cajaCursor),
+  );
 
   const puntos = datos.map((p, i) => `${xCentro(i).toFixed(1)},${y(p.valor).toFixed(1)}`);
   const trazo = `M${puntos.join(' L')}`;
@@ -287,7 +294,7 @@ export function SerieTemporalChart({
           )}
 
           {marcas.map((i) => (
-            <text key={datos[i].fecha} x={xCentro(i)} y={suelo + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
+            <text key={datos[i].fecha} data-marca-fecha x={xCentro(i)} y={suelo + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
               {marcaDeEje(granularidad, datos[i].fecha)}
             </text>
           ))}
@@ -324,7 +331,7 @@ export function SerieTemporalChart({
                 eje="fechas"
                 x={xCentro(activo)}
                 y={suelo + 3}
-                texto={granularidad === 'mes' ? mesCorto(leido.fecha, true) : fechaCorta(leido.fecha)}
+                texto={textoCursor}
                 limites={[0, ancho]}
               />
             </g>

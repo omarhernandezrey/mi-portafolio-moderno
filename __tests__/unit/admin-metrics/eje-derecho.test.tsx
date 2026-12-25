@@ -14,6 +14,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { ActividadTradingChart } from '@/components/admin/metrics/ActividadTradingChart';
 import { VelasSemanalesChart } from '@/components/admin/metrics/VelasSemanalesChart';
 import { escalaBonita } from '@/components/admin/metrics/trading/escala';
+import { anchoEtiqueta, cajaDeFecha, tapaMarca } from '@/components/admin/metrics/trading/EtiquetaEje';
 import { fechaCorta } from '@/components/admin/metrics/trading/formato';
 import { Segmented } from '@/components/admin/ui';
 import { mediaMovil, velasSemanales } from '@/lib/metrics/series';
@@ -196,3 +197,38 @@ describe('VelasSemanalesChart · eje derecho, último cierre y cruz', () => {
     expect(container.querySelector('[data-lectura="ultimo"]')).toBeNull();
   });
 });
+
+describe('etiqueta del cursor sobre el eje de fechas', () => {
+  it('su caja va centrada en el punto y se corre para no salirse del lienzo', () => {
+    const ancho = anchoEtiqueta('30 nov');
+    expect(cajaDeFecha(100, '30 nov', [0, 300])).toEqual([100 - ancho / 2, 100 + ancho / 2]);
+    expect(cajaDeFecha(2, '30 nov', [0, 300])).toEqual([0, ancho]);
+    expect(cajaDeFecha(299, '30 nov', [0, 300])).toEqual([300 - ancho, 300]);
+  });
+
+  it('tapa las marcas que pisa, aunque sea a medias, y deja las demás', () => {
+    const caja = cajaDeFecha(100, '30 nov', [0, 300]);
+    expect(tapaMarca(100, '30 nov', caja)).toBe(true);
+    expect(tapaMarca(caja[1] + 6, '1 dic', caja)).toBe(true);
+    expect(tapaMarca(200, '8 dic', caja)).toBe(false);
+  });
+
+  it('al explorar la gráfica principal no deja marcas a medias bajo la etiqueta', () => {
+    const { container } = render(<ActividadTradingChart data={DATOS} />);
+    const marcas = () => container.querySelectorAll('[data-marca-fecha]').length;
+    const enReposo = marcas();
+    expect(enReposo).toBeGreaterThan(1);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Explorar la serie día a día' }), { key: 'ArrowLeft' });
+    expect(marcas()).toBeLessThan(enReposo);
+  });
+
+  it('al explorar las velas tampoco', () => {
+    const { container } = render(<VelasSemanalesChart data={DATOS} />);
+    const marcas = () => container.querySelectorAll('[data-marca-fecha]').length;
+    const enReposo = marcas();
+    expect(enReposo).toBeGreaterThan(1);
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Explorar las semanas' }), { key: 'ArrowLeft' });
+    expect(marcas()).toBeLessThan(enReposo);
+  });
+});
+

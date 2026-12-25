@@ -130,6 +130,39 @@ describe('SerieTemporalChart', () => {
     expect(container.querySelectorAll('[data-barra]')).toHaveLength(0);
   });
 
+  it('la etiqueta del cursor no recorta marcas de fecha: las que pisa se ocultan', () => {
+    const { container } = render(<SerieTemporalChart titulo="Leads recibidos" vistas={[DIAS]} unidad={LEADS} />);
+    const marcas = () => Array.from(container.querySelectorAll('[data-marca-fecha]')).map((el) => el.textContent);
+    const enReposo = marcas();
+    expect(enReposo).toContain('15 dic');
+
+    // La primera flecha enciende la cruz en el último punto; la segunda la lleva al 14.
+    const slider = screen.getByRole('slider', { name: 'Explorar la serie' });
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+
+    // La etiqueta del cursor ocupa ese hueco: su propia marca no se repite debajo.
+    expect(container.querySelector('[data-etiqueta-eje="cursor-fecha"]')).toHaveTextContent('14 dic');
+    expect(marcas()).not.toContain('14 dic');
+    expect(marcas().length).toBeLessThan(enReposo.length);
+  });
+
+  it('en enero la marca del mes es el año, como en un gráfico de mercado', () => {
+    const cambioDeAnio: VistaDeSerie = {
+      clave: 'mes',
+      etiqueta: 'Mes',
+      granularidad: 'mes',
+      data: [
+        { fecha: '2026-11-01', valor: 4 },
+        { fecha: '2026-12-01', valor: 6 },
+        { fecha: '2027-01-01', valor: 2 },
+      ],
+    };
+    const { container } = render(<SerieTemporalChart titulo="Leads recibidos" vistas={[cambioDeAnio]} unidad={LEADS} />);
+    const marcas = Array.from(container.querySelectorAll('[data-marca-fecha]')).map((el) => el.textContent);
+    expect(marcas).toEqual(['nov', 'dic', '2027']);
+  });
+
   it('no trae colores sueltos: solo tokens', () => {
     const fuente = fs.readFileSync(path.join(process.cwd(), 'src/components/admin/metrics/SerieTemporalChart.tsx'), 'utf8');
     expect(fuente).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
