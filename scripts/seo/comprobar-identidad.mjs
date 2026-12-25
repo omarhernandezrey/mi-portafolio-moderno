@@ -1,6 +1,6 @@
 // Comprobación de la identidad «Ingeniero de Software» (Tanda 1, PR 2): título, descripción,
-// Open Graph, h1 y JSON-LD de la home, `ProfilePage` en /sobre-mi y catálogo de /servicios.
-// 29 comprobaciones; 31 si se pasa una carpeta, porque además descarga las dos imágenes OG.
+// Open Graph, h1 y JSON-LD de la home, título, subtítulo y `ProfilePage` en /sobre-mi y catálogo de /servicios.
+// 35 comprobaciones; 37 si se pasa una carpeta, porque además descarga las dos imágenes OG.
 // Sirve contra un build local o contra producción. Contra producción falla hasta que la
 // rama `feat/seo-identidad-ingeniero` esté mergeada: comprueba lo que esa rama cambia.
 //   node scripts/seo/comprobar-identidad.mjs http://localhost:3111 <carpeta-de-salida>
@@ -61,10 +61,18 @@ for (const [ruta, e] of Object.entries(esperado)) {
   }
 }
 
-// 2. Sobre mí: ProfilePage con la persona global
+// 2. Sobre mí: título, subtítulo visible y ProfilePage con la persona global
 const ids = [];
+const sobreMi = {
+  '/sobre-mi': { t: 'Sobre Mí | Ingeniero de Software Full Stack Colombia', sub: 'Ingeniero de Software · Desarrollador Web Full Stack', viejo: 'Sobre Mí | Desarrollador Full Stack Colombia' },
+  '/en/sobre-mi': { t: 'About Me | Full Stack Software Engineer Colombia', sub: 'Software Engineer · Full Stack Web Developer', viejo: 'About Me | Full Stack Developer Colombia' },
+};
 for (const ruta of ['/sobre-mi', '/en/sobre-mi']) {
   const r = await traer(ruta);
+  const e = sobreMi[ruta];
+  ok(`${ruta} · title`, r.status === 200 && titulo(r.texto) === e.t && e.t.length <= 60, titulo(r.texto));
+  ok(`${ruta} · subtítulo visible bajo el h1`, new RegExp(`<p[^>]*font-display[^>]*>${e.sub}</p>`).test(r.texto), e.sub);
+  ok(`${ruta} · el title antiguo ya no aparece en <head>`, !r.texto.split('</head>')[0].includes(e.viejo));
   const pp = nodos(r.texto).find((n) => n['@type'] === 'ProfilePage');
   ids.push(pp?.mainEntity?.['@id']);
   ok(`${ruta} · ProfilePage`, r.status === 200 && pp?.mainEntity?.['@type'] === 'Person' && pp?.mainEntity?.['@id'] === `${SITE}/#person` && Boolean(pp?.mainEntity?.name),

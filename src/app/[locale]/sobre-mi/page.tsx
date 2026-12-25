@@ -26,11 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildMetadata(
     isEn
       ? {
-          title: 'About Me | Full Stack Developer Colombia',
+          title: 'About Me | Full Stack Software Engineer Colombia',
           description: 'Full Stack Developer with 3+ years of experience in React, Next.js, Node.js, and AI. Projects in Colombia and remote for US clients.',
           path: '/sobre-mi',
           locale: 'en',
-          ogSubtitle: 'Full Stack Developer | Colombia',
+          ogSubtitle: 'Full Stack Software Engineer | Colombia',
           keywords: [
             'full stack developer colombia',
             'web developer bogota',
@@ -42,11 +42,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           ],
         }
       : {
-          title: 'Sobre Mí | Desarrollador Full Stack Colombia',
+          title: 'Sobre Mí | Ingeniero de Software Full Stack Colombia',
           description: 'Desarrollador Full Stack con 3+ años de experiencia en React, Next.js, Node.js e IA. Proyectos en Colombia y remoto para clientes de USA.',
           path: '/sobre-mi',
           locale: 'es',
-          ogSubtitle: 'Desarrollador Full Stack | Colombia',
+          ogSubtitle: 'Ingeniero de Software Full Stack | Colombia',
           keywords: [
             'desarrollador full stack colombia',
             'programador web bogotá',
@@ -248,7 +248,7 @@ export default async function SobreMiPage({ params }: Props) {
             </ScrollReveal>
             <ScrollReveal immediate delay={0.2}>
               <p className="font-display italic text-2xl md:text-3xl font-medium text-text-main/80">
-                {isEn ? 'Full Stack Web Developer' : 'Desarrollador Web Full Stack'}
+                {isEn ? 'Software Engineer · Full Stack Web Developer' : 'Ingeniero de Software · Desarrollador Web Full Stack'}
               </p>
             </ScrollReveal>
             <ScrollReveal immediate delay={0.3}>

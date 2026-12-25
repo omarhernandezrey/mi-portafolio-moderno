@@ -84,6 +84,39 @@ describe('src/app/[locale]/sobre-mi/page.tsx', () => {
     expect(fuente).toMatch(/<JsonLd data=\{buildProfilePageSchema\(\{ isEn \}\)\} \/>/);
     expect(fuente).not.toMatch(/['"]@type['"]:\s*['"]Person['"]/);
   });
+
+  it('el título, el ogSubtitle y el subtítulo visible dicen «Ingeniero de Software»', () => {
+    const nuevas = [
+      "title: 'Sobre Mí | Ingeniero de Software Full Stack Colombia'",
+      "title: 'About Me | Full Stack Software Engineer Colombia'",
+      "ogSubtitle: 'Ingeniero de Software Full Stack | Colombia'",
+      "ogSubtitle: 'Full Stack Software Engineer | Colombia'",
+      "'Software Engineer · Full Stack Web Developer'",
+      "'Ingeniero de Software · Desarrollador Web Full Stack'",
+    ];
+    for (const cadena of nuevas) expect(fuente).toContain(cadena);
+  });
+
+  it('ya no quedan los títulos ni los ogSubtitle antiguos', () => {
+    const antiguas = [
+      "title: 'Sobre Mí | Desarrollador Full Stack Colombia'",
+      "title: 'About Me | Full Stack Developer Colombia'",
+      "ogSubtitle: 'Desarrollador Full Stack | Colombia'",
+      "ogSubtitle: 'Full Stack Developer | Colombia'",
+    ];
+    for (const cadena of antiguas) expect(fuente).not.toContain(cadena);
+  });
+
+  it('los dos títulos nuevos miden 60 caracteres o menos', () => {
+    const titulos = [...fuente.matchAll(/^\s*title: '([^']*(?:Sobre Mí|About Me)[^']*)'/gm)].map((m) => m[1]);
+    expect(titulos).toHaveLength(2);
+    for (const t of titulos) expect(t.length).toBeLessThanOrEqual(60);
+  });
+
+  it('el cargo de la tarjeta de experiencia sigue siendo «Desarrollador Web Full Stack»', () => {
+    const cargo = /<h3[^>]*>\s*\{isEn \? 'Full Stack Web Developer' : 'Desarrollador Web Full Stack'\}\s*<\/h3>/;
+    expect(fuente).toMatch(cargo);
+  });
 });
 
 // PRODUCT.md: «Se presenta primero como "Ingeniero de Software" y después como
