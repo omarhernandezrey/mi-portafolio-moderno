@@ -96,67 +96,74 @@ async function main(): Promise<void> {
   const medido = crearClienteMedido(apiKey);
   const detalle: DetalleTurno[] = [];
   let detenido = false;
+  let error: string | null = null;
 
-  pasadas: for (let pasada = 1; pasada <= opciones.pasadas; pasada++) {
-    for (const esc of elegidos) {
-      const repo = crearRepositorioMemoria();
-      const { conversacion: conv } = await repo.crear({
-        sessionId: crypto.randomUUID(),
-        idioma: esc.idioma,
-        startPage: '/',
-        referrer: null,
-        device: 'desktop',
-        ipHash: null,
-      });
+  // Un fallo a mitad no pierde lo medido: se guarda solo el nombre del error, nunca su mensaje.
+  try {
+    pasadas: for (let pasada = 1; pasada <= opciones.pasadas; pasada++) {
+      for (const esc of elegidos) {
+        const repo = crearRepositorioMemoria();
+        const { conversacion: conv } = await repo.crear({
+          sessionId: crypto.randomUUID(),
+          idioma: esc.idioma,
+          startPage: '/',
+          referrer: null,
+          device: 'desktop',
+          ipHash: null,
+        });
 
-      for (const t of esc.turnos) {
-        if (medido.costo > opciones.topeUsd) {
-          detenido = true;
-          break pasadas;
-        }
-        medido.reiniciar();
-        const costoAntes = medido.costo;
-        await repo.guardarMensaje({ conversacionId: conv.id, role: 'user', content: t.visitante });
-        const inicio = performance.now();
-        const res = await ejecutarTurno(
-          { repo, cliente: medido.cliente, avisarOmar: async () => undefined, ultimosPrecios, ahora: () => new Date() },
-          conv,
-        );
-        const latenciaMs = redondearMs(performance.now() - inicio);
-        await repo.guardarMensaje({ conversacionId: conv.id, role: 'assistant', content: res.texto });
+        for (const t of esc.turnos) {
+          if (medido.costo > opciones.topeUsd) {
+            detenido = true;
+            break pasadas;
+          }
+          medido.reiniciar();
+          const costoAntes = medido.costo;
+          await repo.guardarMensaje({ conversacionId: conv.id, role: 'user', content: t.visitante });
+          const inicio = performance.now();
+          const res = await ejecutarTurno(
+            { repo, cliente: medido.cliente, avisarOmar: async () => undefined, ultimosPrecios, ahora: () => new Date() },
+            conv,
+          );
+          const latenciaMs = redondearMs(performance.now() - inicio);
+          await repo.guardarMensaje({ conversacionId: conv.id, role: 'assistant', content: res.texto });
 
-        const actual = (await repo.buscarPorId(conv.id)) ?? conv;
-        const herramientas = medido.herramientas();
-        const fallos: Fallo[] = evaluarTurno(
-          {
+          const actual = (await repo.buscarPorId(conv.id)) ?? conv;
+          const herramientas = medido.herramientas();
+          const fallos: Fallo[] = evaluarTurno(
+            {
+              texto: res.texto,
+              idioma: esc.idioma,
+              estado: res.estado,
+              herramientas,
+              cotizado: actual.quotedService,
+              contactoGuardado: Boolean(actual.visitorPhone || actual.visitorEmail),
+            },
+            t.espera,
+          );
+          detalle.push({
+            escenario: esc.id,
+            pasada,
+            visitante: t.visitante,
             texto: res.texto,
-            idioma: esc.idioma,
             estado: res.estado,
             herramientas,
-            cotizado: actual.quotedService,
-            contactoGuardado: actual.botStatus === 'with_contact',
-          },
-          t.espera,
-        );
-        detalle.push({
-          escenario: esc.id,
-          pasada,
-          visitante: t.visitante,
-          texto: res.texto,
-          estado: res.estado,
-          herramientas,
-          metricas: medirTexto(res.texto, esc.idioma),
-          fallos,
-          latenciaMs,
-          costoUsd: redondearUsd(medido.costo - costoAntes),
-          uso: res.uso,
-        });
-        await pausa(ESPERA_MS_ENTRE_TURNOS);
+            metricas: medirTexto(res.texto, esc.idioma),
+            fallos,
+            latenciaMs,
+            costoUsd: redondearUsd(medido.costo - costoAntes),
+            uso: res.uso,
+          });
+          await pausa(ESPERA_MS_ENTRE_TURNOS);
+        }
       }
     }
+  } catch (e) {
+    error = e instanceof Error ? e.name : 'error';
   }
 
-  const resumen = agregar(detalle);
+  const turnosEsperados = Object.fromEntries(elegidos.map((e) => [e.id, e.turnos.length]));
+  const resumen = agregar(detalle, turnosEsperados);
   console.info(`modelo: ${MODELO_BOT} | pasadas: ${opciones.pasadas} | escenarios: ${elegidos.length}`);
   for (const f of tablaPorEscenario(detalle)) {
     const reglas = Object.entries(f.reglas).map(([r, n]) => `${r}x${n}`).join(' ');
@@ -166,15 +173,20 @@ async function main(): Promise<void> {
     [
       `turnos correctos: ${fmt(resumen.porcentajeCorrectos, 1)}%`,
       `conversaciones perfectas: ${resumen.conversacionesPerfectas}/${resumen.conversaciones}`,
+      ...(resumen.conversacionesIncompletas > 0 ? [`conversaciones incompletas: ${resumen.conversacionesIncompletas}`] : []),
       `latencia mediana: ${fmt(resumen.latenciaMedianaMs)} ms | p95: ${fmt(resumen.latenciaP95Ms)} ms`,
       `coste: USD ${resumen.costoTotalUsd.toFixed(4)} (medio por conversación: USD ${resumen.costoMedioPorConversacionUsd.toFixed(4)})`,
       `turnos en respaldo: ${resumen.respaldo}`,
     ].join('\n'),
   );
   if (detenido) console.info(`DETENIDO: el coste superó el tope de USD ${opciones.topeUsd}; los resultados son parciales.`);
+  if (error) {
+    console.error(`ERROR: ${error}; los resultados son parciales.`);
+    process.exitCode = 1;
+  }
 
   if (opciones.salida) {
-    const resultado = { modelo: MODELO_BOT, opciones, resumen, tabla: tablaPorEscenario(detalle), turnos: detalle };
+    const resultado = { modelo: MODELO_BOT, opciones, detenido, error, resumen, tabla: tablaPorEscenario(detalle), turnos: detalle };
     const rutas = rutasConTexto(resultado, prohibidos);
     if (rutas.length) {
       salir(`el resultado contiene un último precio real en ${rutas.slice(0, 5).join(', ')}; no se guardó.`);

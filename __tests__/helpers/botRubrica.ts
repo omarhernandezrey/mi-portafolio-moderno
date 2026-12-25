@@ -44,12 +44,15 @@ export interface MedidasTexto {
 export const TOPE_PALABRAS = 60;
 
 const AVISOS = [AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN];
-const IMPORTE = /(?:US)?\$\s?\d[\d.,]*/g;
+// Importe = cifra con símbolo ($, US$) o con moneda antes o después (COP, USD, pesos, dólares).
+// Un número suelto (celular, plazo, porcentaje, año) no cuenta.
+const IMPORTE =
+  /(?:US)?\$\s?\d[\d.,]*|\b(?:COP|USD)\s?\d[\d.,]*|\d[\d.,]*\s?(?:COP|USD|pesos|d[oó]lares|dollars)\b/gi;
 
 export function medirTexto(texto: string, idioma: 'es' | 'en'): MedidasTexto {
   // El aviso oficial lo añade el servidor: no cuenta como palabras ni preguntas del bot.
   const sinAviso = AVISOS.reduce((t, aviso) => t.split(aviso).join(' '), texto);
-  const importes = (sinAviso.match(IMPORTE) ?? []).map((c) => c.replace(/\s+/g, '').replace(/[.,]+$/, ''));
+  const importes = (sinAviso.match(IMPORTE) ?? []).map((c) => c.replace(/\D/g, '')); // se comparan por sus dígitos
   return {
     palabras: sinAviso.split(/\s+/).filter(Boolean).length,
     preguntas: (sinAviso.match(/\?/g) ?? []).length,

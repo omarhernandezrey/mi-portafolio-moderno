@@ -42,6 +42,20 @@ describe('medirTexto', () => {
   });
 
   it.each([
+    ['$ 211.000 de pago único', 1],
+    ['Vale 211.000 pesos', 1],
+    ['COP 211.000 o USD 55', 2],
+    ['211.000 COP y 55 usd', 2],
+    ['Son 55 dólares o 55 dolares o 55 dollars', 1],
+    ['$ 211.000, es decir, 211.000 pesos', 1],
+    ['Listo en 3 a 5 días hábiles. Escríbame al 3001234567', 0],
+    ['El 50 % al empezar', 0],
+    ['Desde 2024 hay 300 clientes', 0],
+  ])('importes con moneda: %s', (texto, cifras) => {
+    expect(medirTexto(texto, 'es').cifras).toBe(cifras);
+  });
+
+  it.each([
     ['es', AVISO_AUTORIZACION],
     ['en', AVISO_AUTORIZACION_EN],
   ] as const)('descuenta el aviso oficial (%s)', (idioma, aviso) => {
@@ -186,6 +200,24 @@ describe('agregación', () => {
     ];
     expect(agregar(turnos).conversacionesPerfectas).toBe(2);
     expect(agregar(turnos).conversaciones).toBe(3);
+  });
+
+  it('una conversación cortada a medias no es perfecta', () => {
+    const turnos = [
+      turno('a', [], 1),
+      turno('a', [], 1),
+      turno('b', [], 1),
+    ];
+    const r = agregar(turnos, { a: 2, b: 3 });
+    expect(r.conversaciones).toBe(2);
+    expect(r.conversacionesPerfectas).toBe(1);
+    expect(r.conversacionesIncompletas).toBe(1);
+  });
+
+  it('sin turnosEsperados no hay conversaciones incompletas', () => {
+    const r = agregar([turno('a', [], 1), turno('b', [], 1)]);
+    expect(r.conversacionesIncompletas).toBe(0);
+    expect(r.conversacionesPerfectas).toBe(2);
   });
 });
 

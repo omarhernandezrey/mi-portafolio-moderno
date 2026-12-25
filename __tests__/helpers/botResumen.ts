@@ -22,6 +22,8 @@ export interface ResumenGeneral {
   porcentajeCorrectos: number;
   conversaciones: number;
   conversacionesPerfectas: number;
+  /** Conversaciones con menos turnos medidos que los esperados (cortadas a medias). */
+  conversacionesIncompletas: number;
   latenciaMedianaMs: number;
   latenciaP95Ms: number;
   costoTotalUsd: number;
@@ -79,12 +81,24 @@ export function tablaPorEscenario(turnos: readonly ResultadoTurno[]): FilaEscena
   return [...filas.values()];
 }
 
-export function agregar(turnos: readonly ResultadoTurno[]): ResumenGeneral {
-  const conversaciones = new Map<string, boolean>();
+export function agregar(
+  turnos: readonly ResultadoTurno[],
+  turnosEsperados?: Readonly<Record<string, number>>,
+): ResumenGeneral {
+  const conversaciones = new Map<string, { sinFallos: boolean; medidos: number; escenario: string }>();
   for (const t of turnos) {
     const clave = `${t.escenario}#${t.pasada}`;
-    conversaciones.set(clave, (conversaciones.get(clave) ?? true) && t.fallos.length === 0);
+    const c = conversaciones.get(clave) ?? { sinFallos: true, medidos: 0, escenario: t.escenario };
+    c.sinFallos = c.sinFallos && t.fallos.length === 0;
+    c.medidos += 1;
+    conversaciones.set(clave, c);
   }
+  const lista = [...conversaciones.values()];
+  // Cortada a medias: menos turnos medidos que los del escenario; nunca es perfecta.
+  const incompleta = (c: { medidos: number; escenario: string }): boolean => {
+    const esperados = turnosEsperados?.[c.escenario];
+    return esperados !== undefined && c.medidos < esperados;
+  };
   const correctos = turnos.filter((t) => t.fallos.length === 0).length;
   const costoTotalUsd = redondearUsd(turnos.reduce((s, t) => s + t.costoUsd, 0));
   const latencias = turnos.map((t) => t.latenciaMs);
@@ -92,7 +106,8 @@ export function agregar(turnos: readonly ResultadoTurno[]): ResumenGeneral {
     turnos: turnos.length,
     porcentajeCorrectos: turnos.length ? unDecimal((correctos / turnos.length) * 100) : 0,
     conversaciones: conversaciones.size,
-    conversacionesPerfectas: [...conversaciones.values()].filter(Boolean).length,
+    conversacionesPerfectas: lista.filter((c) => c.sinFallos && !incompleta(c)).length,
+    conversacionesIncompletas: lista.filter(incompleta).length,
     latenciaMedianaMs: mediana(latencias),
     latenciaP95Ms: percentil(latencias, 95),
     costoTotalUsd,
