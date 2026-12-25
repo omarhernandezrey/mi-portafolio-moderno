@@ -53,10 +53,14 @@ export function AdminButton({
   icon,
   className,
   children,
+  // En HTML un <button> sin `type` es `submit`: dentro de un formulario, un
+  // «Limpiar» o un «Quitar línea» lo enviaría. Aquí hay que pedir el envío.
+  type = 'button',
   ...props
 }: AdminButtonProps) {
   return (
     <button
+      type={type}
       className={adminButtonClasses({ variant, size, className })}
       {...props}
     >
