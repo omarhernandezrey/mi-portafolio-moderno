@@ -93,6 +93,30 @@ function fondoReal(el: Element, dialogo: Element): RGBA {
   return capas.reduceRight<RGBA>((debajo, capa) => componer(capa, debajo), [0, 0, 0, 1]);
 }
 
+/**
+ * Menor escala con la que la proyección 3D pinta la parte visible de un párrafo, o `null` si no se ve.
+ * La pantalla se aleja hacia arriba, así que la vertical se mide renglón a renglón (la media de una burbuja
+ * medio tapada contaría la parte que no se ve); la horizontal, en la caja.
+ */
+function escalaALaVista(p: HTMLElement, marco: DOMRect): number | null {
+  const dentro = (r: DOMRect) => r.top >= marco.top - 1 && r.bottom <= marco.bottom + 1;
+  const caja = p.getBoundingClientRect();
+  const horizontal = caja.width / p.offsetWidth;
+  const rango = p.ownerDocument.createRange();
+  rango.selectNodeContents(p);
+  const renglones = Array.from(rango.getClientRects())
+    .filter(dentro)
+    .map((r) => r.top)
+    .sort((a, b) => a - b)
+    .filter((arriba, i, todos) => i === 0 || arriba - todos[i - 1]! > 1);
+  const paso = parseFloat(getComputedStyle(p).lineHeight);
+  if (renglones.length >= 2 && paso > 0) {
+    return Math.min(horizontal, ...renglones.slice(1).map((arriba, i) => (arriba - renglones[i]!) / paso));
+  }
+  // Un solo renglón a la vista: vale la caja, si se ve entera.
+  return dentro(caja) ? Math.min(horizontal, caja.height / p.offsetHeight) : null;
+}
+
 /** Los estilos de tema de cada elemento de la pantalla, en orden de documento. */
 function firmaDePantalla(dialogo: HTMLElement): string[] {
   const estilos = (el: Element, pseudo?: string) => {
@@ -108,8 +132,8 @@ function firmaDePantalla(dialogo: HTMLElement): string[] {
 /**
  * Casos del tema fijo, sobre el chat ya abierto. Se registran en cada disposición (escritorio, teléfono en
  * vertical y girado) porque el tamaño del texto depende de cuánto encoge la pantalla la escena 3D en cada una.
- * Van en este orden: el primero deja un intercambio en el historial y texto en el campo, y los otros dos
- * comparan y fotografían la pantalla así, con burbujas de las dos partes y «Enviar» habilitado.
+ * Los tres parten del mismo estado, que cada uno prepara por su cuenta: un intercambio en el historial y texto
+ * en el campo, es decir, burbujas de las dos partes y «Enviar» habilitado.
  */
 function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
   const ponerPaleta = (doc: Document, clase: string) => {
@@ -117,32 +141,36 @@ function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
     if (clase) doc.documentElement.classList.add(clase);
   };
   const paletaPuesta = (doc: Document) => PALETAS.find((p) => p && doc.documentElement.classList.contains(p)) ?? '';
-
-  it(`el texto se lee: cuerpo de ${CUERPO_MINIMO_PX} px o más ya proyectado y contraste suficiente en cada par`, function () {
-    if (!hayWebGL()) return this.skip();
+  // Se puede repetir sin acumular nada: no depende de lo que dejó el caso anterior ni de si falló.
+  const prepararPantalla = () => {
     cy.intercept('POST', RUTA, respuestaTexto(TEXTO_BOT, 'ok'));
     // Hace falta una burbuja de cada parte; en el teléfono el historial aún no tiene ninguna.
     cy.get(DIALOGO).then(($d) => {
-      if ($d.find('ol[aria-live] li').length > 0) return;
-      textarea().type('Hola{enter}', { force: true });
+      if ($d.find('ol[aria-live] li').length >= 2) return;
+      textarea().clear({ force: true }).type('Hola{enter}', { force: true });
       cy.contains(`${DIALOGO} ol[aria-live] p`, TEXTO_BOT, { timeout: 15000 }).should('exist');
     });
     // Con texto escrito «Enviar» está habilitado: es el par que con la paleta clara quedaba en 2,0:1.
-    textarea().type('Hola', { force: true });
+    textarea().clear({ force: true }).type('Hola', { force: true });
     cy.get(`${DIALOGO} form button[type="submit"]`).should('not.be.disabled');
+  };
+
+  it(`el texto se lee: cuerpo de ${CUERPO_MINIMO_PX} px o más ya proyectado y contraste suficiente en cada par`, function () {
+    if (!hayWebGL()) return this.skip();
+    prepararPantalla();
     cy.get(DIALOGO).then(($d) => {
       const dialogo = $d[0]!;
       const region = dialogo.querySelector<HTMLElement>('[role="region"]')!;
       const marco = region.getBoundingClientRect();
 
-      // Tamaño que llega al ojo: el de maqueta por lo que la proyección 3D encoge el alto de la burbuja.
+      // Tamaño que llega al ojo: el de maqueta por la menor escala con que la proyección 3D pinta lo que se ve.
       const pequenas: string[] = [];
       let medidas = 0;
       region.querySelectorAll<HTMLElement>('ol li p').forEach((p) => {
-        const r = p.getBoundingClientRect();
-        if (r.bottom <= marco.top + 1 || r.top >= marco.bottom - 1) return; // fuera de la vista
+        const escala = escalaALaVista(p, marco);
+        if (escala === null) return; // fuera de la vista
         medidas += 1;
-        const efectivo = parseFloat(getComputedStyle(p).fontSize) * (r.height / p.offsetHeight);
+        const efectivo = parseFloat(getComputedStyle(p).fontSize) * escala;
         if (efectivo < CUERPO_MINIMO_PX) pequenas.push(`«${(p.textContent ?? '').slice(0, 24)}» ${efectivo.toFixed(2)} px`);
       });
       expect(medidas, 'burbujas a la vista').to.be.at.least(1);
@@ -156,12 +184,13 @@ function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
       };
       let deCadaParte = 0;
       dialogo.querySelectorAll<HTMLElement>('h2, p, li > span, [role="alert"] > span, a[href], button, form span[id]').forEach((el) => {
-        if (el.offsetParent === null) return; // no visible
+        if (el.offsetParent === null || el.classList.contains('sr-only')) return; // no se ve
         if (el.matches('ol[aria-live] p')) deCadaParte += 1;
         const propio = (el.textContent ?? '').trim();
         const nombre = `<${el.tagName.toLowerCase()}> «${(propio || el.getAttribute('aria-label') || '').slice(0, 24)}»`;
-        // Con texto, el mínimo de texto; un botón de solo icono, el de un control.
-        comprobar(el, nombre, propio ? CONTRASTE_TEXTO : CONTRASTE_CONTROL);
+        // Con texto, el mínimo de texto. Un control de solo icono, el de un control y medido en el icono,
+        // que puede llevar color propio (el de WhatsApp).
+        comprobar(propio ? el : (el.querySelector('svg') ?? el), nombre, propio ? CONTRASTE_TEXTO : CONTRASTE_CONTROL);
       });
       expect(deCadaParte, 'burbujas del historial comprobadas').to.be.at.least(2);
       const campo = dialogo.querySelector<HTMLTextAreaElement>('textarea')!;
@@ -175,11 +204,11 @@ function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
       if (contraste(contorno, pantalla) < CONTRASTE_CONTROL) flojos.push(`contorno del campo sobre la pantalla ${contraste(contorno, pantalla).toFixed(2)}:1`);
       expect(flojos, `pares sin contraste suficiente: ${flojos.join(' | ')}`).to.have.length(0);
     });
-    // El texto se queda escrito: los dos casos siguientes comparan y fotografían «Enviar» habilitado.
   });
 
   it('la pantalla se ve igual con las diez paletas del sitio', function () {
     if (!hayWebGL()) return this.skip();
+    prepararPantalla();
     cy.get(DIALOGO).then(($d) => {
       const dialogo = $d[0]!;
       const doc = dialogo.ownerDocument;
@@ -217,6 +246,7 @@ function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
   // Capturas para comparar a ojo (artefacto `cypress-screenshots` del CI): una paleta oscura, la clara y la última.
   it('deja capturas de la pantalla con las paletas 1, 4 y 10', function () {
     if (!hayWebGL()) return this.skip();
+    prepararPantalla();
     let previa = '';
     cy.document().then((doc) => {
       previa = paletaPuesta(doc);
