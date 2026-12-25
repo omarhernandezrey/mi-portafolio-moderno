@@ -7,7 +7,7 @@ import { EtiquetaEje, cajaDeFecha, tapaMarca } from './trading/EtiquetaEje';
 import { GlowFilter } from './trading/GlowFilter';
 import { escalaBonita } from './trading/escala';
 import { entero, fechaCorta, fechaLarga, idSvg } from './trading/formato';
-import { useAnchoContenedor } from './trading/useAnchoContenedor';
+import { CLASE_SIN_MEDIR, useAnchoContenedor } from './trading/useAnchoContenedor';
 
 export interface VelasSemanalesChartProps {
   /** Actividad diaria combinada, en orden cronológico. */
@@ -32,14 +32,14 @@ const SEPARACION_FECHAS = 56;
  */
 export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
   const [indice, setIndice] = useState<number | null>(null);
-  const [ref, ancho] = useAnchoContenedor<HTMLDivElement>();
+  const [ref, ancho, medido] = useAnchoContenedor<HTMLDivElement>();
   const idBrillo = idSvg(useId(), 'brillo');
   const velas = useMemo(() => velasSemanales(data, SEMANAS), [data]);
 
   const cabecera = (
     <div className="min-w-0">
       <h3 className="text-sm font-bold text-admin-ink">Commits por semana</h3>
-      <p className="mt-1 text-xs font-medium text-text-muted">Cada vela resume 7 días; la última termina hoy.</p>
+      <p className="mt-1 text-xs font-medium text-text-muted">Cada vela resume 7 días de commits diarios; la última termina hoy.</p>
     </div>
   );
 
@@ -105,11 +105,11 @@ export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
           <span className="font-semibold tabular-nums text-admin-ink">{entero(leida.total)}</span> commits
         </span>{' '}
         <span className="tabular-nums">
-          abre {leida.apertura} · cierra {leida.cierre} · máx {leida.maximo} · mín {leida.minimo}
+          abre {leida.apertura} · cierra {leida.cierre} · máx {leida.maximo} · mín {leida.minimo} al día
         </span>
       </p>
 
-      <div ref={ref} className="relative">
+      <div ref={ref} className={medido ? 'relative' : `relative ${CLASE_SIN_MEDIR}`}>
         <svg
           width={ancho}
           height={ALTO}
@@ -127,7 +127,7 @@ export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
               <g key={v}>
                 <line x1={PAD.izq} x2={bordeEje} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" strokeWidth={1} strokeDasharray={v === 0 ? undefined : '2 4'} />
                 {Math.abs(y(v) - yUltimo) >= HOLGURA_ETIQUETA && (
-                  <text x={bordeEje + 8} y={y(v) + 3.5} textAnchor="start" fontSize={10} className="fill-text-muted tabular-nums">
+                  <text x={bordeEje + 8} y={y(v) + 3.5} textAnchor="start" fontSize={11} className="fill-text-muted tabular-nums">
                     {entero(v)}
                   </text>
                 )}
@@ -164,7 +164,7 @@ export function VelasSemanalesChart({ data }: VelasSemanalesChartProps) {
 
           {velas.map((v, i) =>
             (n - 1 - i) % cadaFecha === 0 && !(cajaCursor && tapaMarca(xCentro(i), fechaCorta(v.desde), cajaCursor)) ? (
-              <text key={v.desde} data-marca-fecha x={xCentro(i)} y={base + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
+              <text key={v.desde} data-marca-fecha x={xCentro(i)} y={base + 15} fontSize={11} textAnchor="middle" className="fill-text-muted">
                 {fechaCorta(v.desde)}
               </text>
             ) : null,

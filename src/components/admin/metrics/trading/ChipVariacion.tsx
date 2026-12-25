@@ -32,7 +32,7 @@ export function ChipVariacion({ direccion, texto, etiqueta, className = '' }: Ch
     <span
       data-direccion={direccion}
       title={etiqueta}
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-3xs font-bold tabular-nums ${CLASES[direccion]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-chip border px-2 py-1 text-2xs font-bold tabular-nums ${CLASES[direccion]} ${className}`}
     >
       {direccion === 'sube' && (
         <svg aria-hidden="true" viewBox="0 0 10 10" width={9} height={9} fill="currentColor">

@@ -277,7 +277,7 @@ describe('PortafolioDashboardPage — 5.º KPI y franja de Negocio (T-27)', () =
     const jsx = await PortafolioDashboardPage();
     render(jsx);
 
-    expect(screen.getByText('· 22 proyectos · 8 skills publicados')).toBeInTheDocument();
+    expect(screen.getByText('· 22 proyectos publicados · 8 skills')).toBeInTheDocument();
     expect(conteos.portfolio_projects.filtroPublicado).toBe(true); // filtra is_published
     expect(conteos.portfolio_skills.filtroPublicado).toBe(false); // skills no tiene borradores que excluir
   });

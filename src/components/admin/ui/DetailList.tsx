@@ -29,10 +29,10 @@ function estaAusente(valor: React.ReactNode): boolean {
 export function DetailList({ items, className = '' }: DetailListProps) {
   return (
     <dl className={`divide-y divide-admin-line ${className}`}>
-      {items.map((item) => {
+      {items.map((item, i) => {
         const ausente = estaAusente(item.value);
         return (
-          <div key={item.label} className="flex items-baseline justify-between gap-4 px-4 py-2.5 md:px-5">
+          <div key={`${i}-${item.label}`} className="flex items-baseline justify-between gap-4 px-4 py-2.5 md:px-5">
             <dt className="shrink-0 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">
               {item.label}
             </dt>

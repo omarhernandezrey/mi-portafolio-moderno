@@ -3,7 +3,7 @@
 import React, { useId } from 'react';
 import { ChipVariacion } from '@/components/admin/metrics/trading/ChipVariacion';
 import { useCuentaHasta } from '@/components/admin/metrics/trading/useCuentaHasta';
-import { idSvg } from '@/components/admin/metrics/trading/formato';
+import { decimal, entero, idSvg } from '@/components/admin/metrics/trading/formato';
 import type { DireccionVariacion } from '@/lib/metrics/series';
 
 type StatTone = 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
@@ -86,6 +86,11 @@ function Cifra({ value, className }: { value: string; className: string }) {
   );
 }
 
+/** Cifra del rótulo del sparkline: entera si lo es, con un decimal si no. */
+function cifra(n: number): string {
+  return Number.isInteger(n) ? entero(n) : decimal(n);
+}
+
 function Sparkline({ data }: { data: number[] }) {
   const uid = useId();
   if (data.length < 2) return null;
@@ -111,7 +116,7 @@ function Sparkline({ data }: { data: number[] }) {
       viewBox={`0 0 ${width} ${height}`}
       className="h-8 w-24 shrink-0 overflow-visible"
       role="img"
-      aria-label="Tendencia del indicador"
+      aria-label={`Tendencia: de ${cifra(data[0])} a ${cifra(data[data.length - 1])} en ${data.length} puntos`}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">

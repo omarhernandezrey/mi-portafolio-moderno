@@ -4,16 +4,16 @@ const ALTO = 18;
 const RELLENO = 6;
 
 /**
- * Ancho estimado de un texto a 10 px en negrita con numerales tabulares. SVG
+ * Ancho estimado de un texto a 11 px en negrita con numerales tabulares. SVG
  * no mide el texto antes de pintarlo; la estimación va por clases de carácter
  * (cifra, signo estrecho, letra) y queda siempre un poco por encima.
  */
 export function anchoEtiqueta(texto: string): number {
   let ancho = 0;
   for (const c of texto) {
-    if (/[0-9]/.test(c)) ancho += 6.4;
-    else if (/[ ,.:/·íil]/.test(c)) ancho += 3.2;
-    else ancho += 6;
+    if (/[0-9]/.test(c)) ancho += 7;
+    else if (/[ ,.:/·íil]/.test(c)) ancho += 3.5;
+    else ancho += 6.6;
   }
   return Math.ceil(ancho) + RELLENO * 2;
 }
@@ -85,9 +85,9 @@ export function EtiquetaEje({ nombre, eje, x, y, texto, limites, color = 'var(--
       />
       <text
         x={eje === 'valores' ? izquierda + RELLENO : izquierda + ancho / 2}
-        y={arriba + ALTO / 2 + 3.5}
+        y={arriba + ALTO / 2 + 4}
         textAnchor={eje === 'valores' ? 'start' : 'middle'}
-        fontSize={10}
+        fontSize={11}
         fontWeight={700}
         className={`tabular-nums ${esUltimo ? 'fill-admin-bg' : 'fill-admin-ink'}`}
       >

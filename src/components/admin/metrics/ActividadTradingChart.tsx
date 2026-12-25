@@ -9,7 +9,7 @@ import { GlowFilter } from './trading/GlowFilter';
 import { PuntoVivo } from './trading/PuntoVivo';
 import { escalaBonita, marcasDeFecha } from './trading/escala';
 import { decimal, entero, fechaCorta, fechaLarga, idSvg } from './trading/formato';
-import { useAnchoContenedor } from './trading/useAnchoContenedor';
+import { CLASE_SIN_MEDIR, useAnchoContenedor } from './trading/useAnchoContenedor';
 
 export interface ActividadTradingChartProps {
   /** Actividad diaria combinada, en orden cronológico (hasta 90 días). */
@@ -41,7 +41,7 @@ const HOLGURA_ETIQUETA = 13;
 export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
   const [ventana, setVentana] = useState<Ventana>(30);
   const [indice, setIndice] = useState<number | null>(null);
-  const [ref, ancho] = useAnchoContenedor<HTMLDivElement>();
+  const [ref, ancho, medido] = useAnchoContenedor<HTMLDivElement>();
   const idBase = useId();
   const idArea = idSvg(idBase, 'area');
   const idBrillo = idSvg(idBase, 'brillo');
@@ -141,7 +141,7 @@ export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
         </span>
       </p>
 
-      <div ref={ref} className="relative">
+      <div ref={ref} className={medido ? 'relative' : `relative ${CLASE_SIN_MEDIR}`}>
         <svg width={ancho} height={ALTO} viewBox={`0 0 ${ancho} ${ALTO}`} role="img" aria-label={etiquetaGrafica} className="block">
           <defs>
             <linearGradient id={idArea} x1="0" x2="0" y1="0" y2="1">
@@ -162,7 +162,7 @@ export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
                 <g key={v}>
                   <line x1={PAD.izq} x2={bordeEje} y1={y} y2={y} stroke="var(--chart-grid)" strokeWidth={1} strokeDasharray={v === 0 ? undefined : '2 4'} />
                   {Math.abs(y - ultimo.y) >= HOLGURA_ETIQUETA && (
-                    <text x={bordeEje + 8} y={y + 3.5} textAnchor="start" fontSize={10} className="fill-text-muted tabular-nums">
+                    <text x={bordeEje + 8} y={y + 3.5} textAnchor="start" fontSize={11} className="fill-text-muted tabular-nums">
                       {marcaDeValor(v)}
                     </text>
                   )}
@@ -175,7 +175,7 @@ export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
           {ventana === 90 && n > 30 && (
             <g data-banda-30>
               <rect x={xDe(n - 30)} y={PAD.sup} width={xDe(n - 1) - xDe(n - 30)} height={baseVolumen - PAD.sup} fill="var(--chart-1)" opacity={0.06} />
-              <text x={xDe(n - 30) + 6} y={PAD.sup + 10} fontSize={10} className="fill-text-muted">
+              <text x={xDe(n - 30) + 6} y={PAD.sup + 10} fontSize={11} className="fill-text-muted">
                 últimos 30 d
               </text>
             </g>
@@ -223,7 +223,7 @@ export function ActividadTradingChart({ data }: ActividadTradingChartProps) {
 
           {marcasX.map((i) =>
             cajaCursor && tapaMarca(xDe(i), fechaCorta(visibles[i].fecha), cajaCursor) ? null : (
-              <text key={`f${i}`} data-marca-fecha x={xDe(i)} y={baseVolumen + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
+              <text key={`f${i}`} data-marca-fecha x={xDe(i)} y={baseVolumen + 15} fontSize={11} textAnchor="middle" className="fill-text-muted">
                 {fechaCorta(visibles[i].fecha)}
               </text>
             ),

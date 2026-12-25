@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { sequentialStep } from '@/lib/charts/palette';
 import type { SerieDiaria } from '@/lib/metrics/github-summary';
 import { GlowFilter } from './trading/GlowFilter';
@@ -34,7 +34,8 @@ interface Celda {
  */
 export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
   const [activa, setActiva] = useState<number | null>(null);
-  const [scrollRef, anchoCaja] = useAnchoContenedor<HTMLDivElement>(0);
+  const [scrollRef, anchoCaja, medido] = useAnchoContenedor<HTMLDivElement>(0);
+  const pegadoAlFinal = useRef(true);
   const idBrillo = idSvg(useId(), 'brillo');
 
   const max = Math.max(1, ...data.map((d) => d.commits));
@@ -63,10 +64,17 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
   }, [data]);
 
   // Arranca mostrando lo más reciente (el final del mapa), no el año pasado.
+  // Al cambiar el ancho solo vuelve al final si el lector seguía allí: quien
+  // se desplazó a mirar meses anteriores no pierde su sitio al girar el móvil.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = el.scrollWidth;
+    if (el && pegadoAlFinal.current) el.scrollLeft = el.scrollWidth;
   }, [scrollRef, semanas, anchoCaja]);
+
+  const alDesplazar = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    pegadoAlFinal.current = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+  };
 
   if (celdas.length === 0) {
     return (
@@ -140,7 +148,11 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
         </p>
       </div>
 
-      <div ref={scrollRef} className="overflow-x-auto pb-1">
+      <div
+        ref={scrollRef}
+        onScroll={alDesplazar}
+        className={medido ? 'overflow-x-auto pb-1' : 'invisible overflow-x-auto pb-1'}
+      >
         <div className="relative" style={{ width: ancho, height: alto }}>
           <svg
             viewBox={`0 0 ${ancho} ${alto}`}

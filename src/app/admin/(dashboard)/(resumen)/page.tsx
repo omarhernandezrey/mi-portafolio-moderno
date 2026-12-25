@@ -155,7 +155,7 @@ export default async function PortafolioDashboardPage() {
   const [totalProyectos, totalSkills] = conteos;
   const descripcionAlcance =
     totalProyectos !== null && totalSkills !== null
-      ? `${totalProyectos} ${totalProyectos === 1 ? 'proyecto' : 'proyectos'} · ${totalSkills} skills publicados`
+      ? `${totalProyectos} ${totalProyectos === 1 ? 'proyecto publicado' : 'proyectos publicados'} · ${totalSkills} ${totalSkills === 1 ? 'skill' : 'skills'}`
       : null;
 
   const modulos: ModuloDelPortafolio[] = [

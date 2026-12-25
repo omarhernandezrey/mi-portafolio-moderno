@@ -52,6 +52,7 @@ const COLUMNAS: readonly Column<FilaComentario>[] = [
       <Link
         href={`/comunidad/${c.postId}`}
         target="_blank"
+        rel="noopener noreferrer"
         className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline"
       >
         Ver post

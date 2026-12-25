@@ -8,7 +8,7 @@ import { GlowFilter } from './trading/GlowFilter';
 import { PuntoVivo } from './trading/PuntoVivo';
 import { escalaBonita, marcasDeFecha } from './trading/escala';
 import { entero, fechaCorta, fechaLarga, idSvg, mesCorto, mesLargo } from './trading/formato';
-import { useAnchoContenedor } from './trading/useAnchoContenedor';
+import { CLASE_SIN_MEDIR, useAnchoContenedor } from './trading/useAnchoContenedor';
 
 export type Granularidad = 'dia' | 'semana' | 'mes';
 
@@ -114,7 +114,7 @@ export function SerieTemporalChart({
   const Titulo = nivel === 2 ? 'h2' : 'h3';
   const [clave, setClave] = useState(vistas[0]?.clave ?? '');
   const [indice, setIndice] = useState<number | null>(null);
-  const [ref, ancho] = useAnchoContenedor<HTMLDivElement>();
+  const [ref, ancho, medido] = useAnchoContenedor<HTMLDivElement>();
   const base = useId();
   const idBrillo = idSvg(base, 'brillo');
   const idArea = idSvg(base, 'area');
@@ -227,7 +227,7 @@ export function SerieTemporalChart({
         )}
       </p>
 
-      <div ref={ref} className="relative">
+      <div ref={ref} className={medido ? 'relative' : `relative ${CLASE_SIN_MEDIR}`}>
         <svg
           width={ancho}
           height={ALTO}
@@ -249,7 +249,7 @@ export function SerieTemporalChart({
               <g key={v}>
                 <line x1={PAD.izq} x2={bordeEje} y1={y(v)} y2={y(v)} stroke="var(--chart-grid)" strokeWidth={1} strokeDasharray={v === 0 ? undefined : '2 4'} />
                 {Math.abs(y(v) - yUltimo) >= HOLGURA_ETIQUETA && (
-                  <text x={bordeEje + 8} y={y(v) + 3.5} textAnchor="start" fontSize={10} className="fill-text-muted tabular-nums">
+                  <text x={bordeEje + 8} y={y(v) + 3.5} textAnchor="start" fontSize={11} className="fill-text-muted tabular-nums">
                     {fmt.eje(v)}
                   </text>
                 )}
@@ -294,7 +294,7 @@ export function SerieTemporalChart({
           )}
 
           {marcas.map((i) => (
-            <text key={datos[i].fecha} data-marca-fecha x={xCentro(i)} y={suelo + 15} fontSize={10} textAnchor="middle" className="fill-text-muted">
+            <text key={datos[i].fecha} data-marca-fecha x={xCentro(i)} y={suelo + 15} fontSize={11} textAnchor="middle" className="fill-text-muted">
               {marcaDeEje(granularidad, datos[i].fecha)}
             </text>
           ))}
