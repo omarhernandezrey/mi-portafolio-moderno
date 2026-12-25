@@ -1092,6 +1092,31 @@ html {
   font-style: italic;
 }
 
+/* Titular de la portada: nombre y rol en dos líneas fijas (HeroSection).
+   El divisor es el ancho medido, en em, de la línea más larga con su cursor
+   («Hernández Rey_»: 7.21 a 36px, con el tamaño óptico de Fraunces) más un
+   margen. Si cambian `hero.name` o `hero.title`, hay que volver a medirlo. */
+.site-hero-name {
+  font-size: min(calc((100vw - 2 * var(--grid-margin)) / 7.8), 5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  min-height: 2.16em;
+}
+
+@media (min-width: 1024px) {
+  .site-hero-name {
+    font-size: min(calc((54vw - 2.25rem) / 7.8), 5rem);
+  }
+}
+
+/* Donde hay unidades de contenedor, la medida sale de la columna real. */
+@supports (font-size: 1cqi) {
+  .site-hero-name {
+    font-size: min(calc(100cqi / 7.5), 5rem);
+  }
+}
+
 .site-lead {
   max-width: 60ch;
   color: var(--site-ink-soft);
