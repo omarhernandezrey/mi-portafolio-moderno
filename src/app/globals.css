@@ -868,6 +868,434 @@ body.admin-menu-open {
   clip-path: polygon(0 0, 100% 3%, 100% 100%, 0 97%);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   SITIO PÚBLICO — primitivos `site-*`
+   La capa común de las páginas públicas: lienzo, ritmo de secciones,
+   encabezados, tarjetas, botones, campos y prosa. Todo sale de los tokens
+   de la paleta activa; aquí no hay un solo color propio.
+
+   Tres decisiones que conviene no deshacer:
+   · La profundidad la dan dos radiales fijos del lienzo, no una foto ni un
+     degradado por sección.
+   · Las secciones se separan con una línea fina del primario, no con cajas
+     ni con bandas recortadas.
+   · La luz va por detrás (desenfoque), nunca como halo: ninguna de estas
+     clases usa sombra de color.
+
+   Las clases de composición (`site-section`, `site-wrap`, `site-heading`)
+   exponen variables (`--site-section-pad`, `--site-wrap-max`) para los
+   casos que necesiten otra medida; no se pisan con utilidades.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* Tintas derivadas. `--muted-color` no llega a 4.5:1 en la paleta clara
+     (4.16:1), así que el texto secundario del sitio se mezcla desde el
+     texto y el lienzo: 80 % da ≥ 7:1 y 66 % da ≥ 4.6:1 en las diez. */
+  --site-ink-soft: color-mix(in srgb, var(--text-color) 80%, var(--background-color));
+  --site-ink-faint: color-mix(in srgb, var(--text-color) 66%, var(--background-color));
+
+  /* El primario como TEXTO, y el texto que va SOBRE el primario. En ocho
+     paletas valen el primario y el lienzo; las dos excepciones van abajo. */
+  --site-accent-ink: var(--primary-color);
+  --site-on-primary: var(--background-color);
+
+  --site-line: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  --site-line-strong: color-mix(in srgb, var(--primary-color) 30%, transparent);
+  --site-surface: color-mix(in srgb, var(--card-bg-color) 60%, var(--background-color));
+}
+
+/* Paleta clara y paleta púrpura: su primario no alcanza 4.5:1 sobre el
+   lienzo (2.01:1 y 3.09:1). No se toca la paleta; se deriva una tinta que
+   sí llega (4.93:1 y 6.72:1) y el botón primario lleva el texto de la
+   paleta (6.63:1 y 4.63:1) en lugar del lienzo. */
+.palette4,
+.palette10 {
+  --site-accent-ink: color-mix(in srgb, var(--primary-color) 50%, var(--text-color));
+  --site-on-primary: var(--text-color);
+}
+
+/* Lienzo: dos radiales fijos y muy tenues (el panel pinta los suyos encima,
+   con su propio fondo opaco). */
+body {
+  background-image:
+    radial-gradient(
+      circle at 12% -8%,
+      color-mix(in srgb, var(--primary-color) 9%, transparent),
+      transparent 34rem
+    ),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent-color) 6%, transparent),
+      transparent 30rem
+    );
+  background-attachment: fixed;
+}
+
+/* Selección, foco, cursor y barra de desplazamiento con la paleta activa.
+   Van a nivel raíz; `.admin-shell` tiene las suyas y gana por especificidad. */
+::selection {
+  background: color-mix(in srgb, var(--primary-color) 28%, transparent);
+  color: var(--text-color);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary-color) 75%, transparent);
+  outline-offset: 2px;
+}
+
+html {
+  accent-color: var(--primary-color);
+  caret-color: var(--primary-color);
+  scrollbar-color: color-mix(in srgb, var(--primary-color) 34%, var(--background-color))
+    var(--background-color);
+}
+
+/* ── Composición ─────────────────────────────────────────────── */
+.site-wrap {
+  width: 100%;
+  max-width: var(--site-wrap-max, 90rem);
+  margin-inline: auto;
+  padding-inline: var(--grid-margin);
+}
+
+.site-wrap--text {
+  --site-wrap-max: 52rem;
+}
+
+.site-section {
+  position: relative;
+  padding-block: var(--site-section-pad, clamp(4rem, 2.75rem + 5.5vw, 8rem));
+  scroll-margin-top: 5rem;
+}
+
+.site-section--tight {
+  --site-section-pad: clamp(2.5rem, 2rem + 2.5vw, 4.5rem);
+}
+
+/* Línea fina al ancho de la rejilla: el único separador entre secciones. */
+.site-section--rule::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: max(var(--grid-margin), calc((100% - 90rem) / 2 + var(--grid-margin)));
+  right: max(var(--grid-margin), calc((100% - 90rem) / 2 + var(--grid-margin)));
+  height: 1px;
+  background: var(--site-line);
+  pointer-events: none;
+}
+
+/* Banda: una superficie apenas más clara, para dar pausa una o dos veces
+   por página. No es el molde de toda sección. */
+.site-section--band {
+  background: color-mix(in srgb, var(--secondary-background-color) 38%, transparent);
+  border-block: 1px solid var(--site-line);
+}
+
+/* Cabecera de página interior: despeja la barra fija. */
+.site-page-header {
+  position: relative;
+  padding-top: clamp(7rem, 5.5rem + 6vw, 10.5rem);
+  padding-bottom: clamp(2.5rem, 2rem + 2.5vw, 4.5rem);
+}
+
+.site-page-header .site-heading {
+  margin-bottom: 0;
+}
+
+.site-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* ── Encabezados ─────────────────────────────────────────────── */
+.site-heading {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+}
+
+.site-heading__main > * + * {
+  margin-top: var(--space-3);
+}
+
+.site-heading__meta {
+  color: var(--site-ink-faint);
+  font-family: var(--mono-font-family);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+@media (min-width: 1024px) {
+  .site-heading {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    column-gap: var(--grid-gutter);
+    align-items: end;
+  }
+
+  .site-heading__meta {
+    justify-self: end;
+    text-align: right;
+  }
+}
+
+/* Rótulo llano: mono, mayúsculas, sin píldora ni punto. */
+.site-kicker {
+  color: var(--site-accent-ink);
+  font-family: var(--mono-font-family);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.site-title {
+  color: var(--text-color);
+  font-family: var(--heading-font-family);
+  font-size: clamp(2rem, 1.35rem + 3vw, 3.75rem);
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.site-title--page {
+  font-size: clamp(2.375rem, 1.4rem + 4.6vw, 5rem);
+  line-height: 1;
+}
+
+.site-title--sm {
+  font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2.125rem);
+  line-height: 1.12;
+}
+
+.site-title em {
+  color: var(--site-accent-ink);
+  font-style: italic;
+}
+
+.site-lead {
+  max-width: 60ch;
+  color: var(--site-ink-soft);
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+/* Cuerpo: a la izquierda, sin justificar, medida de lectura. */
+.site-prose {
+  max-width: 68ch;
+  color: var(--site-ink-soft);
+  font-size: 1rem;
+  line-height: 1.7;
+  text-align: start;
+  text-wrap: pretty;
+}
+
+.site-prose > * + * {
+  margin-top: 1.1em;
+}
+
+.site-prose strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+/* ── Superficies ─────────────────────────────────────────────── */
+.site-card {
+  background-color: var(--card-bg-color);
+  border: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-3);
+}
+
+.site-card--flat {
+  background-color: var(--site-surface);
+  box-shadow: none;
+}
+
+.site-card--interactive {
+  transition:
+    border-color var(--dur-base) var(--ease-out-expo),
+    transform var(--dur-base) var(--ease-out-expo);
+}
+
+.site-card--interactive:hover,
+.site-card--interactive:focus-within {
+  border-color: color-mix(in srgb, var(--primary-color) 48%, transparent);
+  transform: translateY(-2px);
+}
+
+/* Ficha de datos: nombre en mono, valor en tinta, líneas finas. */
+.site-spec > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--site-line);
+}
+
+.site-spec dt {
+  flex-shrink: 0;
+  color: var(--site-ink-faint);
+  font-family: var(--mono-font-family);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.site-spec dd {
+  color: var(--text-color);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.site-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--site-line-strong);
+  border-radius: var(--radius-chip);
+  color: var(--site-ink-soft);
+  font-family: var(--mono-font-family);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* ── Acciones ────────────────────────────────────────────────── */
+.site-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  font-family: var(--main-font-family);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-out-expo),
+    border-color var(--dur-base) var(--ease-out-expo),
+    color var(--dur-base) var(--ease-out-expo),
+    transform var(--dur-fast) var(--ease-out-expo);
+}
+
+.site-btn:active {
+  transform: translateY(1px);
+}
+
+.site-btn:disabled,
+.site-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.site-btn--lg {
+  min-height: 3rem;
+  padding: 0.75rem 1.375rem;
+  font-size: 1rem;
+}
+
+.site-btn--primary,
+.site-btn--primary:hover {
+  background-color: var(--primary-color);
+  color: var(--site-on-primary);
+}
+
+.site-btn--primary:hover:not(:disabled) {
+  background-color: var(--primary-hover-color);
+}
+
+.site-btn--ghost,
+.site-btn--ghost:hover {
+  background-color: transparent;
+  border-color: var(--site-line-strong);
+  color: var(--text-color);
+}
+
+.site-btn--ghost:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--primary-color) 9%, transparent);
+  border-color: color-mix(in srgb, var(--primary-color) 60%, transparent);
+}
+
+/* Enlace de texto: subrayado fino del primario, tinta de texto. */
+.site-link,
+.site-link:hover {
+  color: var(--text-color);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--primary-color) 55%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--dur-base) var(--ease-out-expo);
+}
+
+.site-link:hover {
+  text-decoration-color: var(--primary-color);
+}
+
+/* ── Formularios ─────────────────────────────────────────────── */
+.site-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--text-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.site-field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  background-color: var(--site-surface);
+  border: 1px solid color-mix(in srgb, var(--text-color) 26%, transparent);
+  border-radius: var(--radius-field);
+  color: var(--text-color);
+  line-height: 1.4;
+  transition:
+    border-color var(--dur-base) var(--ease-out-expo),
+    box-shadow var(--dur-base) var(--ease-out-expo);
+}
+
+.site-field::placeholder {
+  color: var(--site-ink-faint);
+  opacity: 1;
+}
+
+.site-field:hover {
+  border-color: color-mix(in srgb, var(--text-color) 42%, transparent);
+}
+
+.site-field:focus,
+.site-field:focus-visible {
+  border-color: var(--primary-color);
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 40%, transparent);
+}
+
+.site-field[aria-invalid="true"] {
+  border-color: var(--error-color);
+}
+
+.site-field-error {
+  margin-top: 0.375rem;
+  color: var(--error-color);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 body {
   background-color: var(--background-color);
   color: var(--text-color);

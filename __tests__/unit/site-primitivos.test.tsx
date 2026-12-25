@@ -1,0 +1,180 @@
+/**
+ * @jest-environment jsdom
+ */
+
+/**
+ * Primitivos del sitio público (`site-*`).
+ *
+ * Dos contratos:
+ *  1. Los encabezados compartidos no inventan marcado: un solo titular con la
+ *     etiqueta pedida, y ni rótulo ni dato lateral si no se les pasa.
+ *  2. La capa `site-*` de `globals.css` no trae color propio y sus tintas
+ *     derivadas llegan a 4.5:1 en las DIEZ paletas. La clara y la púrpura
+ *     tienen un primario que no alcanza ese contraste; si alguien quita su
+ *     excepción, el botón primario y los rótulos vuelven a ser ilegibles ahí.
+ */
+import React from 'react';
+import fs from 'fs';
+import path from 'path';
+import { render, screen, cleanup } from '@testing-library/react';
+import SectionHeading from '@/components/shared/SectionHeading';
+import PageHeader from '@/components/shared/PageHeader';
+
+afterEach(cleanup);
+
+describe('SectionHeading', () => {
+  it('pinta el titular con la etiqueta pedida y nada más si no hay rótulo ni dato', () => {
+    const { container } = render(<SectionHeading title="Proyectos" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Proyectos' })).toBeTruthy();
+    expect(container.querySelector('.site-kicker')).toBeNull();
+    expect(container.querySelector('.site-lead')).toBeNull();
+    expect(container.querySelector('.site-heading__meta')).toBeNull();
+  });
+
+  it('pinta rótulo, entradilla y dato cuando se le pasan', () => {
+    const { container } = render(
+      <SectionHeading
+        as="h3"
+        id="educacion"
+        kicker="Educación"
+        title="Trayectoria"
+        lead="Cursos y certificados."
+        meta="172 cursos"
+      />,
+    );
+    const titular = screen.getByRole('heading', { level: 3, name: 'Trayectoria' });
+    expect(titular.id).toBe('educacion');
+    expect(container.querySelector('.site-kicker')?.textContent).toBe('Educación');
+    expect(container.querySelector('.site-lead')?.textContent).toBe('Cursos y certificados.');
+    expect(container.querySelector('.site-heading__meta')?.textContent).toBe('172 cursos');
+  });
+
+  it('el rótulo no es un encabezado: no roba el lugar del titular', () => {
+    render(<SectionHeading kicker="Conóceme" title="Sobre mí" />);
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+  });
+});
+
+describe('PageHeader', () => {
+  it('pinta exactamente un h1 con el título que recibe', () => {
+    render(
+      <PageHeader title="Preguntas frecuentes" lead="Respuestas claras.">
+        <a href="#contacto">Hablemos</a>
+      </PageHeader>,
+    );
+    const titulares = screen.getAllByRole('heading');
+    expect(titulares).toHaveLength(1);
+    expect(titulares[0].tagName).toBe('H1');
+    expect(titulares[0].textContent).toBe('Preguntas frecuentes');
+    expect(screen.getByRole('link', { name: 'Hablemos' })).toBeTruthy();
+  });
+
+  it('sin acciones no deja un contenedor vacío', () => {
+    const { container } = render(<PageHeader title="Privacidad" />);
+    expect(container.querySelector('.site-page-header__actions')).toBeNull();
+  });
+});
+
+// ── La capa CSS ──────────────────────────────────────────────────────────
+
+const css = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'src', 'app', 'globals.css'),
+  'utf8',
+);
+
+function capaSite(): string {
+  const inicio = css.indexOf('SITIO PÚBLICO — primitivos `site-*`');
+  const fin = css.indexOf('\nbody {\n  background-color: var(--background-color);');
+  if (inicio === -1 || fin === -1 || fin < inicio) {
+    throw new Error('No se encontró la capa site-* en globals.css');
+  }
+  return css.slice(inicio, fin);
+}
+
+type RGB = [number, number, number];
+
+function hex(valor: string): RGB {
+  let h = valor.replace('#', '');
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
+}
+
+function mezcla(a: RGB, b: RGB, parteDeA: number): RGB {
+  return a.map((canal, i) => canal * parteDeA + b[i] * (1 - parteDeA)) as RGB;
+}
+
+function luminancia([r, g, b]: RGB): number {
+  const lineal = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b);
+}
+
+function contraste(a: RGB, b: RGB): number {
+  const [clara, oscura] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (clara + 0.05) / (oscura + 0.05);
+}
+
+const PALETAS = [':root', ...Array.from({ length: 9 }, (_, i) => `.palette${i + 2}`)];
+
+function colorDe(paleta: string, variable: string): RGB {
+  const inicio = css.indexOf(`${paleta} {`);
+  const cuerpo = css.slice(inicio, css.indexOf('\n}', inicio));
+  const m = cuerpo.match(new RegExp(`${variable}:\\s*(#[0-9a-fA-F]{3,6})`));
+  if (!m) throw new Error(`${paleta} no define ${variable}`);
+  return hex(m[1]);
+}
+
+describe('capa site-* de globals.css', () => {
+  const capa = capaSite();
+  // La excepción de contraste: qué paletas cambian de tinta.
+  const excepcion = capa.match(/((?:\.palette\d+,?\s*)+)\{[^}]*--site-on-primary:\s*var\(--text-color\)/);
+  const conExcepcion = new Set(excepcion ? excepcion[1].match(/\.palette\d+/g) : []);
+
+  it('no trae ningún color propio: ni hex ni rgb()', () => {
+    const sinComentarios = capa.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(sinComentarios.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
+    expect(sinComentarios.match(/\brgba?\(/g)).toBeNull();
+  });
+
+  it('no ilumina con sombras de color: la única sombra teñida es el anillo de foco del campo', () => {
+    const sinComentarios = capa.replace(/\/\*[\s\S]*?\*\//g, '');
+    const teñidas = [...sinComentarios.matchAll(/box-shadow:\s*([^;]+);/g)]
+      .map((m) => m[1])
+      .filter((v) => /--(primary|accent)-color/.test(v));
+    expect(teñidas).toHaveLength(1);
+    expect(teñidas[0]).toMatch(/^0 0 0 2px /);
+  });
+
+  it.each(PALETAS)('%s: el texto sobre el botón primario llega a 4.5:1', (paleta) => {
+    const primario = colorDe(paleta, '--primary-color');
+    const tinta = conExcepcion.has(paleta)
+      ? colorDe(paleta, '--text-color')
+      : colorDe(paleta, '--background-color');
+    expect(contraste(tinta, primario)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(PALETAS)('%s: el primario usado como texto llega a 4.5:1 sobre el lienzo', (paleta) => {
+    const lienzo = colorDe(paleta, '--background-color');
+    const primario = colorDe(paleta, '--primary-color');
+    const tinta = conExcepcion.has(paleta)
+      ? mezcla(primario, colorDe(paleta, '--text-color'), 0.5)
+      : primario;
+    expect(contraste(tinta, lienzo)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(PALETAS)('%s: las tintas secundarias (80 % y 66 %) llegan a 4.5:1', (paleta) => {
+    const lienzo = colorDe(paleta, '--background-color');
+    const texto = colorDe(paleta, '--text-color');
+    expect(contraste(mezcla(texto, lienzo, 0.8), lienzo)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(mezcla(texto, lienzo, 0.66), lienzo)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('las proporciones que mide esta prueba son las que declara la hoja', () => {
+    expect(capa).toMatch(/--site-ink-soft:\s*color-mix\(in srgb, var\(--text-color\) 80%, var\(--background-color\)\)/);
+    expect(capa).toMatch(/--site-ink-faint:\s*color-mix\(in srgb, var\(--text-color\) 66%, var\(--background-color\)\)/);
+    expect(capa).toMatch(/--site-accent-ink:\s*color-mix\(in srgb, var\(--primary-color\) 50%, var\(--text-color\)\)/);
+    expect([...conExcepcion].sort()).toEqual(['.palette10', '.palette4']);
+  });
+});
