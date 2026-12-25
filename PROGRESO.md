@@ -26,14 +26,17 @@ Omar pidió el 24 dic un diseño moderno en **todas** las páginas públicas. Es
 
 **Qué no se tocó, a propósito.** `Card.tsx`; las diez paletas; títulos, descripciones, h1 y JSON-LD; `DESIGN.md` y `PRODUCT.md`; el panel `/admin`; las 270 landings `[ciudad]`, que solo heredan la capa global (la raíz ya no baja a 14px en móvil, el `body` ya no es contenedor de desplazamiento y `PricingReviewedNote` cambia de tinta).
 
-**Suite en la rama:** 2577 tests en 196 suites · typecheck 0 · 0 errores de lint · `npm run verify` en verde · `next build` con salida 0 (408/408 páginas).
+**Suite en la rama:** 2577 tests en 196 suites · typecheck 0 · 0 errores de lint · `npm run verify` en verde (repetido con `main` ya traído) · `next build` con salida 0 (408/408 páginas).
+
+**Hasta dónde llegan los cambios globales.** Con el `body` arreglado vuelven a pegar el resumen de la calculadora, el índice de la FAQ, el lateral del blog, el índice y el lateral del artículo y el lateral de `/recursos`: esos se midieron o se vieron. También pegan ahora, **sin haberlos visto**, el banner de vista previa de la portada (`PreviewBanner`) y la columna de `robot-lab`. El panel no cambia: `.admin-shell` es su propio contenedor y su único `sticky` vive dentro de una tarjeta con `overflow-hidden`. La landing de Bogotá se vio a 375 y a 1440 px y sigue entera, con su diseño anterior. `/proposal/[id]` y `/onboarding/[token]` no se pudieron abrir (piden un token real): heredan la raíz a 16px en móvil y están **sin verificar**.
 
 **Siguiente, cuando Omar diga que sí:** push de la rama, PR, merge y `gh run watch`; después, mirar en producción a 375 px la portada, `/calculadora` y un artículo.
 
 **Para decidir con Omar (no se cambió nada de esto: es contenido o producto):**
 - Cifras que no coinciden entre páginas y no tienen fuente en el repo: hero y `/sobre-mi` dicen «3+ años», «6+ destacados» y «< 24h»; `/servicios` dice «+30 proyectos», «5+ años» y «24h»; la FAQ, «más de 3 años» y «30-50% menos que una agencia»; `/recursos`, «15 puntos críticos»; la calculadora cita «Next.js 15+» y el proyecto usa Next 16. También los porcentajes de la sección de habilidades.
 - El pie presenta a Omar como «Desarrollador Web Full Stack apasionado…» y la portada como «Ingeniero de Software».
-- El robot acompañante flota sobre el contenido y a 1440 px tapa parte del nombre en el hero. Es previo al rediseño.
+- El robot acompañante flota sobre el contenido y, según por dónde ande, tapa texto o botones (a 375 px se vio encima del botón principal de la landing). En reposo, a 1440 px, no tapa el nombre del hero. Es previo al rediseño.
+- Las 270 landings de ciudad conservan el diseño anterior (fotos, cursivas, otra voz visual): ahora contrastan con el resto del sitio. Pasarlas al sistema nuevo es una decisión de Omar, porque están esperando datos de Search Console.
 - Elementos decorativos retirados: las fotos de stock de las cabeceras y la barra «Concepto / Ejecución / Finalización». Etiquetas nuevas visibles en formularios («Correo electrónico», «Proyecto / Funciones / Plazo»).
 - `/recursos` pide el correo sin casilla de consentimiento; en la calculadora, «Finalizar Auditoría» sale deshabilitado sin decir qué falta.
 - La página 404 no lleva pie y solo está en español (previo).
