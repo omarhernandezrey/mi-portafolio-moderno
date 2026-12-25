@@ -16,11 +16,12 @@
  *  - Gasta dinero real (centavos). Antes de cada fila comprueba el gasto acumulado: si pasó el
  *    tope (`--tope-usd`, 0,6 por defecto) se detiene y las filas que faltan quedan sin regrabar.
  *  - La fila 19 no se graba: no usa el modelo.
+ *  - El razonamiento no se guarda: llega vacío (`display: 'omitted'`) y solo deja una firma opaca.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PERFIL_BOT } from '../src/lib/bot/modelo';
+import { PERFIL_BOT, type RespuestaModelo } from '../src/lib/bot/modelo';
 import { crearRepositorioMemoria } from '../src/lib/bot/repositorioMemoria';
 import { ejecutarTurno } from '../src/lib/bot/turno';
 
@@ -29,6 +30,12 @@ import { RAIZ, crearClienteMedido, prepararEntorno, salir as salirConMotivo } fr
 interface Turno {
   visitante: string;
 }
+
+const sinRazonamiento = (respuestas: RespuestaModelo[]): RespuestaModelo[] =>
+  respuestas.map((r) => ({
+    ...r,
+    content: r.content.filter((b) => b.type !== 'thinking' && b.type !== 'redacted_thinking'),
+  }));
 interface Escenario {
   idioma: 'es' | 'en';
   turnos: Turno[];
@@ -99,7 +106,7 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, 1_000));
     }
 
-    const contenido = JSON.stringify({ fila: f.fila, modelo: PERFIL_BOT.id, turnos, mensajes: medido.respuestas }, null, 1);
+    const contenido = JSON.stringify({ fila: f.fila, modelo: PERFIL_BOT.id, turnos, mensajes: sinRazonamiento(medido.respuestas) }, null, 1);
     if (prohibidos.some((p) => contenido.includes(p))) {
       salir(`la grabación de la fila ${f.fila} contiene un último precio real; no se guardó.`);
     }
