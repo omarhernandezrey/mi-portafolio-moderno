@@ -17,6 +17,19 @@ export function fechaLarga(fecha: string): string {
   return `${dia} de ${MESES_LARGOS[mes - 1] ?? ''} de ${anio}`;
 }
 
+/** Mes de una fecha `AAAA-MM-DD`: «dic»; con `conAnio`, «dic 2026» (año completo: «dic 26» se lee como un día). */
+export function mesCorto(fecha: string, conAnio = false): string {
+  const [anio, mes] = fecha.split('-').map(Number);
+  const nombre = MESES_CORTOS[mes - 1] ?? '';
+  return conAnio ? `${nombre} ${anio}` : nombre;
+}
+
+/** Mes de una fecha `AAAA-MM-DD` con su año: «diciembre de 2026». */
+export function mesLargo(fecha: string): string {
+  const [anio, mes] = fecha.split('-').map(Number);
+  return `${MESES_LARGOS[mes - 1] ?? ''} de ${anio}`;
+}
+
 export function entero(n: number): string {
   return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }).format(Math.round(n));
 }

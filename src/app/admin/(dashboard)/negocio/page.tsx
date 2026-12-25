@@ -15,7 +15,6 @@ import {
   BarChart3,
   BadgeCheck,
   Inbox,
-  Activity,
 } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { PageHeader, StatCard, StatusBadge, EmptyState, PriorityBadge } from '@/components/admin/ui';
@@ -23,6 +22,8 @@ import AdminCard from '@/components/admin/ui/AdminCard';
 import { AdminButton, AdminButtonLink } from '@/components/admin/ui/AdminButton';
 import { getAdminRole } from '@/lib/admin/auth';
 import { canAccessAdminPath } from '@/lib/admin/permissions';
+import { SerieTemporalChart, type VistaDeSerie } from '@/components/admin/metrics/SerieTemporalChart';
+import { diaCubiertoDesde, serieCubierta, serieDiaria, serieMensual, serieSemanal } from '@/lib/metrics/agrupar';
 
 export const dynamic = 'force-dynamic';
 
@@ -203,6 +204,17 @@ async function getStats(includeRevenue: boolean) {
     return { key: range.key, label: range.label, count };
   });
 
+  // La misma lectura de leads, agrupada por día, semana y mes. Una ventana que
+  // la lectura no cubre entera (tope de filas) no se ofrece: saldría a medias.
+  const leadsFechados = leads.map((l) => ({ fecha: l.created_at }));
+  const cubiertoDesde = diaCubiertoDesde(leadsFechados);
+  const todasLasVistas: VistaDeSerie[] = [
+    { clave: 'dia', etiqueta: 'Día', granularidad: 'dia', data: serieDiaria(leadsFechados, 30) },
+    { clave: 'semana', etiqueta: 'Semana', granularidad: 'semana', data: serieSemanal(leadsFechados, 12) },
+    { clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data: serieMensual(leadsFechados, 12) },
+  ];
+  const vistasDeLeads = todasLasVistas.filter((vista) => serieCubierta(vista.data, cubiertoDesde));
+
   const revenueByCurrency = addTotals(invoiceData);
   const prevRevenueByCurrency = addTotals(prevInvoiceData);
   const revenueCurrencies = Object.keys(revenueByCurrency).filter(
@@ -241,7 +253,7 @@ async function getStats(includeRevenue: boolean) {
     recentTickets: recentTickets || [],
     statusCounts,
     activityDays,
-    activityTotal: activityDays.reduce((sum, day) => sum + day.count, 0),
+    vistasDeLeads,
     revenueByCurrency,
     revenueLabel: formatTotals(revenueByCurrency),
     revenueIsMixed,
@@ -271,7 +283,6 @@ export default async function NegocioDashboardPage() {
     timeZone: 'America/Bogota',
   });
 
-  const maxActivity = Math.max(...stats.activityDays.map((day) => day.count), 1);
   const pipelineTotal = PIPELINE_STAGES.reduce(
     (sum, stage) => sum + (stats.statusCounts[stage.key] || 0),
     0
@@ -424,73 +435,17 @@ export default async function NegocioDashboardPage() {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="space-y-5 xl:col-span-8">
-          <section className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
-            <div className="flex flex-col gap-3 border-b border-admin-line p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="flex items-center gap-2 text-base font-bold text-admin-ink">
-                  Actividad de leads
-                  <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono-label text-4xs text-primary">
-                    Últimos 7 días
-                  </span>
-                </h2>
-                <p className="mt-1 text-xs font-medium text-text-muted">
-                  Contactos recibidos por día
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-black text-admin-ink">
-                  {stats.activityTotal}
-                </p>
-                <p className="font-mono-label text-4xs text-text-muted/60">
-                  Total semanal
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 sm:p-6">
-              {stats.activityTotal === 0 ? (
-                <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-admin-line bg-admin-raised/20 text-center">
-                  <Activity size={22} className="text-text-muted/50" />
-                  <p className="text-xs font-bold text-admin-ink">
-                    Sin actividad esta semana
-                  </p>
-                  <p className="text-2xs font-medium text-text-muted">
-                    Los nuevos leads aparecerán aquí.
-                  </p>
-                </div>
-              ) : (
-                <div className="flex h-40 items-end gap-2 sm:gap-3">
-                  {stats.activityDays.map((day) => {
-                    const height = Math.max(
-                      10,
-                      (day.count / maxActivity) * 100
-                    );
-                    return (
-                      <div
-                        key={day.key}
-                        className="group flex h-full flex-1 flex-col justify-end gap-2"
-                      >
-                        <div className="relative flex h-32 items-end">
-                          <div
-                            className="relative w-full rounded-t-md bg-gradient-to-t from-primary/15 to-primary/70 transition-all duration-300 group-hover:to-primary"
-                            style={{ height: `${height}%` }}
-                            title={`${day.count} leads`}
-                          >
-                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-md border border-admin-line bg-admin-raised px-1.5 py-0.5 text-4xs font-bold text-admin-ink opacity-0 transition-opacity group-hover:opacity-100">
-                              {day.count}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-center font-mono-label text-4xs text-text-muted/70">
-                          {day.label}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </section>
+          <AdminCard padding="normal">
+            <SerieTemporalChart
+              nivel={2}
+              titulo="Leads recibidos"
+              subtitulo="Contactos nuevos por fecha de llegada, hora de Bogotá."
+              vistas={stats.vistasDeLeads}
+              unidad={['lead', 'leads']}
+              forma="area"
+              mensajeVacio="Sin leads en este periodo. Los nuevos contactos aparecerán aquí."
+            />
+          </AdminCard>
 
           <section className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
             <div className="flex flex-col gap-3 border-b border-admin-line p-5 sm:flex-row sm:items-center sm:justify-between">

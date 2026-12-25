@@ -12,6 +12,9 @@ import {
 } from 'lucide-react';
 import { PageHeader, StatusBadge, EmptyState, ErrorState, StatCard } from '@/components/admin/ui';
 import { AdminButtonLink } from '@/components/admin/ui/AdminButton';
+import AdminCard from '@/components/admin/ui/AdminCard';
+import { SerieTemporalChart } from '@/components/admin/metrics/SerieTemporalChart';
+import { diaCubiertoDesde, serieCubierta, serieMensual } from '@/lib/metrics/agrupar';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +76,19 @@ export default async function AdminInvoicesPage() {
     totalsByCurrency(invoices.filter((invoice) => invoice.status === 'paid'))
   );
 
+  // Facturado por mes, una serie por moneda (no se suman monedas distintas).
+  // Misma base que «Total facturado»: facturas vigentes, por fecha de emisión.
+  const emitidas = activeInvoices.map((invoice) => ({
+    fecha: (invoice.issue_date ?? invoice.created_at) as string | null,
+    valor: Number(invoice.total) || 0,
+    moneda: (invoice.currency || 'USD') as string,
+  }));
+  const cubiertoDesde = diaCubiertoDesde(invoices.map((invoice) => ({ fecha: invoice.issue_date ?? invoice.created_at })));
+  const seriesPorMoneda = Array.from(new Set(emitidas.map((fila) => fila.moneda)))
+    .sort()
+    .map((moneda) => ({ moneda, data: serieMensual(emitidas.filter((fila) => fila.moneda === moneda), 12) }))
+    .filter((serie) => serieCubierta(serie.data, cubiertoDesde) && serie.data.some((punto) => punto.valor > 0));
+
   return (
     <div className="space-y-5 lg:space-y-6">
       <PageHeader
@@ -128,6 +144,22 @@ export default async function AdminInvoicesPage() {
           description="Documentos registrados"
         />
       </section>
+
+      {seriesPorMoneda.length > 0 && (
+        <div className={seriesPorMoneda.length > 1 ? 'grid grid-cols-1 gap-4 lg:grid-cols-2' : undefined}>
+          {seriesPorMoneda.map(({ moneda, data }) => (
+            <AdminCard key={moneda} padding="normal">
+              <SerieTemporalChart
+                nivel={2}
+                titulo={`Facturado por mes, ${moneda}`}
+                subtitulo="Facturas vigentes por fecha de emisión. El mes en curso sigue abierto."
+                vistas={[{ clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data }]}
+                formato={{ tipo: 'moneda', moneda }}
+              />
+            </AdminCard>
+          ))}
+        </div>
+      )}
 
       <div className="space-y-3 lg:hidden">
         {invoices.length > 0 ? (

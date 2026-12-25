@@ -4,7 +4,9 @@ import { clientEnv } from '@/config/env';
 import { FolderKanban, Gauge, GraduationCap, LayoutGrid, Plus } from 'lucide-react';
 import AdminClientWrapper from '@/components/admin/AdminClientWrapper';
 import AdminFrame from '@/components/admin/AdminFrame';
-import { AdminButton, PageHeader } from '@/components/admin/ui';
+import { AdminButton, AdminCard, PageHeader } from '@/components/admin/ui';
+import { SerieTemporalChart } from '@/components/admin/metrics/SerieTemporalChart';
+import { serieDiaria, serieMensual, serieSemanal } from '@/lib/metrics/agrupar';
 import { AccesosPortafolio, TableroPortafolio } from '@/components/admin/portfolio/TableroPortafolio';
 import { Muestrario } from './Muestrario';
 import { sumarCommits } from '@/lib/metrics/series';
@@ -33,6 +35,14 @@ export default function AdminLabPage() {
   if (!clientEnv.IS_DEV) notFound();
 
   const anual = serieDePrueba(365, '2026-12-15');
+  // Filas de PRUEBA con la forma de las reales: un lead por fila; una factura con su importe.
+  const hoyDePrueba = new Date('2026-12-15T17:00:00Z');
+  const leadsDePrueba = anual.flatMap((dia, i) =>
+    Array.from({ length: (i * 7 + 3) % 5 < 2 ? (i * 11) % 4 : 0 }, () => ({ fecha: `${dia.fecha}T15:00:00Z` })),
+  );
+  const facturasDePrueba = anual
+    .filter((_, i) => i % 23 === 4)
+    .map((dia, i) => ({ fecha: dia.fecha, valor: 450_000 + ((i * 7) % 5) * 380_000 }));
   const reciente = anual.slice(-90);
   const ult30 = sumarCommits(reciente, 30);
   const ant30 = sumarCommits(reciente.slice(0, 60), 30);
@@ -84,6 +94,31 @@ export default function AdminLabPage() {
               ]}
               senales={{ leadsNuevos: 14, ticketsUrgentes: 2 }}
             />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <AdminCard padding="normal">
+                <SerieTemporalChart
+                  nivel={2}
+                  titulo="Leads recibidos"
+                  subtitulo="Contactos nuevos por fecha de llegada, hora de Bogotá."
+                  vistas={[
+                    { clave: 'dia', etiqueta: 'Día', granularidad: 'dia', data: serieDiaria(leadsDePrueba, 30, hoyDePrueba) },
+                    { clave: 'semana', etiqueta: 'Semana', granularidad: 'semana', data: serieSemanal(leadsDePrueba, 12, hoyDePrueba) },
+                    { clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data: serieMensual(leadsDePrueba, 12, hoyDePrueba) },
+                  ]}
+                  unidad={['lead', 'leads']}
+                  forma="area"
+                />
+              </AdminCard>
+              <AdminCard padding="normal">
+                <SerieTemporalChart
+                  nivel={2}
+                  titulo="Facturado por mes, COP"
+                  subtitulo="Facturas vigentes por fecha de emisión. El mes en curso sigue abierto."
+                  vistas={[{ clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data: serieMensual(facturasDePrueba, 12, hoyDePrueba) }]}
+                  formato={{ tipo: 'moneda', moneda: 'COP' }}
+                />
+              </AdminCard>
+            </div>
             <Muestrario />
           </div>
         </AdminFrame>
