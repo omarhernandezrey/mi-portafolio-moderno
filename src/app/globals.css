@@ -1364,35 +1364,12 @@ input, select, textarea {
   }
 }
 
-/* Mejoras para iPhone 7 y dispositivos pequeños */
-@media (max-width: 375px) {
-  /* Todo /admin queda fuera (`.admin-root`, en src/app/admin/layout.tsx, cubre
-     también login y MFA): sus objetivos táctiles son min-h-11 (2.75rem) y con
-     un root de 14px medían 38.5px en vez de 44px; y sus títulos tienen tamaños
-     propios que el !important pisaba. */
-  html:not(:has(.admin-root)) {
-    font-size: 14px;
-  }
-
-  html:not(:has(.admin-root)) h1 {
-    font-size: 1.75rem !important;
-  }
-
-  html:not(:has(.admin-root)) h2 {
-    font-size: 1.5rem !important;
-  }
-
-  html:not(:has(.admin-root)) h3 {
-    font-size: 1.25rem !important;
-  }
-}
-
-/* Optimización para iPhone 7, 8 (375x667) */
-@media (min-width: 375px) and (max-width: 375px) and (min-height: 667px) and (max-height: 667px) {
-  body {
-    font-size: 14px;
-  }
-}
+/* Aquí hubo un parche que, por debajo de 376 px, bajaba la raíz a 14px y
+   fijaba h1–h3 con !important. Se retiró en el rediseño del sitio público:
+   dejaba en 38.5px los objetivos táctiles de 2.75rem y quitaba a cada titular
+   su tamaño propio justo en el ancho al que se valida (375 px). El panel ya
+   estaba excluido por el mismo motivo. Los tamaños móviles salen ahora de
+   cada componente (`clamp()` en los primitivos `site-*`). */
 
 /* Optimización para iPhone X, 11, 12, 13 (notch devices) */
 @supports (padding: max(0px)) {
@@ -1414,7 +1391,7 @@ input, select, textarea {
 @media (max-width: 768px) {
   a {
     text-decoration-skip-ink: auto;
-    -webkit-tap-highlight-color: rgba(0, 123, 255, 0.1);
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--primary-color) 14%, transparent);
   }
 }
 

@@ -171,6 +171,20 @@ describe('capa site-* de globals.css', () => {
     expect(contraste(mezcla(texto, lienzo, 0.66), lienzo)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Hasta el rediseño, por debajo de 376 px la hoja bajaba la raíz a 14px y
+  // fijaba h1–h3 con !important: los objetivos táctiles de 2.75rem medían
+  // 38.5px y ningún titular podía tener tamaño propio justo en el ancho al que
+  // se valida el sitio. El panel ya estaba excluido por ese mismo motivo.
+  it('móvil: no encoge la fuente raíz ni la del cuerpo', () => {
+    const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(sinComentarios).not.toMatch(/(?:^|[\s,}])(?:html|body)[^{}]*\{[^}]*font-size:\s*14px/);
+  });
+
+  it('móvil: no fuerza el tamaño de h1–h3 con !important', () => {
+    const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(sinComentarios).not.toMatch(/\bh[1-3]\s*\{[^}]*font-size:[^;}]*!important/);
+  });
+
   it('las proporciones que mide esta prueba son las que declara la hoja', () => {
     expect(capa).toMatch(/--site-ink-soft:\s*color-mix\(in srgb, var\(--text-color\) 80%, var\(--background-color\)\)/);
     expect(capa).toMatch(/--site-ink-faint:\s*color-mix\(in srgb, var\(--text-color\) 66%, var\(--background-color\)\)/);
