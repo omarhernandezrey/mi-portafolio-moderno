@@ -107,7 +107,7 @@ export default function MfaChallengePage() {
               disabled={!challengeId}
               autoFocus
               startAdornment={<KeyRound size={18} />}
-              className="admin-num text-center text-lg tracking-[0.06em]"
+              className="admin-num pr-10 text-center text-lg tracking-[0.06em]"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? 'mfa-error' : undefined}
             />

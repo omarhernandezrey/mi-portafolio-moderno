@@ -106,7 +106,7 @@ export default function AdminLoginPage() {
                 </AdminButton>
               </div>
             ) : (
-              <form onSubmit={handleLogin} className="space-y-5" noValidate={false}>
+              <form onSubmit={handleLogin} className="space-y-5">
                 <Input
                   id="admin-email"
                   type="email"
