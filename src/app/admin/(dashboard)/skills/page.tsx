@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Gauge, Plus, RefreshCw } from 'lucide-react';
+import { Gauge, Plus } from 'lucide-react';
 import {
   AdminButton,
   DataTable,
@@ -10,6 +10,7 @@ import {
   ConfirmDialog,
   PageHeader,
   EmptyState,
+  ErrorState,
   RowReorderActions,
 } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
@@ -206,16 +207,7 @@ export default function AdminSkillsPage() {
       />
 
       {errorCarga && !loading ? (
-        <EmptyState
-          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
-          title="No se pudieron cargar las skills"
-          description={errorCarga}
-          action={
-            <AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>
-              Reintentar
-            </AdminButton>
-          }
-        />
+        <ErrorState title="No se pudieron cargar las skills" description={errorCarga} onRetry={cargar} />
       ) : (
         <DataTable
           columns={columns}

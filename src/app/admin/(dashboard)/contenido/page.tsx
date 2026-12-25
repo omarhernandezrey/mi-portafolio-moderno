@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Heart, Layers, Plus, RefreshCw, Sparkles } from 'lucide-react';
-import { AdminButton, AdminCard, DataTable, type Column, Switch, ConfirmDialog, Tabs, TabPanel, PageHeader, EmptyState, RowReorderActions } from '@/components/admin/ui';
+import { Heart, Layers, Plus, Sparkles } from 'lucide-react';
+import { AdminButton, AdminCard, DataTable, type Column, Switch, ConfirmDialog, Tabs, TabPanel, PageHeader, EmptyState, ErrorState, RowReorderActions } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { useToast } from '@/components/ui/Toast';
 import { useReorderableResource } from '@/hooks/useReorderableResource';
@@ -296,12 +296,7 @@ export default function AdminContenidoPage() {
       />
 
       {hayError ? (
-        <EmptyState
-          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
-          title="No se pudo cargar el contenido"
-          description={errorCarga}
-          action={<AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>Reintentar</AdminButton>}
-        />
+        <ErrorState title="No se pudo cargar el contenido" description={errorCarga} onRetry={cargar} />
       ) : (
         <>
           <Tabs

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { clsx } from 'clsx';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type ButtonSize = 'sm' | 'md';
+type ButtonSize = 'sm' | 'md' | 'icon';
 
 const BASE_CLASSES =
   'inline-flex items-center justify-center gap-2 rounded-field font-semibold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-50';
@@ -26,6 +26,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: 'min-h-11 px-3 py-2 text-xs',
   md: 'min-h-11 px-3.5 py-2 text-label',
+  // Solo icono: cuadrado de 44 px. El botón necesita `aria-label` y el icono
+  // va a 20 px (18 es la talla de un icono que acompaña a un texto).
+  icon: 'h-11 w-11 shrink-0 p-0',
 };
 
 export function adminButtonClasses({

@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { AdminButton, EmptyState } from '@/components/admin/ui';
+import { ErrorState } from '@/components/admin/ui';
 
 export default function AdminError({
   error,
@@ -22,21 +21,12 @@ export default function AdminError({
     : 'Algo falló al cargar esta sección. Puedes reintentar sin perder la sesión.';
 
   return (
-    <div role="alert" className="mx-auto w-full max-w-lg py-6 lg:py-10">
-      <EmptyState
-        icon={<AlertTriangle size={20} className="text-admin-danger" aria-hidden="true" />}
+    <div className="mx-auto w-full max-w-lg py-6 lg:py-10">
+      <ErrorState
         title="Error en el panel"
         description={descripcion}
         className="break-words"
-        action={
-          <AdminButton
-            variant="primary"
-            icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />}
-            onClick={reset}
-          >
-            Reintentar
-          </AdminButton>
-        }
+        onRetry={reset}
       />
     </div>
   );

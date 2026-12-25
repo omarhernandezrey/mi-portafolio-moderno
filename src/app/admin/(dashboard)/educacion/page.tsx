@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Award, FolderPlus, GraduationCap, Plus, RefreshCw } from 'lucide-react';
-import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, Tabs, TabPanel, PageHeader, EmptyState, RowReorderActions } from '@/components/admin/ui';
+import { Award, FolderPlus, GraduationCap, Plus } from 'lucide-react';
+import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, Tabs, TabPanel, PageHeader, EmptyState, ErrorState, RowReorderActions } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { useToast } from '@/components/ui/Toast';
 import { useReorderableResource } from '@/hooks/useReorderableResource';
@@ -311,16 +311,7 @@ export default function AdminEducacionPage() {
       />
 
       {hayError ? (
-        <EmptyState
-          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
-          title="No se pudo cargar la educación"
-          description={errorCarga}
-          action={
-            <AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>
-              Reintentar
-            </AdminButton>
-          }
-        />
+        <ErrorState title="No se pudo cargar la educación" description={errorCarga} onRetry={cargar} />
       ) : (
         <>
           <Tabs

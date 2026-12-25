@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 // Subir/Bajar son botones de solo icono sueltos (con «Editar/Eliminar» en el menú ⋮),
 // combinación que ningún primitivo cubre: se componen con `AdminButton`.
-import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, adminButtonClasses, PageHeader, EmptyState, RowActionsMenu, RowActionItem } from '@/components/admin/ui';
+import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, adminButtonClasses, PageHeader, EmptyState, ErrorState, RowActionsMenu, RowActionItem } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { useToast } from '@/components/ui/Toast';
 import { ProjectFormDialog, type ProjectFormValues } from '@/components/admin/portfolio/ProjectFormDialog';
@@ -253,16 +253,7 @@ export default function AdminProyectosPage() {
       />
 
       {errorCarga && !loading ? (
-        <EmptyState
-          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
-          title="No se pudieron cargar los proyectos"
-          description={errorCarga}
-          action={
-            <AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>
-              Reintentar
-            </AdminButton>
-          }
-        />
+        <ErrorState title="No se pudieron cargar los proyectos" description={errorCarga} onRetry={cargar} />
       ) : (
         <DataTable
           columns={columns}
@@ -283,14 +274,14 @@ export default function AdminProyectosPage() {
             return (
               <div className="flex items-center gap-2">
                 <AdminButton
-                  className="h-11 w-11 !px-0"
+                  size="icon"
                   onClick={() => handleMover(p, 'arriba')}
                   disabled={indice <= 0 || ocupados.has(p.id)}
                   aria-label={`Subir ${nombre}`}
                   icon={<ArrowUp size={20} aria-hidden="true" className="shrink-0" />}
                 />
                 <AdminButton
-                  className="h-11 w-11 !px-0"
+                  size="icon"
                   onClick={() => handleMover(p, 'abajo')}
                   disabled={indice >= proyectos.length - 1 || ocupados.has(p.id)}
                   aria-label={`Bajar ${nombre}`}
