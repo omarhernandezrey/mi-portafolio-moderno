@@ -23,7 +23,7 @@ import {
   type ContextoHerramientas,
 } from '@/lib/bot/herramientas';
 import { construirSystem } from '@/lib/bot/instrucciones';
-import { mensajeDeEstado } from '@/lib/bot/mensajeEstado';
+import { mensajeDeEstado, tieneContacto } from '@/lib/bot/mensajeEstado';
 import {
   PERFIL_BOT,
   USO_CERO,
@@ -218,6 +218,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
       texto: ajustarTextoFinal(texto, {
         idioma: conv.idioma,
         pidioDatos: estado.pidioDatos,
+        contactoGuardado: tieneContacto(conv),
         regaloDelTurno: estado.regaloEnEsteTurno ? (conv.giftDescription ?? null) : null,
       }),
       estado: 'ok',

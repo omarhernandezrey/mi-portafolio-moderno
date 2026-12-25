@@ -38,6 +38,7 @@ import {
   formatoUsd,
   type ServicioConPrecio,
 } from '@/data/precios';
+import { SI_YA_ESCRIBIO_DATOS, tieneContacto } from '@/lib/bot/mensajeEstado';
 import type { DefinicionHerramienta } from '@/lib/bot/modelo';
 import type { UltimosPrecios } from '@/lib/bot/negociacion';
 import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
@@ -396,7 +397,7 @@ const vacioSchema = z.strictObject({});
 async function pedirDatos(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
   if (!vacioSchema.safeParse(input).success) return fallo('Esta herramienta no lleva parámetros.');
   const { conv } = ctx;
-  if (conv.visitorPhone || conv.visitorEmail) {
+  if (tieneContacto(conv)) {
     return ok(
       'El contacto ya está guardado: no pida datos de nuevo. Responda lo que preguntó el visitante, sin preguntas de cierre.',
     );
@@ -411,7 +412,7 @@ async function pedirDatos(input: unknown, ctx: ContextoHerramientas): Promise<Re
   ctx.estado.pidioDatos = true;
   return ok(
     'Pida ahora, en un solo mensaje y con el motivo (enviar la muestra y que Omar le escriba por WhatsApp), ' +
-      'nombre, celular y correo. Si el visitante ya los escribió, no los pida otra vez: pídale confirmar que Omar le escriba a ese contacto. ' +
+      `nombre, celular y correo. ${SI_YA_ESCRIBIO_DATOS} ` +
       'El servidor añade el aviso de autorización: no escriba ninguno. Llame a guardar_contacto cuando respondan.',
   );
 }

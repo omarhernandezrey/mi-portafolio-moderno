@@ -4,7 +4,15 @@
  */
 import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
 import { PRECIOS_COP, formatoCop } from '@/data/precios';
-import { PERFILES, costoUsd, type ClienteModelo, type PerfilModelo, type RespuestaModelo } from '@/lib/bot/modelo';
+import {
+  PERFILES,
+  PERFIL_BOT,
+  costoUsd,
+  parametrosDePerfil,
+  type ClienteModelo,
+  type PerfilModelo,
+  type RespuestaModelo,
+} from '@/lib/bot/modelo';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import { MAX_LLAMADAS_MODELO, MAX_VUELTAS_HERRAMIENTAS, NOTA_CORRECCION, ejecutarTurno } from '@/lib/bot/turno';
 
@@ -47,8 +55,8 @@ describe('ejecutarTurno', () => {
     expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
     expect(cliente.llamadas).toHaveLength(1);
     const p = cliente.llamadas[0];
-    expect(p.model).toBe('claude-haiku-5-5');
-    expect(p.thinking).toEqual({ type: 'disabled' });
+    expect(p.model).toBe(PERFIL_BOT.id);
+    expect(p.thinking).toEqual(PERFIL_BOT.thinking);
     expect(p.tool_choice).toEqual({ type: 'auto' });
     expect(p).not.toHaveProperty('temperature');
     expect(p).not.toHaveProperty('top_p');
@@ -62,7 +70,7 @@ describe('ejecutarTurno', () => {
     expect(JSON.stringify(p.system)).not.toContain(ctx.conv.id); // nada volátil en el bloque cacheado
     expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens);
     expect(costoUsd(r.uso, r.modelo)).toBeGreaterThan(0);
-    expect(r.modelo).toBe('claude-haiku-5-5');
+    expect(r.modelo).toBe(PERFIL_BOT.id);
   });
 
   it('el estado del negocio se reconstruye desde la conversación', async () => {
@@ -174,10 +182,19 @@ describe('ejecutarTurno', () => {
     expect(r.modelo).toBe('claude-opus-5-5-20261001');
   });
 
-  it('sin perfil: Haiku sin razonamiento y sin output_config', async () => {
+  it('sin perfil: la llamada usa el de producción (PERFIL_BOT)', async () => {
     const { cliente, correr } = await preparar([texto('Hola')]);
     await correr();
+    const { model, max_tokens, thinking, output_config } = cliente.llamadas[0];
+    expect({ model, max_tokens, thinking, output_config }).toEqual(parametrosDePerfil(PERFIL_BOT));
+  });
+
+  it('perfil haiku: sin razonamiento y sin output_config', async () => {
+    const { cliente, correr } = await preparar([texto('Hola')]);
+    await correr({ perfil: PERFILES.haiku });
+    expect(cliente.llamadas[0].model).toBe('claude-haiku-5-5');
     expect(cliente.llamadas[0].max_tokens).toBe(350);
+    expect(cliente.llamadas[0].thinking).toEqual({ type: 'disabled' });
     expect(cliente.llamadas[0]).not.toHaveProperty('output_config');
   });
 
@@ -560,5 +577,30 @@ describe('ejecutarTurno: conversación de varios turnos', () => {
     const { r } = await turno(ctx, [herramienta('pedir_datos', {}), texto('¿Me confirma su celular?')], 'Ana Pérez');
     expect(r.estado).toBe('ok');
     expect(r.texto).not.toContain(AVISO_AUTORIZACION);
+  });
+
+  it('con el contacto guardado el aviso no vuelve: ni al guardarlo, ni por nombrar la autorización, ni por nombrar dos datos (visto contra la API real)', async () => {
+    const ctx = await conAvisoMostrado();
+    const guardado = await turno(
+      ctx,
+      [
+        herramienta('guardar_contacto', { nombre: 'Camilo Prueba', celular: '3205550101' }),
+        texto('Gracias por autorizarlo, Camilo. Omar le escribe por WhatsApp.'),
+      ],
+      'Camilo Prueba, 3205550101',
+    );
+    expect(ctx.repo.leads).toHaveLength(1);
+    expect(guardado.r.texto).toBe('Omar le escribe por WhatsApp.');
+
+    const despues = await turno(
+      ctx,
+      [texto('Con su autorización ya registrada, no falta nada. Omar le escribe al celular que dejó.')],
+      'Sí, autorizo',
+    );
+    expect(despues.r.texto).toBe('Omar le escribe al celular que dejó.');
+
+    const dosDatos = 'Si quiere cambiar el celular o el correo, dígame cuál.';
+    const cambio = await turno(ctx, [texto(dosDatos)], '¿Puedo cambiar un dato?');
+    expect(cambio.r.texto).toBe(dosDatos);
   });
 });

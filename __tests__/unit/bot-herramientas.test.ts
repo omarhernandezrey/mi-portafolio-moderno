@@ -14,6 +14,7 @@ import {
   normalizarNombre,
   resultadoCotizar,
 } from '@/lib/bot/herramientas';
+import { SI_YA_ESCRIBIO_DATOS } from '@/lib/bot/mensajeEstado';
 
 import { ULTIMOS_SINTETICOS, crearContexto, nuevoTurno, type ContextoDePrueba } from '../helpers/bot';
 
@@ -688,6 +689,8 @@ describe('pedir_datos: idempotente', () => {
     expect(ctx.estado.pidioDatos).toBe(true);
     expect(r.contenido).toContain('Pida ahora, en un solo mensaje');
     expect(r.contenido).toContain('pídale confirmar que Omar le escriba a ese contacto');
+    // La misma frase que el «Siguiente paso» del estado: una sola fuente, no pueden contradecirse.
+    expect(r.contenido).toContain(SI_YA_ESCRIBIO_DATOS);
   });
 
   it('con contacto ya guardado: no marca y manda a no pedir de nuevo', async () => {
