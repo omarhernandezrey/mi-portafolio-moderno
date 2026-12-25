@@ -97,10 +97,10 @@ export default async function CalculadoraPage({ params }: Props) {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--background-color)] pt-24 pb-12">
+    <>
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={webAppSchema} />
       <BudgetCalculator />
-    </main>
+    </>
   );
 }
