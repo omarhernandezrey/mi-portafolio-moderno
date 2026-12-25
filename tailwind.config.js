@@ -59,16 +59,13 @@ module.exports = {
         "chart-grid": withAlpha("--chart-grid"),
         "chart-axis": withAlpha("--chart-axis"),
       },
-      // Fuentes optimizadas
+      // Familias del sistema. Salen de las variables de `globals.css`, que a su
+      // vez leen las de `next/font`. Una variable que no existe invalida la
+      // declaración entera, así que aquí no se citan fuentes que no se cargan.
       fontFamily: {
-        sans: [
-          "var(--font-geist-sans)",
-          "Inter",
-          "var(--main-font-family)",
-          "sans-serif",
-        ],
-        mono: ["var(--font-geist-mono)", "Share Tech Mono", "monospace"],
-        main: ["var(--main-font-family)", "Inter", "sans-serif"],
+        sans: ["var(--main-font-family)", "sans-serif"],
+        mono: ["var(--mono-font-family)", "monospace"],
+        main: ["var(--main-font-family)", "sans-serif"],
       },
       // Animaciones mejoradas
       animation: {
