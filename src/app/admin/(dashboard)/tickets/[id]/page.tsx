@@ -1,21 +1,25 @@
 "use client";
 
 import React, { useState, useEffect, use } from 'react';
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowUpRight,
-  CheckCircle2,
-  Loader2,
-  MessageSquare,
-  Send,
-  ShieldCheck,
-  User,
-} from 'lucide-react';
-import Link from 'next/link';
+import { ArrowUpRight, CheckCircle2, Loader2, MessageSquare, Send } from 'lucide-react';
 import { useAdminToast } from '@/hooks/useAdminToast';
 import { adminFetch } from '@/lib/admin/client-fetch';
-import { StatusBadge } from '@/components/admin/ui';
+import {
+  AdminButton,
+  AdminButtonLink,
+  DetailList,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Panel,
+  PriorityBadge,
+  SkeletonRegion,
+  Skeleton,
+  StatusBadge,
+  Textarea,
+  adminButtonClasses,
+} from '@/components/admin/ui';
+import ChatBubble from '@/components/admin/ui/ChatBubble';
 import type { Ticket, TicketMessage } from '@/lib/admin/types';
 
 type TicketDetail = Ticket;
@@ -23,25 +27,6 @@ type TicketDetail = Ticket;
 interface Props {
   params: Promise<{ id: string }>;
 }
-
-const PRIORITY_CONFIG: Record<string, { label: string; className: string }> = {
-  low: {
-    label: 'Baja',
-    className: 'border-admin-success/20 bg-admin-success/10 text-admin-success',
-  },
-  medium: {
-    label: 'Media',
-    className: 'border-admin-warning/20 bg-admin-warning/10 text-admin-warning',
-  },
-  high: {
-    label: 'Alta',
-    className: 'border-accent/20 bg-accent/10 text-accent',
-  },
-  urgent: {
-    label: 'Urgente',
-    className: 'border-admin-danger/20 bg-admin-danger/10 text-admin-danger',
-  },
-};
 
 export default function TicketDetailPage({ params }: Props) {
   const { id } = use(params);
@@ -116,39 +101,34 @@ export default function TicketDetailPage({ params }: Props) {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-card border border-admin-line bg-card-bg px-6 py-5 text-sm text-text-muted">
-          <Loader2 className="animate-spin text-primary" size={22} />
-          Cargando ticket...
-        </div>
-      </div>
+      <SkeletonRegion
+        loading
+        label="el ticket"
+        className="space-y-4 lg:space-y-5"
+        skeleton={
+          <>
+            <PageHeader back={{ href: '/admin/tickets', label: 'Tickets' }} title="Ticket" />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-5">
+              <Skeleton className="h-96 w-full rounded-card" />
+              <Skeleton className="h-48 w-full rounded-card" />
+            </div>
+          </>
+        }
+      >
+        {null}
+      </SkeletonRegion>
     );
   }
 
   if (error || !ticket) {
     return (
-      <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center text-center">
-        <div className="w-full rounded-card border border-admin-line bg-card-bg p-8 shadow-e3">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-card border border-admin-danger/20 bg-admin-danger/10 text-admin-danger">
-            <AlertCircle size={26} />
-          </div>
-          <h1 className="mt-5 text-xl font-bold text-admin-ink">No se pudo abrir el ticket</h1>
-          <p className="mt-2 text-sm text-text-muted">{error || 'Ticket no encontrado'}</p>
-          <Link
-            href="/admin/tickets"
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-field bg-primary px-5 py-2.5 text-sm font-bold text-background transition-all hover:scale-[1.02]"
-          >
-            Volver a tickets
-          </Link>
-        </div>
+      <div className="space-y-4 lg:space-y-5">
+        <PageHeader back={{ href: '/admin/tickets', label: 'Tickets' }} title="No se pudo abrir el ticket" />
+        <ErrorState title="No se pudo abrir el ticket" description={error || 'Ticket no encontrado'} />
       </div>
     );
   }
 
-  const priority = PRIORITY_CONFIG[ticket.priority] || {
-    label: ticket.priority,
-    className: 'border-admin-line bg-admin-raised/50 text-text-muted',
-  };
   const createdLabel = new Date(ticket.created_at).toLocaleDateString('es-CO', {
     day: '2-digit',
     month: 'short',
@@ -164,233 +144,157 @@ export default function TicketDetailPage({ params }: Props) {
   });
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <header className="flex flex-col gap-5 rounded-card border border-admin-line bg-card-bg p-5 shadow-e3 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <Link
-            href="/admin/tickets"
-            aria-label="Volver a tickets"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field border border-admin-line bg-admin-raised/50 p-0 text-text-muted transition-all hover:border-primary/30 hover:text-primary"
-          >
-            <ArrowLeft size={19} />
-          </Link>
-          <div className="min-w-0">
-            <p className="font-mono-label text-2xs text-text-muted">
-              Soporte · #{ticket.id.slice(0, 8)}
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-admin-ink sm:text-3xl">
-              {ticket.title}
-            </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <StatusBadge status={ticket.status} size="sm" />
-              <span
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold ${priority.className}`}
-              >
-                {priority.label}
-              </span>
-              <span className="text-2xs font-medium text-text-muted">
-                Actualizado {updatedLabel}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {canWrite && (
-          <button
-            type="button"
-            onClick={() => handleUpdateStatus(ticket.status === 'closed' ? 'open' : 'closed')}
-            className={`inline-flex items-center justify-center gap-2 self-start rounded-field border px-4 py-2.5 text-xs font-bold transition-all ${
-              ticket.status === 'closed'
-                ? 'border-admin-info/20 bg-admin-info/10 text-admin-info hover:bg-admin-info/20'
-                : 'border-admin-success/20 bg-admin-success/10 text-admin-success hover:bg-admin-success/20'
-            }`}
-          >
-            {ticket.status === 'closed' ? (
-              <>
-                <ArrowUpRight size={14} /> Reabrir ticket
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={14} /> Cerrar ticket
-              </>
-            )}
-          </button>
-        )}
-      </header>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="flex h-[68vh] min-h-[520px] max-h-[760px] flex-col overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
-          <div className="flex items-center justify-between border-b border-admin-line px-4 py-3.5 sm:px-5">
-            <div className="flex items-center gap-2 text-sm font-bold text-admin-ink">
-              <MessageSquare size={16} className="text-primary" />
-              Conversación
-              <span className="rounded-full border border-admin-line bg-admin-raised/50 px-2 py-0.5 font-mono-label text-2xs text-text-muted">
-                {messages.length}
-              </span>
-            </div>
-            <span className="hidden font-mono-label text-2xs text-text-muted sm:block">
-              Hilo de soporte
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader
+        back={{ href: '/admin/tickets', label: 'Tickets' }}
+        title={ticket.title}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <StatusBadge status={ticket.status} size="sm" />
+            <PriorityBadge priority={ticket.priority} />
+            <span className="admin-num">#{ticket.id.slice(0, 8)}</span>
+            <span>
+              Actualizado <span className="admin-num">{updatedLabel}</span>
             </span>
-          </div>
+          </span>
+        }
+        actions={
+          canWrite ? (
+            <AdminButton
+              type="button"
+              onClick={() => handleUpdateStatus(ticket.status === 'closed' ? 'open' : 'closed')}
+              icon={
+                ticket.status === 'closed' ? (
+                  <ArrowUpRight size={18} className="shrink-0" />
+                ) : (
+                  <CheckCircle2 size={18} className="shrink-0" />
+                )
+              }
+            >
+              {ticket.status === 'closed' ? 'Reabrir ticket' : 'Cerrar ticket'}
+            </AdminButton>
+          ) : undefined
+        }
+      />
 
-          <div
-            className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
-            role="log"
-            aria-live="polite"
-            aria-label="Mensajes del ticket"
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5">
+        <div className="min-w-0">
+          <Panel
+            title="Conversación"
+            description={`${messages.length} ${messages.length === 1 ? 'mensaje' : 'mensajes'} en el hilo de soporte.`}
+            padding="none"
           >
-            {messages.length === 0 ? (
-              <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 text-center">
-                <MessageSquare size={32} className="text-text-muted" />
-                <p className="text-sm font-bold text-admin-ink">Sin mensajes todavía</p>
-                <p className="max-w-xs text-xs font-medium leading-relaxed text-text-muted">
-                  La conversación con el cliente aparecerá aquí.
-                </p>
-              </div>
-            ) : (
-              messages.map((msg) => {
-                const isAdmin = msg.sender === 'admin';
-                return (
-                  <div key={msg.id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>
-                    <div
-                      className={`max-w-[85%] rounded-card border px-4 py-3 ${
-                        isAdmin
-                          ? 'rounded-br-md border-primary/20 bg-primary/10'
-                          : 'rounded-bl-md border-admin-line bg-admin-bg'
-                      }`}
-                    >
-                      <div
-                        className={`mb-1.5 flex items-center gap-1.5 font-mono-label text-2xs ${
-                          isAdmin ? 'text-primary' : 'text-text-muted'
-                        }`}
-                      >
-                        {isAdmin ? <ShieldCheck size={12} /> : <User size={12} />}
-                        {isAdmin ? 'Omar Hernández' : ticket.lead?.name || 'Cliente'}
-                      </div>
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-admin-ink">
-                        {msg.content}
-                      </p>
-                      <div className="mt-2 text-right font-mono text-2xs text-text-muted">
-                        {new Date(msg.created_at).toLocaleTimeString('es-CO', {
+            <div
+              className="max-h-[60vh] min-h-48 space-y-4 overflow-y-auto p-4 md:p-5"
+              role="log"
+              aria-live="polite"
+              aria-label="Mensajes del ticket"
+            >
+              {messages.length === 0 ? (
+                <EmptyState
+                  icon={<MessageSquare size={20} aria-hidden="true" />}
+                  title="Sin mensajes todavía"
+                  description="La conversación con el cliente aparecerá aquí."
+                />
+              ) : (
+                messages.map((msg) => {
+                  const isAdmin = msg.sender === 'admin';
+                  return (
+                    <div key={msg.id} className="[&>div>div:last-child]:whitespace-pre-wrap [&>div>div:last-child]:break-words">
+                      <ChatBubble
+                        role={isAdmin ? 'admin' : 'client'}
+                        senderName={isAdmin ? 'Omar Hernández' : ticket.lead?.name || 'Cliente'}
+                        content={msg.content}
+                        timestamp={new Date(msg.created_at).toLocaleTimeString('es-CO', {
                           hour: '2-digit',
                           minute: '2-digit',
                           timeZone: 'America/Bogota',
                         })}
-                      </div>
+                      />
                     </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {ticket.status !== 'closed' && canWrite ? (
-            <div className="border-t border-admin-line bg-admin-bg/40 p-3 sm:p-4">
-              <form onSubmit={handleSendMessage} className="flex items-end gap-2">
-                <textarea
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Escribe una respuesta..."
-                  aria-label="Escribe una respuesta"
-                  className="min-h-[52px] max-h-[160px] flex-1 resize-none rounded-field border border-admin-line bg-card-bg px-3.5 py-3 text-sm text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSendMessage(e);
-                    }
-                  }}
-                />
-                <button
-                  type="submit"
-                  disabled={sending || !newMessage.trim()}
-                  aria-label="Enviar respuesta"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-field bg-primary p-0 font-bold text-background transition-all hover:scale-[1.03] active:scale-95 disabled:pointer-events-none disabled:opacity-50"
-                >
-                  {sending ? <Loader2 className="animate-spin" size={20} /> : <Send size={20} />}
-                </button>
-              </form>
+                  );
+                })
+              )}
             </div>
-          ) : (
-            <div className="border-t border-admin-line px-5 py-3 text-center text-2xs font-medium text-text-muted">
-              {ticket.status === 'closed'
-                ? 'Este ticket está cerrado. Reábrelo para responder.'
-                : 'No tienes permisos para responder en este ticket.'}
-            </div>
-          )}
-        </section>
 
-        <aside className="space-y-4">
-          <section className="rounded-card border border-admin-line bg-card-bg p-5 shadow-e3">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-admin-ink">
-              <AlertCircle size={16} className="text-primary" />
-              Detalles del ticket
-            </h2>
-            <dl className="mt-5 space-y-3 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-text-muted">Estado</dt>
-                <dd>
-                  <StatusBadge status={ticket.status} size="sm" />
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-text-muted">Prioridad</dt>
-                <dd>
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold ${priority.className}`}
+            {ticket.status !== 'closed' && canWrite ? (
+              <div className="border-t border-admin-line p-3 md:p-4">
+                <form onSubmit={handleSendMessage} className="flex items-end gap-2">
+                  <Textarea
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Escribe una respuesta..."
+                    aria-label="Escribe una respuesta"
+                    rows={2}
+                    containerClassName="min-w-0 flex-1"
+                    className="max-h-40 resize-none"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendMessage(e);
+                      }
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={sending || !newMessage.trim()}
+                    aria-label="Enviar respuesta"
+                    className={adminButtonClasses({ variant: 'primary', className: 'h-11 w-11 shrink-0 px-0' })}
                   >
-                    {priority.label}
-                  </span>
-                </dd>
+                    {sending ? (
+                      <Loader2 className="animate-spin" size={20} aria-hidden="true" />
+                    ) : (
+                      <Send size={20} aria-hidden="true" />
+                    )}
+                  </button>
+                </form>
               </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-text-muted">Creado</dt>
-                <dd className="text-right font-medium text-admin-ink">{createdLabel}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-text-muted">Actualizado</dt>
-                <dd className="text-right font-medium text-admin-ink">{updatedLabel}</dd>
-              </div>
-            </dl>
-          </section>
+            ) : (
+              <p className="border-t border-admin-line px-4 py-3 text-center text-xs text-text-muted md:px-5">
+                {ticket.status === 'closed'
+                  ? 'Este ticket está cerrado. Reábrelo para responder.'
+                  : 'No tienes permisos para responder en este ticket.'}
+              </p>
+            )}
+          </Panel>
+        </div>
+
+        <div className="min-w-0 space-y-4 lg:space-y-5">
+          <Panel title="Detalles del ticket" padding="none">
+            <DetailList
+              items={[
+                { label: 'Estado', value: <StatusBadge status={ticket.status} size="sm" /> },
+                { label: 'Prioridad', value: <PriorityBadge priority={ticket.priority} /> },
+                { label: 'Creado', value: <span className="admin-num">{createdLabel}</span> },
+                { label: 'Actualizado', value: <span className="admin-num">{updatedLabel}</span> },
+              ]}
+            />
+          </Panel>
 
           {ticket.lead && (
-            <section className="rounded-card border border-admin-line bg-card-bg p-5 shadow-e3">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-admin-ink">
-                <User size={16} className="text-primary" />
-                Cliente
-              </h2>
-              <div className="mt-5">
-                <p className="font-bold text-admin-ink">{ticket.lead.name || 'Sin nombre'}</p>
-                {ticket.lead.email && (
-                  <p className="mt-1 break-all text-xs text-text-muted">{ticket.lead.email}</p>
-                )}
-              </div>
-              <div className="mt-4 space-y-3 text-xs">
-                {ticket.lead.company && (
-                  <div>
-                    <span className="block text-text-muted">Empresa</span>
-                    <span className="mt-0.5 block font-medium text-admin-ink">{ticket.lead.company}</span>
-                  </div>
-                )}
-                {ticket.lead.service_requested && (
-                  <div>
-                    <span className="block text-text-muted">Servicio contratado</span>
-                    <span className="mt-0.5 block font-medium text-primary">{ticket.lead.service_requested}</span>
-                  </div>
-                )}
-              </div>
+            <Panel title="Cliente" padding="none">
+              <DetailList
+                items={[
+                  { label: 'Nombre', value: ticket.lead.name || 'Sin nombre' },
+                  { label: 'Correo', value: ticket.lead.email ? <span className="break-all">{ticket.lead.email}</span> : null },
+                  { label: 'Empresa', value: ticket.lead.company },
+                  { label: 'Servicio contratado', value: ticket.lead.service_requested },
+                ]}
+              />
               {ticket.lead.id && (
-                <Link
-                  href={`/admin/leads/${ticket.lead.id}`}
-                  className="mt-5 flex items-center justify-center gap-2 rounded-field border border-admin-line bg-admin-raised/50 py-2.5 text-xs font-bold text-admin-ink transition-all hover:border-primary/30 hover:text-primary"
-                >
-                  Ver perfil completo
-                  <ArrowUpRight size={14} />
-                </Link>
+                <div className="border-t border-admin-line p-3 md:p-4">
+                  <AdminButtonLink
+                    href={`/admin/leads/${ticket.lead.id}`}
+                    className="w-full"
+                    icon={<ArrowUpRight size={18} className="shrink-0" />}
+                  >
+                    Ver perfil completo
+                  </AdminButtonLink>
+                </div>
               )}
-            </section>
+            </Panel>
           )}
-        </aside>
+        </div>
       </div>
     </div>
   );
