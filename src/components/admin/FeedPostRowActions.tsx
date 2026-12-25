@@ -58,7 +58,7 @@ export default function FeedPostRowActions({
   };
 
   if (!canWrite) {
-    return <span className="text-3xs text-text-muted/40 font-black uppercase tracking-widest">Solo lectura</span>;
+    return <span className="text-2xs text-text-muted font-semibold uppercase tracking-[0.06em]">Solo lectura</span>;
   }
 
   return (
@@ -74,7 +74,7 @@ export default function FeedPostRowActions({
         disabled={loading !== null}
         title={status === "published" ? "Ocultar" : "Publicar"}
         aria-label={status === "published" ? "Ocultar publicación" : "Publicar publicación"}
-        className="w-9 h-9 rounded-lg p-0 bg-white/5 border border-white/10 flex items-center justify-center text-text-muted hover:text-white-custom hover:border-primary/30 transition-all disabled:opacity-50"
+        className="w-9 h-9 rounded-field p-0 bg-admin-raised/50 border border-admin-line flex items-center justify-center text-text-muted hover:text-admin-ink hover:border-primary/30 transition-all disabled:opacity-50"
       >
         {loading === "status" ? <Loader2 size={14} className="animate-spin" /> : status === "published" ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
@@ -85,8 +85,8 @@ export default function FeedPostRowActions({
           disabled={loading !== null}
           title={pinned ? "Desfijar" : "Fijar"}
           aria-label={pinned ? "Desfijar publicación" : "Fijar publicación"}
-          className={`w-9 h-9 rounded-lg p-0 border flex items-center justify-center transition-all disabled:opacity-50 ${
-            pinned ? "bg-primary/10 border-primary/30 text-primary" : "bg-white/5 border-white/10 text-text-muted hover:text-white-custom hover:border-primary/30"
+          className={`w-9 h-9 rounded-field p-0 border flex items-center justify-center transition-all disabled:opacity-50 ${
+            pinned ? "bg-primary/10 border-primary/30 text-primary" : "bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink hover:border-primary/30"
           }`}
         >
           {loading === "pin" ? <Loader2 size={14} className="animate-spin" /> : pinned ? <PinOff size={14} /> : <Pin size={14} />}
@@ -99,7 +99,7 @@ export default function FeedPostRowActions({
           disabled={loading !== null}
           title="Eliminar"
           aria-label="Eliminar publicación"
-          className="w-9 h-9 rounded-lg p-0 bg-white/5 border border-white/10 flex items-center justify-center text-admin-danger hover:bg-admin-danger/10 hover:border-admin-danger/30 transition-all disabled:opacity-50"
+          className="w-9 h-9 rounded-field p-0 bg-admin-raised/50 border border-admin-line flex items-center justify-center text-admin-danger hover:bg-admin-danger/10 hover:border-admin-danger/30 transition-all disabled:opacity-50"
         >
           {loading === "delete" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
         </button>

@@ -121,7 +121,7 @@ export default function TimerPage() {
         description="Horas facturables por proyecto, con el reloj corriendo en tiempo real."
         actions={
           <>
-            <span className="inline-flex items-center gap-2 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2 font-mono-label text-4xs text-text-muted">
+            <span className="inline-flex items-center gap-2 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-2 font-mono-label text-2xs text-text-muted">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
               En línea
             </span>
@@ -139,7 +139,7 @@ export default function TimerPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
@@ -147,9 +147,9 @@ export default function TimerPage() {
       )}
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <section className="space-y-5 rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 xl:col-span-5">
+        <section className="space-y-5 rounded-card border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 xl:col-span-5">
           <div>
-            <h2 className="mb-5 flex items-center gap-2 font-mono-label text-4xs text-primary">
+            <h2 className="mb-5 flex items-center gap-2 font-mono-label text-2xs text-primary">
               <Zap size={13} />
               Nueva sesión
             </h2>
@@ -158,7 +158,7 @@ export default function TimerPage() {
               <div className="space-y-2">
                 <label
                   htmlFor="timer-lead"
-                  className="ml-0.5 block text-3xs font-bold uppercase tracking-wider text-text-muted"
+                  className="ml-0.5 block text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted"
                 >
                   Cliente o proyecto
                 </label>
@@ -167,7 +167,7 @@ export default function TimerPage() {
                     id="timer-lead"
                     value={selectedLead}
                     onChange={(event) => setSelectedLead(event.target.value)}
-                    className="w-full appearance-none rounded-xl border border-admin-line bg-admin-bg/60 px-4 py-3 text-sm font-medium text-admin-ink outline-none transition-colors focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+                    className="w-full appearance-none rounded-field border border-admin-line bg-admin-bg/60 px-4 py-3 text-sm font-medium text-admin-ink outline-none transition-colors focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
                   >
                     <option value="">Seleccionar cliente...</option>
                     {leads.map((lead) => (
@@ -179,7 +179,7 @@ export default function TimerPage() {
                   </select>
                   <ChevronRight
                     size={15}
-                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-text-muted/50"
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-text-muted"
                   />
                 </div>
               </div>
@@ -187,7 +187,7 @@ export default function TimerPage() {
               <div className="space-y-2">
                 <label
                   htmlFor="timer-description"
-                  className="ml-0.5 block text-3xs font-bold uppercase tracking-wider text-text-muted"
+                  className="ml-0.5 block text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted"
                 >
                   Objetivo de la actividad
                 </label>
@@ -197,7 +197,7 @@ export default function TimerPage() {
                   placeholder="Ej: Optimización de performance React..."
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  className="w-full rounded-xl border border-admin-line bg-admin-bg/60 px-4 py-3 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-text-muted/40 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+                  className="w-full rounded-field border border-admin-line bg-admin-bg/60 px-4 py-3 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
                 />
               </div>
 
@@ -220,12 +220,12 @@ export default function TimerPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-dashed border-admin-line bg-admin-raised/30 p-4">
-            <div className="mb-2 flex items-center gap-2 font-mono-label text-4xs text-text-muted/60">
+          <div className="rounded-field border border-dashed border-admin-line bg-admin-raised/30 p-4">
+            <div className="mb-2 flex items-center gap-2 font-mono-label text-2xs text-text-muted">
               <Activity size={11} />
               Tip de productividad
             </div>
-            <p className="text-2xs font-medium leading-relaxed text-text-muted/70">
+            <p className="text-2xs font-medium leading-relaxed text-text-muted">
               &ldquo;El enfoque profundo de 90 minutos maximiza la calidad del
               código Next.js.&rdquo;
             </p>
@@ -234,17 +234,17 @@ export default function TimerPage() {
 
         <section className="space-y-3 xl:col-span-7">
           <div className="flex items-center justify-between px-1">
-            <h2 className="flex items-center gap-2 font-mono-label text-4xs text-text-muted/60">
+            <h2 className="flex items-center gap-2 font-mono-label text-2xs text-text-muted">
               <Layout size={13} />
               Operaciones en curso
             </h2>
-            <span className="font-mono-label text-4xs text-primary/70">
+            <span className="font-mono-label text-2xs text-primary">
               {activeEntries.length} activas
             </span>
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-3 rounded-2xl border border-admin-line bg-card-bg p-12 text-xs font-medium text-text-muted">
+            <div className="flex items-center justify-center gap-3 rounded-card border border-admin-line bg-card-bg p-12 text-xs font-medium text-text-muted">
               <RefreshCw size={16} className="animate-spin text-primary" />
               Cargando timers...
             </div>
@@ -260,11 +260,11 @@ export default function TimerPage() {
               {activeEntries.map((entry) => (
                 <article
                   key={entry.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-card-bg p-4 shadow-e3 sm:p-5"
+                  className="flex items-center justify-between gap-3 rounded-card border border-primary/20 bg-card-bg p-4 shadow-e3 sm:p-5"
                 >
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-                      <span className="absolute inset-0 animate-ping rounded-xl bg-primary/20 opacity-20" />
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-field border border-primary/20 bg-primary/10">
+                      <span className="absolute inset-0 animate-ping rounded-field bg-primary/20 opacity-20" />
                       <Activity className="relative text-primary" size={20} />
                     </div>
                     <div className="min-w-0">
@@ -272,14 +272,14 @@ export default function TimerPage() {
                         <p className="truncate text-sm font-bold text-admin-ink">
                           {entry.leads?.name || 'Procesando...'}
                         </p>
-                        <span className="rounded-md border border-admin-line bg-white/[0.04] px-2 py-0.5 font-mono-label text-4xs text-text-muted">
+                        <span className="rounded-chip border border-admin-line bg-admin-raised/50 px-2 py-0.5 font-mono-label text-2xs text-text-muted">
                           {entry.leads?.company || 'Freelance'}
                         </span>
                       </div>
                       <p className="mt-1 truncate text-xs font-medium text-text-muted">
                         {entry.description || 'Tarea sin descripción técnica'}
                       </p>
-                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/5 px-2.5 py-1 font-mono-label text-4xs text-primary/70">
+                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/5 px-2.5 py-1 font-mono-label text-2xs text-primary">
                         <Clock size={10} />
                         Inicio:{' '}
                         {new Date(entry.started_at).toLocaleTimeString('es-CO', {
@@ -295,7 +295,7 @@ export default function TimerPage() {
                     onClick={() => handleStop(entry.id)}
                     disabled={busy !== null}
                     aria-label={`Detener timer de ${entry.leads?.name || 'la tarea'}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-admin-danger/30 bg-admin-danger/10 p-0 text-admin-danger transition-colors hover:bg-admin-danger hover:text-white disabled:pointer-events-none disabled:opacity-50 sm:h-12 sm:w-12"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-admin-danger/30 bg-admin-danger/10 p-0 text-admin-danger transition-colors hover:bg-admin-danger hover:text-admin-ink disabled:pointer-events-none disabled:opacity-50 sm:h-12 sm:w-12"
                   >
                     {busy === entry.id ? (
                       <Loader2 size={18} className="animate-spin" />

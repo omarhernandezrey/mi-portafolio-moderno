@@ -171,37 +171,37 @@ export default async function AdminInvoicesPage() {
           invoices.map((invoice) => (
             <article
               key={invoice.id}
-              className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3"
+              className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-bold text-admin-ink">
                     {invoice.number}
                   </p>
-                  <p className="font-mono-label text-4xs text-text-muted/50">
+                  <p className="font-mono-label text-2xs text-text-muted">
                     ID: {invoice.id.substring(0, 8)}
                   </p>
                 </div>
                 <StatusBadge status={invoice.status} size="sm" />
               </div>
 
-              <div className="mt-3 rounded-xl border border-admin-line bg-admin-raised/40 p-3">
+              <div className="mt-3 rounded-field border border-admin-line bg-admin-raised/40 p-3">
                 <p className="text-xs font-bold text-admin-ink">
                   {invoice.lead?.name || 'Sin cliente'}
                 </p>
                 {invoice.lead?.company && (
-                  <p className="text-3xs text-text-muted/60">
+                  <p className="text-2xs text-text-muted">
                     {invoice.lead.company}
                   </p>
                 )}
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="flex items-center gap-1.5 font-mono-label text-4xs text-text-muted/50">
+                <span className="flex items-center gap-1.5 font-mono-label text-2xs text-text-muted">
                   <Calendar size={10} />
                   Vence {formatDate(invoice.due_date)}
                 </span>
-                <span className="text-sm font-black text-admin-success">
+                <span className="text-sm font-bold text-admin-success">
                   {formatMoney(invoice.total, invoice.currency)}
                 </span>
               </div>
@@ -211,7 +211,7 @@ export default async function AdminInvoicesPage() {
                   href={`${serverEnv.SUPABASE_URL}/storage/v1/object/public/invoices/${invoice.pdf_url}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-primary/20 bg-primary/10 px-3 py-2.5 text-2xs font-bold text-primary transition-colors hover:bg-primary/15"
+                  className="mt-3 flex items-center justify-center gap-1.5 rounded-field border border-primary/20 bg-primary/10 px-3 py-2.5 text-2xs font-bold text-primary transition-colors hover:bg-primary/15"
                 >
                   <Download size={14} />
                   Descargar PDF
@@ -228,27 +228,27 @@ export default async function AdminInvoicesPage() {
         )}
       </div>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3 lg:block">
+      <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left">
             <thead>
-              <tr className="border-b border-admin-line bg-white/[0.02]">
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+              <tr className="border-b border-admin-line bg-admin-raised/30">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Nro. factura
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Cliente
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Vencimiento
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Total
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Estado
                 </th>
-                <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 text-right font-mono-label text-2xs text-text-muted">
                   PDF
                 </th>
               </tr>
@@ -258,13 +258,13 @@ export default async function AdminInvoicesPage() {
                 invoices.map((invoice) => (
                   <tr
                     key={invoice.id}
-                    className="group transition-colors hover:bg-white/[0.03]"
+                    className="group transition-colors hover:bg-admin-raised/60"
                   >
                     <td className="px-5 py-4">
                       <p className="text-sm font-bold text-admin-ink transition-colors group-hover:text-primary">
                         {invoice.number}
                       </p>
-                      <p className="font-mono-label text-4xs text-text-muted/50">
+                      <p className="font-mono-label text-2xs text-text-muted">
                         ID: {invoice.id.substring(0, 8)}
                       </p>
                     </td>
@@ -272,17 +272,17 @@ export default async function AdminInvoicesPage() {
                       <p className="text-xs font-semibold text-admin-ink">
                         {invoice.lead?.name || 'Sin cliente'}
                       </p>
-                      <p className="text-3xs text-text-muted/60">
+                      <p className="text-2xs text-text-muted">
                         {invoice.lead?.company || '—'}
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-5 py-4">
-                      <span className="flex items-center gap-1.5 text-3xs font-medium text-text-muted">
+                      <span className="flex items-center gap-1.5 text-2xs font-medium text-text-muted">
                         <Calendar size={10} />
                         {formatDate(invoice.due_date)}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-sm font-black text-admin-success">
+                    <td className="whitespace-nowrap px-5 py-4 text-sm font-bold text-admin-success">
                       {formatMoney(invoice.total, invoice.currency)}
                     </td>
                     <td className="px-5 py-4">
@@ -295,12 +295,12 @@ export default async function AdminInvoicesPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Descargar factura ${invoice.number}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary transition-colors hover:bg-primary/15"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-field border border-primary/20 bg-primary/10 text-primary transition-colors hover:bg-primary/15"
                         >
                           <Download size={14} />
                         </a>
                       ) : (
-                        <span className="text-3xs text-text-muted/30">—</span>
+                        <span className="text-2xs text-text-muted">—</span>
                       )}
                     </td>
                   </tr>

@@ -78,13 +78,13 @@ export default function NewTicketPage() {
         <ArrowLeft size={18} /> Volver a Tickets
       </Link>
 
-      <div className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 lg:p-8">
+      <div className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 lg:p-8">
         <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div className="p-2 sm:p-3 bg-primary/10 rounded-xl sm:rounded-2xl text-primary">
+          <div className="p-2 sm:p-3 bg-primary/10 rounded-field sm:rounded-card text-primary">
             <Ticket size={28} />
           </div>
           <div>
-            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-medium text-admin-ink">Nuevo Ticket</h1>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-medium text-admin-ink">Nuevo Ticket</h1>
             <p className="text-xs sm:text-sm text-text-muted">Registra un nuevo requerimiento de soporte.</p>
           </div>
         </div>
@@ -93,7 +93,7 @@ export default function NewTicketPage() {
           <div>
             <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Cliente / Lead (Opcional)</label>
             <select 
-              className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
+              className="w-full bg-admin-bg border border-admin-line rounded-field sm:rounded-card p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
               value={formData.lead_id}
               onChange={(e) => setFormData({...formData, lead_id: e.target.value})}
             >
@@ -109,7 +109,7 @@ export default function NewTicketPage() {
             <input 
               type="text"
               required
-              className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm placeholder:text-text-muted/50"
+              className="w-full bg-admin-bg border border-admin-line rounded-field sm:rounded-card p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm placeholder:text-admin-muted/70"
               placeholder="Ej: Error en pasarela de pagos"
               value={formData.title}
               onChange={(e) => setFormData({...formData, title: e.target.value})}
@@ -124,7 +124,7 @@ export default function NewTicketPage() {
                   key={p}
                   type="button"
                   onClick={() => setFormData({...formData, priority: p})}
-                  className={`py-2 sm:py-3 rounded-lg sm:rounded-xl text-3xs sm:text-xs font-bold uppercase transition-all border ${
+                  className={`py-2 sm:py-3 rounded-field sm:rounded-field text-2xs sm:text-xs font-semibold uppercase transition-all border ${
                     formData.priority === p 
                       ? 'bg-primary text-background border-primary' 
                       : 'bg-transparent text-text-muted border-admin-line hover:border-primary/50'
@@ -140,7 +140,7 @@ export default function NewTicketPage() {
             <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Descripción del problema *</label>
             <textarea 
               required
-              className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 min-h-[120px] sm:min-h-[150px] text-admin-ink text-sm placeholder:text-text-muted/50 resize-none"
+              className="w-full bg-admin-bg border border-admin-line rounded-field sm:rounded-card p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 min-h-[120px] sm:min-h-[150px] text-admin-ink text-sm placeholder:text-admin-muted/70 resize-none"
               placeholder="Describe detalladamente el requerimiento..."
               value={formData.content}
               onChange={(e) => setFormData({...formData, content: e.target.value})}
@@ -150,7 +150,7 @@ export default function NewTicketPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 sm:py-4 bg-primary text-background rounded-xl sm:rounded-2xl font-black flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-primary/20 text-sm"
+            className="w-full py-3 sm:py-4 bg-primary text-background rounded-field sm:rounded-card font-bold flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 shadow-e2 text-sm"
           >
             {submitting ? <Loader2 className="animate-spin" size={20} /> : <>Crear Ticket <Send size={19} /></>}
           </button>

@@ -95,8 +95,8 @@ export default function SecurityPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono-label text-4xs text-primary/80">Seguridad</p>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-admin-ink sm:text-3xl">
+        <p className="font-mono-label text-2xs text-primary">Seguridad</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-admin-ink sm:text-3xl">
           Verificación en dos pasos
         </h1>
         <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-text-muted">
@@ -112,7 +112,7 @@ export default function SecurityPage() {
       ) : factorVerificado ? (
         <AdminCard className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-admin-success/20 bg-admin-success/10 text-admin-success">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field border border-admin-success/20 bg-admin-success/10 text-admin-success">
               <ShieldCheck size={20} />
             </div>
             <div>
@@ -130,7 +130,7 @@ export default function SecurityPage() {
       ) : enrolamiento ? (
         <AdminCard className="space-y-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field border border-primary/20 bg-primary/10 text-primary">
               <ShieldPlus size={20} />
             </div>
             <div>
@@ -141,12 +141,12 @@ export default function SecurityPage() {
             </div>
           </div>
 
-          <div className="flex justify-center rounded-xl border border-admin-line bg-white p-4">
+          <div className="flex justify-center rounded-field border border-admin-line bg-white p-4">
             {/* eslint-disable-next-line @next/next/no-img-element -- data URI de Supabase, no un recurso de /public */}
             <img src={enrolamiento.qrCode} alt="Código QR para activar la verificación en dos pasos" className="h-44 w-44" />
           </div>
 
-          <p className="text-center font-mono text-xs text-text-muted/70">
+          <p className="text-center font-mono text-xs text-text-muted">
             ¿No puedes escanear? Clave manual: <span className="text-admin-ink">{enrolamiento.secret}</span>
           </p>
 
@@ -165,7 +165,7 @@ export default function SecurityPage() {
                 value={codigo}
                 onChange={(event) => setCodigo(event.target.value.replace(/\D/g, ''))}
                 autoFocus
-                className="w-full rounded-xl border border-admin-line bg-admin-bg/60 py-3.5 pl-11 pr-4 text-center text-lg font-bold tracking-[0.5em] text-admin-ink outline-none transition-colors placeholder:text-text-muted/40 focus:border-primary/45 focus:ring-4 focus:ring-primary/10"
+                className="w-full rounded-field border border-admin-line bg-admin-bg/60 py-3.5 pl-11 pr-4 text-center text-lg font-bold tracking-[0.06em] text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/45 focus:ring-4 focus:ring-primary/10"
               />
             </div>
             <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -189,7 +189,7 @@ export default function SecurityPage() {
       ) : (
         <AdminCard className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-admin-line bg-white/[0.03] text-text-muted">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 text-text-muted">
               <ShieldOff size={20} />
             </div>
             <div>
@@ -209,7 +209,7 @@ export default function SecurityPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium leading-relaxed text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium leading-relaxed text-admin-danger"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>

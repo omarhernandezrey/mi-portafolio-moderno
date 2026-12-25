@@ -218,7 +218,7 @@ export default function AdminWebhooksPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
@@ -261,12 +261,12 @@ export default function AdminWebhooksPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
         <div className="space-y-4 lg:col-span-2">
-          <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
+          <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
             <div className="flex items-center justify-between border-b border-admin-line p-4 sm:p-5">
               <h2 className="text-sm font-bold text-admin-ink">
                 Endpoints registrados
               </h2>
-              <span className="font-mono-label text-4xs text-text-muted/60">
+              <span className="font-mono-label text-2xs text-text-muted">
                 {activeCount}/{webhooks.length} activos
               </span>
             </div>
@@ -302,12 +302,12 @@ export default function AdminWebhooksPage() {
                   return (
                     <article
                       key={webhook.id}
-                      className="p-4 transition-colors hover:bg-white/[0.02] sm:p-5"
+                      className="p-4 transition-colors hover:bg-admin-raised/60 sm:p-5"
                     >
                       <div className="mb-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                         <div className="flex min-w-0 flex-1 items-start gap-3">
                           <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-field border ${
                               webhook.active
                                 ? 'border-admin-success/20 bg-admin-success/10 text-admin-success'
                                 : 'border-admin-danger/20 bg-admin-danger/10 text-admin-danger'
@@ -319,25 +319,25 @@ export default function AdminWebhooksPage() {
                             <p className="truncate text-sm font-bold text-admin-ink">
                               {webhook.url}
                             </p>
-                            <p className="mt-0.5 font-mono text-3xs text-text-muted/50">
+                            <p className="mt-0.5 font-mono text-2xs text-text-muted">
                               ID: {webhook.id.split('-')[0]}
                             </p>
                             <div className="mt-1.5 flex flex-wrap items-center gap-2">
                               {webhook.active ? (
-                                <span className="flex items-center gap-1 font-mono-label text-4xs text-admin-success">
+                                <span className="flex items-center gap-1 font-mono-label text-2xs text-admin-success">
                                   <CheckCircle size={9} />
                                   Activo
                                 </span>
                               ) : (
-                                <span className="flex items-center gap-1 font-mono-label text-4xs text-admin-danger">
+                                <span className="flex items-center gap-1 font-mono-label text-2xs text-admin-danger">
                                   <XCircle size={9} />
                                   Inactivo
                                 </span>
                               )}
-                              <span className="text-4xs text-text-muted/30">
+                              <span className="text-2xs text-text-muted">
                                 •
                               </span>
-                              <span className="flex items-center gap-1 text-4xs text-text-muted/50">
+                              <span className="flex items-center gap-1 text-2xs text-text-muted">
                                 <Clock size={9} />
                                 {getTimeAgo(webhook.created_at)}
                               </span>
@@ -370,7 +370,7 @@ export default function AdminWebhooksPage() {
                                 ? 'Desactivar webhook'
                                 : 'Activar webhook'
                             }
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03] p-0 text-text-muted/70 transition-colors hover:border-primary/30 hover:text-admin-ink disabled:opacity-40"
+                            className="flex h-9 w-9 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 p-0 text-text-muted transition-colors hover:border-primary/30 hover:text-admin-ink disabled:opacity-40"
                           >
                             {toggling === webhook.id ? (
                               <Loader2 size={16} className="animate-spin" />
@@ -392,7 +392,7 @@ export default function AdminWebhooksPage() {
                             disabled={deleting === webhook.id}
                             title="Eliminar webhook"
                             aria-label="Eliminar webhook"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03] p-0 text-admin-danger/60 transition-colors hover:border-admin-danger/30 hover:bg-admin-danger/10 hover:text-admin-danger disabled:opacity-40"
+                            className="flex h-9 w-9 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 p-0 text-admin-danger/60 transition-colors hover:border-admin-danger/30 hover:bg-admin-danger/10 hover:text-admin-danger disabled:opacity-40"
                           >
                             {deleting === webhook.id ? (
                               <Loader2 size={16} className="animate-spin" />
@@ -407,21 +407,21 @@ export default function AdminWebhooksPage() {
                         {webhook.events.map((event) => (
                           <span
                             key={event}
-                            className="rounded-md border border-admin-line bg-admin-bg px-2 py-0.5 font-mono-label text-4xs text-primary"
+                            className="rounded-chip border border-admin-line bg-admin-bg px-2 py-0.5 font-mono-label text-2xs text-primary"
                           >
                             {event}
                           </span>
                         ))}
                       </div>
 
-                      <div className="flex items-center gap-2 text-3xs text-text-muted/50">
+                      <div className="flex items-center gap-2 text-2xs text-text-muted">
                         <Shield size={11} />
                         <span>HMAC-SHA256 configurado</span>
                       </div>
 
                       {testResult && (
                         <div
-                          className={`mt-3 flex items-center gap-2 rounded-xl border p-3 text-xs font-medium ${
+                          className={`mt-3 flex items-center gap-2 rounded-field border p-3 text-xs font-medium ${
                             testResult.success
                               ? 'border-admin-success/20 bg-admin-success/10 text-admin-success'
                               : 'border-admin-danger/20 bg-admin-danger/10 text-admin-danger'
@@ -450,7 +450,7 @@ export default function AdminWebhooksPage() {
         </div>
 
         <div>
-          <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
+          <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
             <div className="flex items-center gap-2 border-b border-admin-line p-4 sm:p-5">
               <Activity className="text-primary" size={16} />
               <h2 className="text-sm font-bold text-admin-ink">
@@ -471,14 +471,14 @@ export default function AdminWebhooksPage() {
                 logs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-4 transition-colors hover:bg-white/[0.02]"
+                    className="p-4 transition-colors hover:bg-admin-raised/60"
                   >
                     <div className="mb-1.5 flex items-start justify-between gap-2">
-                      <span className="font-mono-label text-4xs text-primary">
+                      <span className="font-mono-label text-2xs text-primary">
                         {log.event_type}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 font-mono-label text-4xs ${
+                        className={`rounded px-1.5 py-0.5 font-mono-label text-2xs ${
                           log.response_status && log.response_status < 300
                             ? 'bg-admin-success/15 text-admin-success'
                             : log.error
@@ -491,13 +491,13 @@ export default function AdminWebhooksPage() {
                     </div>
                     {log.error && (
                       <p
-                        className="mb-1 truncate text-4xs text-admin-danger/70"
+                        className="mb-1 truncate text-2xs text-admin-danger/70"
                         title={log.error}
                       >
                         {log.error}
                       </p>
                     )}
-                    <div className="flex items-center gap-1 text-4xs text-text-muted/50">
+                    <div className="flex items-center gap-1 text-2xs text-text-muted">
                       <Clock size={9} />
                       {getTimeAgo(log.created_at)}
                     </div>

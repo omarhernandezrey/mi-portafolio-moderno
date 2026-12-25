@@ -107,13 +107,13 @@ export default function NewInvoicePage() {
         <ArrowLeft size={18} /> Volver a Facturación
       </Link>
 
-      <div className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 lg:p-8">
+      <div className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 lg:p-8">
         <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div className="p-2 sm:p-3 bg-primary/10 rounded-xl sm:rounded-2xl text-primary">
+          <div className="p-2 sm:p-3 bg-primary/10 rounded-field sm:rounded-card text-primary">
             <FileText size={28} />
           </div>
           <div>
-            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-medium text-admin-ink">Generar Factura</h1>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-medium text-admin-ink">Generar Factura</h1>
             <p className="text-xs sm:text-sm text-text-muted">Crea un documento de cobro profesional para tu cliente.</p>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function NewInvoicePage() {
               <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Cliente / Proyecto</label>
               <select 
                 required
-                className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
+                className="w-full bg-admin-bg border border-admin-line rounded-field sm:rounded-card p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
                 value={formData.lead_id}
                 onChange={(e) => setFormData({...formData, lead_id: e.target.value})}
               >
@@ -139,7 +139,7 @@ export default function NewInvoicePage() {
               <input 
                 type="date"
                 required
-                className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
+                className="w-full bg-admin-bg border border-admin-line rounded-field sm:rounded-card p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
                 value={formData.due_date}
                 onChange={(e) => setFormData({...formData, due_date: e.target.value})}
               />
@@ -152,7 +152,7 @@ export default function NewInvoicePage() {
               <button 
                 type="button" 
                 onClick={addItem}
-                className="flex items-center gap-1 text-3xs sm:text-xs font-bold text-primary hover:underline"
+                className="flex items-center gap-1 text-2xs sm:text-xs font-bold text-primary hover:underline"
               >
                 <Plus size={14} /> Añadir Ítem
               </button>
@@ -160,18 +160,18 @@ export default function NewInvoicePage() {
 
             <div className="space-y-2 sm:space-y-3">
               {formData.items.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-2 items-center gap-3 rounded-xl border border-admin-line bg-admin-bg/50 p-3 sm:grid-cols-[minmax(0,1fr)_72px_116px_96px_28px] sm:rounded-2xl sm:p-4">
+                <div key={idx} className="grid grid-cols-2 items-center gap-3 rounded-field border border-admin-line bg-admin-bg/50 p-3 sm:grid-cols-[minmax(0,1fr)_72px_116px_96px_28px] sm:rounded-card sm:p-4">
                   <input
                     type="text"
                     placeholder="Descripción del servicio"
                     required
                     aria-label="Descripción del servicio"
-                    className="col-span-2 w-full border-b border-admin-line/60 bg-transparent p-0 pb-2 text-sm font-medium text-admin-ink outline-none placeholder:text-text-muted/50 focus:border-primary/50 sm:col-span-1 sm:border-b-0 sm:pb-0"
+                    className="col-span-2 w-full border-b border-admin-line/60 bg-transparent p-0 pb-2 text-sm font-medium text-admin-ink outline-none placeholder:text-admin-muted/70 focus:border-primary/50 sm:col-span-1 sm:border-b-0 sm:pb-0"
                     value={item.description}
                     onChange={(e) => updateItem(idx, 'description', e.target.value)}
                   />
                   <label className="flex items-center gap-1.5">
-                    <span className="text-4xs font-black uppercase tracking-widest text-text-muted/60">Cant.</span>
+                    <span className="text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">Cant.</span>
                     <input
                       type="number"
                       className="w-11 bg-transparent p-0 text-center text-sm text-admin-ink outline-none"
@@ -186,14 +186,14 @@ export default function NewInvoicePage() {
                     <input
                       type="number"
                       placeholder="Precio"
-                      className="w-20 bg-transparent p-0 text-right font-mono text-sm text-admin-ink outline-none placeholder:text-text-muted/40"
+                      className="w-20 bg-transparent p-0 text-right font-mono text-sm text-admin-ink outline-none placeholder:text-admin-muted/70"
                       value={item.price}
                       step="0.01"
                       aria-label="Precio unitario"
                       onChange={(e) => updateItem(idx, 'price', parseFloat(e.target.value) || 0)}
                     />
                   </label>
-                  <div className="col-span-2 text-right font-mono text-sm font-black text-primary sm:col-span-1">
+                  <div className="col-span-2 text-right font-mono text-sm font-bold text-primary sm:col-span-1">
                     ${(item.quantity * item.price).toFixed(2)}
                   </div>
                   {formData.items.length > 1 ? (
@@ -217,7 +217,7 @@ export default function NewInvoicePage() {
             <div className="flex-1 w-full">
               <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Notas / Instrucciones de pago</label>
               <textarea 
-                className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 min-h-[80px] sm:min-h-[100px] text-xs sm:text-sm text-admin-ink placeholder:text-text-muted/50 resize-none"
+                className="w-full bg-admin-bg border border-admin-line rounded-field sm:rounded-card p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 min-h-[80px] sm:min-h-[100px] text-xs sm:text-sm text-admin-ink placeholder:text-admin-muted/70 resize-none"
                 placeholder="Ej: Favor consignar a la cuenta Nequi..."
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
@@ -232,7 +232,7 @@ export default function NewInvoicePage() {
                 <span className="text-text-muted">Impuestos (0%)</span>
                 <span className="font-mono text-admin-ink">$0.00</span>
               </div>
-              <div className="flex justify-between text-lg sm:text-xl font-black pt-2 sm:pt-3 border-t border-admin-line">
+              <div className="flex justify-between text-lg sm:text-xl font-bold pt-2 sm:pt-3 border-t border-admin-line">
                 <span className="text-admin-ink">TOTAL</span>
                 <span className="text-primary font-mono">${subtotal.toFixed(2)}</span>
               </div>
@@ -242,7 +242,7 @@ export default function NewInvoicePage() {
           <button
             type="submit"
             disabled={submitting || subtotal <= 0 || !formData.lead_id}
-            className="w-full py-3 sm:py-4 bg-primary text-background rounded-xl sm:rounded-2xl font-black flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 shadow-xl shadow-primary/20 text-sm"
+            className="w-full py-3 sm:py-4 bg-primary text-background rounded-field sm:rounded-card font-bold flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 shadow-e3 text-sm"
           >
             {submitting ? <Loader2 className="animate-spin" size={20} /> : <>Generar y Enviar Factura <Send size={19} /></>}
           </button>

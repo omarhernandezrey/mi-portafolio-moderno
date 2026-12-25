@@ -70,7 +70,7 @@ export default function NewWebhookPage() {
           <CheckCircle size={40} className="text-primary" />
         </div>
         <div>
-          <h2 className="font-display text-2xl font-medium text-admin-ink">Webhook creado</h2>
+          <h2 className="text-2xl font-medium text-admin-ink">Webhook creado</h2>
           <p className="text-text-muted text-sm mt-1">Redirigiendo a webhooks...</p>
         </div>
       </div>
@@ -83,28 +83,28 @@ export default function NewWebhookPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/webhooks"
-          className="p-2.5 rounded-xl bg-white/[0.04] border border-admin-line text-text-muted hover:text-admin-ink transition-all"
+          className="p-2.5 rounded-field bg-admin-raised/50 border border-admin-line text-text-muted hover:text-admin-ink transition-all"
         >
           <ArrowLeft size={18} />
         </Link>
         <div>
-          <p className="font-mono-label text-[0.6rem] text-primary/60">Integraciones</p>
-          <h1 className="font-display text-3xl font-medium text-admin-ink tracking-tight">Nuevo Webhook</h1>
+          <p className="font-mono-label text-2xs text-primary">Integraciones</p>
+          <h1 className="text-3xl font-medium text-admin-ink tracking-tight">Nuevo Webhook</h1>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* URL */}
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-5">
+        <div className="bg-card-bg rounded-card border border-admin-line p-6 sm:p-8 shadow-e3 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2 rounded-field bg-primary/10 text-primary">
               <LinkIcon size={18} />
             </div>
             <h2 className="font-bold text-admin-ink">Endpoint</h2>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-3xs uppercase tracking-widest font-black text-text-muted">
+            <label className="block text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted">
               URL de destino <span className="text-primary">*</span>
             </label>
             <input
@@ -112,17 +112,17 @@ export default function NewWebhookPage() {
               value={url}
               onChange={e => setUrl(e.target.value)}
               placeholder="https://hooks.zapier.com/hooks/catch/..."
-              className="w-full bg-admin-bg/60 border border-admin-line rounded-xl px-4 py-3 text-sm text-admin-ink placeholder:text-text-muted/30 outline-none focus:border-primary/40 transition-all font-mono"
+              className="w-full bg-admin-bg/60 border border-admin-line rounded-field px-4 py-3 text-sm text-admin-ink placeholder:text-admin-muted/70 outline-none focus:border-primary/40 transition-all font-mono"
               required
             />
-            <p className="text-3xs text-text-muted/40">
+            <p className="text-2xs text-text-muted">
               Debe ser una URL HTTPS accesible públicamente
             </p>
           </div>
 
           {/* Secret */}
           <div className="space-y-2">
-            <label className="block text-3xs uppercase tracking-widest font-black text-text-muted">
+            <label className="block text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted">
               Secreto HMAC-SHA256
             </label>
             <div className="flex gap-2">
@@ -131,12 +131,12 @@ export default function NewWebhookPage() {
                   type={showSecret ? 'text' : 'password'}
                   value={secret}
                   onChange={e => setSecret(e.target.value)}
-                  className="w-full bg-admin-bg/60 border border-admin-line rounded-xl px-4 py-3 pr-10 text-sm text-admin-ink font-mono outline-none focus:border-primary/40 transition-all"
+                  className="w-full bg-admin-bg/60 border border-admin-line rounded-field px-4 py-3 pr-10 text-sm text-admin-ink font-mono outline-none focus:border-primary/40 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowSecret(!showSecret)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted/40 hover:text-text-muted transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-muted transition-colors"
                 >
                   {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
@@ -144,28 +144,28 @@ export default function NewWebhookPage() {
               <button
                 type="button"
                 onClick={() => setSecret(generateSecret())}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/[0.04] border border-admin-line text-xs font-bold text-text-muted hover:text-admin-ink transition-all"
+                className="flex items-center gap-2 px-4 py-3 rounded-field bg-admin-raised/50 border border-admin-line text-xs font-bold text-text-muted hover:text-admin-ink transition-all"
               >
                 <RefreshCw size={13} />
                 Regenerar
               </button>
             </div>
-            <p className="text-3xs text-text-muted/40">
-              Úsalo en tu endpoint para verificar la firma del header <code className="text-primary/70">X-Webhook-Signature</code>
+            <p className="text-2xs text-text-muted">
+              Úsalo en tu endpoint para verificar la firma del header <code className="text-primary">X-Webhook-Signature</code>
             </p>
           </div>
         </div>
 
         {/* Events */}
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-5">
+        <div className="bg-card-bg rounded-card border border-admin-line p-6 sm:p-8 shadow-e3 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-admin-ink">Eventos</h2>
             <div className="flex gap-2">
-              <button type="button" onClick={selectAll} className="text-3xs uppercase tracking-widest font-black text-primary/60 hover:text-primary transition-colors">
+              <button type="button" onClick={selectAll} className="text-2xs uppercase tracking-[0.06em] font-semibold text-primary hover:text-primary transition-colors">
                 Todos
               </button>
-              <span className="text-text-muted/20">|</span>
-              <button type="button" onClick={clearAll} className="text-3xs uppercase tracking-widest font-black text-text-muted/40 hover:text-text-muted transition-colors">
+              <span className="text-text-muted">|</span>
+              <button type="button" onClick={clearAll} className="text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted hover:text-text-muted transition-colors">
                 Ninguno
               </button>
             </div>
@@ -177,12 +177,12 @@ export default function NewWebhookPage() {
               return (
                 <label
                   key={event.value}
-                  className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all ${
+                  className={`flex items-start gap-4 p-4 rounded-field border cursor-pointer transition-all ${
                     checked ? 'bg-primary/5 border-primary/20' : 'bg-admin-bg/40 border-admin-line hover:border-admin-line'
                   }`}
                 >
-                  <div className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
-                    checked ? 'bg-primary border-primary' : 'border-white/20'
+                  <div className={`mt-0.5 w-5 h-5 rounded-chip border flex items-center justify-center shrink-0 transition-all ${
+                    checked ? 'bg-primary border-primary' : 'border-admin-muted/50'
                   }`}>
                     {checked && <CheckCircle size={12} className="text-background" />}
                   </div>
@@ -194,21 +194,21 @@ export default function NewWebhookPage() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-sm text-admin-ink">{event.label}</div>
-                    <div className="text-3xs text-text-muted/60 font-medium mt-0.5">{event.desc}</div>
-                    <code className="text-4xs text-primary/50 font-mono mt-1 block">{event.value}</code>
+                    <div className="text-2xs text-text-muted font-medium mt-0.5">{event.desc}</div>
+                    <code className="text-2xs text-primary font-mono mt-1 block">{event.value}</code>
                   </div>
                 </label>
               );
             })}
           </div>
 
-          <div className="text-3xs text-text-muted/40">
+          <div className="text-2xs text-text-muted">
             {selectedEvents.length} evento{selectedEvents.length !== 1 ? 's' : ''} seleccionado{selectedEvents.length !== 1 ? 's' : ''}
           </div>
         </div>
 
         {error && (
-          <div role="alert" className="rounded-xl border border-admin-danger/20 bg-admin-danger/10 px-5 py-3 text-sm text-admin-danger">
+          <div role="alert" className="rounded-field border border-admin-danger/20 bg-admin-danger/10 px-5 py-3 text-sm text-admin-danger">
             {error}
           </div>
         )}
@@ -216,14 +216,14 @@ export default function NewWebhookPage() {
         <div className="flex flex-col sm:flex-row gap-3 pb-8">
           <Link
             href="/admin/webhooks"
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-white/[0.04] border border-admin-line text-sm font-bold text-text-muted hover:text-admin-ink transition-all"
+            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-field bg-admin-raised/50 border border-admin-line text-sm font-bold text-text-muted hover:text-admin-ink transition-all"
           >
             Cancelar
           </Link>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 sm:flex-none sm:min-w-[200px] flex items-center justify-center gap-2 py-3.5 px-8 rounded-xl bg-primary text-background text-sm font-black hover:scale-105 transition-all shadow-lg shadow-primary/20 disabled:opacity-50 disabled:pointer-events-none"
+            className="flex-1 sm:flex-none sm:min-w-[200px] flex items-center justify-center gap-2 py-3.5 px-8 rounded-field bg-primary text-background text-sm font-bold hover:scale-105 transition-all shadow-e2 disabled:opacity-50 disabled:pointer-events-none"
           >
             {loading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
             {loading ? 'Guardando...' : 'Crear Webhook'}

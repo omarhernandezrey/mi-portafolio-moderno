@@ -80,7 +80,7 @@ export default function AdminLoginPage() {
             />
             Volver al portafolio
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-admin-line bg-white/[0.03] px-2.5 py-1 font-mono-label text-4xs text-text-muted/70">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-admin-line bg-admin-raised/30 px-2.5 py-1 font-mono-label text-2xs text-text-muted">
             <LockKeyhole size={10} />
             Acceso restringido
           </span>
@@ -90,16 +90,16 @@ export default function AdminLoginPage() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="rounded-2xl border border-admin-line bg-admin-surface/90 p-6 shadow-[0_24px_70px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-8"
+          className="rounded-card border border-admin-line bg-admin-surface p-6 shadow-e3 sm:p-8"
         >
           <div className="mb-8">
-            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary shadow-e1">
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-card border border-primary/20 bg-primary/10 text-primary shadow-e1">
               <ShieldCheck size={28} />
             </div>
-            <p className="font-mono-label mb-2 text-4xs text-primary/80">
+            <p className="font-mono-label mb-2 text-2xs text-primary">
               Panel de administración
             </p>
-            <h1 className="font-display text-3xl font-semibold italic tracking-tight text-admin-ink">
+            <h1 className="text-3xl font-semibold tracking-tight text-admin-ink">
               Admin Suite
             </h1>
             <p className="mt-2 text-sm font-medium leading-relaxed text-text-muted">
@@ -117,12 +117,12 @@ export default function AdminLoginPage() {
                 exit={{ opacity: 0, scale: 0.97 }}
                 role="status"
                 aria-live="polite"
-                className="rounded-xl border border-primary/20 bg-primary/5 p-6 text-center"
+                className="rounded-field border border-primary/20 bg-primary/5 p-6 text-center"
               >
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
                   <CheckCircle size={24} />
                 </div>
-                <h2 className="font-display text-xl font-semibold text-admin-ink">
+                <h2 className="text-xl font-semibold text-admin-ink">
                   Enlace enviado
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-text-muted">
@@ -175,7 +175,7 @@ export default function AdminLoginPage() {
                       autoFocus
                       aria-invalid={Boolean(error)}
                       aria-describedby={error ? 'admin-login-error' : undefined}
-                      className="w-full rounded-xl border border-admin-line bg-admin-bg/60 py-3.5 pl-11 pr-4 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-text-muted/40 focus:border-primary/45 focus:ring-4 focus:ring-primary/10"
+                      className="w-full rounded-field border border-admin-line bg-admin-bg/60 py-3.5 pl-11 pr-4 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/45 focus:ring-4 focus:ring-primary/10"
                     />
                   </div>
                 </div>
@@ -186,7 +186,7 @@ export default function AdminLoginPage() {
                     role="alert"
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium leading-relaxed text-admin-danger"
+                    className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium leading-relaxed text-admin-danger"
                   >
                     <AlertCircle size={16} className="mt-0.5 shrink-0" />
                     <span>{error}</span>
@@ -196,7 +196,7 @@ export default function AdminLoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="group flex w-full items-center justify-center gap-2.5 rounded-xl border border-primary bg-primary px-5 py-3.5 text-sm font-black text-background shadow-e1 transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
+                  className="group flex w-full items-center justify-center gap-2.5 rounded-field border border-primary bg-primary px-5 py-3.5 text-sm font-bold text-background shadow-e1 transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
                 >
                   {isLoading ? (
                     <span
@@ -212,7 +212,7 @@ export default function AdminLoginPage() {
                   <span>{isLoading ? 'Enviando...' : 'Acceder ahora'}</span>
                 </button>
 
-                <p className="text-center text-3xs font-medium leading-relaxed text-text-muted/50">
+                <p className="text-center text-2xs font-medium leading-relaxed text-text-muted">
                   Solo los correos incluidos en la lista de administradores
                   pueden solicitar acceso.
                 </p>
@@ -221,7 +221,7 @@ export default function AdminLoginPage() {
           </AnimatePresence>
         </motion.div>
 
-        <p className="mt-5 text-center font-mono-label text-4xs text-text-muted/40">
+        <p className="mt-5 text-center font-mono-label text-2xs text-text-muted">
           Supabase Auth · Acceso cifrado · Omar Hernández
         </p>
       </div>

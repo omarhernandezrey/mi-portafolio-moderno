@@ -18,7 +18,7 @@ interface AdminFrameProps {
  */
 export default function AdminFrame({ role, email, children }: AdminFrameProps) {
   return (
-    <div className="admin-shell min-h-dvh overflow-x-hidden text-text-main">
+    <div className="admin-shell min-h-dvh overflow-x-hidden text-admin-ink">
       <a
         href="#admin-content"
         className="sr-only z-[100] rounded-field bg-primary px-4 py-2 text-sm font-bold text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4"

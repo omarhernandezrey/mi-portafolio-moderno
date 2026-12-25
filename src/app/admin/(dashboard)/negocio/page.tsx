@@ -450,7 +450,7 @@ export default async function NegocioDashboardPage() {
             </AdminCard>
           )}
 
-          <section className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
+          <section className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
             <div className="flex flex-col gap-3 border-b border-admin-line p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-base font-bold text-admin-ink">
@@ -475,9 +475,9 @@ export default async function NegocioDashboardPage() {
                   <Link
                     key={lead.id}
                     href={`/admin/leads/${lead.id}`}
-                    className="flex items-start gap-3 p-4 transition-colors hover:bg-white/[0.03]"
+                    className="flex items-start gap-3 p-4 transition-colors hover:bg-admin-raised/60"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04] text-xs font-black text-admin-ink">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-admin-raised/50 text-xs font-bold text-admin-ink">
                       {lead.name?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -494,7 +494,7 @@ export default async function NegocioDashboardPage() {
                         <p className="truncate text-xs font-medium text-text-muted">
                           {lead.service_requested || 'Consulta general'}
                         </p>
-                        <span className="shrink-0 font-mono-label text-4xs text-text-muted/60">
+                        <span className="shrink-0 font-mono-label text-2xs text-text-muted">
                           {formatDate(new Date(lead.created_at))}
                         </span>
                       </div>
@@ -515,20 +515,20 @@ export default async function NegocioDashboardPage() {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] text-left">
                 <thead>
-                  <tr className="border-b border-admin-line bg-white/[0.02]">
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                  <tr className="border-b border-admin-line bg-admin-raised/30">
+                    <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                       Cliente
                     </th>
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                    <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                       Interés
                     </th>
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                    <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                       Estado
                     </th>
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                    <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                       Fecha
                     </th>
-                    <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
+                    <th className="px-5 py-3 text-right font-mono-label text-2xs text-text-muted">
                       Acción
                     </th>
                   </tr>
@@ -538,18 +538,18 @@ export default async function NegocioDashboardPage() {
                     stats.recentLeads.map((lead) => (
                       <tr
                         key={lead.id}
-                        className="group transition-colors hover:bg-white/[0.03]"
+                        className="group transition-colors hover:bg-admin-raised/60"
                       >
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04] text-2xs font-black text-admin-ink">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-admin-line bg-admin-raised/50 text-2xs font-bold text-admin-ink">
                               {lead.name?.[0]?.toUpperCase() || '?'}
                             </div>
                             <div className="min-w-0">
                               <p className="truncate text-sm font-bold text-admin-ink transition-colors group-hover:text-primary">
                                 {lead.name || 'Anónimo'}
                               </p>
-                              <p className="truncate text-3xs text-text-muted/70">
+                              <p className="truncate text-2xs text-text-muted">
                                 {lead.email || 'Sin correo'}
                               </p>
                             </div>
@@ -563,14 +563,14 @@ export default async function NegocioDashboardPage() {
                         <td className="px-5 py-4">
                           <StatusBadge status={lead.status || 'new'} size="sm" />
                         </td>
-                        <td className="whitespace-nowrap px-5 py-4 font-mono-label text-4xs text-text-muted/60">
+                        <td className="whitespace-nowrap px-5 py-4 font-mono-label text-2xs text-text-muted">
                           {formatDate(new Date(lead.created_at))}
                         </td>
                         <td className="px-5 py-4 text-right">
                           <Link
                             href={`/admin/leads/${lead.id}`}
                             aria-label={`Ver lead ${lead.name || 'anónimo'}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03] text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
                           >
                             <ArrowUpRight size={14} />
                           </Link>
@@ -595,7 +595,7 @@ export default async function NegocioDashboardPage() {
 
             <Link
               href="/admin/leads"
-              className="flex items-center justify-center gap-2 border-t border-admin-line p-4 font-mono-label text-4xs text-text-muted transition-colors hover:text-primary"
+              className="flex items-center justify-center gap-2 border-t border-admin-line p-4 font-mono-label text-2xs text-text-muted transition-colors hover:text-primary"
             >
               Ver todos los leads
               <ChevronRight size={13} />
@@ -612,7 +612,7 @@ export default async function NegocioDashboardPage() {
                   Distribución actual de leads
                 </p>
               </div>
-              <span className="rounded-full border border-admin-line bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-admin-ink">
+              <span className="rounded-full border border-admin-line bg-admin-raised/50 px-2.5 py-1 text-xs font-bold text-admin-ink">
                 {pipelineTotal}
               </span>
             </div>
@@ -636,7 +636,7 @@ export default async function NegocioDashboardPage() {
                         {count}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-admin-raised/50">
                       <div
                         className={`h-full rounded-full ${stage.color} transition-all duration-500`}
                         style={{ width: `${percent}%` }}
@@ -649,7 +649,7 @@ export default async function NegocioDashboardPage() {
 
             <Link
               href="/admin/leads"
-              className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2.5 text-xs font-bold text-text-muted transition-colors hover:border-primary/25 hover:text-primary"
+              className="mt-5 flex items-center justify-center gap-2 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-2.5 text-xs font-bold text-text-muted transition-colors hover:border-primary/25 hover:text-primary"
             >
               Responder leads
               <ArrowRight size={14} />
@@ -678,7 +678,7 @@ export default async function NegocioDashboardPage() {
                     <Link
                       key={ticket.id}
                       href={`/admin/tickets/${ticket.id}`}
-                      className="group block rounded-xl border border-admin-line bg-admin-raised/50 p-3.5 transition-colors hover:border-primary/25 hover:bg-admin-raised"
+                      className="group block rounded-field border border-admin-line bg-admin-raised/50 p-3.5 transition-colors hover:border-primary/25 hover:bg-admin-raised"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="min-w-0 truncate text-xs font-bold text-admin-ink transition-colors group-hover:text-primary">
@@ -688,7 +688,7 @@ export default async function NegocioDashboardPage() {
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <StatusBadge status={ticket.status} size="sm" />
-                        <span className="flex items-center gap-1 font-mono-label text-4xs text-text-muted/60">
+                        <span className="flex items-center gap-1 font-mono-label text-2xs text-text-muted">
                           <Clock size={9} />
                           {getTimeAgo(new Date(ticket.created_at))}
                         </span>
@@ -697,7 +697,7 @@ export default async function NegocioDashboardPage() {
                   );
                 })
               ) : (
-                <div className="rounded-xl border border-dashed border-admin-line bg-admin-raised/30 p-5 text-center">
+                <div className="rounded-field border border-dashed border-admin-line bg-admin-raised/30 p-5 text-center">
                   <p className="text-xs font-medium text-text-muted">
                     No hay tickets pendientes.
                   </p>
@@ -707,7 +707,7 @@ export default async function NegocioDashboardPage() {
 
             <Link
               href="/admin/tickets"
-              className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2.5 text-xs font-bold text-text-muted transition-colors hover:border-primary/25 hover:text-primary"
+              className="mt-4 flex items-center justify-center gap-2 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-2.5 text-xs font-bold text-text-muted transition-colors hover:border-primary/25 hover:text-primary"
             >
               Resolver tickets
               <ArrowRight size={14} />
@@ -746,7 +746,7 @@ export default async function NegocioDashboardPage() {
               )}
             </dl>
 
-            <div className="mt-4 rounded-xl border border-primary/15 bg-primary/5 p-3">
+            <div className="mt-4 rounded-field border border-primary/15 bg-primary/5 p-3">
               <p className="text-2xs font-medium leading-relaxed text-text-muted">
                 {stats.openTickets > 0
                   ? `Tienes ${stats.openTickets} ticket${stats.openTickets === 1 ? '' : 's'} abierto${stats.openTickets === 1 ? '' : 's'}. ${
@@ -767,8 +767,8 @@ export default async function NegocioDashboardPage() {
 function MetricItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-admin-line pb-3 last:border-0 last:pb-0">
-      <dt className="font-mono-label text-4xs text-text-muted/70">{label}</dt>
-      <dd className="text-sm font-black text-admin-ink">{value}</dd>
+      <dt className="font-mono-label text-2xs text-text-muted">{label}</dt>
+      <dd className="text-sm font-bold text-admin-ink">{value}</dd>
     </div>
   );
 }

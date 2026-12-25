@@ -133,7 +133,7 @@ function NavLink({
       } ${
         isActive
           ? 'bg-admin-raised font-semibold text-admin-ink'
-          : 'text-text-muted hover:bg-white/[0.04] hover:text-admin-ink'
+          : 'text-text-muted hover:bg-admin-raised/60 hover:text-admin-ink'
       }`}
     >
       <Icon
@@ -201,7 +201,7 @@ function NavGroups({
         return (
           <div key={group}>
             {mostrarEncabezadosDeGrupo && (
-              <div className="mb-1.5 px-2.5 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted/80">
+              <div className="mb-1.5 px-2.5 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">
                 {GROUP_LABELS[areaActiva][group]}
               </div>
             )}
@@ -235,7 +235,7 @@ function BuscadorLeads() {
         name="q"
         placeholder="Buscar leads..."
         aria-label="Buscar leads"
-        className="min-h-11 w-full rounded-field border border-admin-line bg-admin-bg py-2 pl-9 pr-3 text-label font-medium text-admin-ink outline-none transition-colors placeholder:text-text-muted/70 focus:border-primary/60 lg:min-h-9 lg:[@media(pointer:coarse)]:min-h-11"
+        className="min-h-11 w-full rounded-field border border-admin-line bg-admin-bg py-2 pl-9 pr-3 text-label font-medium text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/60 lg:min-h-9 lg:[@media(pointer:coarse)]:min-h-11"
       />
     </form>
   );
@@ -424,14 +424,14 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
       <div className="fixed left-60 right-0 top-0 z-40 hidden h-12 items-center justify-between gap-4 border-b border-admin-line bg-admin-bg px-6 lg:flex xl:px-8">
         <p className="flex min-w-0 items-center gap-1.5 text-label">
           <span className="shrink-0 text-text-muted">{contextoActual}</span>
-          <ChevronRight size={14} className="shrink-0 text-text-muted/60" aria-hidden="true" />
+          <ChevronRight size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
           <span className="truncate font-semibold text-admin-ink">{paginaActual}</span>
         </p>
         <Link
           href="/"
           target="_blank"
           rel="noreferrer"
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-white/[0.04] hover:text-admin-ink ${FILA_DENSA}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-raised/60 hover:text-admin-ink ${FILA_DENSA}`}
         >
           Ver sitio
           <ExternalLink size={14} className="shrink-0" />
@@ -456,7 +456,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
             <Link
               href="/admin/leads"
               aria-label="Buscar leads"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-white/[0.05] hover:text-admin-ink"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-admin-raised/60 hover:text-admin-ink"
             >
               <Search size={20} />
             </Link>
@@ -468,7 +468,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
             aria-label="Abrir menú de administración"
             aria-controls="admin-mobile-nav"
             aria-expanded={isMobileMenuOpen}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-admin-ink transition-colors hover:bg-white/[0.05]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-admin-ink transition-colors hover:bg-admin-raised/60"
           >
             <Menu size={22} />
           </button>
@@ -485,7 +485,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
               transition={{ duration: 0.18 }}
               onClick={() => closeMobileMenu(true)}
               aria-hidden="true"
-              className="fixed inset-0 z-[55] bg-black/70 lg:hidden"
+              className="fixed inset-0 z-[55] bg-admin-bg/80 lg:hidden"
             />
             <motion.div
               ref={mobileMenuRef}
@@ -514,7 +514,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
                   type="button"
                   onClick={() => closeMobileMenu(true)}
                   aria-label="Cerrar menú de administración"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-white/[0.05] hover:text-admin-ink"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-admin-raised/60 hover:text-admin-ink"
                 >
                   <X size={22} />
                 </button>
@@ -545,7 +545,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
                   href="/"
                   target="_blank"
                   rel="noreferrer"
-                  className={`flex items-center gap-2.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-white/[0.04] hover:text-admin-ink ${FILA_TACTIL}`}
+                  className={`flex items-center gap-2.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-raised/60 hover:text-admin-ink ${FILA_TACTIL}`}
                 >
                   <ExternalLink size={20} className="shrink-0" />
                   Ver sitio

@@ -96,7 +96,7 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-2 rounded-full border border-admin-line px-3 py-1.5 text-3xs font-bold text-text-muted"
+      className="inline-flex items-center gap-2 rounded-full border border-admin-line px-3 py-1.5 text-2xs font-bold text-text-muted"
     >
       <span
         aria-hidden="true"

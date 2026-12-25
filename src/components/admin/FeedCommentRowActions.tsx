@@ -54,7 +54,7 @@ export default function FeedCommentRowActions({
   };
 
   if (!canWrite) {
-    return <span className="text-3xs text-text-muted/40 font-black uppercase tracking-widest">Solo lectura</span>;
+    return <span className="text-2xs text-text-muted font-semibold uppercase tracking-[0.06em]">Solo lectura</span>;
   }
 
   return (
@@ -63,7 +63,7 @@ export default function FeedCommentRowActions({
         onClick={toggleStatus}
         disabled={loading !== null}
         title={status === "published" ? "Ocultar" : "Publicar"}
-        className="w-9 h-9 rounded-lg p-0 bg-white/5 border border-white/10 flex items-center justify-center text-text-muted hover:text-white-custom hover:border-primary/30 transition-all disabled:opacity-50"
+        className="w-9 h-9 rounded-field p-0 bg-admin-raised/50 border border-admin-line flex items-center justify-center text-text-muted hover:text-admin-ink hover:border-primary/30 transition-all disabled:opacity-50"
       >
         {loading === "status" ? <Loader2 size={14} className="animate-spin" /> : status === "published" ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
@@ -73,7 +73,7 @@ export default function FeedCommentRowActions({
           onClick={() => setConfirmando(true)}
           disabled={loading !== null}
           title="Eliminar"
-          className="w-9 h-9 rounded-lg p-0 bg-white/5 border border-white/10 flex items-center justify-center text-admin-danger hover:bg-admin-danger/10 hover:border-admin-danger/30 transition-all disabled:opacity-50"
+          className="w-9 h-9 rounded-field p-0 bg-admin-raised/50 border border-admin-line flex items-center justify-center text-admin-danger hover:bg-admin-danger/10 hover:border-admin-danger/30 transition-all disabled:opacity-50"
         >
           {loading === "delete" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
         </button>

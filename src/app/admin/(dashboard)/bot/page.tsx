@@ -171,7 +171,7 @@ function Lista({
     <div className="space-y-3">
       <TablaConversaciones filas={lista.filas} />
       {totalPaginas > 1 && (
-        <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg">
+        <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg">
           <Pagination
             page={pagina}
             totalPages={totalPaginas}

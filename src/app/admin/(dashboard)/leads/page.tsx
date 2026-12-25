@@ -121,7 +121,7 @@ export default async function AdminLeadsPage({
       <form
         method="GET"
         action="/admin/leads"
-        className="flex flex-col gap-2.5 rounded-2xl border border-admin-line bg-card-bg p-3 sm:flex-row sm:items-center"
+        className="flex flex-col gap-2.5 rounded-card border border-admin-line bg-card-bg p-3 sm:flex-row sm:items-center"
       >
         <div className="group relative flex-1">
           <Search
@@ -133,7 +133,7 @@ export default async function AdminLeadsPage({
             name="q"
             defaultValue={search}
             placeholder="Buscar por nombre, correo o empresa..."
-            className="w-full rounded-xl border border-transparent bg-transparent py-2.5 pl-9 pr-3 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-text-muted/50 focus:border-admin-line focus:bg-white/[0.03]"
+            className="w-full rounded-field border border-transparent bg-transparent py-2.5 pl-9 pr-3 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-admin-line focus:bg-admin-raised/60"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export default async function AdminLeadsPage({
             name="status"
             defaultValue={statusFilter}
             aria-label="Filtrar por estado"
-            className="min-w-0 flex-1 rounded-xl border border-admin-line bg-admin-bg/60 px-3 py-2.5 text-xs font-bold text-text-muted outline-none transition-colors focus:border-primary/40 sm:w-44 sm:flex-none"
+            className="min-w-0 flex-1 rounded-field border border-admin-line bg-admin-bg/60 px-3 py-2.5 text-xs font-bold text-text-muted outline-none transition-colors focus:border-primary/40 sm:w-44 sm:flex-none"
           >
             <option value="">Todos los estados</option>
             {LEAD_STATUS_OPTIONS.map((option) => (
@@ -163,18 +163,18 @@ export default async function AdminLeadsPage({
           leads.map((lead) => (
             <article
               key={lead.id}
-              className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3"
+              className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04] text-xs font-black text-admin-ink">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-admin-raised/50 text-xs font-bold text-admin-ink">
                     {lead.name?.[0]?.toUpperCase() || '?'}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-admin-ink">
                       {lead.name || 'Sin identificar'}
                     </p>
-                    <p className="flex items-center gap-1 text-3xs text-text-muted">
+                    <p className="flex items-center gap-1 text-2xs text-text-muted">
                       <Mail size={10} className="shrink-0" />
                       <span className="truncate">{lead.email || 'Sin correo'}</span>
                     </p>
@@ -184,32 +184,32 @@ export default async function AdminLeadsPage({
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5">
-                  <p className="font-mono-label text-4xs text-text-muted/50">
+                <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5">
+                  <p className="font-mono-label text-2xs text-text-muted">
                     Servicio
                   </p>
                   <p className="mt-1 truncate text-2xs font-bold text-text-muted">
                     {lead.service_requested || 'Consulta general'}
                   </p>
                 </div>
-                <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5">
-                  <p className="font-mono-label text-4xs text-text-muted/50">
+                <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5">
+                  <p className="font-mono-label text-2xs text-text-muted">
                     Presupuesto
                   </p>
-                  <p className="mt-1 truncate text-2xs font-black text-admin-ink">
+                  <p className="mt-1 truncate text-2xs font-bold text-admin-ink">
                     {lead.budget || 'N/D'}
                   </p>
                 </div>
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-admin-line pt-3">
-                <span className="flex items-center gap-1.5 font-mono-label text-4xs text-text-muted/50">
+                <span className="flex items-center gap-1.5 font-mono-label text-2xs text-text-muted">
                   <Calendar size={10} />
                   {formatDate(lead.created_at)}
                 </span>
                 <Link
                   href={`/admin/leads/${lead.id}`}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-admin-line bg-white/[0.03] px-3 py-1.5 text-3xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:text-primary"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-1.5 text-2xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:text-primary"
                 >
                   Ver perfil
                   <ChevronRight size={13} />
@@ -226,7 +226,7 @@ export default async function AdminLeadsPage({
         )}
 
         {!cargaFallida && leads.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg">
+          <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg">
             <Pagination
               page={page}
               totalPages={totalPages}
@@ -239,7 +239,7 @@ export default async function AdminLeadsPage({
         )}
       </div>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3 lg:block">
+      <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
         {cargaFallida ? (
           <div className="px-5 py-10">
             <ErrorState description="No se pudieron cargar los leads. Intenta de nuevo en unos segundos." />
@@ -248,23 +248,23 @@ export default async function AdminLeadsPage({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left">
             <thead>
-              <tr className="border-b border-admin-line bg-white/[0.02]">
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+              <tr className="border-b border-admin-line bg-admin-raised/30">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Cliente
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Empresa
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Servicio
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Presupuesto
                 </th>
-                <th className="px-5 py-3 text-center font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 text-center font-mono-label text-2xs text-text-muted">
                   Estado
                 </th>
-                <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 text-right font-mono-label text-2xs text-text-muted">
                   Acción
                 </th>
               </tr>
@@ -274,18 +274,18 @@ export default async function AdminLeadsPage({
                 leads.map((lead) => (
                   <tr
                     key={lead.id}
-                    className="group transition-colors hover:bg-white/[0.03]"
+                    className="group transition-colors hover:bg-admin-raised/60"
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04] text-2xs font-black text-admin-ink transition-colors group-hover:border-primary/30 group-hover:text-primary">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-admin-line bg-admin-raised/50 text-2xs font-bold text-admin-ink transition-colors group-hover:border-primary/30 group-hover:text-primary">
                           {lead.name?.[0]?.toUpperCase() || '?'}
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-admin-ink transition-colors group-hover:text-primary">
                             {lead.name || 'Sin identificar'}
                           </p>
-                          <p className="flex items-center gap-1 text-3xs text-text-muted/70">
+                          <p className="flex items-center gap-1 text-2xs text-text-muted">
                             <Mail size={9} className="shrink-0" />
                             <span className="truncate">{lead.email || 'Sin correo'}</span>
                           </p>
@@ -296,22 +296,22 @@ export default async function AdminLeadsPage({
                       <p className="text-xs font-bold text-text-muted">
                         {lead.company || 'N/A'}
                       </p>
-                      <p className="mt-0.5 font-mono-label text-4xs text-primary/60">
+                      <p className="mt-0.5 font-mono-label text-2xs text-primary">
                         {lead.type || 'other'}
                       </p>
                     </td>
                     <td className="max-w-[240px] px-5 py-4">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-text-muted">
-                        <Briefcase size={12} className="shrink-0 text-primary/50" />
+                        <Briefcase size={12} className="shrink-0 text-primary" />
                         <span className="truncate">{lead.service_requested || 'Consulta general'}</span>
                       </p>
-                      <p className="mt-1 flex items-center gap-1 font-mono-label text-4xs text-text-muted/40">
+                      <p className="mt-1 flex items-center gap-1 font-mono-label text-2xs text-text-muted">
                         <Calendar size={9} />
                         {formatDate(lead.created_at)}
                       </p>
                     </td>
                     <td className="px-5 py-4">
-                      <span className="inline-flex rounded-lg border border-admin-line bg-white/[0.04] px-2.5 py-1 text-xs font-black text-admin-ink">
+                      <span className="inline-flex rounded-field border border-admin-line bg-admin-raised/50 px-2.5 py-1 text-xs font-bold text-admin-ink">
                         {lead.budget || 'N/D'}
                       </span>
                     </td>
@@ -321,7 +321,7 @@ export default async function AdminLeadsPage({
                     <td className="px-5 py-4 text-right">
                       <Link
                         href={`/admin/leads/${lead.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-admin-line bg-white/[0.03] px-3 py-1.5 text-3xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
+                        className="inline-flex items-center gap-1 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-1.5 text-2xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
                       >
                         Perfil
                         <ChevronRight size={12} />

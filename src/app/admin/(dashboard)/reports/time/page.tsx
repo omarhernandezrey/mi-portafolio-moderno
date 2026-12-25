@@ -153,7 +153,7 @@ export default function TimeReportPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
@@ -162,7 +162,7 @@ export default function TimeReportPage() {
 
       <div className="space-y-3 lg:hidden">
         {isLoading ? (
-          <div className="rounded-2xl border border-admin-line bg-card-bg p-8 text-center">
+          <div className="rounded-card border border-admin-line bg-card-bg p-8 text-center">
             <p className="animate-pulse text-xs font-medium text-text-muted">
               Cargando datos...
             </p>
@@ -184,18 +184,18 @@ export default function TimeReportPage() {
             return (
               <article
                 key={row.id}
-                className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3"
+                className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04]">
-                    <User size={16} className="text-text-muted/60" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-admin-raised/50">
+                    <User size={16} className="text-text-muted" />
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-admin-ink">
                       {row.name}
                     </p>
                     {row.company && (
-                      <p className="flex items-center gap-1 text-3xs text-text-muted/60">
+                      <p className="flex items-center gap-1 text-2xs text-text-muted">
                         <Building2 size={9} className="shrink-0" />
                         <span className="truncate">{row.company}</span>
                       </p>
@@ -204,28 +204,28 @@ export default function TimeReportPage() {
                 </div>
 
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5 text-center">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
+                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5 text-center">
+                    <p className="font-mono-label text-2xs text-text-muted">
                       Horas
                     </p>
-                    <p className="mt-1 text-xs font-black text-admin-ink">
+                    <p className="mt-1 text-xs font-bold text-admin-ink">
                       {formatHours(row.total_seconds)}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5 text-center">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
+                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5 text-center">
+                    <p className="font-mono-label text-2xs text-text-muted">
                       Budget
                     </p>
-                    <p className="mt-1 truncate text-xs font-black text-admin-success">
+                    <p className="mt-1 truncate text-xs font-bold text-admin-success">
                       {row.budget || 'N/A'}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5 text-center">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
+                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5 text-center">
+                    <p className="font-mono-label text-2xs text-text-muted">
                       $/hora
                     </p>
                     <p
-                      className={`mt-1 text-xs font-black ${
+                      className={`mt-1 text-xs font-bold ${
                         averagePerHour !== null &&
                         ratio !== null &&
                         ratio < averagePerHour * 0.5
@@ -248,21 +248,21 @@ export default function TimeReportPage() {
         )}
       </div>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3 lg:block">
+      <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left">
             <thead>
-              <tr className="border-b border-admin-line bg-white/[0.02]">
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+              <tr className="border-b border-admin-line bg-admin-raised/30">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Cliente / Proyecto
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Horas totales
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Ingreso (budget)
                 </th>
-                <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 text-right font-mono-label text-2xs text-text-muted">
                   Ratio $/hora
                 </th>
               </tr>
@@ -299,13 +299,13 @@ export default function TimeReportPage() {
                   return (
                     <tr
                       key={row.id}
-                      className="group transition-colors hover:bg-white/[0.03]"
+                      className="group transition-colors hover:bg-admin-raised/60"
                     >
                       <td className="px-5 py-4">
                         <p className="text-sm font-bold text-admin-ink">
                           {row.name}
                         </p>
-                        <p className="text-3xs text-text-muted/60">
+                        <p className="text-2xs text-text-muted">
                           {row.company || '—'}
                         </p>
                       </td>
@@ -313,14 +313,14 @@ export default function TimeReportPage() {
                         {formatHours(row.total_seconds)}
                       </td>
                       <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-admin-success/20 bg-admin-success/10 px-2.5 py-1 text-xs font-black text-admin-success">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-admin-success/20 bg-admin-success/10 px-2.5 py-1 text-xs font-bold text-admin-success">
                           <DollarSign size={10} />
                           {row.budget || 'N/A'}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right">
                         <span
-                          className={`text-sm font-black ${
+                          className={`text-sm font-bold ${
                             averagePerHour !== null &&
                             ratio !== null &&
                             ratio < averagePerHour * 0.5
@@ -334,7 +334,7 @@ export default function TimeReportPage() {
                                 ratio,
                                 parsedBudget.currency ?? 'USD'
                               )}
-                          <span className="text-4xs font-normal text-text-muted/60">
+                          <span className="text-2xs font-normal text-text-muted">
                             /h
                           </span>
                         </span>

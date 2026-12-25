@@ -167,13 +167,13 @@ export default async function AdminTicketsPage({
       <form
         method="GET"
         action="/admin/tickets"
-        className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-admin-line bg-card-bg p-3"
+        className="flex flex-wrap items-center gap-2.5 rounded-card border border-admin-line bg-card-bg p-3"
       >
         <select
           name="status"
           defaultValue={statusFilter}
           aria-label="Filtrar por estado"
-          className="min-w-0 flex-1 rounded-xl border border-admin-line bg-admin-bg/60 px-3 py-2.5 text-xs font-bold text-text-muted outline-none transition-colors focus:border-primary/40 sm:w-52 sm:flex-none"
+          className="min-w-0 flex-1 rounded-field border border-admin-line bg-admin-bg/60 px-3 py-2.5 text-xs font-bold text-text-muted outline-none transition-colors focus:border-primary/40 sm:w-52 sm:flex-none"
         >
           <option value="">Todos los estados</option>
           {TICKET_STATUS_OPTIONS.map((option) => (
@@ -195,7 +195,7 @@ export default async function AdminTicketsPage({
             return (
               <article
                 key={ticket.id}
-                className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3"
+                className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -210,23 +210,23 @@ export default async function AdminTicketsPage({
                         {ticket.title}
                       </p>
                     </div>
-                    <p className="mt-0.5 font-mono-label text-4xs text-text-muted/50">
+                    <p className="mt-0.5 font-mono-label text-2xs text-text-muted">
                       ID: {ticket.id.substring(0, 8)}
                     </p>
                   </div>
                   <StatusBadge status={ticket.status} size="sm" />
                 </div>
 
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-admin-line bg-admin-raised/40 p-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03]">
-                    <User size={13} className="text-text-muted/60" />
+                <div className="mt-3 flex items-center gap-2 rounded-field border border-admin-line bg-admin-raised/40 p-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30">
+                    <User size={13} className="text-text-muted" />
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-admin-ink">
                       {ticket.lead?.name || 'Sin cliente'}
                     </p>
                     {ticket.lead?.company && (
-                      <p className="flex items-center gap-1 text-4xs text-text-muted/60">
+                      <p className="flex items-center gap-1 text-2xs text-text-muted">
                         <Building2 size={8} className="shrink-0" />
                         <span className="truncate">{ticket.lead.company}</span>
                       </p>
@@ -235,17 +235,17 @@ export default async function AdminTicketsPage({
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
+                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5">
+                    <p className="font-mono-label text-2xs text-text-muted">
                       Prioridad
                     </p>
                     <PriorityBadge priority={ticket.priority} className="mt-1" />
                   </div>
-                  <div className="rounded-lg border border-admin-line bg-admin-raised/40 p-2.5">
-                    <p className="font-mono-label text-4xs text-text-muted/50">
+                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5">
+                    <p className="font-mono-label text-2xs text-text-muted">
                       Actualizado
                     </p>
-                    <p className="mt-1 flex items-center gap-1 text-3xs font-medium text-text-muted">
+                    <p className="mt-1 flex items-center gap-1 text-2xs font-medium text-text-muted">
                       <Clock size={9} />
                       {formatDateTime(ticket.updated_at)}
                     </p>
@@ -254,7 +254,7 @@ export default async function AdminTicketsPage({
 
                 <Link
                   href={`/admin/tickets/${ticket.id}`}
-                  className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2.5 text-2xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:text-primary"
+                  className="mt-3 flex items-center justify-center gap-1.5 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-2.5 text-2xs font-bold text-text-muted transition-colors hover:border-primary/30 hover:text-primary"
                 >
                   Ver ticket
                   <ChevronRight size={14} />
@@ -271,7 +271,7 @@ export default async function AdminTicketsPage({
         )}
 
         {tickets.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg">
+          <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg">
             <Pagination
               page={page}
               totalPages={totalPages}
@@ -284,27 +284,27 @@ export default async function AdminTicketsPage({
         )}
       </div>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3 lg:block">
+      <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left">
             <thead>
-              <tr className="border-b border-admin-line bg-white/[0.02]">
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+              <tr className="border-b border-admin-line bg-admin-raised/30">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Ticket / Asunto
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Cliente
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Prioridad
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Estado
                 </th>
-                <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
                   Última actividad
                 </th>
-                <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
+                <th className="px-5 py-3 text-right font-mono-label text-2xs text-text-muted">
                   Acción
                 </th>
               </tr>
@@ -320,7 +320,7 @@ export default async function AdminTicketsPage({
                   return (
                     <tr
                       key={ticket.id}
-                      className="group transition-colors hover:bg-white/[0.03]"
+                      className="group transition-colors hover:bg-admin-raised/60"
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2.5">
@@ -334,7 +334,7 @@ export default async function AdminTicketsPage({
                             <p className="truncate text-sm font-bold text-admin-ink transition-colors group-hover:text-primary">
                               {ticket.title}
                             </p>
-                            <p className="font-mono-label text-4xs text-text-muted/50">
+                            <p className="font-mono-label text-2xs text-text-muted">
                               ID: {ticket.id.substring(0, 8)}
                             </p>
                           </div>
@@ -344,7 +344,7 @@ export default async function AdminTicketsPage({
                         <p className="text-xs font-semibold text-admin-ink">
                           {ticket.lead?.name || 'Sin cliente'}
                         </p>
-                        <p className="text-3xs text-text-muted/60">
+                        <p className="text-2xs text-text-muted">
                           {ticket.lead?.company || '—'}
                         </p>
                       </td>
@@ -355,7 +355,7 @@ export default async function AdminTicketsPage({
                         <StatusBadge status={ticket.status} size="sm" />
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <span className="flex items-center gap-1.5 text-3xs font-medium text-text-muted">
+                        <span className="flex items-center gap-1.5 text-2xs font-medium text-text-muted">
                           <Clock size={10} />
                           {formatDateTime(ticket.updated_at)}
                         </span>
@@ -364,7 +364,7 @@ export default async function AdminTicketsPage({
                         <Link
                           href={`/admin/tickets/${ticket.id}`}
                           aria-label={`Ver ticket ${ticket.title}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03] text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
                         >
                           <ChevronRight size={14} />
                         </Link>

@@ -74,7 +74,7 @@ const INITIAL: FormData = {
 function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
   return (
     <div className="space-y-2">
-      <label className="block text-3xs uppercase tracking-widest font-black text-text-muted">
+      <label className="block text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted">
         {label}
         {required && <span className="text-primary ml-1">*</span>}
       </label>
@@ -83,7 +83,7 @@ function Field({ label, children, required }: { label: string; children: React.R
   );
 }
 
-const inputClass = "w-full bg-admin-bg/60 border border-admin-line rounded-xl px-4 py-3 text-sm text-admin-ink placeholder:text-text-muted/30 outline-none focus:border-primary/40 transition-all";
+const inputClass = "w-full bg-admin-bg/60 border border-admin-line rounded-field px-4 py-3 text-sm text-admin-ink placeholder:text-admin-muted/70 outline-none focus:border-primary/40 transition-all";
 
 export default function NewLeadPage() {
   const router = useRouter();
@@ -135,7 +135,7 @@ export default function NewLeadPage() {
           <CheckCircle size={40} className="text-primary" />
         </div>
         <div>
-          <h2 className="font-display text-2xl font-medium text-admin-ink">Lead creado</h2>
+          <h2 className="text-2xl font-medium text-admin-ink">Lead creado</h2>
           <p className="text-text-muted text-sm mt-1">Redirigiendo al perfil...</p>
         </div>
       </div>
@@ -148,21 +148,21 @@ export default function NewLeadPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/leads"
-          className="p-2.5 rounded-xl bg-white/[0.04] border border-admin-line text-text-muted hover:text-admin-ink transition-all"
+          className="p-2.5 rounded-field bg-admin-raised/50 border border-admin-line text-text-muted hover:text-admin-ink transition-all"
         >
           <ArrowLeft size={18} />
         </Link>
         <div>
-          <p className="font-mono-label text-[0.6rem] text-primary/60">CRM Pipeline</p>
-          <h1 className="font-display text-3xl font-medium text-admin-ink tracking-tight">Nuevo Lead</h1>
+          <p className="font-mono-label text-2xs text-primary">CRM Pipeline</p>
+          <h1 className="text-3xl font-medium text-admin-ink tracking-tight">Nuevo Lead</h1>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Identidad */}
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-6">
+        <div className="bg-card-bg rounded-card border border-admin-line p-6 sm:p-8 shadow-e3 space-y-6">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2 rounded-field bg-primary/10 text-primary">
               <User size={18} />
             </div>
             <h2 className="font-bold text-admin-ink">Identidad</h2>
@@ -171,7 +171,7 @@ export default function NewLeadPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Field label="Nombre completo" required>
               <div className="relative">
-                <User size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <User size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
                   value={form.name}
@@ -184,7 +184,7 @@ export default function NewLeadPage() {
             </Field>
             <Field label="Email" required>
               <div className="relative">
-                <Mail size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <Mail size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="email"
                   value={form.email}
@@ -197,7 +197,7 @@ export default function NewLeadPage() {
             </Field>
             <Field label="Teléfono / WhatsApp">
               <div className="relative">
-                <Phone size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <Phone size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="tel"
                   value={form.phone}
@@ -209,7 +209,7 @@ export default function NewLeadPage() {
             </Field>
             <Field label="Empresa / Organización">
               <div className="relative">
-                <Building2 size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <Building2 size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
                   value={form.company}
@@ -230,10 +230,10 @@ export default function NewLeadPage() {
                     key={t}
                     type="button"
                     onClick={() => setForm(prev => ({ ...prev, type: t }))}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider border transition-all ${
+                    className={`flex-1 py-2.5 rounded-field text-xs font-bold uppercase tracking-[0.06em] border transition-all ${
                       form.type === t
                         ? 'bg-primary/10 border-primary/40 text-primary'
-                        : 'bg-admin-bg/50 border-admin-line text-text-muted hover:border-white/20'
+                        : 'bg-admin-bg/50 border-admin-line text-text-muted hover:border-admin-muted/50'
                     }`}
                   >
                     {t === 'client' ? 'Cliente' : t === 'recruiter' ? 'Reclutador' : 'Otro'}
@@ -252,9 +252,9 @@ export default function NewLeadPage() {
         </div>
 
         {/* Proyecto */}
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-6">
+        <div className="bg-card-bg rounded-card border border-admin-line p-6 sm:p-8 shadow-e3 space-y-6">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl bg-accent/10 text-accent">
+            <div className="p-2 rounded-field bg-accent/10 text-accent">
               <Briefcase size={18} />
             </div>
             <h2 className="font-bold text-admin-ink">Proyecto</h2>
@@ -269,7 +269,7 @@ export default function NewLeadPage() {
             </Field>
             <Field label="Industria / Sector">
               <div className="relative">
-                <Tag size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <Tag size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <select value={form.industry} onChange={set('industry')} className={`${inputClass} pl-10`}>
                   <option value="">Seleccionar...</option>
                   {INDUSTRY_OPTIONS.map(i => <option key={i} value={i}>{i}</option>)}
@@ -278,7 +278,7 @@ export default function NewLeadPage() {
             </Field>
             <Field label="Presupuesto estimado">
               <div className="relative">
-                <DollarSign size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <DollarSign size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
                   value={form.budget}
@@ -290,7 +290,7 @@ export default function NewLeadPage() {
             </Field>
             <Field label="Timeline / Urgencia">
               <div className="relative">
-                <Calendar size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+                <Calendar size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                 <select value={form.timeline} onChange={set('timeline')} className={`${inputClass} pl-10`}>
                   <option value="">Seleccionar...</option>
                   {TIMELINE_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
@@ -301,9 +301,9 @@ export default function NewLeadPage() {
         </div>
 
         {/* Notas */}
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-4">
+        <div className="bg-card-bg rounded-card border border-admin-line p-6 sm:p-8 shadow-e3 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-white/[0.04] text-text-muted">
+            <div className="p-2 rounded-field bg-admin-raised/50 text-text-muted">
               <FileText size={18} />
             </div>
             <h2 className="font-bold text-admin-ink">Notas internas</h2>
@@ -318,7 +318,7 @@ export default function NewLeadPage() {
         </div>
 
         {error && (
-          <div role="alert" className="rounded-xl border border-admin-danger/20 bg-admin-danger/10 px-5 py-3 text-sm text-admin-danger">
+          <div role="alert" className="rounded-field border border-admin-danger/20 bg-admin-danger/10 px-5 py-3 text-sm text-admin-danger">
             {error}
           </div>
         )}
@@ -326,14 +326,14 @@ export default function NewLeadPage() {
         <div className="flex flex-col sm:flex-row gap-3 pb-8">
           <Link
             href="/admin/leads"
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-white/[0.04] border border-admin-line text-sm font-bold text-text-muted hover:text-admin-ink transition-all text-center"
+            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-field bg-admin-raised/50 border border-admin-line text-sm font-bold text-text-muted hover:text-admin-ink transition-all text-center"
           >
             Cancelar
           </Link>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 sm:flex-none sm:min-w-[200px] flex items-center justify-center gap-2 py-3.5 px-8 rounded-xl bg-primary text-background text-sm font-black hover:scale-105 transition-all shadow-lg shadow-primary/20 disabled:opacity-50 disabled:pointer-events-none"
+            className="flex-1 sm:flex-none sm:min-w-[200px] flex items-center justify-center gap-2 py-3.5 px-8 rounded-field bg-primary text-background text-sm font-bold hover:scale-105 transition-all shadow-e2 disabled:opacity-50 disabled:pointer-events-none"
           >
             {loading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
             {loading ? 'Guardando...' : 'Crear Lead'}

@@ -68,7 +68,7 @@ export function TechnologyPicker({ value, onChange, label, hint, className }: Te
                   type="button"
                   onClick={() => quitar(nombre)}
                   aria-label={`Quitar ${nombre}`}
-                  className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-admin-muted transition-colors before:absolute before:-inset-3 before:content-[''] hover:bg-white/10 hover:text-admin-ink"
+                  className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-admin-muted transition-colors before:absolute before:-inset-3 before:content-[''] hover:bg-admin-raised hover:text-admin-ink"
                 >
                   <X size={12} />
                 </button>

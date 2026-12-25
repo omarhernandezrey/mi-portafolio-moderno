@@ -83,24 +83,24 @@ export default async function AdminFeedPage({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/admin/feed"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            !statusFilter ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
+          className={`px-4 py-2 rounded-field text-2xs font-semibold uppercase tracking-[0.06em] border transition-all ${
+            !statusFilter ? 'bg-primary text-background border-primary' : 'bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink'
           }`}
         >
           Todos
         </Link>
         <Link
           href="/admin/feed?status=published"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            statusFilter === 'published' ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
+          className={`px-4 py-2 rounded-field text-2xs font-semibold uppercase tracking-[0.06em] border transition-all ${
+            statusFilter === 'published' ? 'bg-primary text-background border-primary' : 'bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink'
           }`}
         >
           Publicados
         </Link>
         <Link
           href="/admin/feed?status=hidden"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            statusFilter === 'hidden' ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
+          className={`px-4 py-2 rounded-field text-2xs font-semibold uppercase tracking-[0.06em] border transition-all ${
+            statusFilter === 'hidden' ? 'bg-primary text-background border-primary' : 'bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink'
           }`}
         >
           Ocultos
@@ -118,10 +118,10 @@ export default async function AdminFeedPage({
           <ErrorState description="No se pudieron cargar las publicaciones. Intenta de nuevo en unos segundos." />
         ) : posts.length > 0 ? (
           posts.map((post) => (
-            <article key={post.id} className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3">
+            <article key={post.id} className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-admin-line bg-white/[0.04]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-field border border-admin-line bg-admin-raised/50">
                     <User size={14} className="opacity-50" />
                   </div>
                   <div className="min-w-0">
@@ -129,7 +129,7 @@ export default async function AdminFeedPage({
                       {post.author_name}
                       {post.pinned && <Pin size={11} className="shrink-0 text-primary" />}
                     </div>
-                    <div className="text-3xs font-black uppercase tracking-widest text-text-muted/50">
+                    <div className="text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">
                       {post.author_role === 'owner' ? 'Verificado' : 'Visitante'} · {post.lang}
                     </div>
                   </div>
@@ -143,7 +143,7 @@ export default async function AdminFeedPage({
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-admin-line pt-3">
-                <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-3xs font-black uppercase tracking-widest text-primary">
+                <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.06em] text-primary">
                   {post.category}
                 </span>
                 <div className="flex items-center gap-3 text-xs font-bold text-text-muted">
@@ -169,17 +169,17 @@ export default async function AdminFeedPage({
         )}
       </div>
 
-      <div className="hidden bg-card-bg rounded-2xl border border-admin-line shadow-2xl overflow-hidden lg:block">
+      <div className="hidden bg-card-bg rounded-card border border-admin-line shadow-e3 overflow-hidden lg:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-separate border-spacing-0 min-w-[720px]">
             <thead>
-              <tr className="bg-white/[0.02]">
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Autor</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Contenido</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Categoría</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-center">Likes / Comentarios</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-center">Estatus</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-right">Acciones</th>
+              <tr className="bg-admin-raised/30">
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line">Autor</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line">Contenido</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line">Categoría</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line text-center">Likes / Comentarios</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line text-center">Estatus</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-admin-line">
@@ -191,10 +191,10 @@ export default async function AdminFeedPage({
                 </tr>
               ) : posts.length > 0 ? (
                 posts.map((post) => (
-                  <tr key={post.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={post.id} className="hover:bg-admin-raised/60 transition-colors">
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-admin-line flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-field bg-admin-raised/50 border border-admin-line flex items-center justify-center shrink-0">
                           <User size={14} className="opacity-50" />
                         </div>
                         <div>
@@ -202,7 +202,7 @@ export default async function AdminFeedPage({
                             {post.author_name}
                             {post.pinned && <Pin size={11} className="text-primary" />}
                           </div>
-                          <div className="text-3xs text-text-muted/50 uppercase font-black tracking-widest">
+                          <div className="text-2xs text-text-muted uppercase font-semibold tracking-[0.06em]">
                             {post.author_role === 'owner' ? 'Verificado' : 'Visitante'} · {post.lang}
                           </div>
                         </div>
@@ -213,7 +213,7 @@ export default async function AdminFeedPage({
                       <div className="text-xs text-text-muted truncate">{post.body}</div>
                     </td>
                     <td className="px-6 py-5">
-                      <span className="text-3xs font-black uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+                      <span className="text-2xs font-semibold uppercase tracking-[0.06em] text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
                         {post.category}
                       </span>
                     </td>
@@ -250,7 +250,7 @@ export default async function AdminFeedPage({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg">
+      <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg">
         <Pagination
           page={page}
           totalPages={totalPages}

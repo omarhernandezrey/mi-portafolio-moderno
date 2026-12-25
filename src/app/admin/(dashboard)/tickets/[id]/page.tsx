@@ -117,7 +117,7 @@ export default function TicketDetailPage({ params }: Props) {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 rounded-2xl border border-admin-line bg-card-bg px-6 py-5 text-sm text-text-muted">
+        <div className="flex items-center gap-3 rounded-card border border-admin-line bg-card-bg px-6 py-5 text-sm text-text-muted">
           <Loader2 className="animate-spin text-primary" size={22} />
           Cargando ticket...
         </div>
@@ -128,15 +128,15 @@ export default function TicketDetailPage({ params }: Props) {
   if (error || !ticket) {
     return (
       <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center text-center">
-        <div className="w-full rounded-2xl border border-admin-line bg-card-bg p-8 shadow-e3">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-admin-danger/20 bg-admin-danger/10 text-admin-danger">
+        <div className="w-full rounded-card border border-admin-line bg-card-bg p-8 shadow-e3">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-card border border-admin-danger/20 bg-admin-danger/10 text-admin-danger">
             <AlertCircle size={26} />
           </div>
-          <h1 className="mt-5 text-xl font-black text-admin-ink">No se pudo abrir el ticket</h1>
+          <h1 className="mt-5 text-xl font-bold text-admin-ink">No se pudo abrir el ticket</h1>
           <p className="mt-2 text-sm text-text-muted">{error || 'Ticket no encontrado'}</p>
           <Link
             href="/admin/tickets"
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-black text-background transition-all hover:scale-[1.02]"
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-field bg-primary px-5 py-2.5 text-sm font-bold text-background transition-all hover:scale-[1.02]"
           >
             Volver a tickets
           </Link>
@@ -147,7 +147,7 @@ export default function TicketDetailPage({ params }: Props) {
 
   const priority = PRIORITY_CONFIG[ticket.priority] || {
     label: ticket.priority,
-    className: 'border-admin-line bg-white/[0.04] text-text-muted',
+    className: 'border-admin-line bg-admin-raised/50 text-text-muted',
   };
   const createdLabel = new Date(ticket.created_at).toLocaleDateString('es-CO', {
     day: '2-digit',
@@ -165,30 +165,30 @@ export default function TicketDetailPage({ params }: Props) {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <header className="flex flex-col gap-5 rounded-2xl border border-admin-line bg-card-bg p-5 shadow-e3 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+      <header className="flex flex-col gap-5 rounded-card border border-admin-line bg-card-bg p-5 shadow-e3 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 items-start gap-4">
           <Link
             href="/admin/tickets"
             aria-label="Volver a tickets"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-admin-line bg-white/[0.04] p-0 text-text-muted transition-all hover:border-primary/30 hover:text-primary"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field border border-admin-line bg-admin-raised/50 p-0 text-text-muted transition-all hover:border-primary/30 hover:text-primary"
           >
             <ArrowLeft size={19} />
           </Link>
           <div className="min-w-0">
-            <p className="font-mono-label text-4xs text-text-muted/50">
+            <p className="font-mono-label text-2xs text-text-muted">
               Soporte · #{ticket.id.slice(0, 8)}
             </p>
-            <h1 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight text-admin-ink sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-admin-ink sm:text-3xl">
               {ticket.title}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <StatusBadge status={ticket.status} size="sm" />
               <span
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-bold ${priority.className}`}
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold ${priority.className}`}
               >
                 {priority.label}
               </span>
-              <span className="text-2xs font-medium text-text-muted/60">
+              <span className="text-2xs font-medium text-text-muted">
                 Actualizado {updatedLabel}
               </span>
             </div>
@@ -199,7 +199,7 @@ export default function TicketDetailPage({ params }: Props) {
           <button
             type="button"
             onClick={() => handleUpdateStatus(ticket.status === 'closed' ? 'open' : 'closed')}
-            className={`inline-flex items-center justify-center gap-2 self-start rounded-xl border px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`inline-flex items-center justify-center gap-2 self-start rounded-field border px-4 py-2.5 text-xs font-bold transition-all ${
               ticket.status === 'closed'
                 ? 'border-admin-info/20 bg-admin-info/10 text-admin-info hover:bg-admin-info/20'
                 : 'border-admin-success/20 bg-admin-success/10 text-admin-success hover:bg-admin-success/20'
@@ -219,16 +219,16 @@ export default function TicketDetailPage({ params }: Props) {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="flex h-[68vh] min-h-[520px] max-h-[760px] flex-col overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
+        <section className="flex h-[68vh] min-h-[520px] max-h-[760px] flex-col overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
           <div className="flex items-center justify-between border-b border-admin-line px-4 py-3.5 sm:px-5">
             <div className="flex items-center gap-2 text-sm font-bold text-admin-ink">
               <MessageSquare size={16} className="text-primary" />
               Conversación
-              <span className="rounded-full border border-admin-line bg-white/[0.04] px-2 py-0.5 font-mono-label text-4xs text-text-muted/60">
+              <span className="rounded-full border border-admin-line bg-admin-raised/50 px-2 py-0.5 font-mono-label text-2xs text-text-muted">
                 {messages.length}
               </span>
             </div>
-            <span className="hidden font-mono-label text-4xs text-text-muted/50 sm:block">
+            <span className="hidden font-mono-label text-2xs text-text-muted sm:block">
               Hilo de soporte
             </span>
           </div>
@@ -241,7 +241,7 @@ export default function TicketDetailPage({ params }: Props) {
           >
             {messages.length === 0 ? (
               <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 text-center">
-                <MessageSquare size={32} className="text-text-muted/25" />
+                <MessageSquare size={32} className="text-text-muted" />
                 <p className="text-sm font-bold text-admin-ink">Sin mensajes todavía</p>
                 <p className="max-w-xs text-xs font-medium leading-relaxed text-text-muted">
                   La conversación con el cliente aparecerá aquí.
@@ -253,15 +253,15 @@ export default function TicketDetailPage({ params }: Props) {
                 return (
                   <div key={msg.id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>
                     <div
-                      className={`max-w-[85%] rounded-2xl border px-4 py-3 ${
+                      className={`max-w-[85%] rounded-card border px-4 py-3 ${
                         isAdmin
                           ? 'rounded-br-md border-primary/20 bg-primary/10'
                           : 'rounded-bl-md border-admin-line bg-admin-bg'
                       }`}
                     >
                       <div
-                        className={`mb-1.5 flex items-center gap-1.5 font-mono-label text-4xs ${
-                          isAdmin ? 'text-primary' : 'text-text-muted/60'
+                        className={`mb-1.5 flex items-center gap-1.5 font-mono-label text-2xs ${
+                          isAdmin ? 'text-primary' : 'text-text-muted'
                         }`}
                       >
                         {isAdmin ? <ShieldCheck size={12} /> : <User size={12} />}
@@ -270,7 +270,7 @@ export default function TicketDetailPage({ params }: Props) {
                       <p className="whitespace-pre-wrap text-sm leading-relaxed text-admin-ink">
                         {msg.content}
                       </p>
-                      <div className="mt-2 text-right font-mono text-4xs text-text-muted/40">
+                      <div className="mt-2 text-right font-mono text-2xs text-text-muted">
                         {new Date(msg.created_at).toLocaleTimeString('es-CO', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -292,7 +292,7 @@ export default function TicketDetailPage({ params }: Props) {
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Escribe una respuesta..."
                   aria-label="Escribe una respuesta"
-                  className="min-h-[52px] max-h-[160px] flex-1 resize-none rounded-xl border border-admin-line bg-card-bg px-3.5 py-3 text-sm text-admin-ink outline-none transition-colors placeholder:text-text-muted/40 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+                  className="min-h-[52px] max-h-[160px] flex-1 resize-none rounded-field border border-admin-line bg-card-bg px-3.5 py-3 text-sm text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -304,14 +304,14 @@ export default function TicketDetailPage({ params }: Props) {
                   type="submit"
                   disabled={sending || !newMessage.trim()}
                   aria-label="Enviar respuesta"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary p-0 font-bold text-background transition-all hover:scale-[1.03] active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-field bg-primary p-0 font-bold text-background transition-all hover:scale-[1.03] active:scale-95 disabled:pointer-events-none disabled:opacity-50"
                 >
                   {sending ? <Loader2 className="animate-spin" size={20} /> : <Send size={20} />}
                 </button>
               </form>
             </div>
           ) : (
-            <div className="border-t border-admin-line px-5 py-3 text-center text-2xs font-medium text-text-muted/60">
+            <div className="border-t border-admin-line px-5 py-3 text-center text-2xs font-medium text-text-muted">
               {ticket.status === 'closed'
                 ? 'Este ticket está cerrado. Reábrelo para responder.'
                 : 'No tienes permisos para responder en este ticket.'}
@@ -320,7 +320,7 @@ export default function TicketDetailPage({ params }: Props) {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border border-admin-line bg-card-bg p-5 shadow-e3">
+          <section className="rounded-card border border-admin-line bg-card-bg p-5 shadow-e3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-admin-ink">
               <AlertCircle size={16} className="text-primary" />
               Detalles del ticket
@@ -336,7 +336,7 @@ export default function TicketDetailPage({ params }: Props) {
                 <dt className="text-text-muted">Prioridad</dt>
                 <dd>
                   <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-bold ${priority.className}`}
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold ${priority.className}`}
                   >
                     {priority.label}
                   </span>
@@ -354,7 +354,7 @@ export default function TicketDetailPage({ params }: Props) {
           </section>
 
           {ticket.lead && (
-            <section className="rounded-2xl border border-admin-line bg-card-bg p-5 shadow-e3">
+            <section className="rounded-card border border-admin-line bg-card-bg p-5 shadow-e3">
               <h2 className="flex items-center gap-2 text-sm font-bold text-admin-ink">
                 <User size={16} className="text-primary" />
                 Cliente
@@ -368,13 +368,13 @@ export default function TicketDetailPage({ params }: Props) {
               <div className="mt-4 space-y-3 text-xs">
                 {ticket.lead.company && (
                   <div>
-                    <span className="block text-text-muted/60">Empresa</span>
+                    <span className="block text-text-muted">Empresa</span>
                     <span className="mt-0.5 block font-medium text-admin-ink">{ticket.lead.company}</span>
                   </div>
                 )}
                 {ticket.lead.service_requested && (
                   <div>
-                    <span className="block text-text-muted/60">Servicio contratado</span>
+                    <span className="block text-text-muted">Servicio contratado</span>
                     <span className="mt-0.5 block font-medium text-primary">{ticket.lead.service_requested}</span>
                   </div>
                 )}
@@ -382,7 +382,7 @@ export default function TicketDetailPage({ params }: Props) {
               {ticket.lead.id && (
                 <Link
                   href={`/admin/leads/${ticket.lead.id}`}
-                  className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-admin-line bg-white/[0.04] py-2.5 text-xs font-bold text-admin-ink transition-all hover:border-primary/30 hover:text-primary"
+                  className="mt-5 flex items-center justify-center gap-2 rounded-field border border-admin-line bg-admin-raised/50 py-2.5 text-xs font-bold text-admin-ink transition-all hover:border-primary/30 hover:text-primary"
                 >
                   Ver perfil completo
                   <ArrowUpRight size={14} />

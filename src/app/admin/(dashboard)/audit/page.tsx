@@ -130,7 +130,7 @@ export default function AdminAuditPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
@@ -145,7 +145,7 @@ export default function AdminAuditPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filtrar por email del actor..."
-            className="w-full pl-12 pr-4 py-3.5 bg-card-bg border border-admin-line rounded-2xl text-admin-ink outline-none focus:border-primary/30 text-sm"
+            className="w-full pl-12 pr-4 py-3.5 bg-card-bg border border-admin-line rounded-card text-admin-ink outline-none focus:border-primary/30 text-sm"
           />
         </div>
         <div className="relative">
@@ -153,7 +153,7 @@ export default function AdminAuditPage() {
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="w-full sm:w-56 appearance-none pl-11 pr-8 py-3.5 bg-card-bg border border-admin-line rounded-2xl text-xs font-bold text-text-muted outline-none focus:border-primary/30"
+            className="w-full sm:w-56 appearance-none pl-11 pr-8 py-3.5 bg-card-bg border border-admin-line rounded-card text-xs font-bold text-text-muted outline-none focus:border-primary/30"
           >
             <option value="">Todas las acciones</option>
             {Object.entries(ACTION_LABELS).map(([key, label]) => (
@@ -166,7 +166,7 @@ export default function AdminAuditPage() {
         </div>
       </div>
 
-      <div className="bg-card-bg rounded-2xl border border-admin-line shadow-2xl overflow-hidden">
+      <div className="bg-card-bg rounded-card border border-admin-line shadow-e3 overflow-hidden">
         {loading ? (
           <div className="p-16 flex justify-center">
             <RefreshCw className="animate-spin text-primary" size={28} />
@@ -184,10 +184,10 @@ export default function AdminAuditPage() {
             {logs.map((log) => (
               <div
                 key={log.id}
-                className="p-4 sm:p-6 hover:bg-white/[0.02] transition-colors flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-6"
+                className="p-4 sm:p-6 hover:bg-admin-raised/60 transition-colors flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-6"
               >
                 <div className="flex items-center gap-3 sm:w-56 shrink-0">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <div className="w-10 h-10 rounded-field bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                     <Shield size={18} />
                   </div>
                   <div className="min-w-0">
@@ -198,7 +198,7 @@ export default function AdminAuditPage() {
                       <User size={12} className="shrink-0 text-text-muted" />
                       <span className="truncate">{log.actor_email}</span>
                     </div>
-                    <div className="text-3xs uppercase tracking-widest font-black text-primary/70">
+                    <div className="text-2xs uppercase tracking-[0.06em] font-semibold text-primary">
                       {log.actor_role}
                     </div>
                   </div>
@@ -213,13 +213,13 @@ export default function AdminAuditPage() {
                     {log.resource_id ? ` · ${log.resource_id.slice(0, 8)}…` : ''}
                   </div>
                   {log.metadata && Object.keys(log.metadata).length > 0 && (
-                    <pre className="mt-2 text-3xs text-text-muted/70 bg-background/40 rounded-lg p-2 overflow-x-auto max-w-full">
+                    <pre className="mt-2 text-2xs text-text-muted bg-background/40 rounded-field p-2 overflow-x-auto max-w-full">
                       {JSON.stringify(log.metadata, null, 0)}
                     </pre>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 text-3xs font-black uppercase tracking-wider text-text-muted/50 shrink-0">
+                <div className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted shrink-0">
                   <Clock size={12} />
                   {formatWhen(log.created_at)}
                 </div>

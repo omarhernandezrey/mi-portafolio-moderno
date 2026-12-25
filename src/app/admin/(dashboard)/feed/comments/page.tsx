@@ -57,7 +57,7 @@ export default async function AdminFeedCommentsPage({
       <div className="flex items-center gap-4">
         <Link
           href="/admin/feed"
-          className="p-2.5 rounded-xl bg-white/[0.04] border border-admin-line text-text-muted hover:text-admin-ink transition-all"
+          className="p-2.5 rounded-field bg-admin-raised/50 border border-admin-line text-text-muted hover:text-admin-ink transition-all"
         >
           <ArrowLeft size={18} />
         </Link>
@@ -67,49 +67,49 @@ export default async function AdminFeedCommentsPage({
       <div className="flex items-center gap-3">
         <Link
           href="/admin/feed/comments"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            !statusFilter ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
+          className={`px-4 py-2 rounded-field text-2xs font-semibold uppercase tracking-[0.06em] border transition-all ${
+            !statusFilter ? 'bg-primary text-background border-primary' : 'bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink'
           }`}
         >
           Todos
         </Link>
         <Link
           href="/admin/feed/comments?status=published"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            statusFilter === 'published' ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
+          className={`px-4 py-2 rounded-field text-2xs font-semibold uppercase tracking-[0.06em] border transition-all ${
+            statusFilter === 'published' ? 'bg-primary text-background border-primary' : 'bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink'
           }`}
         >
           Publicados
         </Link>
         <Link
           href="/admin/feed/comments?status=hidden"
-          className={`px-4 py-2 rounded-xl text-3xs font-black uppercase tracking-widest border transition-all ${
-            statusFilter === 'hidden' ? 'bg-primary text-background border-primary' : 'bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink'
+          className={`px-4 py-2 rounded-field text-2xs font-semibold uppercase tracking-[0.06em] border transition-all ${
+            statusFilter === 'hidden' ? 'bg-primary text-background border-primary' : 'bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink'
           }`}
         >
           Ocultos
         </Link>
       </div>
 
-      <div className="bg-card-bg rounded-2xl border border-admin-line shadow-2xl overflow-hidden">
+      <div className="bg-card-bg rounded-card border border-admin-line shadow-e3 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-separate border-spacing-0 min-w-[720px]">
             <thead>
-              <tr className="bg-white/[0.02]">
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Autor</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Comentario</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line">Publicación</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-center">Estatus</th>
-                <th className="px-6 py-5 text-3xs uppercase tracking-[0.2em] font-black text-text-muted/60 border-b border-admin-line text-right">Acciones</th>
+              <tr className="bg-admin-raised/30">
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line">Autor</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line">Comentario</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line">Publicación</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line text-center">Estatus</th>
+                <th className="px-6 py-5 text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted border-b border-admin-line text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-admin-line">
               {comments.length > 0 ? (
                 comments.map((comment) => (
-                  <tr key={comment.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={comment.id} className="hover:bg-admin-raised/60 transition-colors">
                     <td className="px-6 py-5">
                       <div className="font-bold text-admin-ink text-sm">{comment.author_name}</div>
-                      <div className="flex items-center gap-1 text-3xs text-text-muted/50">
+                      <div className="flex items-center gap-1 text-2xs text-text-muted">
                         <Mail size={10} />
                         {comment.author_email}
                       </div>
@@ -121,17 +121,17 @@ export default async function AdminFeedCommentsPage({
                       <Link
                         href={`/comunidad/${comment.post_id}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1 text-3xs font-black uppercase tracking-widest text-primary hover:underline"
+                        className="inline-flex items-center gap-1 text-2xs font-semibold uppercase tracking-[0.06em] text-primary hover:underline"
                       >
                         Ver post
                       </Link>
                     </td>
                     <td className="px-6 py-5 text-center">
                       <span
-                        className={`text-3xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${
+                        className={`text-2xs font-semibold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full border ${
                           comment.status === 'published'
                             ? 'text-admin-success bg-admin-success/10 border-admin-success/20'
-                            : 'text-text-muted bg-white/[0.04] border-admin-line'
+                            : 'text-text-muted bg-admin-raised/50 border-admin-line'
                         }`}
                       >
                         {comment.status === 'published' ? 'Publicado' : 'Oculto'}
@@ -159,15 +159,15 @@ export default async function AdminFeedCommentsPage({
         </div>
 
         {total > 0 && (
-          <div className="p-4 sm:p-6 border-t border-admin-line bg-white/[0.01] flex items-center justify-between gap-3">
-            <span className="text-3xs font-black uppercase tracking-[0.2em] text-text-muted/40">
+          <div className="p-4 sm:p-6 border-t border-admin-line bg-admin-raised/30 flex items-center justify-between gap-3">
+            <span className="text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">
               Página {page} / {totalPages} · {total} comentarios
             </span>
             <div className="flex gap-2">
               {page > 1 && (
                 <Link
                   href={`/admin/feed/comments?${statusFilter ? `status=${statusFilter}&` : ''}page=${page - 1}`}
-                  className="px-4 py-2 rounded-lg border text-3xs font-black uppercase tracking-widest bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink transition-all"
+                  className="px-4 py-2 rounded-field border text-2xs font-semibold uppercase tracking-[0.06em] bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink transition-all"
                 >
                   Anterior
                 </Link>
@@ -175,7 +175,7 @@ export default async function AdminFeedCommentsPage({
               {page < totalPages && (
                 <Link
                   href={`/admin/feed/comments?${statusFilter ? `status=${statusFilter}&` : ''}page=${page + 1}`}
-                  className="px-4 py-2 rounded-lg border text-3xs font-black uppercase tracking-widest bg-white/[0.04] border-admin-line text-text-muted hover:text-admin-ink transition-all"
+                  className="px-4 py-2 rounded-field border text-2xs font-semibold uppercase tracking-[0.06em] bg-admin-raised/50 border-admin-line text-text-muted hover:text-admin-ink transition-all"
                 >
                   Siguiente
                 </Link>

@@ -79,11 +79,11 @@ export default function MfaChallengePage() {
 
   return (
     <div className="admin-shell relative flex min-h-dvh items-center justify-center overflow-hidden p-4 sm:p-6">
-      <div className="relative w-full max-w-md rounded-2xl border border-admin-line bg-admin-surface/90 p-6 shadow-[0_24px_70px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-8">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary shadow-e1">
+      <div className="relative w-full max-w-md rounded-card border border-admin-line bg-admin-surface p-6 shadow-e3 sm:p-8">
+        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-card border border-primary/20 bg-primary/10 text-primary shadow-e1">
           <ShieldCheck size={28} />
         </div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-admin-ink">
+        <h1 className="text-2xl font-semibold tracking-tight text-admin-ink">
           Verificación en dos pasos
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
@@ -111,7 +111,7 @@ export default function MfaChallengePage() {
                 autoFocus
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'mfa-error' : undefined}
-                className="w-full rounded-xl border border-admin-line bg-admin-bg/60 py-3.5 pl-11 pr-4 text-center text-lg font-bold tracking-[0.5em] text-admin-ink outline-none transition-colors placeholder:text-text-muted/40 focus:border-primary/45 focus:ring-4 focus:ring-primary/10"
+                className="w-full rounded-field border border-admin-line bg-admin-bg/60 py-3.5 pl-11 pr-4 text-center text-lg font-bold tracking-[0.06em] text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/45 focus:ring-4 focus:ring-primary/10"
               />
             </div>
 
@@ -119,7 +119,7 @@ export default function MfaChallengePage() {
               <div
                 id="mfa-error"
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium leading-relaxed text-admin-danger"
+                className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium leading-relaxed text-admin-danger"
               >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
@@ -129,7 +129,7 @@ export default function MfaChallengePage() {
             <button
               type="submit"
               disabled={!challengeId || isVerifying || code.length !== 6}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-primary bg-primary px-5 py-3.5 text-sm font-black text-background shadow-e1 transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2.5 rounded-field border border-primary bg-primary px-5 py-3.5 text-sm font-bold text-background shadow-e1 transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
             >
               {isVerifying ? 'Verificando…' : 'Verificar'}
             </button>

@@ -38,7 +38,7 @@ const INITIAL: FormData = {
 function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
   return (
     <div className="space-y-2">
-      <label className="block text-3xs uppercase tracking-widest font-black text-text-muted">
+      <label className="block text-2xs uppercase tracking-[0.06em] font-semibold text-text-muted">
         {label}
         {required && <span className="text-primary ml-1">*</span>}
       </label>
@@ -48,7 +48,7 @@ function Field({ label, children, required }: { label: string; children: React.R
 }
 
 const inputClass =
-  'w-full bg-admin-bg/60 border border-admin-line rounded-xl px-4 py-3 text-sm text-admin-ink placeholder:text-text-muted/30 outline-none focus:border-primary/40 transition-all';
+  'w-full bg-admin-bg/60 border border-admin-line rounded-field px-4 py-3 text-sm text-admin-ink placeholder:text-admin-muted/70 outline-none focus:border-primary/40 transition-all';
 
 export default function NewFeedPostPage() {
   const router = useRouter();
@@ -104,7 +104,7 @@ export default function NewFeedPostPage() {
           <CheckCircle size={40} className="text-primary" />
         </div>
         <div>
-          <h2 className="font-display text-2xl font-medium text-admin-ink">Publicación creada</h2>
+          <h2 className="text-2xl font-medium text-admin-ink">Publicación creada</h2>
           <p className="text-text-muted text-sm mt-1">Redirigiendo a Comunidad...</p>
         </div>
       </div>
@@ -116,20 +116,20 @@ export default function NewFeedPostPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/feed"
-          className="p-2.5 rounded-xl bg-white/[0.04] border border-admin-line text-text-muted hover:text-admin-ink transition-all"
+          className="p-2.5 rounded-field bg-admin-raised/50 border border-admin-line text-text-muted hover:text-admin-ink transition-all"
         >
           <ArrowLeft size={18} />
         </Link>
         <div>
-          <p className="font-mono-label text-[0.6rem] text-primary/60">Feed Público</p>
-          <h1 className="font-display text-3xl font-medium text-admin-ink tracking-tight">Nueva publicación</h1>
+          <p className="font-mono-label text-2xs text-primary">Feed Público</p>
+          <h1 className="text-3xl font-medium text-admin-ink tracking-tight">Nueva publicación</h1>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
-        <div className="bg-card-bg rounded-2xl border border-admin-line p-6 sm:p-8 shadow-xl space-y-6">
+        <div className="bg-card-bg rounded-card border border-admin-line p-6 sm:p-8 shadow-e3 space-y-6">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2 rounded-field bg-primary/10 text-primary">
               <FileText size={18} />
             </div>
             <h2 className="font-bold text-admin-ink">Contenido</h2>
@@ -178,7 +178,7 @@ export default function NewFeedPostPage() {
 
           <Field label="Link (opcional)">
             <div className="relative">
-              <Link2 size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted/40" />
+              <Link2 size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
               <input
                 type="url"
                 value={form.link_url}
@@ -191,7 +191,7 @@ export default function NewFeedPostPage() {
 
           <Field label="Imágenes — una URL por línea (opcional, hasta 10)">
             <div className="relative">
-              <ImageIcon size={14} className="absolute left-4 top-3.5 text-text-muted/40" />
+              <ImageIcon size={14} className="absolute left-4 top-3.5 text-text-muted" />
               <textarea
                 value={form.image_urls}
                 onChange={set('image_urls')}
@@ -217,13 +217,13 @@ export default function NewFeedPostPage() {
         </div>
 
         {error && (
-          <div role="alert" className="rounded-xl border border-admin-danger/20 bg-admin-danger/10 p-4 text-sm text-admin-danger">{error}</div>
+          <div role="alert" className="rounded-field border border-admin-danger/20 bg-admin-danger/10 p-4 text-sm text-admin-danger">{error}</div>
         )}
 
         <button
           type="submit"
           disabled={loading}
-          className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-background text-sm font-black hover:scale-105 transition-all shadow-lg shadow-primary/20 disabled:opacity-50 disabled:hover:scale-100"
+          className="flex items-center gap-2 px-6 py-3.5 rounded-field bg-primary text-background text-sm font-bold hover:scale-105 transition-all shadow-e2 disabled:opacity-50 disabled:hover:scale-100"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
           {loading ? 'Publicando...' : 'Publicar'}

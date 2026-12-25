@@ -68,7 +68,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <section
           aria-labelledby="titulo-transcripcion"
-          className="space-y-4 rounded-2xl border border-admin-line bg-card-bg p-4 sm:p-6"
+          className="space-y-4 rounded-card border border-admin-line bg-card-bg p-4 sm:p-6"
         >
           <h2 id="titulo-transcripcion" className="text-base font-bold text-admin-ink">
             Transcripción
@@ -96,7 +96,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
         </section>
 
         <aside className="space-y-5">
-          <section aria-labelledby="titulo-acciones" className="space-y-3 rounded-2xl border border-admin-line bg-card-bg p-4 sm:p-6">
+          <section aria-labelledby="titulo-acciones" className="space-y-3 rounded-card border border-admin-line bg-card-bg p-4 sm:p-6">
             <h2 id="titulo-acciones" className="text-base font-bold text-admin-ink">
               Acciones
             </h2>
@@ -108,7 +108,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
             />
           </section>
 
-          <section aria-labelledby="titulo-cliente" className="rounded-2xl border border-admin-line bg-card-bg p-2 sm:p-3">
+          <section aria-labelledby="titulo-cliente" className="rounded-card border border-admin-line bg-card-bg p-2 sm:p-3">
             <h2 id="titulo-cliente" className="px-2 pt-2 text-base font-bold text-admin-ink">
               Cliente
             </h2>
@@ -136,7 +136,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
             <InfoItem icon={<Globe size={18} />} label="Página de entrada" value={c.startPage ?? 'Sin dato'} />
           </section>
 
-          <section aria-labelledby="titulo-resumen" className="space-y-3 rounded-2xl border border-admin-line bg-card-bg p-4 sm:p-6">
+          <section aria-labelledby="titulo-resumen" className="space-y-3 rounded-card border border-admin-line bg-card-bg p-4 sm:p-6">
             <h2 id="titulo-resumen" className="text-base font-bold text-admin-ink">
               Cotización y resumen
             </h2>
@@ -148,7 +148,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
             </ul>
           </section>
 
-          <section aria-labelledby="titulo-lead" className="space-y-3 rounded-2xl border border-admin-line bg-card-bg p-4 sm:p-6">
+          <section aria-labelledby="titulo-lead" className="space-y-3 rounded-card border border-admin-line bg-card-bg p-4 sm:p-6">
             <h2 id="titulo-lead" className="text-base font-bold text-admin-ink">
               Lead
             </h2>
