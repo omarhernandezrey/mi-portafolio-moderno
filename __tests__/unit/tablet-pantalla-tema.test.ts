@@ -95,6 +95,9 @@ const PANTALLA: Record<string, string> = {
   '--mono-font-family': 'var(--font-mono), ui-monospace, "Courier New", monospace',
   '--pantalla-cuerpo': '17px',
   '--pantalla-nota': '13px',
+  '--campo-min': '44px',
+  '--campo-relleno': 'max(4px, calc((var(--campo-min) - 2px) / 2 - var(--pantalla-cuerpo) * 0.65))',
+  '--campo-lineas': '1',
 };
 
 describe('el tema fijo de la pantalla de la tablet no deja pasar la paleta del sitio', () => {
@@ -214,6 +217,27 @@ describe('tamaños de texto de la pantalla de la tablet por modo (en px)', () =>
     const plana = [...css.matchAll(regla)].find((r) => !m || r.index < m.index || r.index >= m.index + m[0].length);
     expect(plana).toBeDefined();
     expect(m!.index).toBeGreaterThan(plana!.index);
+  });
+});
+
+describe('medidas del campo de texto de la pantalla de la tablet', () => {
+  // Viven en la hoja, con el resto del tema, y no en clases del componente: `css-variables-definidas.test.ts`
+  // solo da por definida una variable que declara una hoja o un objeto de estilo.
+  const conRaton = /@media\s*\(\s*pointer\s*:\s*fine\s*\)\s*\{\s*\.tablet-pantalla\s*\{([^{}]*)\}\s*\}/;
+
+  it('con un renglón el campo mide el objetivo táctil de 44 px en las tres disposiciones', () => {
+    const borde = 2;
+    for (const cuerpo of [17, 18, 22]) {
+      const relleno = Math.max(4, (44 - borde) / 2 - cuerpo * 0.65);
+      expect(cuerpo * 1.3 + relleno * 2 + borde).toBeCloseTo(44, 5);
+    }
+  });
+
+  it('con ratón (puntero fino) el alto mínimo baja a 36 px, después de la regla base', () => {
+    const m = conRaton.exec(css);
+    expect(m).not.toBeNull();
+    expect(normalizar(m?.[1] ?? '')).toMatch(/^--campo-min\s*:\s*36px\s*;$/);
+    expect(m!.index).toBeGreaterThan(css.indexOf('.tablet-pantalla {'));
   });
 });
 

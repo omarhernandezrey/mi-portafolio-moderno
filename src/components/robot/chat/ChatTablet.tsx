@@ -32,8 +32,8 @@ const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-
 // no confundirse con el campo, que usa la misma superficie (el borde se reserva siempre: así no se mueve).
 // El anillo de foco se separa del botón con el color de la pantalla; pegado a un botón del mismo color no se vería.
 const BTN_PRIMARIO = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg border border-transparent bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:border-text-muted/40 disabled:bg-secondary-bg disabled:text-text-muted`;
-// Campo de texto. Con un renglón mide el objetivo táctil (44 px; 36 con ratón): el relleno vertical es la
-// mitad de lo que sobra entre ese alto, sin bordes, y el renglón de 1,3. Crece con lo que se escribe
+// Campo de texto. Con un renglón mide el objetivo táctil (44 px; 36 con ratón): sus medidas (`--campo-min`,
+// `--campo-relleno`) las declara el ámbito `.tablet-pantalla` en globals.css. Crece con lo que se escribe
 // (`--campo-lineas`, que fija `useRenglonesDelCampo`) y, pasado el máximo, se desplaza por dentro.
 // Nada se pinta encima del texto: el contador va fuera del campo.
 const CAMPO = [
@@ -41,9 +41,8 @@ const CAMPO = [
   // `!`: globals.css fuerza `textarea { font-size: 16px !important }` (evita el zoom de iOS).
   '!text-[length:var(--pantalla-cuerpo)] leading-[1.3] text-text-main placeholder:text-text-muted',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-  '[--campo-min:44px] [@media(pointer:fine)]:[--campo-min:36px] min-h-[var(--campo-min)]',
-  '[--campo-relleno:max(4px,calc((var(--campo-min)_-_2px)_/_2_-_var(--pantalla-cuerpo)_*_0.65))] py-[var(--campo-relleno)]',
-  'h-[calc(var(--campo-lineas,1)*var(--pantalla-cuerpo)*1.3+var(--campo-relleno)*2+2px)]',
+  'min-h-[var(--campo-min)] py-[var(--campo-relleno)]',
+  'h-[calc(var(--campo-lineas)*var(--pantalla-cuerpo)*1.3+var(--campo-relleno)*2+2px)]',
 ].join(' ');
 
 /** Renglones que llega a mostrar el campo antes de desplazarse por dentro. La pantalla apaisada es baja. */

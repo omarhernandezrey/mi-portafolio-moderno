@@ -602,8 +602,10 @@ describe('ChatTablet: pantalla aislada', () => {
       await abrir(user);
       const campo = entrada();
       expect(clases(campo).some((c) => c.includes('--pantalla-nota'))).toBe(false);
-      expect(clases(campo).some((c) => c.startsWith('h-[') && c.includes('var(--campo-lineas,1)'))).toBe(true);
+      expect(clases(campo).some((c) => c.startsWith('h-[') && c.includes('var(--campo-lineas)'))).toBe(true);
       expect(tiene(campo, 'min-h-[var(--campo-min)]')).toBe(true);
+      // Las medidas del campo las declara la hoja (`.tablet-pantalla`), no una clase del componente.
+      expect(clases(campo).filter((c) => c.includes('[--campo-'))).toEqual([]);
     });
 
     it('pide de uno a tres renglones con la pantalla en vertical y vuelve a uno al vaciarlo', async () => {

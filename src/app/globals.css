@@ -926,10 +926,25 @@ body.admin-menu-open {
   --pantalla-cuerpo: 17px;
   --pantalla-nota: 13px;
 
+  /* Campo de texto. Con un renglón mide el objetivo táctil: el relleno
+     vertical es la mitad de lo que sobra entre ese alto, sin los 2 px de
+     borde, y el renglón de 1,3. `--campo-lineas` lo escribe el propio campo
+     (`useRenglonesDelCampo`) según lo que se lleva escrito. */
+  --campo-min: 44px;
+  --campo-relleno: max(4px, calc((var(--campo-min) - 2px) / 2 - var(--pantalla-cuerpo) * 0.65));
+  --campo-lineas: 1;
+
   color-scheme: dark;
   color: var(--text-color);
   font-family: var(--main-font-family);
   caret-color: var(--primary-color);
+}
+
+/* Con ratón el campo de un renglón baja a 36 px, como los demás controles. */
+@media (pointer: fine) {
+  .tablet-pantalla {
+    --campo-min: 36px;
+  }
 }
 
 /* Pantalla apaisada en táctil: se proyecta a ≈0,95, el cuerpo sube a 18 px. */
