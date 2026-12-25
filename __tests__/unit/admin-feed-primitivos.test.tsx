@@ -75,10 +75,14 @@ describe('AdminFeedPage — primitivos del sistema (T-30)', () => {
     const jsx = await AdminFeedPage({ searchParams: searchParams() });
     render(<ToastProvider>{jsx}</ToastProvider>);
 
+    // La firma del primitivo: radio de control del panel y objetivo táctil de
+    // 44px. Un enlace hecho a mano no llevaría las dos.
     const nueva = screen.getByRole('link', { name: /Nueva/ });
-    expect(nueva.className).toContain('rounded-xl');
+    expect(nueva.className).toContain('rounded-field');
+    expect(nueva.className).toContain('min-h-11');
     const comentarios = screen.getByRole('link', { name: 'Ver comentarios' });
-    expect(comentarios.className).toContain('rounded-xl');
+    expect(comentarios.className).toContain('rounded-field');
+    expect(comentarios.className).toContain('min-h-11');
   });
 
   it('la tarjeta móvil (lg:hidden) muestra la publicación fuera de la tabla de 720px', async () => {

@@ -30,6 +30,11 @@ export interface RowActionsMenuProps {
  * `position: absolute` normal, anidado dentro de ese contenedor, se recorta
  * en la fila más cercana al borde. Con portal, no. Teclado, foco y Escape
  * vienen del propio Headless UI, sin reimplementarlos a mano por página.
+ *
+ * El portal cuelga de `<body>`, fuera del armazón: por eso el panel flotante
+ * lleva `admin-shell` (igual que `Dialog`). Sin esa clase los tokens
+ * `--admin-*` no resuelven y el menú sale transparente y con las reglas de
+ * botón del sitio público. `!bg-…` porque `.admin-shell` pinta su propio fondo.
  */
 export function RowActionsMenu({ label, children, className }: RowActionsMenuProps) {
   return (
@@ -38,12 +43,12 @@ export function RowActionsMenu({ label, children, className }: RowActionsMenuPro
         aria-label={`Más acciones para ${label}`}
         className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line text-admin-muted outline-none transition-colors data-[focus]:border-primary/30 data-[focus]:text-admin-ink data-[hover]:border-primary/30 data-[hover]:text-admin-ink data-[open]:border-primary/30 data-[open]:text-admin-ink"
       >
-        <MoreVertical size={15} />
+        <MoreVertical size={20} className="shrink-0" />
       </MenuButton>
       <MenuItems
         anchor="bottom end"
         transition
-        className="z-100 w-44 origin-top-right overflow-hidden rounded-xl border border-admin-line bg-card-bg shadow-e4 outline-none [--anchor-gap:6px] transition duration-100 ease-out data-[closed]:scale-95 data-[closed]:opacity-0"
+        className="admin-shell z-100 w-44 origin-top-right overflow-hidden rounded-field border border-admin-line !bg-admin-raised shadow-e4 outline-none [--anchor-gap:6px] transition duration-100 ease-out data-[closed]:scale-95 data-[closed]:opacity-0"
       >
         {children}
       </MenuItems>
@@ -66,10 +71,10 @@ export function RowActionItem({ icon, onClick, tone = 'default', children }: Row
         type="button"
         onClick={onClick}
         className={cn(
-          'flex w-full items-center gap-2 px-4 py-3 text-left text-xs font-bold outline-none transition-colors',
+          'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-label font-medium outline-none transition-colors',
           tone === 'danger'
             ? 'text-admin-danger data-[focus]:bg-admin-danger/10'
-            : 'text-admin-ink data-[focus]:bg-white/[0.04]',
+            : 'text-admin-ink data-[focus]:bg-white/[0.06]',
         )}
       >
         {icon}

@@ -42,15 +42,15 @@ export default function Pagination({
   const hasNext = page < totalPages;
 
   const buttonBase =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-3xs font-bold transition-colors';
+    'inline-flex min-h-11 items-center gap-1.5 rounded-field border px-3 py-2 text-xs font-semibold transition-colors';
   const enabled =
-    'border-admin-line bg-white/[0.03] text-text-muted hover:border-primary/30 hover:text-primary';
+    'border-admin-line bg-admin-raised text-admin-ink hover:border-text-muted/50 hover:bg-white/[0.07]';
   const disabled =
-    'cursor-not-allowed border-admin-line bg-white/[0.02] text-text-muted/30';
+    'cursor-not-allowed border-admin-line/60 bg-transparent text-text-muted/50';
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-admin-line bg-white/[0.01] p-4 sm:flex-row sm:px-5">
-      <span className="font-mono-label text-4xs text-text-muted/50">
+    <div className="flex flex-col items-center justify-between gap-3 border-t border-admin-line px-4 py-3 sm:flex-row">
+      <span className="text-xs tabular-nums text-text-muted">
         Mostrando {from}–{to} de {total}
       </span>
       <div className="flex items-center gap-2">
@@ -60,16 +60,16 @@ export default function Pagination({
             className={`${buttonBase} ${enabled}`}
             prefetch={false}
           >
-            <ChevronLeft size={13} />
+            <ChevronLeft size={16} className="shrink-0" />
             Anterior
           </Link>
         ) : (
           <span className={`${buttonBase} ${disabled}`}>
-            <ChevronLeft size={13} />
+            <ChevronLeft size={16} className="shrink-0" />
             Anterior
           </span>
         )}
-        <span className="px-2 font-mono-label text-4xs text-text-muted/60">
+        <span className="px-2 font-mono text-xs tabular-nums text-text-muted">
           {page} / {totalPages || 1}
         </span>
         {hasNext ? (
@@ -79,12 +79,12 @@ export default function Pagination({
             prefetch={false}
           >
             Siguiente
-            <ChevronRight size={13} />
+            <ChevronRight size={16} className="shrink-0" />
           </Link>
         ) : (
           <span className={`${buttonBase} ${disabled}`}>
             Siguiente
-            <ChevronRight size={13} />
+            <ChevronRight size={16} className="shrink-0" />
           </span>
         )}
       </div>

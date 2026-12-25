@@ -44,14 +44,22 @@ export function Tabs({
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const tabRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Mantiene la pestaña activa dentro del área visible del scroll.
+  // Mantiene la pestaña activa dentro del área visible del scroll HORIZONTAL
+  // de la lista. No se usa `scrollIntoView`: también desplaza la página en
+  // vertical, y una vista con pestañas por debajo del pliegue se abría ya
+  // desplazada hasta ellas.
   React.useEffect(() => {
     const node = tabRefs.current[activeId];
-    if (!node || !listRef.current) return;
-    // Autodesplazar es una mejora, no un requisito: si el entorno no lo
-    // soporta (webviews antiguos, jsdom), las pestañas siguen funcionando.
-    if (typeof node.scrollIntoView !== 'function') return;
-    node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const list = listRef.current;
+    if (!node || !list) return;
+    const margen = 16;
+    const inicio = node.offsetLeft - margen;
+    const fin = node.offsetLeft + node.offsetWidth + margen;
+    if (inicio < list.scrollLeft) {
+      list.scrollLeft = Math.max(0, inicio);
+    } else if (fin > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = fin - list.clientWidth;
+    }
   }, [activeId]);
 
   const enabled = items.filter((i) => !i.disabled);
@@ -104,7 +112,7 @@ export function Tabs({
             onClick={() => onChange(item.id)}
             className={cn(
               'relative flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap px-3.5 pb-3 pt-2.5',
-              'text-label font-semibold transition-colors duration-base ease-in-out-soft',
+              'text-label font-semibold transition-colors duration-fast ease-in-out-soft',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
               'disabled:cursor-not-allowed disabled:opacity-40',
               active
@@ -116,7 +124,7 @@ export function Tabs({
             {typeof item.count === 'number' && (
               <span
                 className={cn(
-                  'rounded-full px-1.5 py-0.5 font-mono text-2xs tabular-nums',
+                  'rounded-chip px-1.5 py-0.5 font-mono text-2xs tabular-nums',
                   active
                     ? 'bg-primary/15 text-primary'
                     : 'bg-white/[0.06] text-admin-muted',
@@ -130,7 +138,7 @@ export function Tabs({
             {active && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary"
+                className="absolute inset-x-2 -bottom-px h-0.5 bg-primary"
               />
             )}
           </button>

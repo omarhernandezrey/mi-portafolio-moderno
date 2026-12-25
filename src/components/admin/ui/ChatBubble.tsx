@@ -12,20 +12,20 @@ export default function ChatBubble({ role, senderName, content, timestamp }: Cha
 
   return (
     <div className={`flex flex-col ${isOutgoing ? 'items-end' : 'items-start'} group`}>
-      <div className="flex items-center gap-2 mb-2 px-1">
-        <span className="text-4xs font-black uppercase tracking-[0.2em] text-text-muted/30">
+      <div className="mb-1.5 flex items-center gap-2 px-1">
+        <span className="text-2xs font-semibold text-text-muted">
           {senderName}
         </span>
-        <span className="text-4xs text-text-muted/20">•</span>
-        <span className="text-4xs text-text-muted/30 font-medium">
+        <span aria-hidden="true" className="h-0.5 w-0.5 rounded-full bg-text-muted/60" />
+        <span className="font-mono text-2xs tabular-nums text-text-muted">
           {timestamp}
         </span>
       </div>
 
-      <div className={`max-w-[75%] rounded-[28px] px-6 py-4 text-sm font-medium leading-relaxed transition-all shadow-lg ${
+      <div className={`max-w-[85%] rounded-panel px-4 py-3 text-sm leading-relaxed sm:max-w-[75%] ${
         isOutgoing
-          ? 'bg-primary text-background rounded-tr-none shadow-primary/10'
-          : 'bg-background border border-white/10 text-white-custom rounded-tl-none shadow-black/20 hover:border-white/20'
+          ? 'rounded-tr-none bg-primary font-medium text-background'
+          : 'rounded-tl-none border border-admin-line bg-admin-raised text-admin-ink'
       }`}>
         {content}
       </div>

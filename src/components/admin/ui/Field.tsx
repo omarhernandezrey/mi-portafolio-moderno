@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
+import { TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -71,7 +72,7 @@ export function Field({
   ids,
 }: FieldProps) {
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className={cn('flex flex-col gap-1.5', className)}>
       {label && (
         <label
           htmlFor={ids.id}
@@ -100,9 +101,7 @@ export function Field({
           role="alert"
           className="flex items-start gap-1.5 text-xs text-admin-danger"
         >
-          <span aria-hidden="true" className="leading-5">
-            ⚠
-          </span>
+          <TriangleAlert size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </p>
       ) : (
@@ -129,14 +128,14 @@ export function controlClasses({
   className,
 }: { error?: string; className?: string } = {}) {
   return cn(
-    'w-full min-h-11 rounded-field border bg-admin-bg/60 px-3.5 py-2.5',
+    'w-full min-h-11 rounded-field border bg-admin-bg px-3 py-2',
     'text-base sm:text-sm text-admin-ink placeholder:text-admin-muted/70',
-    'transition-colors duration-base ease-in-out-soft',
+    'transition-colors duration-fast ease-in-out-soft',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
     'disabled:cursor-not-allowed disabled:opacity-50',
     error
-      ? 'border-admin-danger/50 focus-visible:border-admin-danger'
-      : 'border-admin-line hover:border-primary/30 focus-visible:border-primary/50',
+      ? 'border-admin-danger/60 focus-visible:border-admin-danger'
+      : 'border-admin-line hover:border-text-muted/50 focus-visible:border-primary/60',
     className,
   );
 }

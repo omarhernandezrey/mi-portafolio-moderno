@@ -768,6 +768,32 @@ body {
 
 /* Rótulos: la monoespaciada queda para cifras, código y medidas. Un rótulo
    es texto de interfaz y va en la sans, con versalitas discretas. */
+/* Manrope trae un espacio de 0,20em (Arial: 0,28em). A 12px, y con el
+   redondeo a píxel entero de Linux, se queda en 2px y las palabras se pegan.
+   El panel es texto pequeño y denso: se le devuelve el aire entre palabras. */
+.admin-shell {
+  word-spacing: 0.07em;
+}
+
+/* La monoespaciada ya separa de sobra: una cifra con su unidad («6 días») no
+   debe abrirse como dos columnas. */
+.admin-shell :is(.font-mono, .admin-num, .text-metric, .text-metric-sm, code, kbd, pre) {
+  word-spacing: -0.2em;
+}
+
+/* El sitio público fuerza `font-size: 16px !important` y `border-radius: 0` en
+   todo campo para evitar el zoom de iOS. En móvil el panel lo conserva; desde
+   640px el campo vuelve a la escala del panel y recupera su radio. */
+@media (min-width: 640px) {
+  .admin-shell :is(input, select, textarea) {
+    font-size: 0.875rem !important;
+  }
+}
+
+.admin-shell :is(input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="search"], textarea) {
+  border-radius: var(--radius-field);
+}
+
 .admin-shell .font-mono-label {
   font-family: var(--main-font-family);
   font-weight: 600;
@@ -938,8 +964,13 @@ button {
   color: var(--primary-color);
 }
 
-a:hover,
-button:hover {
+/* El panel queda fuera de esta regla. Pesa (0,1,1) y, al pasar el cursor, le
+   ganaba al `text-*` y al `bg-*` de cualquier botón del panel: el texto de un
+   botón primario pasaba a tinta clara sobre naranja (contraste 1,98, medido
+   con un `:hover` real). `:not(:where(…))` no suma especificidad: en el sitio
+   público la regla pesa y pinta exactamente igual que antes. */
+a:hover:not(:where(.admin-shell *)),
+button:hover:not(:where(.admin-shell *)) {
   background-color: transparent;
   color: var(--text-color);
 }
@@ -1181,6 +1212,34 @@ textarea {
   section {
     padding-top: 3rem;
     padding-bottom: 3rem;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EL PANEL NO HEREDA LOS AJUSTES MÓVILES DEL SITIO PÚBLICO
+   Las reglas de arriba apuntan a etiquetas desnudas (`button`, `section`,
+   `p`) y dentro de /admin rompían la composición:
+   · `button { padding: 12px 20px }` dejaba 4px de ancho al icono de un botón
+     de 44×44 sin clase de padding (menú móvil, «más acciones» de cada fila);
+   · `section { padding: 3rem 0 }` abría 48px vacíos dentro de la cinta de KPI
+     y de cualquier `<section>` del panel;
+   · `p { font-size: 1rem }` subía a 16px todo párrafo sin clase de tamaño.
+   `:where()` deja la especificidad en la de la etiqueta: estas reglas ganan
+   por orden a las de arriba y ceden ante cualquier utilidad del elemento.
+   El mínimo táctil de 44px de los botones SÍ se conserva en el panel.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  :where(.admin-shell) button {
+    padding: 0;
+  }
+
+  :where(.admin-shell) section {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  :where(.admin-shell) p {
+    font-size: inherit;
   }
 }
 

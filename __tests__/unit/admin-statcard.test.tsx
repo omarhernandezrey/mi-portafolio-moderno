@@ -40,6 +40,30 @@ describe('StatCard (estilo tablero)', () => {
     expect(svg.outerHTML).not.toMatch(/currentColor|admin-danger/);
   });
 
+  it('una cifra con unidad separa la cantidad (dato) de la unidad (texto)', () => {
+    const { container } = render(<StatCard title="Racha" value="6 días" />);
+    const unidad = container.querySelector('[data-unidad]')!;
+    expect(unidad).toHaveTextContent('días');
+    expect(unidad.className).toMatch(/font-sans/);
+    // El conjunto se sigue leyendo «6 días».
+    expect(unidad.parentElement).toHaveTextContent('6 días');
+  });
+
+  it('una cifra sin unidad no añade el nodo de unidad', () => {
+    const { container } = render(<StatCard title="x" value="80%" />);
+    expect(container.querySelector('[data-unidad]')).toBeNull();
+    expect(screen.getByText('80%')).toBeInTheDocument();
+  });
+
+  it('el chip de variación acompaña a la comparación, no al título', () => {
+    const { container } = render(
+      <StatCard title="Commits, 30 días" value="1" trend={{ value: '+5%', direction: 'up' }} description="Frente al mes previo." />,
+    );
+    const pie = container.querySelector('[data-direccion]')!.parentElement!;
+    expect(pie).toHaveTextContent('Frente al mes previo.');
+    expect(pie).not.toHaveTextContent('Commits, 30 días');
+  });
+
   it('no rotula «En vivo»: las métricas del panel se capturan a diario', () => {
     render(<StatCard title="x" value="1" />);
     expect(screen.queryByText('En vivo')).toBeNull();

@@ -54,12 +54,31 @@ function partirEntero(value: string): { numero: number; sufijo: string } | null 
   return { numero: Number(m[1]), sufijo: m[2] };
 }
 
+/**
+ * «6 días», «3,5 h»: la cantidad es el dato y va en la monoespaciada; la unidad
+ * es texto y va en la sans, más pequeña. «80%» o «$ 4.200» no se parten.
+ */
+function partirUnidad(value: string): { cantidad: string; unidad: string } | null {
+  const m = /^(\d[\d.,]*)\s+(\p{L}[\p{L}\s/.]*)$/u.exec(value);
+  return m ? { cantidad: m[1], unidad: m[2] } : null;
+}
+
 function Cifra({ value, className }: { value: string; className: string }) {
-  const partes = partirEntero(value);
+  const conUnidad = partirUnidad(value);
+  const cantidad = conUnidad?.cantidad ?? value;
+  const partes = partirEntero(cantidad);
   const contada = useCuentaHasta(partes?.numero ?? 0);
   return (
     <p className={className}>
-      {partes ? `${Math.round(contada)}${partes.sufijo}` : value}
+      {partes ? `${Math.round(contada)}${partes.sufijo}` : cantidad}
+      {conUnidad && (
+        <>
+          {' '}
+          <span data-unidad className="font-sans text-sm font-medium tracking-normal text-text-muted">
+            {conUnidad.unidad}
+          </span>
+        </>
+      )}
     </p>
   );
 }
@@ -132,20 +151,10 @@ export default function StatCard({
     >
       {toneLine && <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-px ${toneLine}`} />}
 
-      <div className="flex items-start justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium leading-snug text-text-muted">
-          {icon && <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
-          <span className="min-w-0">{title}</span>
-        </p>
-        {trendData && (
-          <ChipVariacion
-            className="shrink-0"
-            direccion={DIRECCION[trendData.direction ?? 'neutral']}
-            texto={trendData.value}
-            etiqueta={trendData.label}
-          />
-        )}
-      </div>
+      <p className="flex min-w-0 items-start gap-1.5 text-xs font-medium leading-snug text-text-muted">
+        {icon && <span className="mt-px shrink-0 [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
+        <span className="min-w-0">{title}</span>
+      </p>
 
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         {/* Cifra en la monoespaciada de datos; tabular-nums evita el baile de
@@ -157,8 +166,23 @@ export default function StatCard({
         {sparkline && <Sparkline data={sparkline} />}
       </div>
 
-      {description && (
-        <p className="mt-2 text-xs leading-relaxed text-text-muted">{description}</p>
+      {/* La variación va con su comparación, como en un tablero de mercado:
+          precio arriba, cambio debajo. Junto al título le robaba el ancho en
+          las dos columnas del móvil y lo partía palabra a palabra. */}
+      {(trendData || description) && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          {trendData && (
+            <ChipVariacion
+              className="shrink-0"
+              direccion={DIRECCION[trendData.direction ?? 'neutral']}
+              texto={trendData.value}
+              etiqueta={trendData.label}
+            />
+          )}
+          {description && (
+            <p className="min-w-0 text-xs leading-relaxed text-text-muted">{description}</p>
+          )}
+        </div>
       )}
     </article>
   );
