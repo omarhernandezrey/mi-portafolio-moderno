@@ -261,21 +261,62 @@ export default function AdminEducacionPage() {
 
   const cursosDeLaCategoriaABorrar = borrandoCategoria ? items.filter((i) => i.category_id === borrandoCategoria.id).length : 0;
 
+  const hayError = Boolean(errorCarga) && !loading;
+
+  // Una sola acción primaria por vista: la de la pestaña activa.
+  const accionPrincipal =
+    tab === 'categorias' ? (
+      <AdminButton
+        variant="primary"
+        icon={<FolderPlus size={18} aria-hidden="true" className="shrink-0" />}
+        onClick={() => {
+          setEditandoCategoria(null);
+          setDialogCategoria(true);
+        }}
+      >
+        Nueva categoría
+      </AdminButton>
+    ) : tab === 'cursos' ? (
+      <AdminButton
+        variant="primary"
+        icon={<Plus size={18} aria-hidden="true" className="shrink-0" />}
+        disabled={categorias.length === 0}
+        title={categorias.length === 0 ? 'Crea primero una categoría' : undefined}
+        onClick={() => {
+          setEditandoItem(null);
+          setDialogItem(true);
+        }}
+      >
+        Nuevo curso
+      </AdminButton>
+    ) : (
+      <AdminButton
+        variant="primary"
+        icon={<Award size={18} aria-hidden="true" className="shrink-0" />}
+        onClick={() => {
+          setEditandoBadge(null);
+          setDialogBadge(true);
+        }}
+      >
+        Nueva insignia
+      </AdminButton>
+    );
+
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Portafolio"
         title="Educación"
         description="Categorías de formación, cursos e insignias destacadas del sitio."
+        actions={hayError ? undefined : accionPrincipal}
       />
 
-      {errorCarga && !loading ? (
+      {hayError ? (
         <EmptyState
-          icon={<RefreshCw size={22} />}
+          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
           title="No se pudo cargar la educación"
           description={errorCarga}
           action={
-            <AdminButton size="sm" icon={<RefreshCw size={14} />} onClick={cargar}>
+            <AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>
               Reintentar
             </AdminButton>
           }
@@ -293,19 +334,7 @@ export default function AdminEducacionPage() {
             ariaLabel="Qué contenido de educación gestionar"
           />
 
-          <TabPanel tabId="categorias" activeId={tab} className="space-y-5">
-            <div className="flex justify-end">
-              <AdminButton
-                variant="primary"
-                icon={<FolderPlus size={16} />}
-                onClick={() => {
-                  setEditandoCategoria(null);
-                  setDialogCategoria(true);
-                }}
-              >
-                Nueva categoría
-              </AdminButton>
-            </div>
+          <TabPanel tabId="categorias" activeId={tab}>
             <DataTable
               columns={columnasCategorias}
               rows={categoriasOrdenadas}
@@ -334,21 +363,7 @@ export default function AdminEducacionPage() {
             />
           </TabPanel>
 
-          <TabPanel tabId="cursos" activeId={tab} className="space-y-5">
-            <div className="flex justify-end">
-              <AdminButton
-                variant="primary"
-                icon={<Plus size={16} />}
-                disabled={categorias.length === 0}
-                title={categorias.length === 0 ? 'Crea primero una categoría' : undefined}
-                onClick={() => {
-                  setEditandoItem(null);
-                  setDialogItem(true);
-                }}
-              >
-                Nuevo curso
-              </AdminButton>
-            </div>
+          <TabPanel tabId="cursos" activeId={tab}>
             <DataTable
               columns={columnasItems}
               rows={itemsOrdenados}
@@ -378,19 +393,7 @@ export default function AdminEducacionPage() {
             />
           </TabPanel>
 
-          <TabPanel tabId="insignias" activeId={tab} className="space-y-5">
-            <div className="flex justify-end">
-              <AdminButton
-                variant="primary"
-                icon={<Award size={16} />}
-                onClick={() => {
-                  setEditandoBadge(null);
-                  setDialogBadge(true);
-                }}
-              >
-                Nueva insignia
-              </AdminButton>
-            </div>
+          <TabPanel tabId="insignias" activeId={tab}>
             <DataTable
               columns={columnasBadges}
               rows={badgesOrdenados}
