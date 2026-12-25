@@ -7,9 +7,6 @@ import { useAdminToast } from "@/hooks/useAdminToast";
 import { adminFetch } from "@/lib/admin/client-fetch";
 import { AdminButton, ConfirmDialog } from "@/components/admin/ui";
 
-/** Botón de solo icono: 44 px de objetivo táctil, nombre accesible por `aria-label`. */
-const SOLO_ICONO = "w-11 shrink-0 !px-0";
-
 export default function FeedCommentRowActions({
   commentId,
   status,
@@ -67,7 +64,7 @@ export default function FeedCommentRowActions({
         disabled={loading !== null}
         title={status === "published" ? "Ocultar" : "Publicar"}
         aria-label={status === "published" ? "Ocultar" : "Publicar"}
-        className={SOLO_ICONO}
+        size="icon"
       >
         {loading === "status" ? (
           <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
@@ -85,7 +82,7 @@ export default function FeedCommentRowActions({
           disabled={loading !== null}
           title="Eliminar"
           aria-label="Eliminar"
-          className={SOLO_ICONO}
+          size="icon"
         >
           {loading === "delete" ? (
             <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />

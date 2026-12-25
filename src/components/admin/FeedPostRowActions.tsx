@@ -7,9 +7,6 @@ import { useAdminToast } from "@/hooks/useAdminToast";
 import { adminFetch } from "@/lib/admin/client-fetch";
 import { AdminButton, ConfirmDialog } from "@/components/admin/ui";
 
-/** Botón de solo icono: 44 px de objetivo táctil, nombre accesible por `aria-label`. */
-const SOLO_ICONO = "w-11 shrink-0 !px-0";
-
 export default function FeedPostRowActions({
   postId,
   status,
@@ -77,7 +74,7 @@ export default function FeedPostRowActions({
         disabled={loading !== null}
         title={status === "published" ? "Ocultar" : "Publicar"}
         aria-label={status === "published" ? "Ocultar publicación" : "Publicar publicación"}
-        className={SOLO_ICONO}
+        size="icon"
       >
         {loading === "status" ? (
           <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
@@ -94,7 +91,9 @@ export default function FeedPostRowActions({
           disabled={loading !== null}
           title={pinned ? "Desfijar" : "Fijar"}
           aria-label={pinned ? "Desfijar publicación" : "Fijar publicación"}
-          className={`${SOLO_ICONO} ${pinned ? "!border-primary/30 !text-primary" : ""}`}
+          size="icon"
+          aria-pressed={pinned}
+          className={pinned ? "!border-primary/30 !text-primary" : undefined}
         >
           {loading === "pin" ? (
             <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
@@ -113,7 +112,7 @@ export default function FeedPostRowActions({
           disabled={loading !== null}
           title="Eliminar"
           aria-label="Eliminar publicación"
-          className={SOLO_ICONO}
+          size="icon"
         >
           {loading === "delete" ? (
             <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
