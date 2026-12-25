@@ -93,7 +93,7 @@ describe('AdminFeedPage — primitivos del sistema (T-30)', () => {
     expect(movil?.textContent).toContain('Nuevo release');
 
     const tabla = screen.getByRole('table');
-    expect(tabla.className).toContain('min-w-[720px]');
+    expect(tabla.className).not.toContain('min-w-');
     expect(tabla.closest('.lg\\:block')).not.toBeNull();
   });
 });
