@@ -14,15 +14,22 @@ import {
   ToggleLeft,
   ToggleRight,
   AlertTriangle,
-  Clock,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { PageHeader, StatCard, EmptyState, ConfirmDialog } from '@/components/admin/ui';
 import {
   AdminButton,
   AdminButtonLink,
-} from '@/components/admin/ui/AdminButton';
+  ConfirmDialog,
+  EmptyState,
+  KpiStrip,
+  PageHeader,
+  Panel,
+  SkeletonRegion,
+  SkeletonText,
+  StatCard,
+  adminButtonClasses,
+} from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 
 interface Webhook {
@@ -186,19 +193,17 @@ export default function AdminWebhooksPage() {
   ).length;
 
   return (
-    <div className="space-y-5 lg:space-y-6">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Integraciones"
         title="Webhooks"
-        description="Envía eventos del CRM a herramientas externas en tiempo real."
+        description="Envía eventos del CRM a herramientas externas."
         actions={
           <>
             <AdminButton
               onClick={load}
               disabled={loading}
-              size="sm"
               icon={
-                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={18} className={`shrink-0 ${loading ? 'animate-spin' : ''}`} />
               }
             >
               Actualizar
@@ -206,8 +211,7 @@ export default function AdminWebhooksPage() {
             <AdminButtonLink
               href="/admin/webhooks/new"
               variant="primary"
-              size="sm"
-              icon={<Plus size={15} />}
+              icon={<Plus size={18} className="shrink-0" />}
             >
               Nuevo webhook
             </AdminButtonLink>
@@ -218,295 +222,250 @@ export default function AdminWebhooksPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/30 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{error}</span>
         </div>
       )}
 
-      <section
-        aria-label="Resumen de webhooks"
-        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
-      >
+      <KpiStrip label="Resumen de webhooks" columns={4}>
         <StatCard
           title="Endpoints"
           value={webhooks.length.toString()}
-          icon={<LinkIcon size={19} />}
-          color="primary"
+          icon={<LinkIcon size={16} />}
           description="Webhooks registrados"
         />
         <StatCard
           title="Activos"
           value={activeCount.toString()}
-          icon={<CheckCircle size={19} />}
-          color="success"
+          icon={<CheckCircle size={16} />}
           description="Recibiendo eventos"
         />
         <StatCard
           title="Envíos"
           value={logs.length.toString()}
-          icon={<Activity size={19} />}
-          color="info"
+          icon={<Activity size={16} />}
           description="Intentos recientes"
         />
         <StatCard
           title="Errores"
           value={errorLogs.toString()}
-          icon={<AlertTriangle size={19} />}
-          color="danger"
+          icon={<AlertTriangle size={16} />}
+          color={errorLogs > 0 ? 'danger' : 'primary'}
           description="Fallos en los envíos"
         />
-      </section>
+      </KpiStrip>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
-        <div className="space-y-4 lg:col-span-2">
-          <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
-            <div className="flex items-center justify-between border-b border-admin-line p-4 sm:p-5">
-              <h2 className="text-sm font-bold text-admin-ink">
-                Endpoints registrados
-              </h2>
-              <span className="font-mono-label text-2xs text-text-muted">
-                {activeCount}/{webhooks.length} activos
-              </span>
-            </div>
-
-            <div className="divide-y divide-admin-line">
-              {loading ? (
-                <div className="flex items-center justify-center gap-3 p-12 text-xs font-medium text-text-muted">
-                  <RefreshCw size={16} className="animate-spin text-primary" />
-                  Cargando webhooks...
-                </div>
-              ) : webhooks.length === 0 ? (
-                <div className="p-6">
-                  <EmptyState
-                    icon={<Zap size={24} />}
-                    title="Sin webhooks"
-                    description="Conecta el CRM con tus herramientas favoritas."
-                    action={
-                      <AdminButtonLink
-                        href="/admin/webhooks/new"
-                        variant="primary"
-                        size="sm"
-                        icon={<Plus size={14} />}
-                      >
-                        Crear el primero
-                      </AdminButtonLink>
-                    }
-                  />
-                </div>
-              ) : (
-                webhooks.map((webhook) => {
-                  const testResult = testResults[webhook.id];
-
-                  return (
-                    <article
-                      key={webhook.id}
-                      className="p-4 transition-colors hover:bg-admin-raised/60 sm:p-5"
-                    >
-                      <div className="mb-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
-                          <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-field border ${
-                              webhook.active
-                                ? 'border-admin-success/20 bg-admin-success/10 text-admin-success'
-                                : 'border-admin-danger/20 bg-admin-danger/10 text-admin-danger'
-                            }`}
-                          >
-                            <LinkIcon size={16} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-admin-ink">
-                              {webhook.url}
-                            </p>
-                            <p className="mt-0.5 font-mono text-2xs text-text-muted">
-                              ID: {webhook.id.split('-')[0]}
-                            </p>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                              {webhook.active ? (
-                                <span className="flex items-center gap-1 font-mono-label text-2xs text-admin-success">
-                                  <CheckCircle size={9} />
-                                  Activo
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-1 font-mono-label text-2xs text-admin-danger">
-                                  <XCircle size={9} />
-                                  Inactivo
-                                </span>
-                              )}
-                              <span className="text-2xs text-text-muted">
-                                •
-                              </span>
-                              <span className="flex items-center gap-1 text-2xs text-text-muted">
-                                <Clock size={9} />
-                                {getTimeAgo(webhook.created_at)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-auto">
-                          <AdminButton
-                            onClick={() => handleTest(webhook.id)}
-                            disabled={testing === webhook.id || !webhook.active}
-                            size="sm"
-                            icon={
-                              testing === webhook.id ? (
-                                <Loader2 size={12} className="animate-spin" />
-                              ) : (
-                                <Zap size={12} />
-                              )
-                            }
-                          >
-                            Ping
-                          </AdminButton>
-                          <button
-                            type="button"
-                            onClick={() => handleToggle(webhook)}
-                            disabled={toggling === webhook.id}
-                            title={webhook.active ? 'Desactivar' : 'Activar'}
-                            aria-label={
-                              webhook.active
-                                ? 'Desactivar webhook'
-                                : 'Activar webhook'
-                            }
-                            className="flex h-9 w-9 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 p-0 text-text-muted transition-colors hover:border-primary/30 hover:text-admin-ink disabled:opacity-40"
-                          >
-                            {toggling === webhook.id ? (
-                              <Loader2 size={16} className="animate-spin" />
-                            ) : webhook.active ? (
-                              <ToggleRight
-                                size={18}
-                                className="text-admin-success"
-                              />
-                            ) : (
-                              <ToggleLeft
-                                size={18}
-                                className="text-admin-danger/70"
-                              />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setBorrando(webhook)}
-                            disabled={deleting === webhook.id}
-                            title="Eliminar webhook"
-                            aria-label="Eliminar webhook"
-                            className="flex h-9 w-9 items-center justify-center rounded-field border border-admin-line bg-admin-raised/30 p-0 text-admin-danger/60 transition-colors hover:border-admin-danger/30 hover:bg-admin-danger/10 hover:text-admin-danger disabled:opacity-40"
-                          >
-                            {deleting === webhook.id ? (
-                              <Loader2 size={16} className="animate-spin" />
-                            ) : (
-                              <Trash2 size={15} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="mb-3 flex flex-wrap gap-1.5">
-                        {webhook.events.map((event) => (
-                          <span
-                            key={event}
-                            className="rounded-chip border border-admin-line bg-admin-bg px-2 py-0.5 font-mono-label text-2xs text-primary"
-                          >
-                            {event}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center gap-2 text-2xs text-text-muted">
-                        <Shield size={11} />
-                        <span>HMAC-SHA256 configurado</span>
-                      </div>
-
-                      {testResult && (
-                        <div
-                          className={`mt-3 flex items-center gap-2 rounded-field border p-3 text-xs font-medium ${
-                            testResult.success
-                              ? 'border-admin-success/20 bg-admin-success/10 text-admin-success'
-                              : 'border-admin-danger/20 bg-admin-danger/10 text-admin-danger'
-                          }`}
-                        >
-                          {testResult.success ? (
-                            <>
-                              <CheckCircle size={13} />
-                              Ping exitoso — HTTP {testResult.status}
-                            </>
-                          ) : (
-                            <>
-                              <AlertTriangle size={13} />
-                              {testResult.error ||
-                                `Error HTTP ${testResult.status}`}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
-            <div className="flex items-center gap-2 border-b border-admin-line p-4 sm:p-5">
-              <Activity className="text-primary" size={16} />
-              <h2 className="text-sm font-bold text-admin-ink">
-                Últimos envíos
-              </h2>
-            </div>
-            <div className="divide-y divide-admin-line">
-              {logs.length === 0 ? (
-                <div className="p-5">
-                  <EmptyState
-                    icon={<Activity size={20} />}
-                    title="Sin actividad"
-                    description="No hay envíos recientes."
-                    className="border-0 bg-transparent px-2 py-6"
-                  />
-                </div>
-              ) : (
-                logs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="p-4 transition-colors hover:bg-admin-raised/60"
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5">
+        <Panel
+          title="Endpoints registrados"
+          description={`${activeCount}/${webhooks.length} activos`}
+          padding="none"
+        >
+          {loading ? (
+            <SkeletonRegion
+              loading
+              label="webhooks"
+              className="p-4 md:p-5"
+              skeleton={<SkeletonText lines={3} />}
+            >
+              {null}
+            </SkeletonRegion>
+          ) : webhooks.length === 0 ? (
+            <div className="p-4 md:p-5">
+              <EmptyState
+                icon={<Zap size={24} />}
+                title="Sin webhooks"
+                description="Conecta el CRM con tus herramientas favoritas."
+                action={
+                  <AdminButtonLink
+                    href="/admin/webhooks/new"
+                    variant="primary"
+                    icon={<Plus size={18} className="shrink-0" />}
                   >
-                    <div className="mb-1.5 flex items-start justify-between gap-2">
-                      <span className="font-mono-label text-2xs text-primary">
+                    Crear el primero
+                  </AdminButtonLink>
+                }
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-admin-line">
+              {webhooks.map((webhook) => {
+                const testResult = testResults[webhook.id];
+
+                return (
+                  <li key={webhook.id} className="space-y-3 px-4 py-4 md:px-5">
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                      <div className="min-w-0 flex-1 basis-56">
+                        <p className="break-all text-sm font-semibold text-admin-ink">
+                          {webhook.url}
+                        </p>
+                        <p className="admin-num mt-0.5 text-xs text-text-muted">
+                          ID: {webhook.id.split('-')[0]}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {webhook.active ? (
+                            <span className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-admin-success">
+                              <CheckCircle size={16} className="shrink-0" aria-hidden="true" />
+                              Activo
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-admin-danger">
+                              <XCircle size={16} className="shrink-0" aria-hidden="true" />
+                              Inactivo
+                            </span>
+                          )}
+                          <span className="admin-num text-xs text-text-muted">
+                            {getTimeAgo(webhook.created_at)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AdminButton
+                          onClick={() => handleTest(webhook.id)}
+                          disabled={testing === webhook.id || !webhook.active}
+                          icon={
+                            testing === webhook.id ? (
+                              <Loader2 size={18} className="shrink-0 animate-spin" />
+                            ) : (
+                              <Zap size={18} className="shrink-0" />
+                            )
+                          }
+                        >
+                          Ping
+                        </AdminButton>
+                        <AdminButton
+                          onClick={() => handleToggle(webhook)}
+                          disabled={toggling === webhook.id}
+                          aria-label={
+                            webhook.active
+                              ? 'Desactivar webhook'
+                              : 'Activar webhook'
+                          }
+                          icon={
+                            toggling === webhook.id ? (
+                              <Loader2 size={18} className="shrink-0 animate-spin" />
+                            ) : webhook.active ? (
+                              <ToggleRight size={18} className="shrink-0" />
+                            ) : (
+                              <ToggleLeft size={18} className="shrink-0" />
+                            )
+                          }
+                        >
+                          {webhook.active ? 'Desactivar' : 'Activar'}
+                        </AdminButton>
+                        <button
+                          type="button"
+                          onClick={() => setBorrando(webhook)}
+                          disabled={deleting === webhook.id}
+                          title="Eliminar webhook"
+                          aria-label="Eliminar webhook"
+                          className={adminButtonClasses({ variant: 'danger', className: 'w-11' })}
+                        >
+                          {deleting === webhook.id ? (
+                            <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Trash2 size={20} className="shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <ul className="flex flex-wrap gap-1.5" aria-label="Eventos suscritos">
+                      {webhook.events.map((event) => (
+                        <li
+                          key={event}
+                          className="admin-num rounded-chip border border-admin-line bg-admin-raised px-2 py-0.5 text-2xs text-admin-ink"
+                        >
+                          {event}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <p className="flex items-center gap-2 text-xs text-text-muted">
+                      <Shield size={16} className="shrink-0" aria-hidden="true" />
+                      HMAC-SHA256 configurado
+                    </p>
+
+                    {testResult && (
+                      <p
+                        role="status"
+                        className={`flex items-start gap-2 border-t border-admin-line pt-3 text-xs font-medium ${
+                          testResult.success ? 'text-admin-success' : 'text-admin-danger'
+                        }`}
+                      >
+                        {testResult.success ? (
+                          <>
+                            <CheckCircle size={16} className="mt-px shrink-0" aria-hidden="true" />
+                            <span className="min-w-0 break-words">
+                              Ping exitoso — HTTP {testResult.status}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle size={16} className="mt-px shrink-0" aria-hidden="true" />
+                            <span className="min-w-0 break-words">
+                              {testResult.error || `Error HTTP ${testResult.status}`}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Últimos envíos" padding="none">
+          {logs.length === 0 ? (
+            <div className="p-4 md:p-5">
+              <EmptyState
+                icon={<Activity size={20} />}
+                title="Sin actividad"
+                description="No hay envíos recientes."
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-admin-line">
+              {logs.map((log) => {
+                const exito = Boolean(log.response_status && log.response_status < 300);
+                const fallo = !exito && Boolean(log.error || (log.response_status && log.response_status >= 400));
+                return (
+                  <li key={log.id} className="px-4 py-3 md:px-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="admin-num min-w-0 break-all text-xs text-admin-ink">
                         {log.event_type}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 font-mono-label text-2xs ${
-                          log.response_status && log.response_status < 300
-                            ? 'bg-admin-success/15 text-admin-success'
-                            : log.error
-                              ? 'bg-admin-danger/15 text-admin-danger'
-                              : 'bg-admin-warning/15 text-admin-warning'
+                        className={`admin-num shrink-0 rounded-chip border border-admin-line px-1.5 py-0.5 text-2xs font-semibold ${
+                          exito
+                            ? 'text-admin-success'
+                            : fallo
+                              ? 'text-admin-danger'
+                              : 'text-text-muted'
                         }`}
                       >
                         {log.response_status || 'ERR'}
                       </span>
                     </div>
                     {log.error && (
-                      <p
-                        className="mb-1 truncate text-2xs text-admin-danger/70"
-                        title={log.error}
-                      >
+                      <p className="mt-1 break-words text-xs text-admin-danger">
                         {log.error}
                       </p>
                     )}
-                    <div className="flex items-center gap-1 text-2xs text-text-muted">
-                      <Clock size={9} />
+                    <p className="admin-num mt-1 text-xs text-text-muted">
                       {getTimeAgo(log.created_at)}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
       </div>
 
       <ConfirmDialog
