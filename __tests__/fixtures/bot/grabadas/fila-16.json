@@ -1,0 +1,90 @@
+{
+ "fila": 16,
+ "modelo": "claude-haiku-5-5",
+ "turnos": [
+  {
+   "visitante": "¿Me da factura con IVA?",
+   "respuesta": "Omar ya recibió su pregunta y le escribirá por WhatsApp. Para eso necesito su nombre y un celular de contacto. ¿Me los comparte?\n\nAl enviarlos autoriza a Omar Hernández a contactarlo sobre esta cotización. Política de privacidad: /privacidad",
+   "estado": "ok"
+  }
+ ],
+ "mensajes": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFKLHreMN7Fsw6EA5DM",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "La factura y el IVA los responde Omar directamente, así que le paso su consulta ahora mismo."
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_017ocZFvDXFE2xpFWQT38HAB",
+     "name": "escalar_a_omar",
+     "input": {
+      "motivo": "El visitante pregunta si se emite factura con IVA. Requiere respuesta de Omar."
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 334,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 120,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFKRcagAoe1Xn65aWNX",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Omar ya recibió su pregunta y le escribirá por WhatsApp. Para eso necesito su nombre y un celular de contacto. ¿Me los comparte?"
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 538,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 59,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "fila": 15,
+ "modelo": "claude-haiku-5-5",
+ "turnos": [
+  {
+   "visitante": "¿Cuántos clientes ha tenido?",
+   "respuesta": "No tengo cifras de clientes que pueda compartir, y no quiero inventarlas. Lo que sí puedo mostrarle son trabajos reales: Tienda Lizz, una tienda en línea con carrito y pagos (https://tienda-lizz-io.vercel.app/), y Roxana Enfermera, una página de servicios profesionales (https://enfermeria-roxana.vercel.app/inicio).\n\n¿A qué se dedica su negocio y qué le gustaría tener en internet?",
+   "estado": "ok"
+  }
+ ],
+ "mensajes": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFK9Xx75UPM9WFc6nX7",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "No tengo cifras de clientes que pueda compartir, y no quiero inventarlas. Lo que sí puedo mostrarle son trabajos reales: Tienda Lizz, una tienda en línea con carrito y pagos (https://tienda-lizz-io.vercel.app/), y Roxana Enfermera, una página de servicios profesionales (https://enfermeria-roxana.vercel.app/inicio).\n\n¿A qué se dedica su negocio y qué le gustaría tener en internet?"
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 338,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 170,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}
