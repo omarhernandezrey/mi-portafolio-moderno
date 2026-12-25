@@ -211,11 +211,12 @@ Rama `feat/panel-terminal-trading`, worktree `../mi-portafolio-moderno-panel`, 5
 - **Medido:**
   - `npm run verify` sobre `cc1a1a0`: 2650 tests, typecheck 0, 0 errores de lint, 0 antipatrones → TODO EN VERDE;
   - en Chromium, las cuatro formas del banco `/lab-panel` (datos de PRUEBA) a 320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920 y 2560 px: sin desplazamiento horizontal ni errores de consola;
-  - `/admin/login` a 320, 375, 768 y 1440 px.
+  - `/admin/login` a 320, 375, 768 y 1440 px;
+  - `npm run build` en local sobre `75827f7`: compila, pasa TypeScript y genera las 408 páginas; las 31 rutas de `/admin` salen en la tabla de rutas;
+  - auditoría de la frontera servidor/cliente del panel: ninguna función ni componente cruza como prop de un archivo de servidor a uno de cliente.
 - **Sin medir:**
-  - las páginas reales detrás del login: no hay atajo de autenticación y no se construyó ninguno. **Lo primero tras el merge o en una vista previa: recorrerlas con sesión real**;
-  - `npm run build` (necesita `fonts.googleapis.com`; lo confirma Vercel);
-  - Cypress: la línea base visual de `/admin/login` cambia y hay que regenerarla.
+  - las páginas reales detrás del login, vistas con datos: compilan, pero no hay atajo de autenticación y no se construyó ninguno. **Lo primero, antes del merge: recorrerlas con sesión real** en `http://localhost:3211/admin` (`npx next dev --turbopack -p 3211` desde el worktree) o en la vista previa de Vercel;
+  - Cypress no se ejecutó en local. Su único spec del panel captura `/admin/login` sin comparación automática: la captura cambia de aspecto y no falla.
 - **Cambios que Omar va a notar:**
   - `--admin-warning` ahora es amarillo; el naranja queda para el primario;
   - fuera los adornos sin dato detrás («Encrypted Session», «En línea», «en tiempo real»); «Bot Omar v3.1» pasa a «Bot» y «Resumen de la IA» a «Notas»;
