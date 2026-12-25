@@ -41,6 +41,13 @@ export interface DataTableProps<T> {
   className?: string;
 }
 
+/** ¿El clic nació en un control propio de la fila (enlace, botón, campo)? */
+function vieneDeUnControl(origen: EventTarget, fila: HTMLElement): boolean {
+  if (!(origen instanceof Element)) return false;
+  const control = origen.closest('a, button, input, select, textarea, [role="menuitem"]');
+  return control !== null && fila.contains(control);
+}
+
 /**
  * Tabla de datos del panel, resuelta mobile-first.
  *
@@ -193,11 +200,28 @@ export function DataTable<T>({
             {rows.map((row) => (
               <tr
                 key={rowKey(row)}
-                onClick={interactive ? () => onRowClick?.(row) : undefined}
+                {...(interactive
+                  ? {
+                      // La fila entera es el objetivo: con ratón y con teclado.
+                      // Lo que ocurre dentro de un control de la fila (un
+                      // enlace, el menú de acciones) es de ese control.
+                      tabIndex: 0,
+                      onClick: (e: React.MouseEvent<HTMLTableRowElement>) => {
+                        if (vieneDeUnControl(e.target, e.currentTarget)) return;
+                        onRowClick?.(row);
+                      },
+                      onKeyDown: (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        onRowClick?.(row);
+                      },
+                    }
+                  : {})}
                 className={cn(
                   'border-b border-admin-line/70 last:border-0',
                   interactive &&
-                    'cursor-pointer transition-colors duration-fast hover:bg-admin-raised/60',
+                    'cursor-pointer transition-colors duration-fast hover:bg-admin-raised/60 focus-visible:bg-admin-raised/60',
                 )}
               >
                 {columns.map((c) => (

@@ -48,13 +48,19 @@ export function Tabs({
   // de la lista. No se usa `scrollIntoView`: también desplaza la página en
   // vertical, y una vista con pestañas por debajo del pliegue se abría ya
   // desplazada hasta ellas.
+  //
+  // La posición se mide contra la propia lista. `offsetLeft` cuenta desde el
+  // antepasado posicionado, que no es la lista: con la barra lateral de
+  // escritorio sumaba sus 240 px y la lista se corría sola.
   React.useEffect(() => {
     const node = tabRefs.current[activeId];
     const list = listRef.current;
     if (!node || !list) return;
     const margen = 16;
-    const inicio = node.offsetLeft - margen;
-    const fin = node.offsetLeft + node.offsetWidth + margen;
+    const caja = node.getBoundingClientRect();
+    const izquierda = caja.left - list.getBoundingClientRect().left + list.scrollLeft;
+    const inicio = izquierda - margen;
+    const fin = izquierda + caja.width + margen;
     if (inicio < list.scrollLeft) {
       list.scrollLeft = Math.max(0, inicio);
     } else if (fin > list.scrollLeft + list.clientWidth) {
@@ -106,7 +112,9 @@ export function Tabs({
             role="tab"
             id={`tab-${item.id}`}
             aria-selected={active}
-            aria-controls={`panel-${item.id}`}
+            // Solo existe el panel de la pestaña activa (`TabPanel` no pinta
+            // los demás): apuntar a un id ausente es una referencia rota.
+            aria-controls={active ? `panel-${item.id}` : undefined}
             tabIndex={active ? 0 : -1}
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
@@ -163,7 +171,7 @@ export function TabPanel({ tabId, activeId, children, className }: TabPanelProps
       id={`panel-${tabId}`}
       aria-labelledby={`tab-${tabId}`}
       tabIndex={0}
-      className={cn('focus-visible:outline-none', className)}
+      className={className}
     >
       {children}
     </div>
