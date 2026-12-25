@@ -39,6 +39,8 @@ export { Switch } from './Switch';
 export type { SwitchProps } from './Switch';
 
 // Estructura y estado
+export { Segmented } from './Segmented';
+export type { SegmentedOption, SegmentedProps } from './Segmented';
 export { Tabs, TabPanel } from './Tabs';
 export type { TabItem, TabsProps, TabPanelProps } from './Tabs';
 export { Tooltip } from './Tooltip';
