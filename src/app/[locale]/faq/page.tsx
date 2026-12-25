@@ -2,16 +2,13 @@ import React from 'react';
 import { buildMetadata } from '@/lib/seo';
 import { Metadata } from 'next';
 import JsonLd from '@/components/seo/JsonLd';
-import { HelpCircle, MessageCircle, ChevronRight, Zap, Shield, Wallet, Clock, UserCheck, Globe } from 'lucide-react';
+import { ChevronDown, Clock, MessageCircle, Shield, UserCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import Footer from '@/components/shared/Footer';
 import { buildWhatsAppUrl } from '@/config/whatsapp';
-import TiltImageCard from '@/components/shared/TiltImageCard';
-import HeroParallax from '@/components/shared/HeroParallax';
-import ParticleField from '@/components/shared/ParticleFieldLoader';
+import PageHeader from '@/components/shared/PageHeader';
 import ScrollReveal from '@/components/shared/ScrollReveal';
 import SmoothScrollProvider from '@/components/shared/SmoothScrollProvider';
-import { pageHeroImages, unsplashUrl } from '@/data/heroImages';
 import { PRECIOS_COP, PRECIOS_USD, desdeCop, desdeUsd } from '@/data/precios';
 
 const BASE_URL = 'https://omarhernandezrey.com';
@@ -61,7 +58,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const CATEGORIES_ES = [
   {
     title: 'Precios & Pagos',
-    icon: <Wallet size={20} />,
     faqs: [
       {
         q: '¿Cuánto cuesta una landing page o sitio web en Colombia?',
@@ -83,7 +79,6 @@ const CATEGORIES_ES = [
   },
   {
     title: 'Tecnología & Proceso',
-    icon: <Zap size={20} />,
     faqs: [
       {
         q: '¿Qué tecnologías usas para desarrollar sitios web y apps?',
@@ -101,7 +96,6 @@ const CATEGORIES_ES = [
   },
   {
     title: 'Tiempos & Logística',
-    icon: <Clock size={20} />,
     faqs: [
       {
         q: '¿Cuánto tarda en estar listo mi sitio web o aplicación?',
@@ -119,7 +113,6 @@ const CATEGORIES_ES = [
   },
   {
     title: 'Colombia & USA',
-    icon: <Globe size={20} />,
     faqs: [
       {
         q: '¿Puedes hacer proyectos para clientes fuera de Colombia, como en USA?',
@@ -136,7 +129,6 @@ const CATEGORIES_ES = [
 const CATEGORIES_EN = [
   {
     title: 'Pricing & Payments',
-    icon: <Wallet size={20} />,
     faqs: [
       {
         q: 'How much does a landing page or website cost in Colombia?',
@@ -158,7 +150,6 @@ const CATEGORIES_EN = [
   },
   {
     title: 'Technology & Process',
-    icon: <Zap size={20} />,
     faqs: [
       {
         q: 'What technologies do you use to build websites and apps?',
@@ -176,7 +167,6 @@ const CATEGORIES_EN = [
   },
   {
     title: 'Timelines & Logistics',
-    icon: <Clock size={20} />,
     faqs: [
       {
         q: 'How long will my website or app take to be ready?',
@@ -194,7 +184,6 @@ const CATEGORIES_EN = [
   },
   {
     title: 'Colombia & USA',
-    icon: <Globe size={20} />,
     faqs: [
       {
         q: 'Can you take on projects for clients outside Colombia, like in the US?',
@@ -244,142 +233,109 @@ export default async function FAQPage({ params }: Props) {
   return (
     <SmoothScrollProvider>
     <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30 font-main">
-      <main className="flex-1 w-full min-w-0 py-32 px-[var(--grid-margin)]">
+      <main className="flex-1 w-full min-w-0">
         <JsonLd data={faqSchema} />
         <JsonLd data={breadcrumbSchema} />
 
-        <div className="max-w-5xl mx-auto space-y-24">
+        <PageHeader
+          kicker={isEn ? 'Customer Support Center' : 'Centro de Soporte'}
+          title={isEn ? 'Protocols & Inquiries' : 'Protocolos y Consultas'}
+          lead={
+            isEn
+              ? "Direct answers on pricing, timelines, technologies, and the work process. Full stack web developer available for Colombia and the US."
+              : "Respuestas directas sobre precios, tiempos, tecnologías y proceso de trabajo. Desarrollador web full stack disponible para Colombia y USA."
+          }
+          meta={isEn ? `${allFaqs.length} questions` : `${allFaqs.length} preguntas`}
+        />
 
-          {/* Section Header */}
-          <div className="relative overflow-hidden text-center space-y-6">
-            <HeroParallax className="absolute -inset-x-20 -inset-y-24 -z-10">
-              <div data-parallax-speed="0.25" className="absolute inset-0 opacity-20">
-                <div className="absolute top-[10%] left-[15%] w-80 h-80 bg-primary/10 rounded-full blur-[120px]" />
-              </div>
-              <div data-parallax-speed="0.4" className="absolute inset-0">
-                <ParticleField className="w-full h-full opacity-50" />
-              </div>
-            </HeroParallax>
-            <ScrollReveal immediate y={16}>
-              <div className="font-mono-label inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[0.65rem]">
-                {isEn ? 'Customer Support Center' : 'Centro de Soporte'}
-              </div>
-            </ScrollReveal>
-            <ScrollReveal immediate delay={0.1}>
-              <h1 className="font-display italic text-5xl md:text-7xl font-medium text-text-main tracking-tight leading-none">
-                {isEn ? (
-                  <>Protocols & <br /><span className="text-primary">Inquiries</span></>
-                ) : (
-                  <>Protocolos y <br /><span className="text-primary">Consultas</span></>
-                )}
-              </h1>
-            </ScrollReveal>
-            <ScrollReveal immediate delay={0.2}>
-              <p className="text-text-muted text-sm font-medium max-w-2xl mx-auto opacity-70 italic">
-                {isEn
-                  ? "Direct answers on pricing, timelines, technologies, and the work process. Full stack web developer available for Colombia and the US."
-                  : "Respuestas directas sobre precios, tiempos, tecnologías y proceso de trabajo. Desarrollador web full stack disponible para Colombia y USA."}
-              </p>
-            </ScrollReveal>
+        <section className="site-section site-section--rule">
+          <div className="site-wrap grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+            <nav
+              aria-label={isEn ? 'Categories' : 'Categorías'}
+              className="lg:sticky lg:top-28 lg:self-start"
+            >
+              <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-0">
+                {CATEGORIES.map((category, idx) => (
+                  <li key={category.title} className="lg:border-t lg:border-[color:var(--site-line)] lg:first:border-t-0">
+                    <a
+                      href={`#faq-cat-${idx + 1}`}
+                      className="inline-flex min-h-11 items-center rounded-chip border border-[color:var(--site-line-strong)] px-3 text-sm font-semibold text-[color:var(--site-ink-soft)] transition-colors duration-fast hover:text-text-main focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:flex lg:rounded-none lg:border-0 lg:px-0"
+                    >
+                      {category.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-            <ScrollReveal immediate delay={0.3} y={24}>
-              <TiltImageCard
-                src={unsplashUrl(pageHeroImages.faq.photoId)}
-                alt={isEn ? pageHeroImages.faq.alt.en : pageHeroImages.faq.alt.es}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 768px"
-                priority
-                className="w-full max-w-3xl mx-auto aspect-[3/2] sm:aspect-[16/9] rounded-canvas border border-text-muted/10 shadow-2xl mt-6"
-              />
-            </ScrollReveal>
-          </div>
-
-          {/* FAQ Grid */}
-          <div className="grid grid-cols-1 gap-20">
-            {CATEGORIES.map((category, idx) => (
-              <ScrollReveal key={idx} delay={Math.min(idx * 0.05, 0.3)}>
-              <section className="space-y-12">
-                <div className="flex items-center gap-4 border-b border-text-muted/10 pb-6">
-                  <div className="w-12 h-12 rounded-2xl bg-card-bg border border-text-muted/15 flex items-center justify-center text-primary shadow-inner">
-                    {category.icon}
-                  </div>
-                  <h2 className="font-display italic text-2xl font-medium text-text-main tracking-tight leading-none">{category.title}</h2>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                  {category.faqs.map((faq, i) => (
-                    <div key={i} className="group space-y-4">
-                      <h3 className="text-lg font-bold text-text-main group-hover:text-primary transition-colors flex items-start gap-3 leading-tight italic">
-                        <ChevronRight size={18} className="text-primary mt-1 shrink-0 opacity-40 group-hover:opacity-100 transition-opacity" />
-                        {faq.q}
-                      </h3>
-                      <p className="text-sm text-text-muted/70 font-medium leading-relaxed pl-8 border-l border-text-muted/10 group-hover:border-primary/20 transition-colors italic">
-                        {faq.a}
-                      </p>
+            <div className="min-w-0 space-y-14 lg:space-y-20">
+              {CATEGORIES.map((category, idx) => (
+                <ScrollReveal key={category.title}>
+                  <section aria-labelledby={`faq-cat-${idx + 1}`} className="scroll-mt-24">
+                    <h2 id={`faq-cat-${idx + 1}`} className="site-title site-title--sm scroll-mt-24">
+                      {category.title}
+                    </h2>
+                    <div className="mt-6 border-b border-[color:var(--site-line)]">
+                      {category.faqs.map((faq) => (
+                        <details key={faq.q} className="group border-t border-[color:var(--site-line)]">
+                          <summary className="flex min-h-12 cursor-pointer list-none items-start justify-between gap-4 py-4 font-main text-base font-semibold leading-snug text-text-main transition-colors duration-fast hover:text-[color:var(--site-accent-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                            <span>{faq.q}</span>
+                            <ChevronDown
+                              aria-hidden
+                              size={20}
+                              className="mt-0.5 shrink-0 text-[color:var(--site-ink-faint)] transition-transform duration-base ease-out-expo group-open:rotate-180"
+                            />
+                          </summary>
+                          <div className="site-prose pb-6 pr-8">
+                            <p>{faq.a}</p>
+                          </div>
+                        </details>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </section>
-              </ScrollReveal>
-            ))}
+                  </section>
+                </ScrollReveal>
+              ))}
+            </div>
           </div>
+        </section>
 
-          {/* Global CTA */}
-          <ScrollReveal>
-          <section className="bg-card-bg rounded-canvas md:rounded-[60px] border border-text-muted/10 p-8 md:p-12 lg:p-20 shadow-2xl relative overflow-hidden text-center group hover:border-primary/20 transition-all duration-500">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-accent opacity-30" />
-            <div className="absolute -right-20 -top-20 w-80 h-80 bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
-
-            <div className="max-w-2xl mx-auto space-y-10 relative z-10">
-              <div className="mx-auto w-20 h-20 rounded-canvas bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mb-8 shadow-inner group-hover:scale-110 transition-transform duration-500">
-                <HelpCircle size={40} />
-              </div>
-
-              <div className="space-y-4">
-                <h2 className="font-display italic text-3xl md:text-4xl font-medium text-text-main tracking-tight">
-                  {isEn ? "Don't see your question here?" : "¿Tu pregunta no está aquí?"}
-                </h2>
-                <p className="text-text-muted text-sm font-medium italic opacity-70 leading-relaxed">
-                  {isEn
-                    ? "Every project is different. Tell me your situation and I'll give you a personalized answer. Free initial consultation, no obligation."
-                    : "Cada proyecto es diferente. Cuéntame tu situación y te doy una respuesta personalizada. Consulta inicial gratis, sin compromiso."}
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
-                <Link
-                  href="/calculadora"
-                  className="bg-card-bg hover:bg-text-muted/10 text-text-main px-10 py-5 rounded-[24px] border border-text-muted/15 font-black text-3xs uppercase tracking-[0.3em] transition-all"
-                >
-                  {isEn ? "Calculate Budget" : "Calcular Presupuesto"}
-                </Link>
-                <a
-                  href={buildWhatsAppUrl(
-                    isEn
-                      ? 'Hi Omar, I have a question that isn\'t in your FAQ.'
-                      : 'Hola Omar, tengo una pregunta que no está en tus FAQ.',
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-primary hover:scale-105 text-background px-10 py-5 rounded-[24px] font-black text-3xs uppercase tracking-[0.3em] transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-3"
-                >
-                  <MessageCircle size={16} fill="currentColor" />
-                  {isEn ? "Direct WhatsApp" : "WhatsApp Directo"}
-                </a>
-              </div>
+        <section className="site-section site-section--band">
+          <div className="site-wrap">
+          <div className="max-w-[52rem]">
+            <h2 className="site-title">
+              {isEn ? "Don't see your question here?" : "¿Tu pregunta no está aquí?"}
+            </h2>
+            <p className="site-lead mt-4">
+              {isEn
+                ? "Every project is different. Tell me your situation and I'll give you a personalized answer. Free initial consultation, no obligation."
+                : "Cada proyecto es diferente. Cuéntame tu situación y te doy una respuesta personalizada. Consulta inicial gratis, sin compromiso."}
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a
+                href={buildWhatsAppUrl(
+                  isEn
+                    ? 'Hi Omar, I have a question that isn\'t in your FAQ.'
+                    : 'Hola Omar, tengo una pregunta que no está en tus FAQ.',
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="site-btn site-btn--primary"
+              >
+                <MessageCircle size={16} aria-hidden />
+                {isEn ? "Direct WhatsApp" : "WhatsApp Directo"}
+              </a>
+              <Link href="/calculadora" className="site-btn site-btn--ghost">
+                {isEn ? "Calculate Budget" : "Calcular Presupuesto"}
+              </Link>
             </div>
-          </section>
-          </ScrollReveal>
-
-          {/* Global Trust Bar */}
-          <ScrollReveal>
-            <div className="flex flex-wrap justify-center gap-12 pt-8 opacity-20 border-t border-text-muted/10">
-              <TrustItem icon={<Shield size={14} />} text={isEn ? "Secure Protocol" : "Protocolo Seguro"} />
-              <TrustItem icon={<UserCheck size={14} />} text={isEn ? "Verified Identity" : "Identidad Verificada"} />
-              <TrustItem icon={<Clock size={14} />} text={isEn ? "High Availability" : "Alta Disponibilidad"} />
-            </div>
-          </ScrollReveal>
-
-        </div>
+            <ul className="mt-10 flex flex-wrap gap-2 border-t border-[color:var(--site-line)] pt-6">
+              <TrustItem icon={<Shield size={14} aria-hidden />} text={isEn ? "Secure Protocol" : "Protocolo Seguro"} />
+              <TrustItem icon={<UserCheck size={14} aria-hidden />} text={isEn ? "Verified Identity" : "Identidad Verificada"} />
+              <TrustItem icon={<Clock size={14} aria-hidden />} text={isEn ? "High Availability" : "Alta Disponibilidad"} />
+            </ul>
+          </div>
+          </div>
+        </section>
       </main>
 
       <Footer />
@@ -390,9 +346,9 @@ export default async function FAQPage({ params }: Props) {
 
 function TrustItem({ icon, text }: { icon: React.ReactNode, text: string }) {
   return (
-    <div className="font-mono-label flex items-center gap-2 text-[0.55rem] text-text-muted">
+    <li className="site-chip inline-flex items-center gap-2">
       {icon}
       {text}
-    </div>
+    </li>
   );
 }
