@@ -56,7 +56,10 @@ vigilan.
 - **Apagado maestro:** `BOT_VENTAS_ENABLED` en Vercel.
   - Necesita un nuevo despliegue.
   - Hoy está en `true` en Production.
-  - En Preview queda una sola entrada, la general (valor sin comprobar). La
+  - En Preview queda una sola entrada, la general (valor sin leer). El 25 dic
+    2026 la vista previa del PR #16 respondió el respaldo sin llamar al modelo
+    y sin ningún error del turno en el registro de la función: lo más probable
+    es que ese valor no sea `true`. La
     de la rama `feat/bot-produccion` se borró el 13 dic 2026.
 - **Con el bot apagado,** el visitante recibe el respaldo («Escríbale a Omar por
   WhatsApp…») y el mensaje se guarda igual.
@@ -152,8 +155,9 @@ nombres con números) y correos `@example.com`. **No toques
 | 10 | ~~No guarda el contacto con el nombre y un solo medio~~ ATENDIDA (25 dic 2026, `feat/bot-modelo-razonamiento`) | Mismo origen y mismo resultado: 2 y 4 conversaciones de 21 sin razonamiento, 0 de 28 con él. No hizo falta reescribir las líneas del estado («Nombre guardado», «Celular guardado»…): la sospecha de que confundían al modelo quedó sin apoyo | Igual que la 9 |
 | 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
 | 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
-| 13 | Opus se pasa de 60 palabras en algunos mensajes | 3 de 51 turnos medidos el 25 dic 2026 (67, 71 y 61 palabras). Dos, al responder si la página incluye el dominio: repite la respuesta completa de los datos y añade la pregunta de cierre. Uno, al dar el precio y confirmar el contacto en el mismo mensaje. Haiku y Sonnet no se pasaron en 27 turnos cada uno | Se ajusta con las tarjetas de cotización (`feat/bot-tarjetas-proyectos`): sacan el detalle del texto y obligan a medir otra vez |
+| 13 | Opus se pasa de 60 palabras en algunos mensajes | 3 de 51 turnos medidos el 25 dic 2026 (67, 71 y 61 palabras). Dos, al responder si la página incluye el dominio: repite la respuesta completa de los datos y añade la pregunta de cierre. Uno, al dar el precio y confirmar el contacto en el mismo mensaje. Haiku y Sonnet no se pasaron en 27 turnos cada uno. En la conversación de prueba del 25 dic hubo un cuarto caso: 70 palabras al dar el precio y pedir los datos | Se ajusta con las tarjetas de cotización (`feat/bot-tarjetas-proyectos`): sacan el detalle del texto y obligan a medir otra vez |
 | 14 | Una llamada al modelo cortada por el plazo no suma coste | El uso de tokens solo llega cuando la API responde. Si el turno vence a los 15 s con una llamada en curso, esa llamada queda sin contar: el mensaje se guarda sin modelo y con coste 0, y los topes de gasto no la ven. Ya pasaba antes; con Opus cada llamada perdida vale hasta 40 veces más que con Haiku. No se ha visto: ningún turno en respaldo en los 131 conversados con la API el 25 dic 2026 (105 medidos y 26 grabados), y el más lento de Opus tardó 5,6 s. No se estima el coste a ojo porque esa cifra iría al panel como si fuera real | `turno.ts`. Se revisa en `feat/bot-tarjetas-proyectos`, que ya cambia cómo viaja la respuesta: pidiéndola en streaming, los tokens de entrada llegan al empezar |
+| 15 | La espera real del visitante es mayor que la medida, y en Vercel está sin medir | `npm run bot:medir` cronometra el turno del modelo con la base simulada en memoria. Una conversación de 4 turnos contra la base real (25 dic 2026, servidor local en modo desarrollo, Opus) tardó 10,0 / 8,3 / 4,1 / 6,5 s de extremo a extremo; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. El primer turno carga con la caché fría y 1,7 s de compilación; en los otros tres la diferencia es de 1,8 a 2,8 s. Causa probable, sin aislar: la ruta espera a Supabase unas once veces seguidas por turno, sin contar las herramientas. Telegram no cuenta: el aviso se envía después de responder. En producción la función corre en `iad1` y la base en `sa-east-1`. Es de la ruta, no del modelo: ya pasa hoy. Una sola conversación: no separa la base de la variación del modelo | `manejador.ts`, `turno.ts`, `limites.ts`. Se trabaja en `feat/bot-tarjetas-proyectos`, que reescribe la ruta: consultas en paralelo, estados inmediatos y medición de extremo a extremo |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
@@ -165,7 +169,10 @@ Producción usa **Opus 5.5 con razonamiento adaptativo y esfuerzo bajo**
 Omar: el modelo más capaz que responda con mediana de 6 s o menos y sin ningún
 turno en respaldo por plazo.
 
-Cada candidato conversó una vez los 7 escenarios (24 turnos) con precios sintéticos:
+Cada candidato conversó una vez los 7 escenarios (24 turnos) con precios sintéticos.
+**Los tiempos son del turno del modelo** (llamadas a la API y herramientas, con la
+base simulada en memoria): no incluyen Supabase ni la red del visitante.
+La espera de extremo a extremo es mayor (fila 15 de §4):
 
 | Perfil | Turnos correctos | Conversaciones perfectas | Mediana | p95 | Turno más lento | En respaldo |
 |---|---|---|---|---|---|---|
@@ -176,7 +183,8 @@ Cada candidato conversó una vez los 7 escenarios (24 turnos) con precios sinté
 
 Cómo leerla:
 
-- **Los tres cumplen la regla** y ningún turno pasó de 6 s. Opus queda por ser el
+- **Los tres cumplen la regla, medida sobre el turno del modelo**, y ninguno pasó
+  de 6 s. De extremo a extremo no está comprobada. Opus queda por ser el
   más capaz, no por la rúbrica: los tres aciertan casi todo y una corrida de 24
   turnos no distingue 92 % de 100 %.
 - Los fallos de Opus son de largo (fila 13 de §4), salvo uno de la última corrida
