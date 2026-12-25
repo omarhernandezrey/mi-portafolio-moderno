@@ -23,7 +23,7 @@ const PRIORITY_META: Record<string, { label: string; className: string; dot: str
   },
   low: {
     label: 'Baja',
-    className: 'text-text-muted bg-white/[0.04] border-admin-line',
+    className: 'text-text-muted bg-admin-raised border-admin-line',
     dot: 'bg-text-muted',
   },
 };

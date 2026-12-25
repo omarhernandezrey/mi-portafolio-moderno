@@ -24,7 +24,7 @@ export function Skeleton({ className, shape = 'block' }: SkeletonProps) {
     <span
       aria-hidden="true"
       className={cn(
-        'block animate-pulse bg-white/[0.06] motion-reduce:animate-none',
+        'block animate-pulse bg-admin-raised motion-reduce:animate-none',
         shape === 'text' && 'h-3 rounded-chip',
         shape === 'block' && 'rounded-field',
         shape === 'circle' && 'rounded-full',

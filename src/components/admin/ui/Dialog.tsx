@@ -89,7 +89,7 @@ export function Dialog({
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-admin-muted transition-colors duration-fast hover:bg-white/[0.06] hover:text-admin-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-admin-muted transition-colors duration-fast hover:bg-admin-line/70 hover:text-admin-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <X className="h-5 w-5" />
             </button>

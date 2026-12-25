@@ -197,7 +197,7 @@ export function DataTable<T>({
                 className={cn(
                   'border-b border-admin-line/70 last:border-0',
                   interactive &&
-                    'cursor-pointer transition-colors duration-fast hover:bg-white/[0.035]',
+                    'cursor-pointer transition-colors duration-fast hover:bg-admin-raised/60',
                 )}
               >
                 {columns.map((c) => (

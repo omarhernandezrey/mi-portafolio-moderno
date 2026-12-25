@@ -22,8 +22,8 @@ const PALABRA: Record<DireccionVariacion, string> = {
 const CLASES: Record<DireccionVariacion, string> = {
   sube: 'text-admin-success bg-admin-success/10 border-admin-success/20',
   baja: 'text-admin-danger bg-admin-danger/10 border-admin-danger/20',
-  igual: 'text-text-muted bg-white/[0.04] border-admin-line',
-  sinBase: 'text-text-muted bg-white/[0.04] border-admin-line',
+  igual: 'text-text-muted bg-admin-raised border-admin-line',
+  sinBase: 'text-text-muted bg-admin-raised border-admin-line',
 };
 
 /** Chip ▲/▼ del tablero: triángulo dibujado + texto con signo + palabra para lectores de pantalla. */

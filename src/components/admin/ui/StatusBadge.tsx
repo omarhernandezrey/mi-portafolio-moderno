@@ -39,7 +39,7 @@ const configs: Record<
   },
   cold: {
     label: 'Frío',
-    color: 'text-text-muted border-admin-line bg-white/[0.04]',
+    color: 'text-text-muted border-admin-line bg-admin-raised',
     dot: 'bg-text-muted',
   },
   lost: {
@@ -49,7 +49,7 @@ const configs: Record<
   },
   archived: {
     label: 'Archivado',
-    color: 'text-text-muted border-admin-line bg-white/[0.04]',
+    color: 'text-text-muted border-admin-line bg-admin-raised',
     dot: 'bg-text-muted',
   },
   // Tickets
@@ -71,7 +71,7 @@ const configs: Record<
   // Invoices
   draft: {
     label: 'Borrador',
-    color: 'text-text-muted border-admin-line bg-white/[0.04]',
+    color: 'text-text-muted border-admin-line bg-admin-raised',
     dot: 'bg-text-muted',
   },
   sent: {
@@ -86,7 +86,7 @@ const configs: Record<
   },
   default: {
     label: 'Desconocido',
-    color: 'text-text-muted border-admin-line bg-white/[0.04]',
+    color: 'text-text-muted border-admin-line bg-admin-raised',
     dot: 'bg-text-muted',
   },
   // Feed (T-30: antes un badge clonado dentro de feed/page.tsx)
@@ -97,7 +97,7 @@ const configs: Record<
   },
   hidden: {
     label: 'Oculto',
-    color: 'text-text-muted border-admin-line bg-white/[0.04]',
+    color: 'text-text-muted border-admin-line bg-admin-raised',
     dot: 'bg-text-muted',
   },
 };

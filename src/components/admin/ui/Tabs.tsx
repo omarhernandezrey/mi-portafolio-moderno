@@ -127,7 +127,7 @@ export function Tabs({
                   'rounded-chip px-1.5 py-0.5 font-mono text-2xs tabular-nums',
                   active
                     ? 'bg-primary/15 text-primary'
-                    : 'bg-white/[0.06] text-admin-muted',
+                    : 'bg-admin-line/70 text-admin-muted',
                 )}
               >
                 {item.count}

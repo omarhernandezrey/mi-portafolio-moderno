@@ -14,9 +14,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'border border-primary bg-primary text-background shadow-e1 hover:bg-primary/90',
   secondary:
-    'border border-admin-line bg-admin-raised text-admin-ink hover:border-text-muted/50 hover:bg-white/[0.07]',
+    'border border-admin-line bg-admin-raised text-admin-ink hover:border-text-muted/50 hover:bg-admin-line/70',
   ghost:
-    'border border-transparent text-text-muted hover:bg-white/[0.05] hover:text-admin-ink',
+    'border border-transparent text-text-muted hover:bg-admin-raised hover:text-admin-ink',
   danger:
     'border border-admin-danger/30 bg-admin-danger/10 text-admin-danger hover:bg-admin-danger/15',
 };

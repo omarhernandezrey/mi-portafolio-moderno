@@ -74,7 +74,7 @@ export function RowActionItem({ icon, onClick, tone = 'default', children }: Row
           'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-label font-medium outline-none transition-colors',
           tone === 'danger'
             ? 'text-admin-danger data-[focus]:bg-admin-danger/10'
-            : 'text-admin-ink data-[focus]:bg-white/[0.06]',
+            : 'text-admin-ink data-[focus]:bg-admin-line/70',
         )}
       >
         {icon}

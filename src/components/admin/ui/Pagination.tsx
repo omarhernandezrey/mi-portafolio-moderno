@@ -44,7 +44,7 @@ export default function Pagination({
   const buttonBase =
     'inline-flex min-h-11 items-center gap-1.5 rounded-field border px-3 py-2 text-xs font-semibold transition-colors';
   const enabled =
-    'border-admin-line bg-admin-raised text-admin-ink hover:border-text-muted/50 hover:bg-white/[0.07]';
+    'border-admin-line bg-admin-raised text-admin-ink hover:border-text-muted/50 hover:bg-admin-line/70';
   const disabled =
     'cursor-not-allowed border-admin-line/60 bg-transparent text-text-muted/50';
 
