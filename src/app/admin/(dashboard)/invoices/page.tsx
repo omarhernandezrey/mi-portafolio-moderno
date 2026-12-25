@@ -14,7 +14,7 @@ import { PageHeader, StatusBadge, EmptyState, ErrorState, StatCard } from '@/com
 import { AdminButtonLink } from '@/components/admin/ui/AdminButton';
 import AdminCard from '@/components/admin/ui/AdminCard';
 import { SerieTemporalChart } from '@/components/admin/metrics/SerieTemporalChart';
-import { diaCubiertoDesde, serieCubierta, serieMensual } from '@/lib/metrics/agrupar';
+import { TOPE_DE_LECTURA, serieMensual } from '@/lib/metrics/agrupar';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,11 +83,16 @@ export default async function AdminInvoicesPage() {
     valor: Number(invoice.total) || 0,
     moneda: (invoice.currency || 'USD') as string,
   }));
-  const cubiertoDesde = diaCubiertoDesde(invoices.map((invoice) => ({ fecha: invoice.issue_date ?? invoice.created_at })));
-  const seriesPorMoneda = Array.from(new Set(emitidas.map((fila) => fila.moneda)))
-    .sort()
-    .map((moneda) => ({ moneda, data: serieMensual(emitidas.filter((fila) => fila.moneda === moneda), 12) }))
-    .filter((serie) => serieCubierta(serie.data, cubiertoDesde) && serie.data.some((punto) => punto.valor > 0));
+  // La lectura va ordenada por `created_at` y la serie agrupa por emisión: si
+  // llegó al tope de PostgREST, la factura que falta puede caer en cualquier
+  // mes. Solo se grafica con la lectura completa.
+  const lecturaCompleta = invoices.length < TOPE_DE_LECTURA;
+  const seriesPorMoneda = !lecturaCompleta
+    ? []
+    : Array.from(new Set(emitidas.map((fila) => fila.moneda)))
+        .sort()
+        .map((moneda) => ({ moneda, data: serieMensual(emitidas.filter((fila) => fila.moneda === moneda), 12) }))
+        .filter((serie) => serie.data.some((punto) => punto.valor > 0));
 
   return (
     <div className="space-y-5 lg:space-y-6">

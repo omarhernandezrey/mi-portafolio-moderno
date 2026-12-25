@@ -98,3 +98,30 @@ describe('NegocioDashboardPage — consultas con tope (T-31)', () => {
     expect(llamadasPorTabla.tickets).toBe(1);
   });
 });
+
+describe('NegocioDashboardPage — «Leads recibidos» solo con la ventana cubierta', () => {
+  it('con leads recientes dibuja la serie', async () => {
+    leadsData = [lead({ id: '1', created_at: new Date().toISOString() })];
+
+    render(await NegocioDashboardPage());
+
+    expect(screen.getByRole('heading', { name: 'Leads recibidos' })).toBeInTheDocument();
+  });
+
+  it('sin leads dice que no hay, porque la lectura está completa', async () => {
+    render(await NegocioDashboardPage());
+
+    expect(screen.getByText(/Sin leads en este periodo/)).toBeInTheDocument();
+  });
+
+  it('si la lectura llega al tope y no cubre ninguna ventana, no afirma «sin leads»', async () => {
+    const ahora = new Date().toISOString();
+    leadsData = Array.from({ length: 1000 }, (_, i) => lead({ id: `l-${i}`, created_at: ahora }));
+
+    render(await NegocioDashboardPage());
+
+    expect(screen.queryByText(/Sin leads en este periodo/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Leads recibidos' })).not.toBeInTheDocument();
+  });
+});
+

@@ -435,17 +435,20 @@ export default async function NegocioDashboardPage() {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="space-y-5 xl:col-span-8">
-          <AdminCard padding="normal">
-            <SerieTemporalChart
-              nivel={2}
-              titulo="Leads recibidos"
-              subtitulo="Contactos nuevos por fecha de llegada, hora de Bogotá."
-              vistas={stats.vistasDeLeads}
-              unidad={['lead', 'leads']}
-              forma="area"
-              mensajeVacio="Sin leads en este periodo. Los nuevos contactos aparecerán aquí."
-            />
-          </AdminCard>
+          {/* Sin ninguna ventana cubierta por la lectura no se dibuja: un «sin leads» sería falso. */}
+          {stats.vistasDeLeads.length > 0 && (
+            <AdminCard padding="normal">
+              <SerieTemporalChart
+                nivel={2}
+                titulo="Leads recibidos"
+                subtitulo="Contactos nuevos por fecha de llegada, hora de Bogotá."
+                vistas={stats.vistasDeLeads}
+                unidad={['lead', 'leads']}
+                forma="area"
+                mensajeVacio="Sin leads en este periodo. Los nuevos contactos aparecerán aquí."
+              />
+            </AdminCard>
+          )}
 
           <section className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
             <div className="flex flex-col gap-3 border-b border-admin-line p-5 sm:flex-row sm:items-center sm:justify-between">
