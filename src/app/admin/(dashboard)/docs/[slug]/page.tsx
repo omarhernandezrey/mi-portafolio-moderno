@@ -2,8 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { getDocBySlug, getAllDocs } from '@/lib/docs';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { AdminCard, PageHeader } from '@/components/admin/ui';
 
 export async function generateStaticParams() {
   const docs = await getAllDocs();
@@ -12,22 +11,24 @@ export async function generateStaticParams() {
   }));
 }
 
+// El título de la guía ya es el h1 de la página (PageHeader): el h1 del MDX
+// queda como h2 solo para lectores de pantalla, para no repetir el nivel.
 const components = {
-  h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => <h1 className="sr-only" {...props} />,
-  h2: (props: React.HTMLAttributes<HTMLHeadingElement>) => <h2 className="text-2xl font-bold mt-8 mb-4 text-admin-ink" {...props} />,
-  h3: (props: React.HTMLAttributes<HTMLHeadingElement>) => <h3 className="text-xl font-bold mt-6 mb-3 text-primary" {...props} />,
+  h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => <h2 className="sr-only" {...props} />,
+  h2: (props: React.HTMLAttributes<HTMLHeadingElement>) => <h2 className="mb-3 mt-8 text-xl font-bold text-admin-ink" {...props} />,
+  h3: (props: React.HTMLAttributes<HTMLHeadingElement>) => <h3 className="mb-2 mt-6 text-lg font-bold text-primary" {...props} />,
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => <p className="mb-4 leading-relaxed text-text-muted" {...props} />,
-  ul: (props: React.HTMLAttributes<HTMLUListElement>) => <ul className="list-disc pl-6 mb-4 space-y-2 text-text-muted" {...props} />,
-  ol: (props: React.HTMLAttributes<HTMLOListElement>) => <ol className="list-decimal pl-6 mb-4 space-y-2 text-text-muted" {...props} />,
+  a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80" {...props} />,
+  ul: (props: React.HTMLAttributes<HTMLUListElement>) => <ul className="mb-4 list-disc space-y-2 pl-6 text-text-muted" {...props} />,
+  ol: (props: React.HTMLAttributes<HTMLOListElement>) => <ol className="mb-4 list-decimal space-y-2 pl-6 text-text-muted" {...props} />,
   li: (props: React.LiHTMLAttributes<HTMLLIElement>) => <li {...props} />,
   strong: (props: React.HTMLAttributes<HTMLElement>) => <strong className="font-bold text-admin-ink" {...props} />,
-  code: (props: React.HTMLAttributes<HTMLElement>) => <code className="bg-primary/10 px-1.5 py-0.5 rounded text-sm text-primary font-mono" {...props} />,
-  pre: (props: React.HTMLAttributes<HTMLPreElement>) => <pre className="bg-admin-bg border border-admin-line text-admin-ink p-6 rounded-card overflow-x-auto mb-6 text-sm" {...props} />,
-  // T-24: la barra lateral gruesa (border-l-4) era el único antipatrón de la
-  // línea base del detector. La cita se distingue igual con el fondo teñido,
-  // la cursiva y un borde fino completo — sin la barra.
+  code: (props: React.HTMLAttributes<HTMLElement>) => <code className="admin-num break-words rounded-chip bg-admin-bg px-1.5 py-0.5 text-sm text-primary" {...props} />,
+  pre: (props: React.HTMLAttributes<HTMLPreElement>) => <pre className="admin-num mb-6 overflow-x-auto rounded-field border border-admin-line bg-admin-bg p-4 text-sm text-admin-ink" {...props} />,
+  // La cita se distingue por el fondo teñido y un borde fino completo: sin
+  // barra lateral gruesa y sin cursiva.
   blockquote: (props: React.BlockquoteHTMLAttributes<HTMLQuoteElement>) => (
-    <blockquote className="border border-primary/15 px-6 my-8 text-text-muted bg-primary/5 py-4 rounded-card" {...props} />
+    <blockquote className="my-6 rounded-field border border-primary/20 bg-primary/5 px-4 py-3 text-text-muted not-italic" {...props} />
   ),
 };
 
@@ -40,29 +41,18 @@ export default async function AdminDocDetailPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Link 
-        href="/admin/docs" 
-        className="flex items-center gap-2 text-xs sm:text-sm text-text-muted hover:text-primary transition-colors mb-4 sm:mb-8 group w-fit"
-      >
-        <ArrowLeft size={15} className="group-hover:-translate-x-1 transition-transform" />
-        Volver a la documentación
-      </Link>
-      
-      <article className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-8 lg:p-12">
-        <header className="mb-6 sm:mb-12 border-b border-admin-line pb-4 sm:pb-8">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-medium text-admin-ink mb-2 sm:mb-4 tracking-tight">
-            {doc.title}
-          </h1>
-          <p className="text-sm sm:text-lg text-text-muted leading-relaxed">
-            {doc.description}
-          </p>
-        </header>
+    <div className="mx-auto max-w-3xl space-y-4 lg:space-y-5">
+      <PageHeader
+        title={doc.title}
+        description={doc.description}
+        back={{ href: '/admin/docs', label: 'la documentación' }}
+      />
 
-        <div className="prose prose-invert max-w-none prose-sm sm:prose-base">
+      <AdminCard padding="large">
+        <article className="prose prose-invert prose-sm max-w-prose sm:prose-base">
           <MDXRemote source={doc.content} components={components} />
-        </div>
-      </article>
+        </article>
+      </AdminCard>
     </div>
   );
 }
