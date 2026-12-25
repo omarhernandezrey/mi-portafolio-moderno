@@ -18,6 +18,7 @@ import {
   Pagination,
   Panel,
   PriorityBadge,
+  Segmented,
   Select,
   StatCard,
   StatusBadge,
@@ -127,6 +128,7 @@ export function FormaLista() {
 export function FormaFormulario() {
   const [seguimiento, setSeguimiento] = useState(true);
   const [avisar, setAvisar] = useState(false);
+  const [prioridad, setPrioridad] = useState<'low' | 'medium' | 'high' | 'urgent'>('medium');
 
   return (
     <div className="space-y-4 lg:space-y-5">
@@ -168,6 +170,22 @@ export function FormaFormulario() {
           </FormSection>
 
           <FormSection title="Seguimiento" description="Qué pasa después de guardar." columns={1}>
+            {/* El caso más ancho del panel: cuatro segmentos, como la
+                prioridad del alta de ticket. Aquí se mide que quepa a 320 px. */}
+            <div className="space-y-1.5">
+              <span className="block text-label font-medium text-admin-ink">Prioridad</span>
+              <Segmented
+                ariaLabel="Prioridad"
+                value={prioridad}
+                onChange={setPrioridad}
+                options={[
+                  { value: 'low', label: 'Baja' },
+                  { value: 'medium', label: 'Media' },
+                  { value: 'high', label: 'Alta' },
+                  { value: 'urgent', label: 'Urgente' },
+                ]}
+              />
+            </div>
             <Switch checked={seguimiento} onChange={setSeguimiento} label="Programar recordatorio" hint="Te avisa en 48 horas si no hay respuesta." />
             <Checkbox checked={avisar} onChange={(e) => setAvisar(e.target.checked)} label="Enviar correo de bienvenida al cliente" />
           </FormSection>

@@ -41,7 +41,10 @@ export function Segmented<T extends string | number>({ ariaLabel, options, value
             aria-pressed={activa}
             onClick={() => onChange(opcion.value)}
             className={cn(
-              'inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-chip px-3 font-mono-label text-kicker transition-colors duration-fast',
+              // Por debajo de 475 px el relleno baja a 8: con 12, cuatro
+              // segmentos («Baja · Media · Alta · Urgente») miden 268 px y a
+              // 320 se salían 14 px de la tarjeta.
+              'inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-chip px-2 font-mono-label text-kicker transition-colors duration-fast xs:px-3',
               '[@media(pointer:fine)]:min-h-7 [@media(pointer:fine)]:min-w-10 [@media(pointer:fine)]:px-2.5',
               'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
               activa
