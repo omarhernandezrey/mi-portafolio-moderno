@@ -5,16 +5,20 @@ import {
   Play,
   Square,
   Clock,
-  Zap,
-  Layout,
-  ChevronRight,
-  Activity,
   RefreshCw,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { PageHeader, EmptyState } from '@/components/admin/ui';
-import { AdminButton } from '@/components/admin/ui/AdminButton';
+import {
+  AdminButton,
+  EmptyState,
+  Input,
+  PageHeader,
+  Panel,
+  Select,
+  SkeletonRegion,
+  SkeletonText,
+} from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 
 interface TimerEntry {
@@ -28,6 +32,38 @@ interface LeadSummary {
   id: string;
   name: string;
   company?: string;
+}
+
+function dosDigitos(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** Tiempo transcurrido desde `desde`, calculado del reloj del navegador y de la hora real de inicio. */
+function formatoTranscurrido(desde: string, ahora: number): string {
+  const inicio = new Date(desde).getTime();
+  if (Number.isNaN(inicio)) return '--:--:--';
+  const total = Math.max(0, Math.floor((ahora - inicio) / 1000));
+  const horas = Math.floor(total / 3600);
+  const minutos = Math.floor((total % 3600) / 60);
+  return `${dosDigitos(horas)}:${dosDigitos(minutos)}:${dosDigitos(total % 60)}`;
+}
+
+function Contador({ desde }: { desde: string }) {
+  const [ahora, setAhora] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setAhora(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <p
+      className="admin-num text-4xl font-semibold leading-none tabular-nums text-admin-ink sm:text-5xl"
+      aria-label={`Tiempo transcurrido ${formatoTranscurrido(desde, ahora)}`}
+    >
+      <span aria-hidden="true">{formatoTranscurrido(desde, ahora)}</span>
+    </p>
+  );
 }
 
 export default function TimerPage() {
@@ -114,200 +150,153 @@ export default function TimerPage() {
   };
 
   return (
-    <div className="space-y-5 lg:space-y-6">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Productividad"
         title="Cronómetro"
-        description="Horas facturables por proyecto, con el reloj corriendo en tiempo real."
+        description="Horas facturables por proyecto."
         actions={
-          <>
-            <span className="inline-flex items-center gap-2 rounded-field border border-admin-line bg-admin-raised/30 px-3 py-2 font-mono-label text-2xs text-text-muted">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              En línea
-            </span>
-            <AdminButton
-              onClick={fetchActive}
-              size="sm"
-              icon={<RefreshCw size={14} />}
-            >
-              Actualizar
-            </AdminButton>
-          </>
+          <AdminButton
+            onClick={fetchActive}
+            icon={<RefreshCw size={18} className="shrink-0" />}
+          >
+            Actualizar
+          </AdminButton>
         }
       />
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/30 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{error}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <section className="space-y-5 rounded-card border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 xl:col-span-5">
-          <div>
-            <h2 className="mb-5 flex items-center gap-2 font-mono-label text-2xs text-primary">
-              <Zap size={13} />
-              Nueva sesión
-            </h2>
-
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label
-                  htmlFor="timer-lead"
-                  className="ml-0.5 block text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted"
-                >
-                  Cliente o proyecto
-                </label>
-                <div className="relative">
-                  <select
-                    id="timer-lead"
-                    value={selectedLead}
-                    onChange={(event) => setSelectedLead(event.target.value)}
-                    className="w-full appearance-none rounded-field border border-admin-line bg-admin-bg/60 px-4 py-3 text-sm font-medium text-admin-ink outline-none transition-colors focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
-                  >
-                    <option value="">Seleccionar cliente...</option>
-                    {leads.map((lead) => (
-                      <option key={lead.id} value={lead.id}>
-                        {lead.name}
-                        {lead.company ? ` — ${lead.company}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronRight
-                    size={15}
-                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-text-muted"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="timer-description"
-                  className="ml-0.5 block text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted"
-                >
-                  Objetivo de la actividad
-                </label>
-                <input
-                  id="timer-description"
-                  type="text"
-                  placeholder="Ej: Optimización de performance React..."
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  className="w-full rounded-field border border-admin-line bg-admin-bg/60 px-4 py-3 text-sm font-medium text-admin-ink outline-none transition-colors placeholder:text-admin-muted/70 focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
-                />
-              </div>
-
-              <AdminButton
-                onClick={handleStart}
-                disabled={!selectedLead || busy !== null}
-                variant="primary"
-                size="md"
-                className="w-full py-3.5"
-                icon={
-                  busy === 'start' ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <Play size={15} className="fill-current" />
-                  )
-                }
-              >
-                Activar cronómetro
-              </AdminButton>
-            </div>
-          </div>
-
-          <div className="rounded-field border border-dashed border-admin-line bg-admin-raised/30 p-4">
-            <div className="mb-2 flex items-center gap-2 font-mono-label text-2xs text-text-muted">
-              <Activity size={11} />
-              Tip de productividad
-            </div>
-            <p className="text-2xs font-medium leading-relaxed text-text-muted">
-              &ldquo;El enfoque profundo de 90 minutos maximiza la calidad del
-              código Next.js.&rdquo;
-            </p>
-          </div>
-        </section>
-
-        <section className="space-y-3 xl:col-span-7">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="flex items-center gap-2 font-mono-label text-2xs text-text-muted">
-              <Layout size={13} />
-              Operaciones en curso
-            </h2>
-            <span className="font-mono-label text-2xs text-primary">
-              {activeEntries.length} activas
-            </span>
-          </div>
-
-          {loading ? (
-            <div className="flex items-center justify-center gap-3 rounded-card border border-admin-line bg-card-bg p-12 text-xs font-medium text-text-muted">
-              <RefreshCw size={16} className="animate-spin text-primary" />
-              Cargando timers...
-            </div>
-          ) : activeEntries.length === 0 ? (
-            <EmptyState
-              icon={<Clock size={24} />}
-              title="Terminal en reposo"
-              description="Inicia una sesión para comenzar el rastreo de tiempo."
-              className="py-16"
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-5">
+        <Panel title="Nueva sesión">
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleStart();
+            }}
+          >
+            <Select
+              label="Cliente o proyecto"
+              value={selectedLead}
+              onChange={(event) => setSelectedLead(event.target.value)}
+              placeholder="Seleccionar cliente..."
+              options={leads.map((lead) => ({
+                value: lead.id,
+                label: `${lead.name}${lead.company ? ` — ${lead.company}` : ''}`,
+              }))}
             />
+
+            <Input
+              label="Objetivo de la actividad"
+              type="text"
+              placeholder="Ej: Optimización de performance React..."
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+
+            <AdminButton
+              type="submit"
+              disabled={!selectedLead || busy !== null}
+              variant="primary"
+              className="w-full"
+              icon={
+                busy === 'start' ? (
+                  <Loader2 size={18} className="shrink-0 animate-spin" />
+                ) : (
+                  <Play size={18} className="shrink-0" />
+                )
+              }
+            >
+              Activar cronómetro
+            </AdminButton>
+
+            <p className="border-t border-admin-line pt-3 text-xs leading-relaxed text-text-muted">
+              Tip: el enfoque profundo de 90 minutos maximiza la calidad del código Next.js.
+            </p>
+          </form>
+        </Panel>
+
+        <Panel
+          title="Operaciones en curso"
+          description={`${activeEntries.length} ${activeEntries.length === 1 ? 'activa' : 'activas'}`}
+          padding="none"
+        >
+          {loading ? (
+            <SkeletonRegion
+              loading
+              label="timers"
+              className="p-4 md:p-5"
+              skeleton={<SkeletonText lines={3} />}
+            >
+              {null}
+            </SkeletonRegion>
+          ) : activeEntries.length === 0 ? (
+            <div className="p-4 md:p-5">
+              <EmptyState
+                icon={<Clock size={24} />}
+                title="Sin sesiones en curso"
+                description="Inicia una sesión para comenzar el rastreo de tiempo."
+              />
+            </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="divide-y divide-admin-line">
               {activeEntries.map((entry) => (
-                <article
+                <li
                   key={entry.id}
-                  className="flex items-center justify-between gap-3 rounded-card border border-primary/20 bg-card-bg p-4 shadow-e3 sm:p-5"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 md:px-5"
                 >
-                  <div className="flex min-w-0 items-center gap-4">
-                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-field border border-primary/20 bg-primary/10">
-                      <span className="absolute inset-0 animate-ping rounded-field bg-primary/20 opacity-20" />
-                      <Activity className="relative text-primary" size={20} />
-                    </div>
+                  <div className="min-w-0 flex-1 basis-60 space-y-2">
+                    <Contador desde={entry.started_at} />
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-bold text-admin-ink">
-                          {entry.leads?.name || 'Procesando...'}
-                        </p>
-                        <span className="rounded-chip border border-admin-line bg-admin-raised/50 px-2 py-0.5 font-mono-label text-2xs text-text-muted">
+                      <p className="break-words text-sm font-semibold text-admin-ink">
+                        {entry.leads?.name || 'Procesando...'}
+                        <span className="ml-2 text-xs font-normal text-text-muted">
                           {entry.leads?.company || 'Freelance'}
                         </span>
-                      </div>
-                      <p className="mt-1 truncate text-xs font-medium text-text-muted">
+                      </p>
+                      <p className="mt-1 break-words text-xs text-text-muted">
                         {entry.description || 'Tarea sin descripción técnica'}
                       </p>
-                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/5 px-2.5 py-1 font-mono-label text-2xs text-primary">
-                        <Clock size={10} />
+                      <p className="mt-1 text-xs text-text-muted">
                         Inicio:{' '}
-                        {new Date(entry.started_at).toLocaleTimeString('es-CO', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+                        <span className="admin-num">
+                          {new Date(entry.started_at).toLocaleTimeString('es-CO', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </p>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="danger"
                     onClick={() => handleStop(entry.id)}
                     disabled={busy !== null}
                     aria-label={`Detener timer de ${entry.leads?.name || 'la tarea'}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-admin-danger/30 bg-admin-danger/10 p-0 text-admin-danger transition-colors hover:bg-admin-danger hover:text-admin-ink disabled:pointer-events-none disabled:opacity-50 sm:h-12 sm:w-12"
+                    icon={
+                      busy === entry.id ? (
+                        <Loader2 size={18} className="shrink-0 animate-spin" />
+                      ) : (
+                        <Square size={18} className="shrink-0" />
+                      )
+                    }
                   >
-                    {busy === entry.id ? (
-                      <Loader2 size={18} className="animate-spin" />
-                    ) : (
-                      <Square size={16} className="fill-current" />
-                    )}
-                  </button>
-                </article>
+                    Detener
+                  </AdminButton>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </section>
+        </Panel>
       </div>
     </div>
   );
