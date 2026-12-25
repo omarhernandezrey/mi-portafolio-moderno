@@ -381,6 +381,7 @@ export default function ApiLogsPage() {
         />
         {hayFiltros && (
           <AdminButton
+            type="button"
             variant="ghost"
             icon={<X size={18} className="shrink-0" />}
             onClick={() => { setSearch(''); setProviderFilter(''); setStatusFilter('all'); setPage(1); }}
