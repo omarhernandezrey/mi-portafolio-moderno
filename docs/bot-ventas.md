@@ -94,6 +94,7 @@ vigilan.
    - Exige un `BOT_ULTIMOS_PRECIOS` **sintético**. El script se niega a correr con
      el real, porque el repo es público.
    - Gasta centavos y se detiene al pasar `--tope-usd` (0,6 por defecto).
+   - No guarda el razonamiento del modelo: llega vacío y solo deja una firma opaca.
    - Repítelas cuando cambien las instrucciones, las herramientas o el modelo.
 5. **Medición del vendedor:** `npm run bot:medir -- --pasadas 3 --salida <ruta fuera del repo>`.
    - Mide el modelo de producción. Para comparar otro, `--perfil <nombre>`: los
@@ -112,6 +113,9 @@ vigilan.
      productos queda como servicio de la conversación; y cuenta como llamada toda
      herramienta pedida en el turno, también las de un borrador que el guardarraíl
      de cifras rechazó.
+   - `pedir_datos` se exige una sola vez por conversación: si el modelo ya lo llamó
+     en un turno anterior que respondió, no se le pide de nuevo. Un turno que acabó
+     en respaldo no cuenta, porque el visitante no vio el aviso.
    - **Se mide antes y después de tocar el guion o las herramientas.** Entre
      corridas iguales el resultado varía (la línea base dio 29 % y 42 %): una
      diferencia de pocos puntos no es evidencia.
@@ -149,6 +153,7 @@ nombres con números) y correos `@example.com`. **No toques
 | 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
 | 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
 | 13 | Opus se pasa de 60 palabras en algunos mensajes | 3 de 51 turnos medidos el 25 dic 2026 (67, 71 y 61 palabras). Dos, al responder si la página incluye el dominio: repite la respuesta completa de los datos y añade la pregunta de cierre. Uno, al dar el precio y confirmar el contacto en el mismo mensaje. Haiku y Sonnet no se pasaron en 27 turnos cada uno | Se ajusta con las tarjetas de cotización (`feat/bot-tarjetas-proyectos`): sacan el detalle del texto y obligan a medir otra vez |
+| 14 | Una llamada al modelo cortada por el plazo no suma coste | El uso de tokens solo llega cuando la API responde. Si el turno vence a los 15 s con una llamada en curso, esa llamada queda sin contar: el mensaje se guarda sin modelo y con coste 0, y los topes de gasto no la ven. Ya pasaba antes; con Opus cada llamada perdida vale hasta 40 veces más que con Haiku. No se ha visto: ningún turno en respaldo en los 131 conversados con la API el 25 dic 2026 (105 medidos y 26 grabados), y el más lento de Opus tardó 5,6 s. No se estima el coste a ojo porque esa cifra iría al panel como si fuera real | `turno.ts`. Se revisa en `feat/bot-tarjetas-proyectos`, que ya cambia cómo viaja la respuesta: pidiéndola en streaming, los tokens de entrada llegan al empezar |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
@@ -203,7 +208,7 @@ Coste en USD, con la tarifa de cada modelo (`PRECIOS_USD_POR_MTOK`):
   más caro medido, y una conversación tan larga arrastra más historial que las
   medidas, así que el techo real puede ser algo mayor.
 - Frente a los topes, con Opus: 5 USD al día son unas 43 conversaciones y 90 USD al
-  mes, unas 780. Tres o cuatro visitantes que agoten sus límites el mismo día
+  mes, unas 780 (a 0,114–0,116 cada una). Tres o cuatro visitantes que agoten sus límites el mismo día
   alcanzan el tope diario, y el bot responde con el respaldo hasta el día
   siguiente. Desde el 12 dic 2026 hubo 2 conversaciones reales.
 
