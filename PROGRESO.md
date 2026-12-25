@@ -7,9 +7,10 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-24
+**Última actualización:** 2026-12-25
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. La 1 ya está aplicada en la rama. Quedan la 5 (subir y mergear el PR 2) y la 4 (el NIT): están en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2). **Lleva el cambio de `/sobre-mi` y Omar dio el sí para subirla y mergearla (24 dic).** Si no está en GitHub o su PR sigue abierto, retoma la pregunta 5 desde el paso 3. El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
+**Otra rama en curso, en paralelo:** `feat/panel-terminal-trading` (rediseño completo del panel `/admin`, T-33). Vive en el worktree `../mi-portafolio-moderno-panel`, **en local y sin subir**. Está terminada y con `verify` en verde; espera el sí de Omar para push, PR y merge. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `feat/seo-identidad-ingeniero`; `main` tiene 2499 en 192)
@@ -199,6 +200,33 @@ tarea por tarea** del plan maestro y el inventario con MCP. No repitas lo ya
 hecho: está documentado en §3 de este archivo.
 
 ---
+
+### Panel `/admin`: La Terminal de Mercado (25 dic) — terminada en local, sin subir
+
+Rama `feat/panel-terminal-trading`, worktree `../mi-portafolio-moderno-panel`, 58 commits sobre `172eaf6`. Ficha: T-33 en §5 del plan maestro.
+
+- **Pedido de Omar (24 dic):** rehacer el panel completo con estética de tablero de trading, sin apegarse al diseño anterior. Es el permiso expreso para salirse de `DESIGN.md`, solo en el panel.
+- **Qué cambió:** tema nuevo aislado en `.admin-shell` (lienzo casi negro, naranja de mercado, cifras en mono); `AdminFrame`; seis primitivos nuevos (`Panel`, `KpiStrip`, `FilterBar`, `FormSection`, `DetailList`, `Segmented`); gráficas con eje a la derecha y cruz de lectura (`SerieTemporalChart` es nueva); las 31 páginas pasan a cuatro formas comunes. `DESIGN.md` lo documenta en «La Terminal de Mercado».
+- **Lo que no se tocó:** el sitio público, las diez paletas, `--chart-1..8`, `Card.tsx` y `velasSemanales` (la comparte la tablet).
+- **Medido:**
+  - `npm run verify` sobre `cc1a1a0`: 2650 tests, typecheck 0, 0 errores de lint, 0 antipatrones → TODO EN VERDE;
+  - en Chromium, las cuatro formas del banco `/lab-panel` (datos de PRUEBA) a 320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920 y 2560 px: sin desplazamiento horizontal ni errores de consola;
+  - `/admin/login` a 320, 375, 768 y 1440 px.
+- **Sin medir:**
+  - las páginas reales detrás del login: no hay atajo de autenticación y no se construyó ninguno. **Lo primero tras el merge o en una vista previa: recorrerlas con sesión real**;
+  - `npm run build` (necesita `fonts.googleapis.com`; lo confirma Vercel);
+  - Cypress: la línea base visual de `/admin/login` cambia y hay que regenerarla.
+- **Cambios que Omar va a notar:**
+  - `--admin-warning` ahora es amarillo; el naranja queda para el primario;
+  - fuera los adornos sin dato detrás («Encrypted Session», «En línea», «en tiempo real»); «Bot Omar v3.1» pasa a «Bot» y «Resumen de la IA» a «Notas»;
+  - filtros de leads, tickets y comunidad en `Select` (en comunidad, con botón «Filtrar»: un clic más);
+  - Negocio, Seguridad y comentarios distinguen un fallo de lectura de un vacío; un fallo al leer facturas deja todo el resumen de Negocio en error;
+  - las gráficas aparecen al medirse, no antes; las velas dicen que su escala es de commits diarios;
+  - `error.tsx` del panel muestra solo la referencia (`digest`), no el mensaje crudo.
+- **Al fusionar con `feat/rediseno-sitio-publico`:** conflicto esperado en `src/app/globals.css`, `tailwind.config.js`, `DESIGN.md`, este archivo y el plan maestro. Se resuelve a mano; el bloque `.admin-shell` es de esta rama.
+- **Visto y dejado como estaba (para decidir):** `Tooltip.tsx` sin usos y con manejadores pisados; `InfoItem.tsx` huérfano; `AdminNav.handleLogout` no mira el error; tope de 1000 filas de PostgREST en Negocio; `err.message` crudo en auditoría y en páginas de portafolio; `senderName` fijo en tickets.
+- **Decisión abierta para Omar:** reescribir `velasSemanales` como OHLC de la suma móvil de 7 días para que las velas sean semanales de verdad. Cambia también el tablero de la tablet.
+- **Limpieza pendiente:** las ramas `wip/panel-g4` a `wip/panel-g9` y sus worktrees temporales ya están integrados; no se borraron.
 
 ### Panel `/admin` con el estilo tablero de trading de la tablet (15 dic) — mergeada (`8c86acb`)
 
