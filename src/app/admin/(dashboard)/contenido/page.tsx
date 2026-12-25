@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Heart, Layers, Plus, RefreshCw, Sparkles } from 'lucide-react';
-import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, Tabs, TabPanel, PageHeader, EmptyState, RowReorderActions } from '@/components/admin/ui';
+import { AdminButton, AdminCard, DataTable, type Column, Switch, ConfirmDialog, Tabs, TabPanel, PageHeader, EmptyState, RowReorderActions } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { useToast } from '@/components/ui/Toast';
 import { useReorderableResource } from '@/hooks/useReorderableResource';
@@ -264,16 +264,43 @@ export default function AdminContenidoPage() {
     { id: 'icono', header: 'Icono', mobile: 'meta', cell: (i) => i.iconKey },
   ];
 
-  return (
-    <div className="space-y-6 lg:space-y-8">
-      <PageHeader overline="Portafolio" title="Contenido" description="Servicios, tecnologías del marquee, timeline e intereses del perfil." />
+  const hayError = Boolean(errorCarga) && !loading;
 
-      {errorCarga && !loading ? (
+  // Una sola acción primaria por vista: la de la pestaña activa.
+  const iconoNuevo = <Plus size={18} aria-hidden="true" className="shrink-0" />;
+  const accionPrincipal =
+    tab === 'servicios' ? (
+      <AdminButton variant="primary" icon={iconoNuevo} onClick={() => { setEditandoServicio(null); setDialogServicio(true); }}>
+        Nuevo servicio
+      </AdminButton>
+    ) : tab === 'tecnologias' ? (
+      <AdminButton variant="primary" icon={iconoNuevo} onClick={() => { setEditandoTecnologia(null); setDialogTecnologia(true); }}>
+        Nueva tecnología
+      </AdminButton>
+    ) : tab === 'timeline' ? (
+      <AdminButton variant="primary" icon={iconoNuevo} onClick={() => { setEditandoHito(null); setDialogHito(true); }}>
+        Nuevo hito
+      </AdminButton>
+    ) : (
+      <AdminButton variant="primary" icon={iconoNuevo} onClick={() => { setIndiceEditandoInteres(null); setDialogInteres(true); }}>
+        Nuevo interés
+      </AdminButton>
+    );
+
+  return (
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader
+        title="Contenido"
+        description="Servicios, tecnologías del marquee, timeline e intereses del perfil."
+        actions={hayError ? undefined : accionPrincipal}
+      />
+
+      {hayError ? (
         <EmptyState
-          icon={<RefreshCw size={22} />}
+          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
           title="No se pudo cargar el contenido"
           description={errorCarga}
-          action={<AdminButton size="sm" icon={<RefreshCw size={14} />} onClick={cargar}>Reintentar</AdminButton>}
+          action={<AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>Reintentar</AdminButton>}
         />
       ) : (
         <>
@@ -289,12 +316,7 @@ export default function AdminContenidoPage() {
             ariaLabel="Qué contenido gestionar"
           />
 
-          <TabPanel tabId="servicios" activeId={tab} className="space-y-5">
-            <div className="flex justify-end">
-              <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => { setEditandoServicio(null); setDialogServicio(true); }}>
-                Nuevo servicio
-              </AdminButton>
-            </div>
+          <TabPanel tabId="servicios" activeId={tab}>
             <DataTable
               columns={columnasServicios}
               rows={services}
@@ -320,12 +342,7 @@ export default function AdminContenidoPage() {
             />
           </TabPanel>
 
-          <TabPanel tabId="tecnologias" activeId={tab} className="space-y-5">
-            <div className="flex justify-end">
-              <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => { setEditandoTecnologia(null); setDialogTecnologia(true); }}>
-                Nueva tecnología
-              </AdminButton>
-            </div>
+          <TabPanel tabId="tecnologias" activeId={tab}>
             <DataTable
               columns={columnasTecnologias}
               rows={technologies}
@@ -351,12 +368,7 @@ export default function AdminContenidoPage() {
             />
           </TabPanel>
 
-          <TabPanel tabId="timeline" activeId={tab} className="space-y-5">
-            <div className="flex justify-end">
-              <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => { setEditandoHito(null); setDialogHito(true); }}>
-                Nuevo hito
-              </AdminButton>
-            </div>
+          <TabPanel tabId="timeline" activeId={tab}>
             <DataTable
               columns={columnasTimeline}
               rows={timeline}
@@ -382,18 +394,15 @@ export default function AdminContenidoPage() {
             />
           </TabPanel>
 
-          <TabPanel tabId="perfil" activeId={tab} className="space-y-5">
-            <div className="flex items-center justify-between gap-3">
+          <TabPanel tabId="perfil" activeId={tab} className="space-y-4">
+            <AdminCard padding="normal">
               <Switch
                 checked={interestsPublicadas}
                 onChange={handleTogglePublicadaSeccionIntereses}
                 label="Mostrar la sección de intereses"
                 disabled={guardandoInteres}
               />
-              <AdminButton variant="primary" icon={<Plus size={16} />} onClick={() => { setIndiceEditandoInteres(null); setDialogInteres(true); }}>
-                Nuevo interés
-              </AdminButton>
-            </div>
+            </AdminCard>
             <DataTable
               columns={columnasIntereses}
               rows={interests.map((i, indice) => ({ ...i, indice }))}
