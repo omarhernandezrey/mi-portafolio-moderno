@@ -10,7 +10,7 @@
 **Última actualización:** 2026-12-25
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
-**Otra rama en curso, en paralelo:** `feat/panel-terminal-trading` (rediseño completo del panel `/admin`, T-33). Vive en el worktree `../mi-portafolio-moderno-panel`, **subida, con el PR #14 abierto y sin mergear**. Está terminada y con `verify` en verde; el merge espera el sí de Omar, que antes la recorre con sesión real en la vista previa. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
+**Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. Queda `feat/rediseno-sitio-publico`, en local y sin subir: cuando entre le toca traer `main` y resolver los conflictos a mano. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
@@ -165,7 +165,7 @@ Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic
 - Panel `/admin` con el estilo de la tablet: brillo, velas, ticker, mapa de calor y KPI animados (`8c86acb`). Se quitaron «EN VIVO» y la cifra de 30 días repetida (`4b4b85b`). Detalle en §1, abajo.
 
 **Pendiente, en orden sugerido:**
-1. **Omar revisa el `/admin` real**, con su login y sus datos, incluidas las animaciones: contador, trazo y halo. Nadie lo ha visto con datos reales ni en movimiento, solo el laboratorio `/es/lab-panel` (solo en desarrollo, con datos de prueba).
+1. **Omar revisa el `/admin` real**, con su login y sus datos, incluidas las animaciones: contador, trazo y halo. Nadie lo ha visto con datos reales ni en movimiento, solo el laboratorio `/es/lab-panel` (solo en desarrollo, con datos de prueba). El 25 dic, sobre el panel ya rediseñado (T-33), Omar dijo «ya lo revisé» y pidió el merge del PR #14; dónde y qué miró no quedó anotado.
 2. **Decisión de Omar:** si el mapa de calor (`ContributionHeatmap.tsx`) debe ocupar todo el ancho en escritorio. Hoy tiene celdas de tamaño fijo, como el de GitHub.
 3. **Probar la tablet en un teléfono real girándolo.** No se midieron en navegador: 280×653, 430×932, 1920×1080, 768×1024, las fronteras 767/768 y 1023/1024, ni el puntero fino.
 4. **Vigilar `cypress/e2e/bot.cy.ts:267`** (girar a vertical con el chat abierto): agotó su tiempo una vez en el CI de `4b4b85b` y pasó al relanzarlo. Si se repite, investígalo con `systematic-debugging`.
@@ -197,9 +197,9 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Panel `/admin`: La Terminal de Mercado (25 dic) — PR #14 abierto, sin mergear
+### Panel `/admin`: La Terminal de Mercado (25 dic) — mergeada (PR #14, `69666d5`)
 
-Rama `feat/panel-terminal-trading`, worktree `../mi-portafolio-moderno-panel`, 58 commits sobre `172eaf6`. Ficha: T-33 en §5 del plan maestro.
+Rama `feat/panel-terminal-trading`, 62 commits, mergeada a `main` el 25 dic con el sí de Omar; en producción. Ficha: T-33 en §5 del plan maestro.
 
 - **Pedido de Omar (24 dic):** rehacer el panel completo con estética de tablero de trading, sin apegarse al diseño anterior. Es el permiso expreso para salirse de `DESIGN.md`, solo en el panel.
 - **Qué cambió:** tema nuevo aislado en `.admin-shell` (lienzo casi negro, naranja de mercado, cifras en mono); `AdminFrame`; seis primitivos nuevos (`Panel`, `KpiStrip`, `FilterBar`, `FormSection`, `DetailList`, `Segmented`); gráficas con eje a la derecha y cruz de lectura (`SerieTemporalChart` es nueva); las 31 páginas pasan a cuatro formas comunes. `DESIGN.md` lo documenta en «La Terminal de Mercado».
@@ -209,10 +209,12 @@ Rama `feat/panel-terminal-trading`, worktree `../mi-portafolio-moderno-panel`, 5
   - en Chromium, las cuatro formas del banco `/lab-panel` (datos de PRUEBA) a 320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920 y 2560 px: sin desplazamiento horizontal ni errores de consola;
   - `/admin/login` a 320, 375, 768 y 1440 px;
   - `npm run build` en local sobre `75827f7`: compila, pasa TypeScript y genera las 408 páginas; las 31 rutas de `/admin` salen en la tabla de rutas;
-  - auditoría de la frontera servidor/cliente del panel: ninguna función ni componente cruza como prop de un archivo de servidor a uno de cliente.
+  - auditoría de la frontera servidor/cliente del panel: ninguna función ni componente cruza como prop de un archivo de servidor a uno de cliente;
+  - tras el merge: CI de `main` sobre `69666d5` en verde (Jest, auditoría de seguridad, build y Cypress) y despliegue de producción de Vercel en `success`;
+  - producción, sin sesión: `/admin/login` 200 con `.admin-shell` y el `--admin-bg` nuevo en su CSS, `/admin` 307 al login, `/lab-panel` 404, portada 200 sin `.admin-shell`, `/api/health` 200.
 - **Sin medir:**
-  - las páginas reales detrás del login, vistas con datos: compilan, pero no hay atajo de autenticación y no se construyó ninguno. **Lo primero, antes del merge: recorrerlas con sesión real** en `http://localhost:3211/admin` (`npx next dev --turbopack -p 3211` desde el worktree) o en la vista previa de Vercel;
-  - Cypress no se ejecutó en local. Su único spec del panel captura `/admin/login` sin comparación automática: la captura cambia de aspecto y no falla.
+  - las páginas reales detrás del login no las ha visto ningún agente: no hay atajo de autenticación y no se construyó ninguno. Omar dijo «ya lo revisé» antes de pedir el merge; dónde y qué miró no quedó anotado;
+  - Cypress pasa en el CI de `main`, pero su único spec del panel captura `/admin/login` sin comparación automática: no detectaría una regresión visual.
 - **Cambios que Omar va a notar:**
   - `--admin-warning` ahora es amarillo; el naranja queda para el primario;
   - fuera los adornos sin dato detrás («Encrypted Session», «En línea», «en tiempo real»); «Bot Omar v3.1» pasa a «Bot» y «Resumen de la IA» a «Notas»;
@@ -220,7 +222,7 @@ Rama `feat/panel-terminal-trading`, worktree `../mi-portafolio-moderno-panel`, 5
   - Negocio, Seguridad y comentarios distinguen un fallo de lectura de un vacío; un fallo al leer facturas deja todo el resumen de Negocio en error;
   - las gráficas aparecen al medirse, no antes; las velas dicen que su escala es de commits diarios;
   - `error.tsx` del panel muestra solo la referencia (`digest`), no el mensaje crudo.
-- **Al fusionar con `feat/rediseno-sitio-publico`:** conflicto esperado en `src/app/globals.css`, `tailwind.config.js`, `DESIGN.md`, este archivo y el plan maestro. Se resuelve a mano; el bloque `.admin-shell` es de esta rama.
+- **Al entrar `feat/rediseno-sitio-publico`** (en local, sin subir; el panel ya está en `main`): trae `main` y tendrá conflicto en `src/app/globals.css`, `tailwind.config.js`, `DESIGN.md`, este archivo y el plan maestro. Se resuelve a mano; el bloque `.admin-shell` es del panel y se conserva tal cual.
 - **Visto y dejado como estaba (para decidir):** `Tooltip.tsx` sin usos y con manejadores pisados; `InfoItem.tsx` huérfano; `AdminNav.handleLogout` no mira el error; tope de 1000 filas de PostgREST en Negocio; `err.message` crudo en auditoría y en páginas de portafolio; `senderName` fijo en tickets.
 - **Decisión abierta para Omar:** reescribir `velasSemanales` como OHLC de la suma móvil de 7 días para que las velas sean semanales de verdad. Cambia también el tablero de la tablet.
 - **Limpieza pendiente:** las ramas `wip/panel-g4` a `wip/panel-g9` y sus worktrees temporales ya están integrados; no se borraron.
