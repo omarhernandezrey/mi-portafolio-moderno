@@ -335,9 +335,10 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
               // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
               // renglones; con ratón no hace falta. El formulario tapa lo que el enlace asoma por debajo: en
-              // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado el aviso ocupa un renglón
-              // y cargarlo arriba le quitaría toques a la conversación.
-              className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-7 pb-1' : 'py-4'}`}
+              // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado la conversación es baja
+              // y cargarlo arriba le quitaría toques. Va en píxeles: bajo 768 px de ancho la raíz del sitio mide
+              // 14 px y un relleno en `rem` dejaba el área táctil del teléfono en 42 px.
+              className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
             >
               {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
               <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>

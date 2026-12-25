@@ -343,7 +343,7 @@ describe('ChatTablet', () => {
     // el área táctil sale del relleno vertical, que no separa los renglones, y con ratón se quita.
     const clasesEnlace = enlace.className.split(/\s+/);
     expect(clasesEnlace).toContain('inline');
-    expect(clasesEnlace).toContain('py-4');
+    expect(clasesEnlace).toContain('py-[16px]');
     expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
     expect(enlace.className).not.toMatch(/inline-flex|min-h-\[44px\]/);
   });
@@ -374,10 +374,25 @@ describe('ChatTablet', () => {
     render(<Arnes transporte={controlable(false).transporte} vertical />);
     const d = await abrir(user);
     const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
-    expect(clasesEnlace).toContain('pt-7');
-    expect(clasesEnlace).toContain('pb-1');
-    expect(clasesEnlace).not.toContain('py-4');
+    expect(clasesEnlace).toContain('pt-[28px]');
+    expect(clasesEnlace).toContain('pb-[4px]');
+    expect(clasesEnlace).not.toContain('py-[16px]');
     expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
+  });
+
+  it.each([
+    ['vertical', true],
+    ['apaisado y escritorio', false],
+  ])('el relleno táctil del enlace va en píxeles en %s: no depende del tamaño de la raíz', async (_nombre, vertical) => {
+    // Por debajo de 768 px de ancho la raíz del sitio mide 14 px: un relleno en `rem` (`pt-7`) se quedaba
+    // en 24,5 px y el área táctil medida en el teléfono bajaba a 42 px.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
+    const d = await abrir(user);
+    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    const rellenos = clasesEnlace.filter((c) => /^p[xytblr]?-/.test(c));
+    expect(rellenos.length).toBeGreaterThan(0);
+    for (const clase of rellenos) expect(clase).toMatch(/^p[xytblr]?-\[\d+px\]$/);
   });
 
   it('la presentación es fija: no se envía al servidor ni se cuenta como mensaje', async () => {
