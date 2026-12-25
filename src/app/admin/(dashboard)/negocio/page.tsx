@@ -19,6 +19,7 @@ import {
   AdminButtonLink,
   AdminCard,
   EmptyState,
+  ErrorState,
   KpiStrip,
   PageHeader,
   Panel,
@@ -138,7 +139,10 @@ async function getStats(includeRevenue: boolean) {
   const firstDayOfMonthIso = firstDayOfMonth.toISOString();
   const firstDayOfPrevMonthIso = firstDayOfPrevMonth.toISOString();
 
-  const [{ data: leadsRows }, { data: ticketsRows }] = await Promise.all([
+  const [
+    { data: leadsRows, error: leadsError },
+    { data: ticketsRows, error: ticketsError },
+  ] = await Promise.all([
     supabaseServer
       .from('leads')
       .select('id, name, email, service_requested, status, created_at, paid_at')
@@ -149,6 +153,13 @@ async function getStats(includeRevenue: boolean) {
       .neq('status', 'closed')
       .order('created_at', { ascending: false }),
   ]);
+
+  // Un fallo de lectura no es «cero»: `?? []` lo convertía en 0 leads y
+  // 0 tickets, cifras falsas con aspecto de dato. Sin lectura no hay resumen.
+  if (leadsError || ticketsError) {
+    console.error('Error al leer el resumen de negocio:', leadsError ?? ticketsError);
+    return null;
+  }
 
   const leads = leadsRows ?? [];
   const ticketsAbiertos = ticketsRows ?? [];
@@ -172,11 +183,16 @@ async function getStats(includeRevenue: boolean) {
   let prevInvoiceData: Array<{ total: number | null; currency: string | null }> = [];
 
   if (includeRevenue) {
-    const { data: invoiceRows } = await supabaseServer
+    const { data: invoiceRows, error: invoiceError } = await supabaseServer
       .from('invoices')
       .select('total, currency, created_at')
       .gte('created_at', firstDayOfPrevMonthIso)
       .eq('status', 'paid');
+
+    if (invoiceError) {
+      console.error('Error al leer los ingresos del resumen de negocio:', invoiceError);
+      return null;
+    }
 
     const rows = invoiceRows ?? [];
     invoiceData = rows.filter((r) => r.created_at >= firstDayOfMonthIso);
@@ -289,6 +305,48 @@ export default async function NegocioDashboardPage() {
     timeZone: 'America/Bogota',
   });
 
+  const cabecera = (
+    <PageHeader
+      title="Resumen de negocio"
+      description={
+        <span className="inline-flex items-center gap-2">
+          <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
+          {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
+        </span>
+      }
+      actions={
+        <>
+          <form action="/admin/negocio" method="GET">
+            <AdminButton type="submit" icon={<RefreshCw size={18} className="shrink-0" />}>
+              Actualizar
+            </AdminButton>
+          </form>
+          {canSeeReports && (
+            <AdminButtonLink
+              href="/admin/reports/time"
+              variant="primary"
+              icon={<BarChart3 size={18} className="shrink-0" />}
+            >
+              Reporte de horas
+            </AdminButtonLink>
+          )}
+        </>
+      }
+    />
+  );
+
+  if (!stats) {
+    return (
+      <div className="space-y-4 lg:space-y-5">
+        {cabecera}
+        <ErrorState
+          title="No se pudo cargar el resumen"
+          description="Falló la lectura de leads, tickets o ingresos, y sin ella no hay cifras que mostrar. Intenta de nuevo en unos segundos."
+        />
+      </div>
+    );
+  }
+
   const pipelineTotal = PIPELINE_STAGES.reduce(
     (sum, stage) => sum + (stats.statusCounts[stage.key] || 0),
     0
@@ -308,33 +366,7 @@ export default async function NegocioDashboardPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader
-        title="Resumen de negocio"
-        description={
-          <span className="inline-flex items-center gap-2">
-            <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
-            {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
-          </span>
-        }
-        actions={
-          <>
-            <form action="/admin/negocio" method="GET">
-              <AdminButton type="submit" icon={<RefreshCw size={18} className="shrink-0" />}>
-                Actualizar
-              </AdminButton>
-            </form>
-            {canSeeReports && (
-              <AdminButtonLink
-                href="/admin/reports/time"
-                variant="primary"
-                icon={<BarChart3 size={18} className="shrink-0" />}
-              >
-                Reporte de horas
-              </AdminButtonLink>
-            )}
-          </>
-        }
-      />
+      {cabecera}
 
       <KpiStrip label="Indicadores principales" columns={4}>
         <StatCard
