@@ -18,7 +18,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { MODELO_BOT } from '../src/lib/bot/modelo';
+import { PERFIL_BOT } from '../src/lib/bot/modelo';
 import { crearRepositorioMemoria } from '../src/lib/bot/repositorioMemoria';
 import { ejecutarTurno } from '../src/lib/bot/turno';
 
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, 1_000));
     }
 
-    const contenido = JSON.stringify({ fila: f.fila, modelo: MODELO_BOT, turnos, mensajes: medido.respuestas }, null, 1);
+    const contenido = JSON.stringify({ fila: f.fila, modelo: PERFIL_BOT.id, turnos, mensajes: medido.respuestas }, null, 1);
     if (prohibidos.some((p) => contenido.includes(p))) {
       salir(`la grabación de la fila ${f.fila} contiene un último precio real; no se guardó.`);
     }

@@ -25,15 +25,16 @@ import {
 import { construirSystem } from '@/lib/bot/instrucciones';
 import { mensajeDeEstado } from '@/lib/bot/mensajeEstado';
 import {
-  MAX_TOKENS_SALIDA,
-  MODELO_BOT,
+  PERFIL_BOT,
   USO_CERO,
+  parametrosDePerfil,
   sumarUso,
   type BloqueTexto,
   type BloqueToolResult,
   type BloqueToolUse,
   type ClienteModelo,
   type MensajeModelo,
+  type PerfilModelo,
   type UsoAcumulado,
 } from '@/lib/bot/modelo';
 import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
@@ -57,9 +58,12 @@ export interface DependenciasTurno {
   ahora: () => Date;
   /** Plazo de todo el turno. Por defecto 15 s. */
   plazoMs?: number;
+  /** Modelo, razonamiento y tope de salida. Por defecto `PERFIL_BOT` (el de producción). */
+  perfil?: PerfilModelo;
 }
 
-export type MotivoRespaldo = 'api' | 'refusal' | 'vueltas' | 'cifra';
+/** `plazo`: venció `PLAZO_TURNO_MS`. `sin_texto`: la respuesta final no trajo texto (p. ej. el razonamiento consumió `max_tokens`). */
+export type MotivoRespaldo = 'api' | 'plazo' | 'sin_texto' | 'refusal' | 'vueltas' | 'cifra';
 
 export interface ResultadoTurno {
   texto: string;
@@ -67,6 +71,8 @@ export interface ResultadoTurno {
   motivo?: MotivoRespaldo;
   /** Uso sumado de todas las llamadas del turno. */
   uso: UsoAcumulado;
+  /** `model` de la última respuesta recibida en el turno; si no llegó ninguna, el id del perfil. */
+  modelo: string;
 }
 
 class FalloDelTurno extends Error {
@@ -98,6 +104,8 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
   const estado = crearEstadoTurno();
   const cifrasDelTurno: number[] = [];
   let llamadasAlModelo = 0;
+  const perfil = dep.perfil ?? PERFIL_BOT;
+  let modelo: string = perfil.id;
 
   /** El aviso a Omar nunca bloquea el turno: si falla se registra solo el nombre del error, sin datos personales. */
   const avisar: AvisarOmar = async (evento, datos) => {
@@ -124,17 +132,16 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
       llamadasAlModelo++;
       const r = await dep.cliente.messages.create(
         {
-          model: MODELO_BOT,
-          max_tokens: MAX_TOKENS_SALIDA,
+          ...parametrosDePerfil(perfil),
           system: construirSystem(),
           tools: [...HERRAMIENTAS],
           messages: mensajes,
-          thinking: { type: 'disabled' },
           tool_choice: { type: 'auto' },
         },
         { signal: control.signal },
       );
       uso = sumarUso(uso, r.usage);
+      modelo = r.model;
 
       if (r.stop_reason === 'refusal') throw new FalloDelTurno('refusal');
 
@@ -152,7 +159,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
             ...(res.esError ? { is_error: true } : {}),
           });
         }
-        mensajes.push({ role: 'assistant', content: r.content as Array<BloqueTexto | BloqueToolUse> });
+        mensajes.push({ role: 'assistant', content: r.content });
         mensajes.push({ role: 'user', content: resultados });
         continue;
       }
@@ -164,7 +171,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         .trim();
       // Cortado por el límite de salida: solo se dice lo que terminó en una oración completa.
       if (r.stop_reason === 'max_tokens') texto = recortarAUltimaOracion(texto);
-      if (!texto) throw new FalloDelTurno('api');
+      if (!texto) throw new FalloDelTurno('sin_texto');
       return texto;
     }
     throw new FalloDelTurno('vueltas');
@@ -181,6 +188,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
     estado: 'respaldo',
     motivo,
     uso,
+    modelo,
   });
 
   try {
@@ -214,12 +222,13 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
       }),
       estado: 'ok',
       uso,
+      modelo,
     };
   } catch (error) {
     if (error instanceof FalloDelTurno) return respaldo(error.motivo);
     // Error de red, del SDK, plazo vencido o de una herramienta: se registra solo el nombre.
     console.error(`[bot] turno con respaldo: ${error instanceof Error ? error.name : 'error'}`);
-    return respaldo('api');
+    return respaldo(control.signal.aborted ? 'plazo' : 'api');
   } finally {
     clearTimeout(temporizador);
   }

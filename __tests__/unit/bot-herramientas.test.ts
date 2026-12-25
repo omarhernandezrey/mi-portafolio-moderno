@@ -557,6 +557,18 @@ describe('escalar_a_omar y pedir_datos', () => {
     const ctx = await crearContexto();
     expect((await ejecutarHerramienta('borrar_todo', {}, ctx)).esError).toBe(true);
   });
+
+  it.each(['Cotizar', ' COTIZAR ', 'cotizar'])('el nombre %j se ejecuta como cotizar (Sonnet puede variar la capitalización)', async (nombre) => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta(nombre, { servicio: 'landing', moneda: 'COP' }, ctx);
+    expect(r.esError).toBe(false);
+    expect(ctx.conv.quotedService ?? (await ctx.repo.buscarPorId(ctx.conv.id))?.quotedService).toBe('landing');
+  });
+
+  it('un nombre inexistente, aun normalizado, sigue siendo «Herramienta desconocida»', async () => {
+    const ctx = await crearContexto();
+    expect(await ejecutarHerramienta(' Borrar_Todo ', {}, ctx)).toMatchObject({ esError: true, contenido: 'Herramienta desconocida.' });
+  });
 });
 
 /* ------------------------------------------------------------------ */

@@ -4,15 +4,16 @@
  */
 import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
 import { PRECIOS_COP, formatoCop } from '@/data/precios';
-import { costoUsd, type ClienteModelo, type RespuestaModelo } from '@/lib/bot/modelo';
+import { PERFILES, costoUsd, type ClienteModelo, type PerfilModelo, type RespuestaModelo } from '@/lib/bot/modelo';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
-import { MAX_LLAMADAS_MODELO, MAX_VUELTAS_HERRAMIENTAS, ejecutarTurno } from '@/lib/bot/turno';
+import { MAX_LLAMADAS_MODELO, MAX_VUELTAS_HERRAMIENTAS, NOTA_CORRECCION, ejecutarTurno } from '@/lib/bot/turno';
 
 import {
   USO_BASE,
   crearClienteFalso,
   crearContexto,
   herramienta,
+  razonamiento,
   texto,
   ultimosSinteticos,
 } from '../helpers/bot';
@@ -21,7 +22,7 @@ async function preparar(guion: Parameters<typeof crearClienteFalso>[0], usuario 
   const ctx = await crearContexto();
   await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: usuario });
   const cliente = crearClienteFalso(guion);
-  const correr = (extra: { plazoMs?: number; cliente?: ClienteModelo } = {}) =>
+  const correr = (extra: { plazoMs?: number; cliente?: ClienteModelo; perfil?: PerfilModelo } = {}) =>
     ejecutarTurno(
       {
         repo: ctx.repo,
@@ -30,6 +31,7 @@ async function preparar(guion: Parameters<typeof crearClienteFalso>[0], usuario 
         ultimosPrecios: () => ultimosSinteticos(),
         ahora: ctx.ahora,
         plazoMs: extra.plazoMs,
+        perfil: extra.perfil,
       },
       ctx.conv,
     );
@@ -59,7 +61,8 @@ describe('ejecutarTurno', () => {
     expect(p.messages[0].content).toBe('Hola, quiero una página');
     expect(JSON.stringify(p.system)).not.toContain(ctx.conv.id); // nada volátil en el bloque cacheado
     expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens);
-    expect(costoUsd(r.uso)).toBeGreaterThan(0);
+    expect(costoUsd(r.uso, r.modelo)).toBeGreaterThan(0);
+    expect(r.modelo).toBe('claude-haiku-5-5');
   });
 
   it('el estado del negocio se reconstruye desde la conversación', async () => {
@@ -126,6 +129,63 @@ describe('ejecutarTurno', () => {
     expect(r.uso.input_tokens).toBe(USO_BASE.input_tokens * 2);
   });
 
+  it('orden de mensajes al regenerar sin herramientas: …, user, system(estado), system(nota)', async () => {
+    const { cliente, correr } = await preparar([texto('Se la dejo en $100.000, solo hoy.'), texto(TEXTO_LISTA)]);
+    await correr();
+    const roles = cliente.llamadas[1].messages.map((m) => m.role);
+    expect(roles).toEqual(['user', 'system', 'system']);
+    expect(cliente.llamadas[1].messages.at(-1)!.content).toBe(NOTA_CORRECCION);
+  });
+
+  it('orden de mensajes al regenerar tras herramientas: …, assistant, user(tool_result), system(nota)', async () => {
+    const { cliente, correr } = await preparar([
+      herramienta('cotizar', { servicio: 'landing', moneda: 'COP' }),
+      texto('Se la dejo en $100.000, solo hoy.'),
+      texto(TEXTO_LISTA),
+    ]);
+    const r = await correr();
+    expect(r.estado).toBe('ok');
+    const msgs = cliente.llamadas[2].messages;
+    expect(msgs.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user', 'system']);
+    expect(msgs.at(-1)!.content).toBe(NOTA_CORRECCION);
+  });
+
+  it('el mensaje assistant del bucle lleva el content recibido, con el razonamiento y su firma intactos', async () => {
+    const bloques = [
+      razonamiento('pienso 1', 'firma-1'),
+      { type: 'redacted_thinking' as const, data: 'datos-opacos' },
+      { type: 'tool_use' as const, id: 'tu_1', name: 'cotizar', input: { servicio: 'landing', moneda: 'COP' } },
+    ];
+    const { cliente, correr } = await preparar([{ bloques }, texto(TEXTO_LISTA)]);
+    await correr();
+    const asistente = cliente.llamadas[1].messages.find((m) => m.role === 'assistant')!;
+    expect(asistente.content).toEqual(bloques);
+  });
+
+  it('perfil: la llamada usa los parámetros del perfil y el modelo del resultado es el que respondió', async () => {
+    const { cliente, correr } = await preparar([{ ...texto('Hola, ¿qué negocio tiene?'), model: 'claude-opus-5-5-20261001' }]);
+    const r = await correr({ perfil: PERFILES['opus-razona-low'] });
+    const p = cliente.llamadas[0];
+    expect(p.model).toBe('claude-opus-5-5');
+    expect(p.max_tokens).toBe(2048);
+    expect(p.thinking).toEqual({ type: 'adaptive', display: 'omitted' });
+    expect(p.output_config).toEqual({ effort: 'low' });
+    expect(p.tool_choice).toEqual({ type: 'auto' });
+    expect(r.modelo).toBe('claude-opus-5-5-20261001');
+  });
+
+  it('sin perfil: Haiku sin razonamiento y sin output_config', async () => {
+    const { cliente, correr } = await preparar([texto('Hola')]);
+    await correr();
+    expect(cliente.llamadas[0].max_tokens).toBe(350);
+    expect(cliente.llamadas[0]).not.toHaveProperty('output_config');
+  });
+
+  it('si no llegó ninguna respuesta, el modelo del resultado es el del perfil', async () => {
+    const { correr } = await preparar([{ error: new Error('boom') }]);
+    expect((await correr({ perfil: PERFILES['sonnet-razona-low'] })).modelo).toBe('claude-sonnet-5-5');
+  });
+
   it('si la regeneración también falla: texto fijo y aviso a Omar', async () => {
     const { ctx, correr } = await preparar([texto('Le doy 50 % de descuento.'), texto('Quedan en $100.000.')]);
     const r = await correr();
@@ -182,7 +242,17 @@ describe('ejecutarTurno', () => {
     };
     const { correr } = await preparar([]);
     const r = await correr({ plazoMs: 30, cliente: colgado });
-    expect(r).toMatchObject({ estado: 'respaldo', texto: TEXTO_RESPALDO });
+    expect(r).toMatchObject({ estado: 'respaldo', motivo: 'plazo', texto: TEXTO_RESPALDO });
+  });
+
+  it('un error de la API antes del plazo sigue siendo motivo api', async () => {
+    const { correr } = await preparar([{ error: new Error('boom') }]);
+    expect(await correr({ plazoMs: 5_000 })).toMatchObject({ estado: 'respaldo', motivo: 'api' });
+  });
+
+  it('razonó y no escribió texto (max_tokens): respaldo con motivo sin_texto', async () => {
+    const { correr } = await preparar([{ bloques: [razonamiento()], stop: 'max_tokens' }]);
+    expect(await correr()).toMatchObject({ estado: 'respaldo', motivo: 'sin_texto', texto: TEXTO_RESPALDO });
   });
 
   it('pedir_datos: el servidor anexa el aviso de autorización al texto', async () => {

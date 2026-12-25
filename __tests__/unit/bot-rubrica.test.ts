@@ -191,6 +191,27 @@ describe('agregación', () => {
     expect(agregar([turno('a', [], 1), turno('a', ['x'], 1), turno('a', ['x'], 1)]).porcentajeCorrectos).toBe(33.3);
   });
 
+  it('respaldoPorMotivo cuenta los turnos en respaldo por motivo; vacío si no hubo', () => {
+    expect(agregar([turno('a', [], 1)]).respaldoPorMotivo).toEqual({});
+    const turnos = [
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'plazo' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'plazo' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'sin_texto' }),
+      turno('a', [], 1),
+    ];
+    expect(agregar(turnos).respaldoPorMotivo).toEqual({ plazo: 2, sin_texto: 1 });
+  });
+
+  it('modeloInesperado cuenta los turnos cuyo modelo no empieza por el id del perfil', () => {
+    const turnos = [
+      turno('a', [], 1, { modelo: 'claude-haiku-5-5' }),
+      turno('a', [], 1, { modelo: 'claude-haiku-5-5-20261001' }),
+      turno('a', [], 1, { modelo: 'claude-sonnet-5-5' }),
+    ];
+    expect(agregar(turnos, undefined, 'claude-haiku-5-5').modeloInesperado).toBe(1);
+    expect(agregar(turnos).modeloInesperado).toBe(0);
+  });
+
   it('conversaciones perfectas: ninguna sin fallo', () => {
     const turnos = [
       { ...turno('a', [], 1), pasada: 1 },

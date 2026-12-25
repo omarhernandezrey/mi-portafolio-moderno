@@ -556,7 +556,8 @@ export async function ejecutarHerramienta(
   input: unknown,
   ctx: ContextoHerramientas,
 ): Promise<ResultadoHerramienta> {
-  switch (nombre) {
+  // Sonnet 5.5 puede devolver el nombre con otra capitalización.
+  switch (nombre.trim().toLowerCase()) {
     case 'cotizar':
       return cotizar(input, ctx);
     case 'aplicar_concesion':
