@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Trash2, Loader2 } from "lucide-react";
 import { useAdminToast } from "@/hooks/useAdminToast";
 import { adminFetch } from "@/lib/admin/client-fetch";
-import { ConfirmDialog } from "@/components/admin/ui";
+import { AdminButton, ConfirmDialog } from "@/components/admin/ui";
+
+/** Botón de solo icono: 44 px de objetivo táctil, nombre accesible por `aria-label`. */
+const SOLO_ICONO = "w-11 shrink-0 !px-0";
 
 export default function FeedCommentRowActions({
   commentId,
@@ -54,29 +57,42 @@ export default function FeedCommentRowActions({
   };
 
   if (!canWrite) {
-    return <span className="text-2xs text-text-muted font-semibold uppercase tracking-[0.06em]">Solo lectura</span>;
+    return <span className="text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">Solo lectura</span>;
   }
 
   return (
-    <div className="flex items-center justify-end gap-2">
-      <button
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <AdminButton
         onClick={toggleStatus}
         disabled={loading !== null}
         title={status === "published" ? "Ocultar" : "Publicar"}
-        className="w-9 h-9 rounded-field p-0 bg-admin-raised/50 border border-admin-line flex items-center justify-center text-text-muted hover:text-admin-ink hover:border-primary/30 transition-all disabled:opacity-50"
+        aria-label={status === "published" ? "Ocultar" : "Publicar"}
+        className={SOLO_ICONO}
       >
-        {loading === "status" ? <Loader2 size={14} className="animate-spin" /> : status === "published" ? <EyeOff size={14} /> : <Eye size={14} />}
-      </button>
+        {loading === "status" ? (
+          <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
+        ) : status === "published" ? (
+          <EyeOff size={20} className="shrink-0" aria-hidden="true" />
+        ) : (
+          <Eye size={20} className="shrink-0" aria-hidden="true" />
+        )}
+      </AdminButton>
 
       {canDelete && (
-        <button
+        <AdminButton
+          variant="danger"
           onClick={() => setConfirmando(true)}
           disabled={loading !== null}
           title="Eliminar"
-          className="w-9 h-9 rounded-field p-0 bg-admin-raised/50 border border-admin-line flex items-center justify-center text-admin-danger hover:bg-admin-danger/10 hover:border-admin-danger/30 transition-all disabled:opacity-50"
+          aria-label="Eliminar"
+          className={SOLO_ICONO}
         >
-          {loading === "delete" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-        </button>
+          {loading === "delete" ? (
+            <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden="true" />
+          ) : (
+            <Trash2 size={20} className="shrink-0" aria-hidden="true" />
+          )}
+        </AdminButton>
       )}
 
       <ConfirmDialog
