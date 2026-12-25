@@ -10,7 +10,7 @@ interface InfoItemProps {
 
 export default function InfoItem({ icon, label, value, isLink, href }: InfoItemProps) {
   return (
-    <div className="group/item flex items-start gap-3 rounded-field border border-transparent p-3 transition-colors hover:border-admin-line hover:bg-white/[0.02]">
+    <div className="group/item flex items-start gap-3 rounded-field border border-transparent p-3 transition-colors hover:border-admin-line hover:bg-admin-raised/60">
       <div className="mt-0.5 shrink-0 text-text-muted transition-colors group-hover/item:text-primary">{icon}</div>
       <div className="overflow-hidden min-w-0">
         <p className="mb-1 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">{label}</p>

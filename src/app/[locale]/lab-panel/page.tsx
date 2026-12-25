@@ -9,6 +9,7 @@ import { SerieTemporalChart } from '@/components/admin/metrics/SerieTemporalChar
 import { serieDiaria, serieMensual, serieSemanal } from '@/lib/metrics/agrupar';
 import { AccesosPortafolio, TableroPortafolio } from '@/components/admin/portfolio/TableroPortafolio';
 import { Muestrario } from './Muestrario';
+import { FormaDetalle, FormaFormulario, FormaLista } from './Formas';
 import { sumarCommits } from '@/lib/metrics/series';
 import type { LenguajeAgregado, ResumenDePortafolio, SerieDiaria } from '@/lib/metrics/github-summary';
 
@@ -31,8 +32,47 @@ const LENGUAJES: LenguajeAgregado[] = [
   ['TypeScript', 52], ['JavaScript', 14], ['CSS', 9], ['Python', 8], ['HTML', 5], ['Shell', 4], ['PLpgSQL', 3], ['Go', 2], ['Rust', 2], ['Lua', 1],
 ].map(([lenguaje, p]) => ({ lenguaje: lenguaje as string, bytes: (p as number) * 10_000, porcentaje: p as number }));
 
-export default function AdminLabPage() {
+const FORMAS = {
+  lista: FormaLista,
+  formulario: FormaFormulario,
+  detalle: FormaDetalle,
+} as const;
+
+function esForma(valor: unknown): valor is keyof typeof FORMAS {
+  return typeof valor === 'string' && Object.prototype.hasOwnProperty.call(FORMAS, valor);
+}
+
+const AVISO_DE_PRUEBA = (
+  <p className="rounded-field border border-dashed border-admin-line px-3 py-2 text-xs font-semibold text-admin-ink">
+    Laboratorio de desarrollo: todos los datos de esta página son de PRUEBA, no son métricas reales.
+  </p>
+);
+
+export default async function AdminLabPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ forma?: string | string[] }>;
+}) {
   if (!clientEnv.IS_DEV) notFound();
+
+  // `?forma=lista|formulario|detalle` pinta solo esa forma de página de
+  // referencia; sin parámetro, el banco completo.
+  const { forma } = await searchParams;
+  if (esForma(forma)) {
+    const Forma = FORMAS[forma];
+    return (
+      <div className="admin-root contents">
+        <AdminClientWrapper>
+          <AdminFrame role="owner" email="prueba@ejemplo.test">
+            <div className="space-y-4 lg:space-y-5">
+              {AVISO_DE_PRUEBA}
+              <Forma />
+            </div>
+          </AdminFrame>
+        </AdminClientWrapper>
+      </div>
+    );
+  }
 
   // El «hoy» de prueba cae en enero a propósito: es el caso difícil del eje de
   // fechas (cambio de año en la vista por meses y en la de 30 días).
@@ -75,9 +115,7 @@ export default function AdminLabPage() {
       <AdminClientWrapper>
         <AdminFrame role="owner" email="prueba@ejemplo.test">
           <div className="space-y-4 lg:space-y-5">
-            <p className="rounded-field border border-dashed border-admin-line px-3 py-2 text-xs font-semibold text-admin-ink">
-              Laboratorio de desarrollo: todos los datos de esta página son de PRUEBA, no son métricas reales.
-            </p>
+            {AVISO_DE_PRUEBA}
             <PageHeader
               title="Laboratorio del panel"
               description="Banco de pruebas del lenguaje visual: la portada con datos de prueba y, debajo, los primitivos."

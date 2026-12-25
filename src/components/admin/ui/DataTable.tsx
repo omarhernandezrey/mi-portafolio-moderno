@@ -32,6 +32,12 @@ export interface DataTableProps<T> {
   /** Acciones por fila (editar, borrar). Van al pie de la tarjeta en móvil. */
   actions?: (row: T) => React.ReactNode;
   onRowClick?: (row: T) => void;
+  /**
+   * Pie de la lista, normalmente `Pagination`. En escritorio cierra la misma
+   * superficie de la tabla; en móvil va en su propia franja bajo las tarjetas.
+   * No se pinta mientras carga ni con la lista vacía.
+   */
+  footer?: React.ReactNode;
   className?: string;
 }
 
@@ -58,6 +64,7 @@ export function DataTable<T>({
   empty,
   actions,
   onRowClick,
+  footer,
   className,
 }: DataTableProps<T>) {
   const primary = columns.find((c) => c.mobile === 'primary') ?? columns[0];
@@ -127,7 +134,14 @@ export function DataTable<T>({
                         <dt className="text-2xs font-semibold uppercase tracking-[0.06em] text-admin-muted">
                           {c.header}
                         </dt>
-                        <dd className="text-sm tabular-nums text-admin-ink">{c.cell(row)}</dd>
+                        <dd
+                          className={cn(
+                            'text-sm tabular-nums text-admin-ink',
+                            c.align === 'right' && 'font-mono',
+                          )}
+                        >
+                          {c.cell(row)}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -143,6 +157,11 @@ export function DataTable<T>({
           );
         })}
       </ul>
+      {footer && (
+        <div className="mt-3 overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:hidden [&>*]:border-t-0">
+          {footer}
+        </div>
+      )}
 
       {/* ── Escritorio: tabla ───────────────────────────────────────────── */}
       <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
@@ -203,6 +222,7 @@ export function DataTable<T>({
             ))}
           </tbody>
         </table>
+        {footer}
       </div>
     </div>
   );

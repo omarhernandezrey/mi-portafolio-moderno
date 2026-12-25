@@ -39,6 +39,14 @@ export { Switch } from './Switch';
 export type { SwitchProps } from './Switch';
 
 // Estructura y estado
+export { Panel } from './Panel';
+export type { PanelProps } from './Panel';
+export { FilterBar } from './FilterBar';
+export type { FilterBarProps } from './FilterBar';
+export { FormSection, FormActions } from './FormSection';
+export type { FormSectionProps, FormActionsProps } from './FormSection';
+export { DetailList } from './DetailList';
+export type { DetailItem, DetailListProps } from './DetailList';
 export { Segmented } from './Segmented';
 export type { SegmentedOption, SegmentedProps } from './Segmented';
 export { Tabs, TabPanel } from './Tabs';

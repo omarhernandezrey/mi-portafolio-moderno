@@ -12,6 +12,8 @@ export interface InputProps
   /** Adorno a la izquierda (icono, símbolo de moneda). Decorativo.
    *  No se llama `prefix` porque ese es un atributo HTML real y chocaría
    *  con los tipos de InputHTMLAttributes. */
+  /** Oculta la etiqueta a la vista; el nombre accesible se conserva. Para barras de filtros. */
+  hideLabel?: boolean;
   startAdornment?: React.ReactNode;
   /** Adorno a la derecha (unidad, contador). Decorativo. */
   endAdornment?: React.ReactNode;
@@ -29,6 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       required,
       className,
       containerClassName,
+      hideLabel,
       id,
       ...props
     },
@@ -42,6 +45,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         hint={hint}
         error={error}
         required={required}
+        hideLabel={hideLabel}
         ids={ids}
         className={containerClassName}
       >
