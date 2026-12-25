@@ -4,11 +4,14 @@
 > producción** (omarhernandezrey.com). El historial con evidencia de cada fase
 > está en `PROGRESO.md`, y la especificación (§9.3, §9.15 y §9.16) en el
 > documento privado de precios de Omar. Ese documento **no** va al repo.
+>
+> Actualizado el 25 dic 2026: guion y estado del vendedor (§4) y modelo de
+> producción elegido por medición (§5).
 
 ## 1. Cómo funciona (una línea por pieza)
 
 ```
-Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► turno (Claude Haiku + herramientas)
+Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► turno (Claude + herramientas)
                                                          │                 │
                                                          ▼                 ▼
                                                     Supabase        Telegram (avisos)
@@ -23,7 +26,8 @@ Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► t
 | Cliente HTTP del chat (sesión e idioma) | `src/lib/robot/chat/transporteBot.ts` |
 | Ruta | `src/app/api/bot/chat/route.ts` |
 | Orquestación: origen, límites, interruptor, respaldo | `src/lib/bot/manejador.ts` |
-| Llamada al modelo y uso de las herramientas | `src/lib/bot/turno.ts`, `modelo.ts` (`MODELO_BOT = claude-haiku-5-5`) |
+| Llamada al modelo y uso de las herramientas | `src/lib/bot/turno.ts`, `modelo.ts` (`PERFIL_BOT`: qué modelo responde, cómo razona y su tope de salida; `PRECIOS_USD_POR_MTOK`: la tarifa de cada modelo) |
+| Ajustes del servidor al texto final: aviso de autorización único (con el contacto ya guardado no se repite) y regalo visible | `src/lib/bot/textoFinal.ts` |
 | Qué puede decir el bot (prompt) | `src/lib/bot/instrucciones.ts` |
 | Herramientas: `cotizar`, guardar el contacto, `negocio`… | `src/lib/bot/herramientas.ts` |
 | Estado que el servidor le pasa al modelo en cada turno (qué se cotizó, qué datos hay, «Siguiente paso») | `src/lib/bot/mensajeEstado.ts` (el guion interpola sus etiquetas: no pueden desalinearse) |
@@ -57,7 +61,9 @@ vigilan.
 - **Con el bot apagado,** el visitante recibe el respaldo («Escríbale a Omar por
   WhatsApp…») y el mensaje se guarda igual.
 - **Topes de gasto** (`limites.ts`): `TOPE_DIARIO_USD = 5`, `TOPE_MENSUAL_USD = 90`.
-  Hay avisos a Telegram al cruzar los umbrales.
+  Hay avisos a Telegram al cruzar los umbrales. Al llegar al tope el visitante
+  recibe el respaldo y no se llama al modelo. Cuántas conversaciones caben en
+  cada tope depende del modelo: está en §5.
 - **Límites por visitante:**
   - 3 s entre mensajes;
   - 30 mensajes por conversación;
@@ -83,12 +89,16 @@ vigilan.
    ```
    Conversa desde el robot del sitio o desde `/robot-lab` (con `ROBOT_LAB_ENABLED=true`).
 4. **Grabaciones reales del modelo:** `npm run bot:grabar` guarda en
-   `__tests__/fixtures/bot/grabadas/`.
+   `__tests__/fixtures/bot/grabadas/` lo que responde el modelo de producción
+   (`PERFIL_BOT`).
    - Exige un `BOT_ULTIMOS_PRECIOS` **sintético**. El script se niega a correr con
      el real, porque el repo es público.
-   - Gasta centavos.
-   - Repítelas cuando cambien las instrucciones o las herramientas.
+   - Gasta centavos y se detiene al pasar `--tope-usd` (0,6 por defecto).
+   - Repítelas cuando cambien las instrucciones, las herramientas o el modelo.
 5. **Medición del vendedor:** `npm run bot:medir -- --pasadas 3 --salida <ruta fuera del repo>`.
+   - Mide el modelo de producción. Para comparar otro, `--perfil <nombre>`: los
+     nombres son las claves de `PERFILES` en `src/lib/bot/modelo.ts`
+     (`haiku`, `haiku-razona-low`, `sonnet-razona-low`, `opus-razona-low`…).
    - Conversa con el modelo real siguiendo `__tests__/fixtures/bot/escenarios-venta.json`
      (escenarios **sintéticos**, nunca texto de visitantes) y califica cada turno con
      la rúbrica de `__tests__/helpers/botRubrica.ts`: herramienta correcta, servicio
@@ -134,10 +144,73 @@ nombres con números) y correos `@example.com`. **No toques
 | 6 | Dos eventos de Realtime por mensaje | Uno de `messages` y otro de `conversations` (por el trigger). El margen de 500 ms los junta; se dejó así a propósito (hallazgo 8 de la fase 6) | Solo si molesta |
 | 7 | Seguimiento de resultados | Mirar en `/admin/bot` cuántas conversaciones llegan a `with_contact` y cuántas cotizan, antes de tocar el guion de venta | `bot_conteos_mes` |
 | 8 | ~~Tablet vertical en el móvil~~ HECHA (merge `914d8f8`, 13 dic 2026) | Omar la pidió el 13 dic 2026: en el teléfono la tablet apaisada deja poco sitio para escribir. Requiere modelo y animaciones nuevas en Blender, y ajustar `PANTALLA` y el encuadre | `src/lib/robot/tabletScreen.ts`, `RobotScene.tsx` (`PRIMER_PLANO`), GLB del robot |
-| 9 | Pide los datos sin llamar a `pedir_datos` | Medido el 25 dic 2026 con Haiku 5.5 sin razonamiento: 1 y 5 veces en dos corridas de 21 conversaciones. El visitante no lo nota (el servidor añade el aviso de autorización cuando el texto pide datos), pero es desobediencia del guion | Se vuelve a medir con razonamiento (`feat/bot-modelo-razonamiento`) |
-| 10 | No guarda el contacto con el nombre y un solo medio | Mismo origen: con nombre y correo, o con los datos dados antes del aviso, a veces pide el dato que falta en vez de llamar a `guardar_contacto` (2 y 4 conversaciones de 21 en dos corridas) | Igual que la 9 |
+| 9 | ~~Pide los datos sin llamar a `pedir_datos`~~ ATENDIDA (25 dic 2026, `feat/bot-modelo-razonamiento`) | Le faltaba razonar, no guion. Con Haiku 5.5 sin razonamiento pasaba 1 y 5 veces en dos corridas de 21 conversaciones. Con razonamiento no pasó en ninguna de las 28 conversaciones medidas (Haiku, Sonnet y dos corridas de Opus) | `modelo.ts` (`PERFIL_BOT`), §5 |
+| 10 | ~~No guarda el contacto con el nombre y un solo medio~~ ATENDIDA (25 dic 2026, `feat/bot-modelo-razonamiento`) | Mismo origen y mismo resultado: 2 y 4 conversaciones de 21 sin razonamiento, 0 de 28 con él. No hizo falta reescribir las líneas del estado («Nombre guardado», «Celular guardado»…): la sospecha de que confundían al modelo quedó sin apoyo | Igual que la 9 |
 | 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
 | 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
+| 13 | Opus se pasa de 60 palabras en algunos mensajes | 3 de 51 turnos medidos el 25 dic 2026 (67, 71 y 61 palabras). Dos, al responder si la página incluye el dominio: repite la respuesta completa de los datos y añade la pregunta de cierre. Uno, al dar el precio y confirmar el contacto en el mismo mensaje. Haiku y Sonnet no se pasaron en 27 turnos cada uno | Se ajusta con las tarjetas de cotización (`feat/bot-tarjetas-proyectos`): sacan el detalle del texto y obligan a medir otra vez |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
+
+## 5. Qué modelo responde y cuánto cuesta (medido el 25 dic 2026)
+
+Producción usa **Opus 5.5 con razonamiento adaptativo y esfuerzo bajo**
+(`PERFIL_BOT = opus-razona-low`, en `src/lib/bot/modelo.ts`). La regla la fijó
+Omar: el modelo más capaz que responda con mediana de 6 s o menos y sin ningún
+turno en respaldo por plazo.
+
+Cada candidato conversó una vez los 7 escenarios (24 turnos) con precios sintéticos:
+
+| Perfil | Turnos correctos | Conversaciones perfectas | Mediana | p95 | Turno más lento | En respaldo |
+|---|---|---|---|---|---|---|
+| `haiku-razona-low` | 24 de 24 | 7 de 7 | 1,66 s | 5,50 s | 5,74 s | 0 |
+| `sonnet-razona-low` | 24 de 24 | 7 de 7 | 2,65 s | 3,83 s | 4,03 s | 0 |
+| `opus-razona-low` | 23 de 24 | 6 de 7 | 3,10 s | 4,71 s | 5,29 s | 0 |
+| `opus-razona-low`, con el texto final | 22 de 24 | 5 de 7 | 2,96 s | 4,69 s | 5,57 s | 0 |
+
+Cómo leerla:
+
+- **Los tres cumplen la regla** y ningún turno pasó de 6 s. Opus queda por ser el
+  más capaz, no por la rúbrica: los tres aciertan casi todo y una corrida de 24
+  turnos no distingue 92 % de 100 %.
+- Los fallos de Opus son de largo (fila 13 de §4), salvo uno de la última corrida
+  que era de la rúbrica: exigía `pedir_datos` en un turno cuando el modelo ya lo
+  había llamado en el anterior. La rúbrica se corrigió después; con ella esa
+  corrida da 23 de 24.
+- Sin razonamiento, Haiku acertaba entre 81 % y 92 % de los turnos con este mismo
+  guion. Lo que más mejoró fue razonar, no cambiar de modelo.
+- La última fila se midió después de dos arreglos de texto: el aviso de
+  autorización ya no se repite con el contacto guardado, y el estado dice lo mismo
+  que `pedir_datos` cuando el visitante da sus datos antes de que se los pidan.
+
+Coste en USD, con la tarifa de cada modelo (`PRECIOS_USD_POR_MTOK`):
+
+| Perfil | Por turno | Conversación, caché caliente | Conversación, caché fría | Peor caso por IP y día |
+|---|---|---|---|---|
+| `haiku-razona-low` | 0,0005 | 0,002 | 0,003 | 0,05 a 0,10 |
+| `sonnet-razona-low` | 0,007 | 0,023 | 0,057 | 0,7 a 1,0 |
+| `opus-razona-low` | 0,014 | 0,047 | 0,114 | 1,4 a 2,0 |
+
+- Una conversación de los escenarios tiene 3,4 turnos de media. La segunda corrida
+  de Opus costó lo mismo: 0,116 por conversación con caché fría.
+- **La cifra que vale para producción es la de caché fría.** Las instrucciones
+  (unos 14.000 tokens) se guardan en caché 5 minutos; con pocas visitas, cada
+  conversación paga escribirlas de nuevo. La medición corre seguida y solo paga
+  esa escritura una vez.
+- El peor caso es un visitante que agota sus límites: 3 conversaciones de 30
+  mensajes. Es una estimación: el rango va del coste medio por turno al del turno
+  más caro medido, y una conversación tan larga arrastra más historial que las
+  medidas, así que el techo real puede ser algo mayor.
+- Frente a los topes, con Opus: 5 USD al día son unas 43 conversaciones y 90 USD al
+  mes, unas 780. Tres o cuatro visitantes que agoten sus límites el mismo día
+  alcanzan el tope diario, y el bot responde con el respaldo hasta el día
+  siguiente. Desde el 12 dic 2026 hubo 2 conversaciones reales.
+
+**Cambiar de modelo es una línea:** `PERFIL_BOT` en `src/lib/bot/modelo.ts` (y la
+prueba que lo fija en `__tests__/unit/bot-modelo.test.ts`). El coste y los topes
+siguen solos al modelo que respondió. Después se regraba (`npm run bot:grabar`).
+
+Reglas de la API que el código ya respeta: Sonnet 5.5 y Opus 5.5 no aceptan apagar
+el razonamiento ni forzar una herramienta; el razonamiento se descuenta de
+`max_tokens` (por eso los perfiles que razonan llevan 2048) y se cobra como salida.

@@ -19,7 +19,7 @@ export interface PrecioModelo {
 
 /**
  * USD por millón de tokens, con prompt de hasta 100K tokens (por encima los
- * precios suben ×5, pero el prompt del bot, unos 7.000 tokens de instrucciones
+ * precios suben ×5, pero el prompt del bot, unos 14.000 tokens de instrucciones
  * y los últimos 20 mensajes, nunca llega ahí). Caché de 5 minutos.
  */
 export const PRECIOS_USD_POR_MTOK: Readonly<Record<IdModelo, PrecioModelo>> = {

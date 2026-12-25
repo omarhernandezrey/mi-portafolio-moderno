@@ -2,7 +2,8 @@
  * Ajustes deterministas al texto final del modelo, ya revisadas sus cifras:
  *  - El aviso de autorización lo pone SOLO el servidor, con el texto oficial.
  *    Cualquier aviso que el modelo escriba por su cuenta se quita, y el oficial
- *    va siempre que se pidan los datos, aunque el modelo no llame `pedir_datos`.
+ *    va cuando se piden los datos, aunque el modelo no llame `pedir_datos`.
+ *    Con el contacto ya guardado no se repite.
  *  - Si en este turno se concedió el regalo y el texto no lo menciona (el modelo
  *    pudo anunciarlo en un texto previo a un `tool_use`, que se descarta), se
  *    antepone la frase del regalo construida desde los datos.
