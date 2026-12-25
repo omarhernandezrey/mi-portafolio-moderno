@@ -1,8 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Gauge, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { AdminButton, DataTable, type Column, Switch, ConfirmDialog, PageHeader, EmptyState } from '@/components/admin/ui';
+import { Gauge, Plus, RefreshCw } from 'lucide-react';
+import {
+  AdminButton,
+  DataTable,
+  type Column,
+  Switch,
+  ConfirmDialog,
+  PageHeader,
+  EmptyState,
+  RowReorderActions,
+} from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { useToast } from '@/components/ui/Toast';
 import { SkillFormDialog, type SkillFormValues } from '@/components/admin/portfolio/SkillFormDialog';
@@ -139,7 +148,7 @@ export default function AdminSkillsPage() {
       id: 'nombre',
       header: 'Skill',
       mobile: 'primary',
-      cell: (s) => s.name.es || s.slug,
+      cell: (s) => <span className="break-words">{s.name.es || s.slug}</span>,
     },
     {
       id: 'categoria',
@@ -152,10 +161,10 @@ export default function AdminSkillsPage() {
       header: 'Nivel',
       align: 'right',
       cell: (s) => (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="admin-num inline-flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full"
+            className="h-2.5 w-2.5 shrink-0 rounded-chip"
             style={{ backgroundColor: /^#[0-9a-fA-F]{6}$/.test(s.color_hex || '') ? s.color_hex! : undefined }}
           />
           {s.percentage}%
@@ -178,15 +187,14 @@ export default function AdminSkillsPage() {
   ];
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Portafolio"
         title="Skills"
         description="Crea, edita, publica y reordena las habilidades que muestra el sitio."
         actions={
           <AdminButton
             variant="primary"
-            icon={<Plus size={16} />}
+            icon={<Plus size={18} aria-hidden="true" className="shrink-0" />}
             onClick={() => {
               setEditando(null);
               setDialogAbierto(true);
@@ -199,11 +207,11 @@ export default function AdminSkillsPage() {
 
       {errorCarga && !loading ? (
         <EmptyState
-          icon={<RefreshCw size={22} />}
+          icon={<RefreshCw size={22} aria-hidden="true" className="shrink-0" />}
           title="No se pudieron cargar las skills"
           description={errorCarga}
           action={
-            <AdminButton size="sm" icon={<RefreshCw size={14} />} onClick={cargar}>
+            <AdminButton size="sm" icon={<RefreshCw size={18} aria-hidden="true" className="shrink-0" />} onClick={cargar}>
               Reintentar
             </AdminButton>
           }
@@ -225,45 +233,19 @@ export default function AdminSkillsPage() {
           actions={(s) => {
             const indice = skills.findIndex((item) => item.id === s.id);
             return (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleMover(s, 'arriba')}
-                  disabled={indice <= 0 || ocupados.has(s.id)}
-                  aria-label={`Subir ${s.name.es || s.slug}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line text-admin-muted transition-colors hover:border-primary/30 hover:text-admin-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowUp size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleMover(s, 'abajo')}
-                  disabled={indice >= skills.length - 1 || ocupados.has(s.id)}
-                  aria-label={`Bajar ${s.name.es || s.slug}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line text-admin-muted transition-colors hover:border-primary/30 hover:text-admin-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowDown size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditando(s);
-                    setDialogAbierto(true);
-                  }}
-                  aria-label={`Editar ${s.name.es || s.slug}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line text-admin-muted transition-colors hover:border-primary/30 hover:text-admin-ink"
-                >
-                  <Pencil size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBorrando(s)}
-                  aria-label={`Eliminar ${s.name.es || s.slug}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-danger/20 bg-admin-danger/10 text-admin-danger transition-colors hover:bg-admin-danger/15"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </>
+              <RowReorderActions
+                label={s.name.es || s.slug}
+                busy={ocupados.has(s.id)}
+                disableUp={indice <= 0}
+                disableDown={indice >= skills.length - 1}
+                onUp={() => handleMover(s, 'arriba')}
+                onDown={() => handleMover(s, 'abajo')}
+                onEdit={() => {
+                  setEditando(s);
+                  setDialogAbierto(true);
+                }}
+                onDelete={() => setBorrando(s)}
+              />
             );
           }}
         />
