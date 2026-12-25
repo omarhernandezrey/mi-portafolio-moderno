@@ -95,7 +95,13 @@ vigilan.
      cotizado, tope de 60 palabras, una sola pregunta, cifras y enlaces por mensaje.
    - Imprime turnos correctos, conversaciones perfectas, latencia mediana y p95,
      coste y turnos en respaldo. Mismas reglas que `bot:grabar` (precios sintéticos).
-   - Se detiene sola al pasar `--tope-usd` (0,5 por defecto).
+   - Se detiene sola al pasar `--tope-usd` (0,5 por defecto). Una corrida cortada por
+     el tope o por un error queda marcada en el resultado (`detenido`, `error`) y sus
+     conversaciones a medias no cuentan como perfectas.
+   - **Lo que la rúbrica no ve:** en una comparación no comprueba cuál de los dos
+     productos queda como servicio de la conversación; y cuenta como llamada toda
+     herramienta pedida en el turno, también las de un borrador que el guardarraíl
+     de cifras rechazó.
    - **Se mide antes y después de tocar el guion o las herramientas.** Entre
      corridas iguales el resultado varía (la línea base dio 29 % y 42 %): una
      diferencia de pocos puntos no es evidencia.
@@ -130,6 +136,8 @@ nombres con números) y correos `@example.com`. **No toques
 | 8 | ~~Tablet vertical en el móvil~~ HECHA (merge `914d8f8`, 13 dic 2026) | Omar la pidió el 13 dic 2026: en el teléfono la tablet apaisada deja poco sitio para escribir. Requiere modelo y animaciones nuevas en Blender, y ajustar `PANTALLA` y el encuadre | `src/lib/robot/tabletScreen.ts`, `RobotScene.tsx` (`PRIMER_PLANO`), GLB del robot |
 | 9 | Pide los datos sin llamar a `pedir_datos` | Medido el 25 dic 2026 con Haiku 5.5 sin razonamiento: 1 y 5 veces en dos corridas de 21 conversaciones. El visitante no lo nota (el servidor añade el aviso de autorización cuando el texto pide datos), pero es desobediencia del guion | Se vuelve a medir con razonamiento (`feat/bot-modelo-razonamiento`) |
 | 10 | No guarda el contacto con el nombre y un solo medio | Mismo origen: con nombre y correo, o con los datos dados antes del aviso, a veces pide el dato que falta en vez de llamar a `guardar_contacto` (2 y 4 conversaciones de 21 en dos corridas) | Igual que la 9 |
+| 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
+| 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
