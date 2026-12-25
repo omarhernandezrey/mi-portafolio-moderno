@@ -87,16 +87,24 @@ function useRenglonesDelCampo(campo: RefObject<HTMLTextAreaElement | null>, text
   useEffect(() => {
     const el = campo.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    let ancho = el.clientWidth;
-    // Solo el ancho: el alto lo cambia la propia medición.
+    // Solo el ancho: el alto lo cambia la propia medición. El primer aviso llega al empezar a observar y
+    // repasa la medida con la maquetación ya asentada.
+    let ancho: number | undefined;
+    let cuadro = 0;
     const observador = new ResizeObserver((entradas) => {
-      const nuevo = entradas[0]?.contentRect.width ?? el.clientWidth;
-      if (nuevo === ancho) return;
+      const nuevo = entradas[0]?.contentRect.width;
+      if (nuevo === undefined || nuevo === ancho) return;
       ancho = nuevo;
-      ajustarRenglones(el, maximo);
+      // Se mide en el cuadro siguiente: cambiar el alto del campo dentro de su propio aviso deja al
+      // observador con avisos sin entregar, y el navegador lo cuenta como un error de la página.
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(() => ajustarRenglones(el, maximo));
     });
     observador.observe(el);
-    return () => observador.disconnect();
+    return () => {
+      cancelAnimationFrame(cuadro);
+      observador.disconnect();
+    };
   }, [campo, maximo, visible]);
 }
 
@@ -326,10 +334,13 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               rel="noopener noreferrer"
               // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
               // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
-              // renglones; con ratón no hace falta.
-              className="inline rounded-sm py-4 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [@media(pointer:fine)]:py-0"
+              // renglones; con ratón no hace falta. El formulario tapa lo que el enlace asoma por debajo: en
+              // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado el aviso ocupa un renglón
+              // y cargarlo arriba le quitaría toques a la conversación.
+              className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-7 pb-1' : 'py-4'}`}
             >
-              {t('privacyLink')}
+              {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
+              <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
             </Link>
           </p>
         )}

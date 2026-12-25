@@ -348,6 +348,38 @@ describe('ChatTablet', () => {
     expect(enlace.className).not.toMatch(/inline-flex|min-h-\[44px\]/);
   });
 
+  it('el anillo de foco del enlace de privacidad rodea el texto, no el relleno táctil', async () => {
+    // En el enlace, el anillo crecería con el relleno (unos 16 px por arriba y por abajo) y pisaría los renglones vecinos.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    const clasesEnlace = enlace.className.split(/\s+/);
+    expect(clasesEnlace).toContain('group/enlace');
+    expect(clasesEnlace).toContain('focus-visible:outline-none');
+    expect(clasesEnlace.filter((c) => /(^|:)ring-/.test(c))).toEqual([]);
+    const texto = within(enlace).getByText(T.privacyLink);
+    expect(texto).not.toBe(enlace);
+    const clasesTexto = texto.className.split(/\s+/);
+    expect(clasesTexto).toContain('group-focus-visible/enlace:ring-2');
+    expect(clasesTexto).toContain('group-focus-visible/enlace:ring-primary');
+    // Sin relleno propio: el anillo queda pegado a las letras.
+    expect(clasesTexto.filter((c) => /(^|:)p[xytblr]?-/.test(c))).toEqual([]);
+  });
+
+  it('en vertical el relleno táctil del enlace va hacia arriba, sobre el propio aviso', async () => {
+    // Medido en Chrome: el formulario tapa lo que el enlace asoma por debajo, y con el relleno repartido
+    // el área que de verdad recibe el toque se quedaba en unos 33 px.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} vertical />);
+    const d = await abrir(user);
+    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    expect(clasesEnlace).toContain('pt-7');
+    expect(clasesEnlace).toContain('pb-1');
+    expect(clasesEnlace).not.toContain('py-4');
+    expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
+  });
+
   it('la presentación es fija: no se envía al servidor ni se cuenta como mensaje', async () => {
     const user = userEvent.setup();
     const c = controlable(false);
@@ -674,6 +706,7 @@ describe('ChatTablet: pantalla aislada', () => {
     it('vuelve a medir cuando cambia el ancho del campo sin que cambie el texto', async () => {
       // Pasa al aparecer o irse «Cancelar» y al cambiar el tamaño de la pantalla.
       const avisos: ResizeObserverCallback[] = [];
+      let desconectados = 0;
       const original = globalThis.ResizeObserver;
       class ObservadorDePrueba {
         constructor(aviso: ResizeObserverCallback) {
@@ -681,30 +714,80 @@ describe('ChatTablet: pantalla aislada', () => {
         }
         observe(): void {}
         unobserve(): void {}
-        disconnect(): void {}
+        disconnect(): void {
+          desconectados += 1;
+        }
       }
       globalThis.ResizeObserver = ObservadorDePrueba as unknown as typeof ResizeObserver;
       const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+      // Los cuadros de animación se guardan y se corren a mano.
+      const cuadros = new Map<number, FrameRequestCallback>();
+      let ultimoCuadro = 0;
+      const pedir = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        ultimoCuadro += 1;
+        cuadros.set(ultimoCuadro, cb);
+        return ultimoCuadro;
+      });
+      const cancelar = jest.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+        cuadros.delete(id);
+      });
+      const correrCuadros = () =>
+        act(() => {
+          const pendientes = [...cuadros.values()];
+          cuadros.clear();
+          for (const cuadro of pendientes) cuadro(0);
+        });
       try {
         const user = userEvent.setup();
-        render(<Arnes transporte={controlable().transporte} vertical />);
+        const { unmount } = render(<Arnes transporte={controlable().transporte} vertical />);
         await abrir(user);
         const campo = entrada();
+        const renglones = () => campo.style.getPropertyValue('--campo-lineas');
+        const cambiaElAncho = (ancho: number) =>
+          act(() => {
+            // Solo el observador vivo: los de efectos ya limpiados no avisan en un navegador.
+            avisos.at(-1)?.([{ target: campo, contentRect: { width: ancho } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+          });
         campo.style.lineHeight = '20px';
         campo.style.padding = '0';
         alto.mockReturnValue(60);
         await user.type(campo, 'a');
-        expect(campo.style.getPropertyValue('--campo-lineas')).toBe('3');
-        // El campo se ensancha: el mismo texto cabe ahora en un renglón.
+        expect(renglones()).toBe('3');
+        cuadros.clear();
+
+        // El campo se ensancha: el mismo texto cabe ahora en un renglón. No se mide dentro del aviso del
+        // observador (cambiar ahí el alto del campo observado es un error «ResizeObserver loop»), sino en el
+        // cuadro siguiente.
         alto.mockReturnValue(20);
-        act(() => {
-          for (const aviso of avisos) {
-            aviso([{ target: campo, contentRect: { width: 180 } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-          }
-        });
-        expect(campo.style.getPropertyValue('--campo-lineas')).toBe('1');
+        cambiaElAncho(180);
+        expect(renglones()).toBe('3');
+        expect(cuadros.size).toBe(1);
+        correrCuadros();
+        expect(renglones()).toBe('1');
+
+        // El mismo ancho otra vez (lo que avisa el observador cuando solo cambió el alto): no se mide.
+        cambiaElAncho(180);
+        expect(cuadros.size).toBe(0);
+
+        // Dos cambios de ancho antes de pintar: una sola medición, con el último.
+        alto.mockReturnValue(60);
+        cambiaElAncho(150);
+        cambiaElAncho(120);
+        expect(cuadros.size).toBe(1);
+        correrCuadros();
+        expect(renglones()).toBe('3');
+
+        // Al desmontar no queda ni observador ni medición pendiente.
+        cambiaElAncho(200);
+        expect(cuadros.size).toBe(1);
+        unmount();
+        expect(cuadros.size).toBe(0);
+        expect(desconectados).toBe(avisos.length);
+        expect(desconectados).toBeGreaterThan(0);
       } finally {
         alto.mockRestore();
+        pedir.mockRestore();
+        cancelar.mockRestore();
         globalThis.ResizeObserver = original;
       }
     });

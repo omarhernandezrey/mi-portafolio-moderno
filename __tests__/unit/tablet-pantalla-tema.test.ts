@@ -188,17 +188,91 @@ describe('declaraciones del ámbito .tablet-pantalla', () => {
   });
 });
 
-describe('tamaños de texto de la pantalla de la tablet por modo (en px)', () => {
-  const HORIZONTAL = String.raw`\.tablet-pantalla\[data-orientacion=["']horizontal["']\]`;
-  const regla = new RegExp(`${HORIZONTAL}\\s*\\{([^{}]*)\\}`, 'g');
-  const media = new RegExp(
-    // «No táctil» escrito como «fino o ninguno»: `not (pointer: coarse)` es de Media Queries 4 y un navegador
-    // que no lo entienda descartaría la regla entera.
-    String.raw`@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)\s*,\s*` +
-      String.raw`\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*pointer\s*:\s*none\s*\)\s*\{\s*` +
-      `${HORIZONTAL}\\s*\\{([^{}]*)\\}\\s*\\}`,
-  );
+const HORIZONTAL = String.raw`\.tablet-pantalla\[data-orientacion=["']horizontal["']\]`;
+const regla = new RegExp(`${HORIZONTAL}\\s*\\{([^{}]*)\\}`, 'g');
+const media = new RegExp(
+  // «No táctil» escrito como «fino o ninguno»: `not (pointer: coarse)` es de Media Queries 4 y un navegador
+  // que no lo entienda descartaría la regla entera.
+  String.raw`@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)\s*,\s*` +
+    String.raw`\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*pointer\s*:\s*none\s*\)\s*\{\s*` +
+    `${HORIZONTAL}\\s*\\{([^{}]*)\\}\\s*\\}`,
+);
+/** Con ratón (puntero fino) el campo baja su alto mínimo. */
+const conRaton = /@media\s*\(\s*pointer\s*:\s*fine\s*\)\s*\{\s*\.tablet-pantalla\s*\{([^{}]*)\}\s*\}/;
 
+/**
+ * Evalúa en px una expresión de longitudes de CSS: números, `px`, `+ - * /`, paréntesis, `calc`, `max`, `min`
+ * y `var(--x)` resuelta con `variables`. Solo lo que usan las medidas del campo.
+ */
+function evaluar(expresion: string, variables: Map<string, string>): number {
+  const fuente = expresion.replace(/\s+/g, '');
+  let i = 0;
+  const fallo = (): never => {
+    throw new Error(`No se pudo evaluar «${expresion}» en la posición ${i}`);
+  };
+  const suma = (): number => {
+    let v = producto();
+    while (fuente[i] === '+' || fuente[i] === '-') {
+      const operador = fuente[i];
+      i += 1;
+      const d = producto();
+      v = operador === '+' ? v + d : v - d;
+    }
+    return v;
+  };
+  const producto = (): number => {
+    let v = atomo();
+    while (fuente[i] === '*' || fuente[i] === '/') {
+      const operador = fuente[i];
+      i += 1;
+      const d = atomo();
+      v = operador === '*' ? v * d : v / d;
+    }
+    return v;
+  };
+  const cierra = (): void => {
+    if (fuente[i] !== ')') fallo();
+    i += 1;
+  };
+  const atomo = (): number => {
+    const resto = fuente.slice(i);
+    const variable = /^var\((--[\w-]+)\)/.exec(resto);
+    if (variable) {
+      i += variable[0].length;
+      const declarado = variables.get(variable[1]);
+      if (declarado === undefined) throw new Error(`Variable sin definir: ${variable[1]}`);
+      return evaluar(declarado, variables);
+    }
+    const funcion = /^(calc|max|min)\(/.exec(resto);
+    if (funcion) {
+      i += funcion[0].length;
+      const argumentos = [suma()];
+      while (fuente[i] === ',') {
+        i += 1;
+        argumentos.push(suma());
+      }
+      cierra();
+      if (funcion[1] === 'max') return Math.max(...argumentos);
+      if (funcion[1] === 'min') return Math.min(...argumentos);
+      return argumentos[0];
+    }
+    if (fuente[i] === '(') {
+      i += 1;
+      const v = suma();
+      cierra();
+      return v;
+    }
+    const numero = /^\d+(\.\d+)?(px)?/.exec(resto);
+    if (!numero) return fallo();
+    i += numero[0].length;
+    return parseFloat(numero[0]);
+  };
+  const resultado = suma();
+  if (i !== fuente.length) fallo();
+  return resultado;
+}
+
+describe('tamaños de texto de la pantalla de la tablet por modo (en px)', () => {
   it('en horizontal el cuerpo pasa a 18 px y la nota no se redefine', () => {
     const m = media.exec(css);
     const fueraDeMedia = [...css.matchAll(regla)].find((r) => !m || r.index < m.index || r.index >= m.index + m[0].length);
@@ -223,13 +297,73 @@ describe('tamaños de texto de la pantalla de la tablet por modo (en px)', () =>
 describe('medidas del campo de texto de la pantalla de la tablet', () => {
   // Viven en la hoja, con el resto del tema, y no en clases del componente: `css-variables-definidas.test.ts`
   // solo da por definida una variable que declara una hoja o un objeto de estilo.
-  const conRaton = /@media\s*\(\s*pointer\s*:\s*fine\s*\)\s*\{\s*\.tablet-pantalla\s*\{([^{}]*)\}\s*\}/;
+  const componente = readFileSync(join(__dirname, '..', '..', 'src/components/robot/chat/ChatTablet.tsx'), 'utf8');
+  /** El alto del campo, tal como lo escribe el componente: `h-[calc(…)]`. */
+  const formulaDelAlto = /['"\s]h-\[(calc\([^\]\s'"]+\))\]/.exec(componente)?.[1];
 
-  it('con un renglón el campo mide el objetivo táctil de 44 px en las tres disposiciones', () => {
-    const borde = 2;
-    for (const cuerpo of [17, 18, 22]) {
-      const relleno = Math.max(4, (44 - borde) / 2 - cuerpo * 0.65);
-      expect(cuerpo * 1.3 + relleno * 2 + borde).toBeCloseTo(44, 5);
+  const capa = (cuerpo: string | undefined): Map<string, string> => {
+    if (cuerpo === undefined) throw new Error('Falta una regla del ámbito .tablet-pantalla');
+    return declaraciones(cuerpo);
+  };
+  const base = () => capa(bloque('.tablet-pantalla'));
+  const horizontal = () => {
+    const m = media.exec(css);
+    return capa([...css.matchAll(regla)].find((r) => !m || r.index < m.index || r.index >= m.index + m[0].length)?.[1]);
+  };
+  const escritorio = () => capa(media.exec(css)?.[1]);
+  const raton = () => capa(conRaton.exec(css)?.[1]);
+
+  /** Las capas se aplican en orden, como la cascada: la última declaración gana. */
+  const medir = (capas: Map<string, string>[], renglones = 1) => {
+    const variables = new Map<string, string>();
+    for (const c of capas) for (const [nombre, v] of c) variables.set(nombre, v);
+    variables.set('--campo-lineas', String(renglones));
+    return {
+      minimo: evaluar('var(--campo-min)', variables),
+      relleno: evaluar('var(--campo-relleno)', variables),
+      cuerpo: evaluar('var(--pantalla-cuerpo)', variables),
+      alto: evaluar(formulaDelAlto ?? '', variables),
+    };
+  };
+
+  it('el componente toma de la hoja el alto mínimo, el relleno y el renglón de 1,3 de su fórmula', () => {
+    expect(formulaDelAlto).toBeDefined();
+    expect(formulaDelAlto).toContain('var(--campo-lineas)*var(--pantalla-cuerpo)*1.3');
+    expect(componente).toMatch(/['"\s]min-h-\[var\(--campo-min\)\]/);
+    expect(componente).toMatch(/['"\s]py-\[var\(--campo-relleno\)\]/);
+    // El 1,3 de la fórmula es el interlineado del propio campo.
+    expect(componente).toMatch(/!text-\[length:var\(--pantalla-cuerpo\)\] leading-\[1\.3\]/);
+  });
+
+  it('con un renglón el campo mide justo el objetivo táctil de 44 px en las tres disposiciones', () => {
+    const disposiciones = [
+      { nombre: 'teléfono en vertical', capas: [base()], cuerpo: 17 },
+      { nombre: 'teléfono apaisado', capas: [base(), horizontal()], cuerpo: 18 },
+      { nombre: 'escritorio sin puntero fino', capas: [base(), horizontal(), escritorio()], cuerpo: 22 },
+    ];
+    for (const { nombre, capas, cuerpo } of disposiciones) {
+      const m = medir(capas);
+      expect({ nombre, cuerpo: m.cuerpo, minimo: m.minimo }).toEqual({ nombre, cuerpo, minimo: 44 });
+      // El relleno sale de la fórmula, no del tope de 4 px: por eso el alto cae exacto en el mínimo.
+      expect(m.relleno).toBeGreaterThan(4);
+      expect(m.alto).toBeCloseTo(44, 5);
+    }
+  });
+
+  it('con ratón nunca queda por debajo de 36 px, y cada renglón de más suma un renglón de texto', () => {
+    const disposiciones = [
+      [base(), raton()],
+      [base(), raton(), horizontal()],
+      [base(), raton(), horizontal(), escritorio()],
+    ];
+    for (const capas of disposiciones) {
+      const uno = medir(capas);
+      expect(uno.minimo).toBe(36);
+      expect(uno.relleno).toBeGreaterThanOrEqual(4);
+      expect(uno.alto).toBeGreaterThanOrEqual(36 - 1e-6);
+      // Mientras el relleno no toque su tope, el alto es exactamente el mínimo.
+      if (uno.relleno > 4) expect(uno.alto).toBeCloseTo(36, 5);
+      expect(medir(capas, 3).alto - uno.alto).toBeCloseTo(2 * uno.cuerpo * 1.3, 5);
     }
   });
 
