@@ -11,7 +11,7 @@
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. Queda `feat/rediseno-sitio-publico`, en local y sin subir: cuando entre le toca traer `main` y resolver los conflictos a mano. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
-**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**) y la 2 (`feat/bot-modelo-razonamiento`, **PR #16**, apilada sobre la 1) están abiertas y esperan su sí para el merge; siguen la 3 (tema fijo de la tablet) y la 4 (tarjetas de proyectos), apiladas igual. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
+**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**), la 2 (`feat/bot-modelo-razonamiento`, **PR #16**) y la 3 (`feat/tablet-tema-fijo`, **PR #17**), apiladas en ese orden, están abiertas y esperan su sí para el merge; sigue la 4 (tarjetas de proyectos), apilada igual. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
@@ -198,7 +198,7 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1 y 2 en PR #15 y #16, sin mergear
+### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1, 2 y 3 en PR #15, #16 y #17, sin mergear
 
 - **Pedido de Omar (25 dic):** que el robot razone y venda mucho mejor, que la pantalla de la tablet se lea bien sin depender de las paletas, que los proyectos se vean bien dentro de la tablet y la mejor tecnología posible.
 - **Decisiones de Omar (25 dic), no se vuelven a preguntar:** la pantalla de la tablet lleva un **tema fijo propio** (aislado, como `.admin-shell`; las diez paletas no se tocan); el modelo es **el más capaz que responda rápido**, elegido por medición (mediana de 6 s o menos y ningún turno vencido por plazo).
@@ -208,7 +208,7 @@ hecho: está documentado en §3 de este archivo.
   |---|---|---|---|
   | 1 | `feat/bot-vendedor-guion` | Guion de venta consultiva, estado del turno, `cotizar` sin pisar el servicio, medición del vendedor | **PR #15 abierto** |
   | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | **PR #16 abierto** (base: la rama de la 1) |
-  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | siguiente |
+  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | **PR #17 abierto** (base: la rama de la 2) |
   | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | pendiente |
 
 - **Entrega 1, qué cambió:** «CÓMO VENDES» reescrito (`src/lib/bot/instrucciones.ts`); el estado que el servidor le pasa al modelo dice el negocio, qué datos ya están guardados y el siguiente paso (`src/lib/bot/mensajeEstado.ts`, nuevo); la primera cotización del turno fija el servicio y una consulta por un servicio complementario no lo reemplaza (`src/lib/bot/herramientas.ts`, `SERVICIOS_COMPLEMENTARIOS` en `src/data/bot-ventas.ts`); `npm run bot:medir` con 7 escenarios sintéticos y una rúbrica (`scripts/bot-medir.ts`, `__tests__/helpers/botRubrica.ts`).
@@ -233,6 +233,25 @@ hecho: está documentado en §3 de este archivo.
 - **Entrega 2, hallazgo sin resolver: la espera real pasa de 6 s.** De extremo a extremo esa conversación tardó 10,0 / 8,3 / 4,1 / 6,5 s; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. La ruta espera a Supabase unas once veces seguidas por turno (función en `iad1`, base en `sa-east-1`) y eso es anterior a esta rama. En Vercel está sin medir. Si el #16 se mergea antes de arreglar la ruta, los turnos con herramientas probablemente pasen de 6 s en producción; pasar a Sonnet no lo evita (0,3 a 0,45 s menos de mediana). Fila 15 de `docs/bot-ventas.md` §4; se trabaja en la Entrega 4 (consultas en paralelo, estados inmediatos, medición de extremo a extremo).
 - **Entrega 2, CI:** el flujo de pruebas de GitHub solo se dispara en PR contra `main`; en el #16, apilado, solo corre Vercel. Correrá completo cuando el #15 se mergee y el #16 apunte a `main`.
 - **No repitas (Entrega 2):** los tres candidatos ya están medidos y las grabaciones de `__tests__/fixtures/bot/grabadas/` ya son de Opus. Una pasada de Opus cuesta unos USD 0,35 a 0,41: se repite solo si cambian el guion, las herramientas o el modelo. El gasto de API de esta entrega fue de USD 1,49 a 1,71, de un tope de 2: no cabe otra pasada de Opus dentro de él.
+- **Entrega 3, qué cambió:** la pantalla de la tablet lleva un tema propio y fijo, con los colores de la paleta 1 (ámbito `.tablet-pantalla` en `src/app/globals.css`). Redefine cada token que cambia con la paleta, como `.admin-shell` hace con el panel; el chat (`ChatTablet.tsx`) y el tablero en reposo (`src/lib/robot/tablero/tema.ts`) leen de ahí. Todo el texto sale de dos tamaños, `--pantalla-cuerpo` y `--pantalla-nota`, que suben con la disposición para compensar lo que encoge la proyección 3D. El campo crece con lo que se escribe (3 renglones en vertical, 2 en apaisado y escritorio); el contador sale del campo, aparece desde el 80 % del tope y avisa al llegar; el saludo abre desde su primer renglón. `DESIGN.md` gana «La Regla de la Pantalla Aislada».
+- **Entrega 3, medido** (Chrome sin ventana sobre el servidor local; las tablas están en el PR #17):
+  - contraste de «Enviar» y de la burbuja del visitante: de 2,0:1 (paleta 4) y 3,1:1 (paleta 10) a 9,0:1 con cualquiera. El par más bajo del tema es el contorno del campo sobre la superficie, 3,9:1 (mínimo 3:1);
+  - 33 elementos de la pantalla comparados estilo por estilo con las diez paletas: 0 diferencias, en las tres disposiciones;
+  - cuerpo ya proyectado: 16,96 px en teléfono vertical (375×812), 17,14 en apaisado (812×375) y 16,22 en escritorio (1280×720). La nota queda entre 12,8 y 13,5 px;
+  - alto de la conversación con el campo vacío / lleno / tras enviar: 290 / 227 / 329 px en vertical, 107 / 65 / 146 en apaisado y 198 / 147 / 224 en escritorio;
+  - `cypress/e2e/bot.cy.ts`: 19 pruebas en verde y 1 pendiente (la de sin WebGL); deja 9 capturas, las paletas 1, 4 y 10 en las tres disposiciones;
+  - `npm run verify` sobre `8f2af2f`: 2850 tests, typecheck 0, 0 errores de lint (169 avisos), 0 antipatrones, visor intacto → TODO EN VERDE.
+- **Entrega 3, crítica y revisión:** `impeccable critique` dio 29 de 40, sin P0. Arreglados el P1 (el saludo abría por el final en apaisado) y dos P2 (el título se proyectaba en 11,4 px; el contador no avisaba del tope). El revisor del diff no halló críticos y señaló tres importantes, arreglados los tres: el campo se volvía a medir dentro del aviso de su propio observador de tamaño (ahora en el cuadro siguiente); el anillo de foco del enlace de privacidad rodeaba también su relleno táctil (ahora ciñe el texto); y la prueba de los 44 px del campo repetía la cuenta a mano (ahora lee la hoja y la fórmula del componente). Después, la medición dio 42 px táctiles para el enlace de privacidad en vertical: el relleno iba en `rem` y la raíz del sitio mide 14 px bajo 768 px de ancho. Pasó a píxeles en `8f2af2f` y mide 45.
+- **Entrega 3, lo que no quedó resuelto:**
+  - la nota no llega a 16 px proyectados y ninguna prueba de navegador la mide;
+  - en apaisado, con el campo en dos renglones, la conversación baja a 65 px (unos tres renglones);
+  - el enlace de privacidad solo llega a 44 px táctiles en el teléfono vertical (45 medidos). En apaisado parte en dos renglones y responde en 50 y 33 px; en escritorio sin ratón, en 39 px de la hoja (31 ya proyectados);
+  - el botón de WhatsApp del chat no tiene rótulo visible y su pulso no se detiene; no hay sugerencias de arranque ni forma de reiniciar la conversación (fila 16 de `docs/bot-ventas.md` §4);
+  - `/robot-lab` no pasa `escritorio` a la escena: allí la tablet usa el encuadre de teléfono;
+  - `.impeccable/design.json` quedó más viejo que `DESIGN.md`; no se regeneró de paso;
+  - sin medir en navegador: un ratón real (`pointer: fine`), el teclado virtual del teléfono y Electron.
+- **Entrega 3, CI:** como en la 2: PR apilado, solo corre Vercel hasta que apunte a `main`.
+- **No repitas (Entrega 3):** los tamaños de cada disposición ya están medidos. `bot.cy.ts` tarda unos 24 min en esta máquina y no puede correr a la vez que `npm run verify`. Bajo 768 px de ancho la raíz del sitio mide 14 px: una medida táctil dentro de la pantalla va en píxeles, no en `rem`. Una variable CSS nueva se declara en la hoja, no en una clase de Tailwind (`[--x:valor]`): `css-variables-definidas.test.ts` la da por huérfana y la puerta de calidad queda en rojo.
 - **Lo que no se tocó:** precios, paletas, `Card.tsx`, los textos de `OBJECIONES` y la regla de que ninguna cifra la inventa el modelo.
 
 ### Panel `/admin`: La Terminal de Mercado (25 dic) — mergeada (PR #14, `69666d5`)

@@ -1,7 +1,8 @@
 /**
- * Tema del tablero: colores y fuente del sitio, resueltos en tiempo de ejecución desde los tokens
- * (`--card-bg-color`, `--primary-color`, `--chart-N`, `--admin-success`…). Ningún color literal:
- * al cambiar de paleta (clase `paletteN` en <html>) se vuelve a leer y se redibuja.
+ * Tema del tablero: colores y fuente resueltos en tiempo de ejecución desde los tokens
+ * (`--card-bg-color`, `--primary-color`, `--chart-N`, `--admin-success`…). Ningún color literal.
+ * Los tokens del sitio se leen dentro del ámbito `.tablet-pantalla` (globals.css), que los fija:
+ * el tablero y el chat comparten un mismo tema y ninguno cambia con la paleta activa.
  */
 import { BLANCO, NEGRO, asegurarContraste, elegirLegible, leerColor, mezclar, type Color } from './color';
 
@@ -39,9 +40,9 @@ export interface EntradasTema {
 }
 
 /**
- * Deriva el tema. El tablero es una pantalla: siempre oscuro y profundo, también con la paleta
- * clara (entonces parte del color de texto, que es oscuro). Los tonos se aclaran lo justo para
- * contrastar con el fondo (3:1 en datos, 4.5:1 en texto).
+ * Deriva el tema. El tablero es una pantalla: siempre oscuro y profundo, también si las entradas
+ * fueran claras (entonces parte del color de texto, que es oscuro). Los tonos se aclaran lo justo
+ * para contrastar con el fondo (3:1 en datos, 4.5:1 en texto).
  */
 export function construirTema(e: EntradasTema): Tema {
   const oscura = (c: Color) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 < 110;
@@ -77,7 +78,9 @@ const SERIE_VARS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(-
 /** Lee el tema del documento. Solo en el navegador. */
 export function leerTemaDelDocumento(): Tema {
   const raiz = document.documentElement;
+  // La sonda lleva el ámbito de la pantalla: lee los valores fijos, no los de la paleta activa.
   const sonda = document.createElement('div');
+  sonda.className = 'tablet-pantalla';
   sonda.setAttribute('aria-hidden', 'true');
   sonda.style.display = 'none';
   raiz.appendChild(sonda);
