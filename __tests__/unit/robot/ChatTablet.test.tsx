@@ -514,3 +514,94 @@ describe('useRobotChat con robot', () => {
     expect(await abrir(user)).toBeInTheDocument();
   });
 });
+
+describe('ChatTablet: pantalla aislada', () => {
+  const clases = (el: Element): string[] => (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
+  /** Un token exacto, no una subcadena: `max-w-full` no casa con `max-w-full-algo`. */
+  const tiene = (el: Element, token: string) => clases(el).includes(token);
+
+  it('el diálogo lleva el ámbito fijo de la pantalla y el fondo de la pantalla, no el de tarjeta', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    expect(tiene(d, 'tablet-pantalla')).toBe(true);
+    expect(tiene(d, 'bg-background')).toBe(true);
+    expect(tiene(d, 'bg-card-bg')).toBe(false);
+  });
+
+  it('«Enviar» deshabilitado no se atenúa con opacidad: cambia de superficie y de color de texto', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    const enviar = within(d).getByRole('button', { name: T.send });
+    expect(enviar).toBeDisabled();
+    expect(enviar.className).not.toContain('disabled:opacity-');
+    expect(tiene(enviar, 'disabled:bg-secondary-bg')).toBe(true);
+    expect(tiene(enviar, 'disabled:text-text-muted')).toBe(true);
+  });
+
+  it('el campo se distingue de la pantalla: superficie propia y contorno apagado al 60 %', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    await abrir(user);
+    const campo = entrada();
+    expect(tiene(campo, 'bg-secondary-bg')).toBe(true);
+    expect(tiene(campo, 'border-text-muted/60')).toBe(true);
+    expect(tiene(campo, 'bg-background')).toBe(false);
+    expect(tiene(campo, 'border-primary/20')).toBe(false);
+  });
+
+  describe('todo el texto sale de las dos variables de tamaño', () => {
+    const TAMANO_SUELTO = /(^|:)!?text-(xs|sm|base|lg)$/;
+
+    const sinTamanosSueltos = (d: HTMLElement) => {
+      const sueltos: string[] = [];
+      for (const el of [d, ...Array.from(d.querySelectorAll('*'))]) {
+        for (const token of clases(el)) if (TAMANO_SUELTO.test(token)) sueltos.push(`${el.tagName.toLowerCase()}: ${token}`);
+      }
+      expect(sueltos).toEqual([]);
+    };
+
+    const titulo = (d: HTMLElement) => document.getElementById(d.getAttribute('aria-labelledby')!)!;
+
+    it('sin mensajes (presentación y aviso de datos)', async () => {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable().transporte} />);
+      const d = await abrir(user);
+      sinTamanosSueltos(d);
+      expect(tiene(screen.getByText(T.intro), 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(titulo(d), 'text-[length:var(--pantalla-nota)]')).toBe(true);
+      expect(tiene(entrada(), '!text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+    });
+
+    it('tras un intercambio completo', async () => {
+      const user = userEvent.setup();
+      const c = controlable();
+      render(<Arnes transporte={c.transporte} />);
+      const d = await abrir(user);
+      await user.type(entrada(), 'Hola{Enter}');
+      await c.token('Buenos días');
+      await c.terminar();
+      sinTamanosSueltos(d);
+      expect(tiene(screen.getByText('Buenos días'), 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(titulo(d), 'text-[length:var(--pantalla-nota)]')).toBe(true);
+      expect(tiene(entrada(), '!text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+    });
+  });
+
+  it('la burbuja del asistente usa todo el ancho siempre; la del visitante conserva el 85 %', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    const asistente = screen.getByText('Buenos días');
+    expect(tiene(asistente, 'max-w-full')).toBe(true);
+    expect(tiene(asistente, 'max-w-[85%]')).toBe(false);
+    const visitante = screen.getByText('Hola');
+    expect(tiene(visitante, 'max-w-[85%]')).toBe(true);
+    expect(tiene(visitante, 'max-w-full')).toBe(false);
+  });
+});

@@ -144,7 +144,8 @@ export function TabletTablero({ apiRef, cubiertaRef, textos, locale }: Props) {
     };
   }, []);
 
-  // Tema: se lee tras cargar la fuente y se relee al cambiar de paleta (clase de <html>).
+  // Tema: el fijo de la pantalla (`.tablet-pantalla`). Se lee al montar y otra vez al cargar la fuente;
+  // no se vigila la paleta del sitio porque ya no lo cambia.
   useEffect(() => {
     const leer = () => {
       tema.current = leerTemaDelDocumento();
@@ -160,11 +161,8 @@ export function TabletTablero({ apiRef, cubiertaRef, textos, locale }: Props) {
         if (vivo) leer();
       })
       .catch(() => undefined);
-    const obs = new MutationObserver(leer);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     return () => {
       vivo = false;
-      obs.disconnect();
     };
   }, []);
 

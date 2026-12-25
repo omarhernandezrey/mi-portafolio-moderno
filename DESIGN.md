@@ -173,6 +173,8 @@ Un solo acento teal sobre azules casi negros, con una paleta de datos fija y apa
 
 **La Regla del Panel Aislado.** Todo lo que vive en `/admin` va dentro de `.admin-shell`, que redefine sus propias variables para que la única paleta clara del sitio no rompa su contraste.
 
+**La Regla de la Pantalla Aislada.** Lo que se pinta en la pantalla de la tablet del robot (el chat y el tablero en reposo) va dentro de `.tablet-pantalla`, que redefine con valores fijos cada token que depende de la paleta: color, familia tipográfica y decorativos. Una pantalla no cambia de color con el sitio, así que se ve igual con las diez paletas. Los componentes siguen consumiendo tokens, sin hex literal, y el texto usa solo los dos tamaños del ámbito (`--pantalla-cuerpo` y `--pantalla-nota`), que suben con la disposición para que el cuerpo quede en 16 px o más ya proyectado en 3D.
+
 ## Typography
 
 **Display Font:** Fraunces (con Georgia, serif)

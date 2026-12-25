@@ -858,6 +858,103 @@ body.admin-menu-open {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   PANTALLA DE LA TABLET DEL ROBOT — tema fijo
+   ═══════════════════════════════════════════════════════════════
+   El chat y el tablero del robot se pintan sobre una pantalla, y una
+   pantalla no cambia de color con la paleta del sitio: con la paleta 4
+   (clara) «Enviar» y la burbuja del visitante quedaban en 2,0:1. Este
+   ámbito redefine con valores fijos cada token que depende de la paleta,
+   igual que `.admin-shell` hace para el panel; los componentes siguen
+   consumiendo tokens. Los valores son los de la paleta 1, cuyos pares
+   pasan todos (texto 15,07:1, apagado 10,08:1 y primario 8,99:1 sobre la
+   pantalla). `__tests__/unit/tablet-pantalla-tema.test.ts` fija cada
+   valor, su contraste y que ningún token de paleta se quede fuera.
+
+   Sin fondo a propósito: lo pone el componente con `bg-background`,
+   porque el contenedor que proyecta la pantalla en 3D sigue transparente. */
+.tablet-pantalla {
+  /* Superficies: la pantalla y, un paso por encima, burbujas, campo y controles. */
+  --background-color: #0d131a;
+  --secondary-background-color: #1c2731;
+  --card-bg-color: #1c2731;
+
+  /* Tinta y acentos. */
+  --white-color: #fff;
+  --text-color: #e5e7eb;
+  --muted-color: #b8bfca;
+  --primary-color: #00cba9;
+  --accent-color: #00a086;
+  --error-color: #fb7185;
+  --primary-hover-color: color-mix(in srgb, var(--primary-color) 85%, #000);
+  --accent-hover-color: color-mix(in srgb, var(--accent-color) 85%, #000);
+
+  /* Tokens heredados del sitio que también cambian con la paleta: se fijan
+     para que nada que entre en la pantalla (tarjetas, botones) los arrastre. */
+  --inner-circle-bg-color: #00cba9;
+  --inner-circle-text-color: #0d131a;
+  --item-title-color-palette2: #00cba9;
+  --loading-text-color-palette2: #00cba9;
+  --loadmore-bg-color: #1c2731;
+  --loadmore-border-color: #00cba9;
+  --loadmore-hover-bg-color: #142029;
+
+  /* Decorativos de las paletas 5 a 10: en la pantalla no hay brillos ni degradados. */
+  --bold-gradient: none;
+  --gold-gradient: none;
+  --leaf-shadow: none;
+  --neon-glow: none;
+  --neon-text-glow: none;
+  --royal-glow: none;
+  --sunset-gradient: none;
+  --wave-shadow: none;
+
+  /* Tipografía. Varias paletas cambian la familia (serif, mono) y, además,
+     `--font-body` y `--font-mono` las pone next/font en <body>: desde :root
+     no resuelven. Se declaran aquí, donde sí están en alcance, y se aplican
+     más abajo: redeclararlas sin aplicarlas no cambia lo que se hereda. */
+  --main-font-family: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --heading-font-family: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --mono-font-family: var(--font-mono), ui-monospace, "Courier New", monospace;
+  --font-geist-sans: var(--font-body);
+  --font-geist-mono: var(--font-mono);
+
+  /* Tamaños de texto, en px del lienzo de la pantalla. La escena 3D la
+     proyecta más pequeña de lo que mide, así que cada disposición lleva el
+     tamaño que, ya proyectado, deja el cuerpo en 16 px o más (medido en
+     Cypress). Estos son los del teléfono en vertical, que casi no encoge. */
+  --pantalla-cuerpo: 16px;
+  --pantalla-nota: 13px;
+
+  color-scheme: dark;
+  color: var(--text-color);
+  font-family: var(--main-font-family);
+  caret-color: var(--primary-color);
+}
+
+/* Pantalla apaisada en táctil: se proyecta a ≈0,95, el cuerpo sube a 18 px. */
+.tablet-pantalla[data-orientacion="horizontal"] {
+  --pantalla-cuerpo: 18px;
+}
+
+/* Escritorio (la misma condición que la densidad de escritorio de la
+   escena): la pantalla se proyecta a ≈0,75 y el cuerpo necesita 22 px. */
+@media (min-width: 1024px) and (not (pointer: coarse)) {
+  .tablet-pantalla[data-orientacion="horizontal"] {
+    --pantalla-cuerpo: 22px;
+    --pantalla-nota: 16px;
+  }
+}
+
+.tablet-pantalla ::selection {
+  background: color-mix(in srgb, var(--primary-color) 32%, transparent);
+  color: var(--white-color);
+}
+
+.tablet-pantalla * {
+  scrollbar-color: color-mix(in srgb, var(--muted-color) 45%, transparent) transparent;
+}
+
+/* ═══════════════════════════════════════════════════════════════
    SISTEMA DE DISEÑO EDITORIAL — fundación compartida por todas las
    páginas (tipografía, grid de 12 columnas, texturas de fondo).
    ═══════════════════════════════════════════════════════════════ */
@@ -976,9 +1073,12 @@ button {
    ganaba al `text-*` y al `bg-*` de cualquier botón del panel: el texto de un
    botón primario pasaba a tinta clara sobre naranja (contraste 1,98, medido
    con un `:hover` real). `:not(:where(…))` no suma especificidad: en el sitio
-   público la regla pesa y pinta exactamente igual que antes. */
-a:hover:not(:where(.admin-shell *)),
-button:hover:not(:where(.admin-shell *)) {
+   público la regla pesa y pinta exactamente igual que antes.
+
+   La pantalla de la tablet queda fuera por lo mismo: al pasar el cursor,
+   «Enviar» perdía su fondo y los controles cambiaban de tinta. */
+a:hover:not(:where(.admin-shell *)):not(:where(.tablet-pantalla *)),
+button:hover:not(:where(.admin-shell *)):not(:where(.tablet-pantalla *)) {
   background-color: transparent;
   color: var(--text-color);
 }
@@ -1027,15 +1127,18 @@ input, select, textarea {
     font-size: 14px;
   }
 
-  html:not(:has(.admin-root)) h1 {
+  /* Los títulos de la pantalla de la tablet tampoco entran: su tamaño sale
+     de `--pantalla-nota` y aquí pasaban a 21 px, truncados. */
+
+  html:not(:has(.admin-root)) h1:not(:where(.tablet-pantalla *)) {
     font-size: 1.75rem !important;
   }
 
-  html:not(:has(.admin-root)) h2 {
+  html:not(:has(.admin-root)) h2:not(:where(.tablet-pantalla *)) {
     font-size: 1.5rem !important;
   }
 
-  html:not(:has(.admin-root)) h3 {
+  html:not(:has(.admin-root)) h3:not(:where(.tablet-pantalla *)) {
     font-size: 1.25rem !important;
   }
 }

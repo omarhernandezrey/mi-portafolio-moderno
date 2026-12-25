@@ -13,16 +13,39 @@ import type { MensajeChat } from '@/lib/robot/chat/types';
 import { useFocusTrap } from './useFocusTrap';
 import type { RobotChat } from './useRobotChat';
 
+// Los dos tamaños de texto de la pantalla. Salen de variables del ámbito `.tablet-pantalla`
+// (globals.css), que suben con la disposición para que el cuerpo quede en ~16 px ya proyectado en 3D.
+// Ningún `text-xs`/`text-sm` suelto: se quedarían pequeños donde la pantalla encoge.
+const CUERPO = 'text-[length:var(--pantalla-cuerpo)] leading-[1.4]';
+const NOTA = 'text-[length:var(--pantalla-nota)] leading-[1.3]';
+
 // Con puntero fino (ratón) los controles se compactan a 36 px para dejar sitio a la conversación;
 // en táctil conservan los 44 px. `p-0`/`py-0` anulan el relleno global de botones en móvil
 // (globals.css, ≤768 px), que dejaba los iconos en 4 px.
 // Alturas táctiles en px, no en rem: globals.css baja `html` a 14 px en pantallas ≤375 px y `h-11` quedaría en 38,5 px.
+// Foco: los iconos tocan el borde de la pantalla, que recorta lo que sobresale, así que su anillo va por dentro.
 const BTN_ICONO =
-  'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
-const BTN =
-  'inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-primary/20 bg-secondary-bg px-3 py-0 text-xs text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50';
-const BTN_PRIMARIO =
-  'inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-0 text-xs font-semibold text-background hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
+// El contorno es el del campo (`text-muted/60`, 3,9:1 sobre la superficie): con `primary/20` no se distinguía.
+const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-text-muted/60 bg-secondary-bg px-3 py-0 ${NOTA} text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`;
+// Deshabilitado sin opacidad: superficie y tinta apagada (8,2:1), que se leen. El anillo de foco se
+// separa del botón con el color de la pantalla; pegado a un botón del mismo color no se vería.
+const BTN_PRIMARIO = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-secondary-bg disabled:text-text-muted`;
+// Campo de texto. Su alto mínimo es el objetivo táctil (44 px; 36 con ratón) y el contador vive dentro:
+//  · vertical: una línea de texto y, debajo, el contador;
+//  · horizontal: la pantalla es baja, así que el contador pasa a la derecha y la línea se centra en el alto
+//    (relleno = la mitad de lo que sobra entre el alto mínimo, sin bordes, y la línea de 1,3).
+const CAMPO = [
+  'block w-full resize-none rounded-lg border border-text-muted/60 bg-secondary-bg px-2 [scrollbar-width:none]',
+  // `!`: globals.css fuerza `textarea { font-size: 16px !important }` (evita el zoom de iOS).
+  '!text-[length:var(--pantalla-cuerpo)] leading-[1.3] text-text-main placeholder:text-text-muted',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+  '[--campo-min:44px] [@media(pointer:fine)]:[--campo-min:36px] min-h-[var(--campo-min)]',
+  'h-[calc(var(--pantalla-cuerpo)*1.3+var(--pantalla-nota)+11px)] pt-1 pb-[calc(var(--pantalla-nota)+5px)]',
+  'group-data-[orientacion=horizontal]/pantalla:h-[calc(var(--pantalla-cuerpo)*1.3+10px)]',
+  'group-data-[orientacion=horizontal]/pantalla:py-[max(4px,calc((var(--campo-min)-2px)/2-var(--pantalla-cuerpo)*0.65))]',
+  'group-data-[orientacion=horizontal]/pantalla:pr-[calc(var(--pantalla-nota)*5.6+8px)]',
+].join(' ');
 
 /** Quita el prefijo de idioma de la ruta (las reglas de contexto de WhatsApp no lo llevan). */
 export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/^\/(es|en)(?=\/|$)/, '') || '/';
@@ -30,21 +53,19 @@ export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/
 function Burbuja({ m, etiquetas }: { m: MensajeChat; etiquetas: { usuario: string; asistente: string; cancelado: string; error: string } }) {
   const esUsuario = m.rol === 'usuario';
   const nota = m.estado === 'cancelado' ? etiquetas.cancelado : m.estado === 'error' ? etiquetas.error : null;
-  // En táctil (móvil y tablet) la pantalla es estrecha: las respuestas del robot usan todo el ancho del
-  // historial en vez de dejar un 15 % libre a la derecha. Las del usuario siguen al 85 %, alineadas a la derecha.
+  // La pantalla es estrecha en todas las disposiciones y el texto va grande: las respuestas del robot usan
+  // todo el ancho del historial. Las del visitante siguen al 85 %, alineadas a la derecha.
   return (
     <li className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
-      <span className="mb-0.5 text-xs text-text-muted">{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
+      <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
       <p
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
-          esUsuario
-            ? 'bg-primary text-background'
-            : 'border border-primary/20 bg-secondary-bg text-text-main [@media(pointer:coarse)]:max-w-full'
+        className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${CUERPO} ${
+          esUsuario ? 'max-w-[85%] bg-primary text-background' : 'max-w-full border border-primary/20 bg-secondary-bg text-text-main'
         }`}
       >
         {m.texto}
       </p>
-      {nota && <span className="mt-0.5 text-xs italic text-text-muted">{nota}</span>}
+      {nota && <span className={`mt-0.5 ${NOTA} italic text-text-muted`}>{nota}</span>}
     </li>
   );
 }
@@ -69,6 +90,9 @@ export interface ChatTabletProps {
  * Chat dentro de la pantalla de la tablet. Siempre montado: el contenedor lo coloca y deforma
  * el ancla de la escena (sin `style` propio para no pisar su escritura imperativa) y el diálogo
  * aparece con un fundido cuando el primer plano está asentado. Texto plano: nunca se inyecta HTML.
+ *
+ * El diálogo lleva el ámbito `.tablet-pantalla` (globals.css): dentro, los tokens de color y de fuente
+ * tienen valores fijos, así que la pantalla se ve igual con cualquiera de las diez paletas del sitio.
  */
 export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletProps) {
   const t = useTranslations('common.robotChat');
@@ -159,12 +183,12 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         }}
         onPointerDown={detener}
         data-orientacion={vertical ? 'vertical' : 'horizontal'}
-        className={`flex h-full w-full flex-col overflow-hidden ${RADIO[vertical ? 'vertical' : 'horizontal']} bg-card-bg outline-none text-text-main ${estado}`}
+        className={`tablet-pantalla group/pantalla flex h-full w-full flex-col overflow-hidden ${RADIO[vertical ? 'vertical' : 'horizontal']} bg-background outline-none text-text-main ${estado}`}
       >
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
-          {/* `!text-xs`: globals.css fuerza `h2 { font-size: 1.5rem !important }` a ≤375 px y truncaba el título. */}
-          <h2 id={titleId} className="truncate !text-xs font-semibold text-primary">
+          {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título. */}
+          <h2 id={titleId} className={`truncate ${NOTA} font-semibold text-primary`}>
             {t('dialogTitle')}
           </h2>
           <div className="flex items-center">
@@ -192,7 +216,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
           {t('dialogDescription')}
         </p>
 
-        {chat.desarrollo && <p className="shrink-0 bg-secondary-bg px-2 py-0.5 text-xs text-text-muted">{t('devLabel')}</p>}
+        {chat.desarrollo && <p className={`shrink-0 bg-secondary-bg px-2 py-0.5 ${NOTA} text-text-muted`}>{t('devLabel')}</p>}
 
         {/* Región desplazable enfocable: el historial se puede leer con el teclado. */}
         <div
@@ -214,18 +238,18 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               <Burbuja key={m.id} m={m} etiquetas={etiquetas} />
             ))}
           </ol>
-          {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className="text-xs text-text-muted">{t('empty')}</p>}
+          {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className={`${NOTA} text-text-muted`}>{t('empty')}</p>}
           {enCurso && (
             <ol aria-hidden="true" className="mt-1.5 flex flex-col gap-1.5">
               <Burbuja m={enCurso} etiquetas={etiquetas} />
             </ol>
           )}
           {/* Siempre montado: los lectores de pantalla anuncian el cambio de texto, no la inserción. */}
-          <p role="status" className={chat.estado === 'pensando' ? 'mt-1.5 text-xs text-text-muted motion-safe:animate-pulse' : 'sr-only'}>
+          <p role="status" className={chat.estado === 'pensando' ? `mt-1.5 ${NOTA} text-text-muted motion-safe:animate-pulse` : 'sr-only'}>
             {chat.estado === 'pensando' ? t('thinking') : ''}
           </p>
           {chat.estado === 'error' && chat.error && (
-            <div role="alert" className="mt-1.5 flex flex-col gap-1 rounded-lg border border-primary bg-secondary-bg p-2 text-xs text-text-main">
+            <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-primary bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
               <span>{t(`errors.${chat.error}`)}</span>
               <button type="button" className={`${BTN} self-start`} onClick={chat.reintentar}>
                 {t('retry')}
@@ -235,13 +259,14 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         </div>
 
         {avisoDatos && (
-          <p className="shrink-0 border-t border-primary/20 px-2 pt-1 text-xs text-text-muted">
+          <p className={`shrink-0 border-t border-primary/20 px-2 pt-1 ${NOTA} text-text-muted`}>
             {t('dataNotice')}{' '}
             <Link
               href={RUTA_POLITICA_PRIVACIDAD}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center py-0 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              // Con ratón el enlace no reserva los 44 px táctiles: el aviso baja a una línea y deja sitio al historial.
+              className="inline-flex min-h-[44px] items-center rounded-sm py-0 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [@media(pointer:fine)]:min-h-0"
             >
               {t('privacyLink')}
             </Link>
@@ -274,9 +299,12 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
                   if (!ocupado && !vacio) chat.enviar();
                 }
               }}
-              className="block h-[44px] w-full resize-none rounded-lg [scrollbar-width:none] border border-primary/20 bg-background px-2 py-1 pb-3 text-base [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:text-sm text-text-main placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className={CAMPO}
             />
-            <span id={hintId} className="pointer-events-none absolute bottom-0.5 right-1.5 text-xs leading-none text-text-muted">
+            <span
+              id={hintId}
+              className="pointer-events-none absolute bottom-0.5 right-1.5 text-[length:var(--pantalla-nota)] tabular-nums leading-none text-text-muted group-data-[orientacion=horizontal]/pantalla:bottom-auto group-data-[orientacion=horizontal]/pantalla:right-2 group-data-[orientacion=horizontal]/pantalla:top-1/2 group-data-[orientacion=horizontal]/pantalla:-translate-y-1/2"
+            >
               <span className="sr-only">{t('inputHint')}. </span>
               {t('counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
             </span>
