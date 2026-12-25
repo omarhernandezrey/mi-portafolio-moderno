@@ -16,6 +16,7 @@ export { default as PageHeader } from './PageHeader';
 export { default as EmptyState } from './EmptyState';
 export { default as ErrorState } from './ErrorState';
 export { default as StatCard } from './StatCard';
+export { default as KpiStrip } from './KpiStrip';
 export { default as StatusBadge } from './StatusBadge';
 export { default as PriorityBadge } from './PriorityBadge';
 export { default as RowReorderActions } from './RowReorderActions';
