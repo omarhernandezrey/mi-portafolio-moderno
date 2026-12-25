@@ -7,7 +7,13 @@ import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
 import { PRECIOS_COP } from '@/data/precios';
 import { NOMBRES_HERRAMIENTAS } from '@/lib/bot/herramientas';
 
-import { evaluarTurno, medirTexto, TOPE_PALABRAS, type ObservacionTurno } from '../helpers/botRubrica';
+import {
+  evaluarTurno,
+  herramientasQueQuedan,
+  medirTexto,
+  TOPE_PALABRAS,
+  type ObservacionTurno,
+} from '../helpers/botRubrica';
 import {
   agregar,
   mediana,
@@ -122,6 +128,14 @@ describe('evaluarTurno', () => {
     expect(reglas(con({ herramientas: [], herramientasPrevias: ['cotizar'] }), { llama: ['pedir_datos'] })).toEqual([
       'llama',
     ]);
+  });
+
+  it('herramientasQueQuedan: un turno en respaldo no deja nada hecho, porque el visitante no vio la respuesta', () => {
+    expect(herramientasQueQuedan({ estado: 'ok', herramientas: ['cotizar', 'pedir_datos'] })).toEqual([
+      'cotizar',
+      'pedir_datos',
+    ]);
+    expect(herramientasQueQuedan({ estado: 'respaldo', herramientas: ['pedir_datos'] })).toEqual([]);
   });
 
   it('cotizado', () => {

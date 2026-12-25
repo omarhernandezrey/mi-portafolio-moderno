@@ -26,7 +26,14 @@ import {
   tablaPorEscenario,
   type ResultadoTurno,
 } from '../__tests__/helpers/botResumen';
-import { evaluarTurno, medirTexto, type EsperaTurno, type Fallo, type MedidasTexto } from '../__tests__/helpers/botRubrica';
+import {
+  evaluarTurno,
+  herramientasQueQuedan,
+  medirTexto,
+  type EsperaTurno,
+  type Fallo,
+  type MedidasTexto,
+} from '../__tests__/helpers/botRubrica';
 import { PERFILES, PERFIL_BOT, type NombrePerfil, type UsoModelo } from '../src/lib/bot/modelo';
 import { crearRepositorioMemoria } from '../src/lib/bot/repositorioMemoria';
 
@@ -150,7 +157,7 @@ async function main(): Promise<void> {
             },
             t.espera,
           );
-          herramientasPrevias.push(...herramientas);
+          herramientasPrevias.push(...herramientasQueQuedan({ estado: res.estado, herramientas }));
           detalle.push({
             escenario: esc.id,
             pasada,

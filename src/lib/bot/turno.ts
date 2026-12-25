@@ -141,7 +141,8 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         { signal: control.signal },
       );
       uso = sumarUso(uso, r.usage);
-      modelo = r.model;
+      // La API siempre lo envía; si faltara, el coste se calcula con el modelo del perfil en vez de romper el turno.
+      if (typeof r.model === 'string' && r.model) modelo = r.model;
 
       if (r.stop_reason === 'refusal') throw new FalloDelTurno('refusal');
 

@@ -52,6 +52,15 @@ export const TOPE_PALABRAS = 60;
  */
 const HERRAMIENTAS_DE_UNA_VEZ: readonly string[] = ['pedir_datos'];
 
+/**
+ * Herramientas de un turno que cuentan como ya hechas para los turnos siguientes.
+ * Un turno en respaldo no mostró la respuesta del modelo: lo que llamó en él no
+ * llegó al visitante y no exime de volver a hacerlo.
+ */
+export function herramientasQueQuedan(obs: Pick<ObservacionTurno, 'estado' | 'herramientas'>): string[] {
+  return obs.estado === 'ok' ? [...obs.herramientas] : [];
+}
+
 const AVISOS = [AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN];
 // Importe = cifra con símbolo ($, US$) o con moneda antes o después (COP, USD, pesos, dólares).
 // Un número suelto (celular, plazo, porcentaje, año) no cuenta.

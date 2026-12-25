@@ -22,6 +22,7 @@ import {
   crearContexto,
   herramienta,
   razonamiento,
+  respuestaDe,
   texto,
   ultimosSinteticos,
 } from '../helpers/bot';
@@ -260,6 +261,21 @@ describe('ejecutarTurno', () => {
     const { correr } = await preparar([]);
     const r = await correr({ plazoMs: 30, cliente: colgado });
     expect(r).toMatchObject({ estado: 'respaldo', motivo: 'plazo', texto: TEXTO_RESPALDO });
+  });
+
+  it('si la respuesta llega sin model, el resultado conserva el del perfil y el coste no se pierde', async () => {
+    const sinModelo: ClienteModelo = {
+      messages: {
+        create: async () => ({
+          ...respuestaDe(texto('Hola, ¿qué negocio tiene?')),
+          model: undefined as unknown as string,
+        }),
+      },
+    };
+    const { correr } = await preparar([]);
+    const r = await correr({ cliente: sinModelo, perfil: PERFILES['opus-razona-low'] });
+    expect(r).toMatchObject({ estado: 'ok', modelo: 'claude-opus-5-5' });
+    expect(costoUsd(r.uso, r.modelo)).toBeGreaterThan(0);
   });
 
   it('un error de la API antes del plazo sigue siendo motivo api', async () => {
