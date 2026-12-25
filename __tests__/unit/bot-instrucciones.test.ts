@@ -5,11 +5,14 @@
 import {
   CASOS_REALES,
   INCLUSIONES,
+  NOMBRE_SERVICIO,
   OBJECIONES,
   OFERTAS_POR_NEGOCIO,
+  SERVICIOS_COMPLEMENTARIOS,
   TIPOS_DE_NEGOCIO,
 } from '@/data/bot-ventas';
 import { revisarCifras } from '@/lib/bot/cifras';
+import { ETIQUETAS_ESTADO } from '@/lib/bot/mensajeEstado';
 import { construirInstrucciones, construirSystem } from '@/lib/bot/instrucciones';
 
 import { ULTIMOS_SINTETICOS } from '../helpers/bot';
@@ -82,6 +85,130 @@ describe('instrucciones del bot', () => {
 
   it('es determinista (misma cadena en cada llamada, requisito de la caché)', () => {
     expect(construirInstrucciones()).toBe(texto);
+  });
+});
+
+describe('venta consultiva', () => {
+  const plano = texto.replace(/\s+/g, ' ');
+
+  it('no vuelve a preguntar lo que el visitante ya dijo ni a ofrecer lo que ya aceptó', () => {
+    expect(plano).toMatch(/Lo que el visitante ya dijo no se vuelve a preguntar/);
+    expect(plano).toMatch(/lo que ya aceptó no se vuelve a ofrecer/);
+  });
+
+  it('una sola recomendación: cotiza solo esa y no presenta un menú', () => {
+    expect(plano).toMatch(/llama a `cotizar` solo para esa/);
+    expect(plano).toMatch(/No presentes alternativas ni un menú de opciones/);
+    expect(plano).toMatch(/Comparas dos productos únicamente si el visitante lo pide/);
+  });
+
+  it('el precio va en formato breve y conserva que el dominio va aparte', () => {
+    expect(plano).toMatch(/Precio breve, en un solo mensaje/);
+    expect(plano).toMatch(/dos cosas de «Incluye» copiadas tal cual/);
+    expect(plano).toMatch(/el dominio va aparte/);
+    expect(plano).toMatch(/No digas cuánto vale el dominio .* salvo que lo pregunte/);
+  });
+
+  it('si nombró el producto o preguntó cuánto vale, cotiza sin preguntar antes', () => {
+    expect(plano).toMatch(/nombró el producto .* o preguntó cuánto vale, no preguntes nada: cotiza en ese mismo turno/);
+  });
+
+  it('los servicios que acompañan a una página o tienda no son la primera recomendación de quien no tiene una', () => {
+    expect(plano).toMatch(/Quien todavía no tiene página ni tienda necesita primero una de las dos/);
+    const lista = SERVICIOS_COMPLEMENTARIOS.map((c) => NOMBRE_SERVICIO[c]).join(', ');
+    expect(plano).toContain(lista);
+  });
+
+  it('si no dijo que ya tiene página o tienda, lo da por hecho sin preguntarlo', () => {
+    expect(plano).toMatch(/Si no ha dicho que ya tiene una, da por hecho que no la tiene y no se lo preguntes/);
+  });
+
+  it('el mensaje del precio tiene una forma fija y corta, también en inglés', () => {
+    expect(plano).toMatch(/¿Quiere ver cómo queda, sin costo, antes de pagar\?/);
+    expect(plano).toMatch(/Want to see how it looks, at no cost, before you pay\?/);
+    expect(plano).toMatch(/Ese mensaje no lleva nada más/);
+  });
+
+  it('si pide comparar dos productos, cotiza los dos y termina con la pregunta que decide', () => {
+    expect(plano).toMatch(/cotiza los dos, primero el que le recomiendas/);
+    expect(plano).toMatch(/termina con la pregunta que define cuál le sirve/);
+  });
+
+  it('la comparación es corta: para qué sirve cada producto y su cifra, sin plazos ni inclusiones', () => {
+    expect(plano).toMatch(/En esa comparación no van plazos ni inclusiones: solo para qué sirve cada uno y su cifra/);
+  });
+
+  it('quien pregunta precios o la diferencia recibe las cifras antes que una pregunta', () => {
+    expect(plano).toMatch(/Pide la diferencia o el precio de dos productos: no preguntes antes; cotiza los dos/);
+    expect(plano).toMatch(/y no preguntó precios: pregunta eso primero/);
+    // La comparación va antes que el caso de «vender por internet»: es la que manda si aplican las dos.
+    expect(plano.indexOf('Pide la diferencia o el precio')).toBeLessThan(plano.indexOf('Quiere vender por internet'));
+  });
+
+  it('nombra el negocio con las palabras del visitante sin repetir sus frases', () => {
+    expect(plano).toMatch(/No repitas sus frases/);
+  });
+
+  it('un «sí» es permiso: pide los datos en el mismo turno, sin volver a preguntar', () => {
+    expect(plano).toMatch(/Un «sí» es permiso/);
+    expect(plano).toMatch(/en ese mismo turno llama a `pedir_datos`/);
+    expect(plano).toMatch(/No vuelvas a preguntar si quiere/);
+  });
+
+  it('tras guardar el contacto cierra sin preguntas y deja de vender', () => {
+    expect(plano).toMatch(/Cuando `guardar_contacto` confirme, despídete .* sin ninguna pregunta/);
+    expect(plano).toMatch(/ya no vendes ni pides datos/);
+  });
+
+  it('si piden ver trabajos, un solo caso real por mensaje', () => {
+    expect(plano).toMatch(/nombra un solo caso real, el más parecido a su negocio/);
+    expect(plano).toMatch(/Nunca dos enlaces en un mensaje/);
+  });
+
+  it('si eligen un producto distinto del cotizado, vuelve a cotizar antes de pedir datos', () => {
+    expect(plano).toMatch(/llama otra vez a `cotizar` con el que eligió antes de pedir datos/);
+  });
+
+  it('las reglas de venta mandan sobre las respuestas a objeciones', () => {
+    expect(plano).toMatch(/Las «RESPUESTAS A OBJECIONES» son la base de lo que dices, pero estas reglas mandan sobre ellas/);
+  });
+
+  it('nombra las etiquetas del estado tal como las escribe el servidor', () => {
+    for (const etiqueta of [
+      ETIQUETAS_ESTADO.cotizado,
+      ETIQUETAS_ESTADO.datosPedidos,
+      ETIQUETAS_ESTADO.contactoGuardado,
+      ETIQUETAS_ESTADO.siguientePaso,
+    ]) {
+      expect(texto).toContain(`«${etiqueta}`);
+    }
+    // La forma «etiqueta: sí» es exactamente la línea que escribe el servidor.
+    expect(texto).toContain(`«${ETIQUETAS_ESTADO.datosPedidos}: sí»`);
+    expect(texto).toContain(`«${ETIQUETAS_ESTADO.contactoGuardado}: sí»`);
+  });
+});
+
+describe('datos del cliente', () => {
+  const plano = texto.replace(/\s+/g, ' ');
+
+  it('la primera vez que pide cualquier dato llama a pedir_datos y pide los tres juntos', () => {
+    expect(plano).toMatch(/La primera vez que pidas cualquier dato, llama a `pedir_datos` en ese mismo turno/);
+    expect(plano).toMatch(/nombre, celular y correo en un solo mensaje/);
+  });
+
+  it('con los datos ya pedidos no repite la petición completa', () => {
+    expect(plano).toMatch(/no vuelvas a pedir los tres ni llames otra vez a `pedir_datos`/);
+  });
+
+  it('si el visitante da sus datos antes del aviso, pide confirmar y luego guarda sin volver a pedirlos', () => {
+    expect(plano).toMatch(/da sus datos antes de que se los pidas/);
+    expect(plano).toMatch(/guarda los datos que ya dio sin pedirlos otra vez/);
+  });
+
+  it('basta el nombre y una forma de contacto: guarda sin pedir el dato que falte', () => {
+    expect(plano).toMatch(/Basta el nombre y una forma de contacto/);
+    expect(plano).toMatch(/en ese mismo turno con lo que dieron/);
+    expect(plano).toMatch(/no pidas el dato que falte/);
   });
 });
 
