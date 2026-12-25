@@ -7,6 +7,7 @@ import Footer from '@/components/shared/Footer';
 import PricingReviewedNote from '@/components/shared/PricingReviewedNote';
 import JsonLd from '@/components/seo/JsonLd';
 import { serviciosProgramaticos } from '@/data/servicios';
+import { SERVICE_CATALOG_ID } from '@/lib/seoSchemas';
 import {
   PRECIOS_COP,
   PRECIOS_USD,
@@ -131,7 +132,7 @@ export default async function ServiciosPage({ params }: Props) {
   const professionalServiceSchema = {
     '@context': 'https://schema.org',
     '@type': 'ProfessionalService',
-    '@id': `${base}/servicios#service-catalog`,
+    '@id': SERVICE_CATALOG_ID,
     'name': isEn ? 'Omar Hernández Rey — Full Stack Web Development Services' : 'Omar Hernández Rey — Servicios de Desarrollo Web Full Stack',
     'url': `${base}/servicios`,
     'telephone': '+573219052878',

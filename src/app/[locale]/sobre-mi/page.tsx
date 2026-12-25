@@ -1,5 +1,6 @@
 import React from 'react';
 import { buildMetadata } from '@/lib/seo';
+import { buildProfilePageSchema } from '@/lib/seoSchemas';
 import type { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
 import { ArrowRight, GraduationCap, Briefcase, Code2, CheckCircle, Sparkles, MapPin, ExternalLink, BookOpen, Wrench, ShoppingCart, Zap, Search, Target } from 'lucide-react';
@@ -25,11 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildMetadata(
     isEn
       ? {
-          title: 'About Me | Full Stack Developer Colombia',
+          title: 'About Me | Full Stack Software Engineer Colombia',
           description: 'Full Stack Developer with 3+ years of experience in React, Next.js, Node.js, and AI. Projects in Colombia and remote for US clients.',
           path: '/sobre-mi',
           locale: 'en',
-          ogSubtitle: 'Full Stack Developer | Colombia',
+          ogSubtitle: 'Full Stack Software Engineer | Colombia',
           keywords: [
             'full stack developer colombia',
             'web developer bogota',
@@ -41,11 +42,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           ],
         }
       : {
-          title: 'Sobre Mí | Desarrollador Full Stack Colombia',
+          title: 'Sobre Mí | Ingeniero de Software Full Stack Colombia',
           description: 'Desarrollador Full Stack con 3+ años de experiencia en React, Next.js, Node.js e IA. Proyectos en Colombia y remoto para clientes de USA.',
           path: '/sobre-mi',
           locale: 'es',
-          ogSubtitle: 'Desarrollador Full Stack | Colombia',
+          ogSubtitle: 'Ingeniero de Software Full Stack | Colombia',
           keywords: [
             'desarrollador full stack colombia',
             'programador web bogotá',
@@ -213,39 +214,11 @@ export default async function SobreMiPage({ params }: Props) {
     ],
   };
 
-  const personSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${pageUrl}#person`,
-    'name': OMAR_PROFILE.name,
-    'url': OMAR_PROFILE.url,
-    'image': OMAR_PROFILE.image,
-    'sameAs': OMAR_PROFILE.sameAs,
-    'jobTitle': OMAR_PROFILE.jobTitle,
-    'telephone': OMAR_PROFILE.telephone,
-    'description': OMAR_PROFILE.description,
-    'knowsAbout': OMAR_PROFILE.knowsAbout,
-    'alumniOf': [
-      { '@type': 'CollegeOrUniversity', 'name': 'Politécnico Grancolombiano' },
-      { '@type': 'EducationalOrganization', 'name': 'Servicio Nacional de Aprendizaje (SENA)' },
-      { '@type': 'EducationalOrganization', 'name': 'Talento Tech Bogotá - Ministerio TIC' },
-    ],
-    'address': {
-      '@type': 'PostalAddress',
-      'addressLocality': OMAR_PROFILE.addressLocality,
-      'addressCountry': OMAR_PROFILE.addressCountry,
-    },
-    'mainEntityOfPage': {
-      '@type': 'WebPage',
-      '@id': pageUrl,
-    },
-  };
-
   return (
     <SmoothScrollProvider>
     <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30">
       <JsonLd data={breadcrumbSchema} />
-      <JsonLd data={personSchema} />
+      <JsonLd data={buildProfilePageSchema({ isEn })} />
 
       <main className="flex-1 w-full min-w-0 max-w-[90rem] mx-auto px-[var(--grid-margin)] pt-32 pb-16 space-y-24 md:space-y-32">
 
@@ -275,7 +248,7 @@ export default async function SobreMiPage({ params }: Props) {
             </ScrollReveal>
             <ScrollReveal immediate delay={0.2}>
               <p className="font-display italic text-2xl md:text-3xl font-medium text-text-main/80">
-                {isEn ? 'Full Stack Web Developer' : 'Desarrollador Web Full Stack'}
+                {isEn ? 'Software Engineer · Full Stack Web Developer' : 'Ingeniero de Software · Desarrollador Web Full Stack'}
               </p>
             </ScrollReveal>
             <ScrollReveal immediate delay={0.3}>

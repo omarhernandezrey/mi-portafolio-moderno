@@ -1,4 +1,10 @@
-import { buildCityServiceSchema, buildBlogPostingSchema } from '@/lib/seoSchemas';
+import {
+  buildCityServiceSchema,
+  buildBlogPostingSchema,
+  buildSiteGraph,
+  buildProfilePageSchema,
+  SERVICE_CATALOG_ID,
+} from '@/lib/seoSchemas';
 import { ciudades } from '@/data/ciudades';
 
 const BASE = 'https://omarhernandezrey.com';
@@ -100,5 +106,94 @@ describe('JSON-LD BlogPosting', () => {
     expect(s.dateModified).toBe('2026-01-01');
     expect(s.articleSection).toBe('a');
     expect(s.inLanguage).toBe('en');
+  });
+});
+
+describe('buildSiteGraph (grafo global del layout)', () => {
+  const graph = buildSiteGraph()['@graph'] as Array<Record<string, unknown>>;
+  const de = (t: string) => graph.find((n) => n['@type'] === t) as Record<string, unknown>;
+
+  it('contiene exactamente WebSite, Person y Organization', () => {
+    expect(graph.map((n) => n['@type']).sort()).toEqual(['Organization', 'Person', 'WebSite']);
+  });
+
+  it('Person: id global, titular de ingeniero y sameAs https', () => {
+    const p = de('Person');
+    expect(p['@id']).toBe(`${BASE}/#person`);
+    expect(p.name).toBe('Omar Hernández Rey');
+    expect(p.url).toBe(BASE);
+    expect(p.jobTitle).toBe('Software Engineer');
+    const same = p.sameAs as string[];
+    expect(same.length).toBeGreaterThan(0);
+    for (const u of same) expect(u.startsWith('https://')).toBe(true);
+  });
+
+  it('no pierde lo que ya emitía el layout antes de mudarse a src/lib', () => {
+    const p = de('Person');
+    expect(p.worksFor).toEqual({ '@type': 'Organization', '@id': `${BASE}/#organization` });
+    expect(p.description).toBeTruthy();
+    expect((p.knowsAbout as string[]).length).toBeGreaterThan(0);
+    expect(p.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Bogotá', addressCountry: 'CO' });
+    const o = de('Organization');
+    expect(o.founder).toEqual({ '@type': 'Person', '@id': `${BASE}/#person` });
+    expect((o.contactPoint as { telephone?: string }).telephone).toBeTruthy();
+    expect(o.areaServed).toEqual(['CO', 'US', 'MX', 'AR', 'CL', 'PE']);
+    expect(de('WebSite').inLanguage).toEqual(['es', 'en']);
+  });
+
+  it('WebSite y Organization conservan sus campos', () => {
+    const w = de('WebSite');
+    expect(w.name).toBe('Omar Hernández Rey');
+    expect(w.url).toBe(BASE);
+    expect(w.publisher).toEqual({ '@id': `${BASE}/#organization` });
+    const o = de('Organization');
+    expect(o.name).toBeTruthy();
+    expect(o.url).toBe(BASE);
+    expect(o.logo).toBeTruthy();
+  });
+});
+
+describe('buildProfilePageSchema (/sobre-mi)', () => {
+  const es = buildProfilePageSchema({ isEn: false });
+  const en = buildProfilePageSchema({ isEn: true });
+  const globalId = (buildSiteGraph()['@graph'] as Array<Record<string, unknown>>).find(
+    (n) => n['@type'] === 'Person',
+  )!['@id'];
+
+  it('es ProfilePage con url e idioma por locale', () => {
+    expect(es['@type']).toBe('ProfilePage');
+    expect(es.url).toBe(`${BASE}/sobre-mi`);
+    expect(es.inLanguage).toBe('es');
+    expect(en.url).toBe(`${BASE}/en/sobre-mi`);
+    expect(en.inLanguage).toBe('en');
+    expect(es.isPartOf).toEqual({ '@id': `${BASE}/#website` });
+  });
+
+  it('la persona conserva formación, teléfono y dirección en ambos idiomas', () => {
+    for (const pagina of [es, en]) {
+      expect(pagina.mainEntity.alumniOf.map((a) => a.name)).toEqual([
+        'Politécnico Grancolombiano',
+        'Servicio Nacional de Aprendizaje (SENA)',
+        'Talento Tech Bogotá - Ministerio TIC',
+      ]);
+      expect(pagina.mainEntity.telephone).toBeTruthy();
+      expect(pagina.mainEntity.address.addressLocality).toBe('Bogotá');
+      expect(pagina.mainEntity.jobTitle).toBe('Software Engineer');
+    }
+  });
+
+  it('la persona usa el mismo @id global en ambos idiomas', () => {
+    expect(es.mainEntity['@type']).toBe('Person');
+    expect(es.mainEntity['@id']).toBe(en.mainEntity['@id']);
+    expect(es.mainEntity['@id']).toBe(globalId);
+    expect(es.mainEntity.name).toBe('Omar Hernández Rey');
+    expect(es.mainEntity).not.toHaveProperty('mainEntityOfPage');
+  });
+});
+
+describe('SERVICE_CATALOG_ID', () => {
+  it('es el mismo en todos los idiomas (sin /en/)', () => {
+    expect(SERVICE_CATALOG_ID).toBe(`${BASE}/servicios#service-catalog`);
+    expect(SERVICE_CATALOG_ID).not.toContain('/en/');
   });
 });
