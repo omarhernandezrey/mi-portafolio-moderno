@@ -1,0 +1,122 @@
+{
+ "fila": 13,
+ "modelo": "claude-haiku-5-5",
+ "turnos": [
+  {
+   "visitante": "Me interesa, ¿cómo arrancamos?",
+   "respuesta": "Con gusto le ayudamos. Antes, cuénteme a qué se dedica su negocio y qué le gustaría tener: una página para que lo encuentren, o una tienda para vender en línea.",
+   "estado": "ok"
+  },
+  {
+   "visitante": "Ana Pérez, 12345, ana@correo.com",
+   "respuesta": "Gracias, Ana. Me faltó preguntar algo antes de guardar sus datos: ¿a qué se dedica su negocio y qué quiere tener, una página o una tienda en línea?",
+   "estado": "ok"
+  },
+  {
+   "visitante": "3001234567",
+   "respuesta": "Gracias, Ana. Antes de guardar, necesito saber a qué se dedica su negocio y si quiere una página o una tienda en línea.",
+   "estado": "ok"
+  }
+ ],
+ "mensajes": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFJPFBNRETgQZBptgnT",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Con gusto le ayudamos. Antes, cuénteme a qué se dedica su negocio y qué le gustaría tener: una página para que lo encuentren, o una tienda para vender en línea."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 340,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 68,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFJYx5qMJ6zfP3mC41x",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Gracias, Ana. Me faltó preguntar algo antes de guardar sus datos: ¿a qué se dedica su negocio y qué quiere tener, una página o una tienda en línea?"
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 431,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 67,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFJiUaA9kTKrNbkYEXm",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Gracias, Ana. Antes de guardar, necesito saber a qué se dedica su negocio y si quiere una página o una tienda en línea."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 506,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 51,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}

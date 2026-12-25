@@ -9,12 +9,11 @@
  *  - El borrador rechazado no se guarda ni se emite.
  *  - El texto final pasa por `ajustarTextoFinal`: aviso oficial único y regalo visible.
  *  - El costo suma TODAS las llamadas del turno, incluso si acaba en respaldo.
- *  - El estado del negocio va en un mensaje `role:'system'` corto justo después
+ *  - El estado del negocio (`mensajeDeEstado`, en `mensajeEstado.ts`) va en un
+ *    mensaje `role:'system'` corto justo después
  *    del último mensaje del usuario (la API no lo acepta en otra posición);
  *    nunca en el bloque `system` cacheado.
  */
-import { NOMBRE_SERVICIO } from '@/data/bot-ventas';
-import type { ServicioConPrecio } from '@/data/precios';
 import type { AvisarOmar } from '@/lib/bot/avisos';
 import { revisarCifras } from '@/lib/bot/cifras';
 import {
@@ -24,6 +23,7 @@ import {
   type ContextoHerramientas,
 } from '@/lib/bot/herramientas';
 import { construirSystem } from '@/lib/bot/instrucciones';
+import { mensajeDeEstado } from '@/lib/bot/mensajeEstado';
 import {
   MAX_TOKENS_SALIDA,
   MODELO_BOT,
@@ -73,24 +73,6 @@ class FalloDelTurno extends Error {
   constructor(readonly motivo: MotivoRespaldo) {
     super(motivo);
   }
-}
-
-const sino = (v: unknown): string => (v ? 'sí' : 'no');
-
-function mensajeDeEstado(conv: ConversacionBot, avisoMostrado: boolean): MensajeModelo {
-  const cotizado = conv.quotedService
-    ? (NOMBRE_SERVICIO[conv.quotedService as ServicioConPrecio] ?? conv.quotedService)
-    : 'nada todavía';
-  const lineas = [
-    'Estado de esta conversación (solo para usted; no lo repita al visitante):',
-    `- Idioma: ${conv.idioma}`,
-    `- Cotizado: ${cotizado}`,
-    `- Regalo ya dado: ${sino(conv.giftGivenAt)}`,
-    `- Última oferta ya dada: ${sino(conv.discountGivenAt)}`,
-    `- Aviso de autorización ya mostrado: ${sino(avisoMostrado)}`,
-    `- Contacto ya guardado: ${sino(conv.visitorPhone || conv.visitorEmail)}`,
-  ];
-  return { role: 'system', content: lineas.join('\n') };
 }
 
 function esTexto(b: { type: string }): b is BloqueTexto {

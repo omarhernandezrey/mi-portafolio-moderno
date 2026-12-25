@@ -8,6 +8,7 @@ import { revisarCifras } from '@/lib/bot/cifras';
 import {
   HERRAMIENTAS,
   NOMBRES_HERRAMIENTAS,
+  debeFijarCotizacion,
   ejecutarHerramienta,
   normalizarCelular,
   normalizarNombre,
@@ -555,5 +556,178 @@ describe('escalar_a_omar y pedir_datos', () => {
   it('una herramienta desconocida devuelve error', async () => {
     const ctx = await crearContexto();
     expect((await ejecutarHerramienta('borrar_todo', {}, ctx)).esError).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* cotizar no pisa el servicio principal                               */
+/* ------------------------------------------------------------------ */
+
+describe('debeFijarCotizacion (regla pura)', () => {
+  it.each([
+    ['sin nada fijado: fija', 'landing', null, null, true],
+    ['sin nada fijado, complementario: fija', 'performance', null, null, true],
+    ['complementario sobre principal: no fija', 'performance', 'ecommerce', null, false],
+    ['complementario sobre complementario, otro turno: fija', 'performance', 'mantenimiento', null, true],
+    ['complementario sobre complementario, mismo turno: no fija', 'performance', 'mantenimiento', 'mantenimiento', false],
+    ['principal sobre principal, otro turno: fija', 'ecommerce', 'landing', null, true],
+    ['principal sobre principal, mismo turno: no fija', 'ecommerce', 'landing', 'landing', false],
+    ['principal sobre complementario del mismo turno: fija', 'ecommerce', 'performance', 'performance', true],
+  ] as const)('%s', (_n, servicio, fijado, fijadoEnTurno, esperado) => {
+    expect(debeFijarCotizacion(servicio, fijado, fijadoEnTurno)).toBe(esperado);
+  });
+});
+
+describe('cotizar: no pisa el servicio principal de la conversación', () => {
+  const cotiza = (ctx: ContextoDePrueba, servicio: ServicioConPrecio) =>
+    ejecutarHerramienta('cotizar', { servicio, moneda: 'COP' }, ctx);
+
+  it('mismo turno: tienda y luego velocidad deja la tienda', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'ecommerce');
+    const r = await cotiza(ctx, 'performance');
+    expect(ctx.conv.quotedService).toBe('ecommerce');
+    expect(ctx.conv.quotedPriceCop).toBe(PRECIOS_COP.ecommerce.min);
+    expect(ctx.repo.conversaciones[0].quotedService).toBe('ecommerce');
+    expect(r.contenido).toContain('Nota: es una consulta aparte');
+  });
+
+  it('mismo turno, orden inverso: velocidad y luego tienda deja la tienda', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'performance');
+    await cotiza(ctx, 'ecommerce');
+    expect(ctx.conv.quotedService).toBe('ecommerce');
+    expect(ctx.conv.quotedPriceCop).toBe(PRECIOS_COP.ecommerce.min);
+  });
+
+  it('mismo turno: la primera cotización principal es la recomendada y la segunda es comparación', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'landing');
+    const r = await cotiza(ctx, 'ecommerce');
+    expect(ctx.conv.quotedService).toBe('landing');
+    expect(ctx.conv.quotedPriceCop).toBe(PRECIOS_COP.landing.min);
+    expect(r.contenido).toContain('Nota: es una consulta aparte');
+    expect(r.contenido).toContain('Página de una vista');
+  });
+
+  it('turno posterior: un complementario no desplaza a la tienda', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'ecommerce');
+    nuevoTurno(ctx);
+    await cotiza(ctx, 'performance');
+    expect(ctx.conv.quotedService).toBe('ecommerce');
+    expect(ctx.conv.quotedPriceCop).toBe(PRECIOS_COP.ecommerce.min);
+  });
+
+  it('turno posterior: un principal reemplaza al anterior', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'landing');
+    nuevoTurno(ctx);
+    const r = await cotiza(ctx, 'ecommerce');
+    expect(ctx.conv.quotedService).toBe('ecommerce');
+    expect(ctx.conv.quotedPriceCop).toBe(PRECIOS_COP.ecommerce.min);
+    expect(r.contenido).not.toContain('Nota: es una consulta aparte');
+  });
+
+  it('solo complementarios: el primero se fija, otro turno reemplaza, el mismo turno no', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'mantenimiento');
+    expect(ctx.conv.quotedService).toBe('mantenimiento');
+    nuevoTurno(ctx);
+    await cotiza(ctx, 'performance');
+    expect(ctx.conv.quotedService).toBe('performance');
+    await cotiza(ctx, 'seoTecnico');
+    expect(ctx.conv.quotedService).toBe('performance');
+  });
+
+  it('una entrada no válida no fija nada ni toca el estado del turno', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'inventado', moneda: 'COP' }, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.conv.quotedService).toBeNull();
+    expect(ctx.estado.fijadoEnTurno).toBeNull();
+  });
+
+  it('una cotización que no fija también pasa de frío a tibio', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'ecommerce');
+    ctx.conv.temperature = 'cold';
+    await ctx.repo.actualizar(ctx.conv.id, { temperature: 'cold' });
+    nuevoTurno(ctx);
+    await cotiza(ctx, 'performance');
+    expect(ctx.conv.quotedService).toBe('ecommerce');
+    expect(ctx.conv.temperature).toBe('warm');
+    expect(ctx.repo.conversaciones[0].temperature).toBe('warm');
+  });
+
+  it('el resultado con la nota pasa la revisión de cifras', async () => {
+    const ctx = await crearContexto();
+    await cotiza(ctx, 'landing');
+    const r = await cotiza(ctx, 'ecommerce');
+    expect(r.contenido).toContain('Nota:');
+    expect(revisarCifras(r.contenido, { idioma: 'es', extras: r.cifras })).toEqual({ ok: true, violaciones: [] });
+  });
+});
+
+describe('pedir_datos: idempotente', () => {
+  it('primera vez: marca el turno y pide todo en un mensaje', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('pedir_datos', {}, ctx);
+    expect(ctx.estado.pidioDatos).toBe(true);
+    expect(r.contenido).toContain('Pida ahora, en un solo mensaje');
+    expect(r.contenido).toContain('pídale confirmar que Omar le escriba a ese contacto');
+  });
+
+  it('con contacto ya guardado: no marca y manda a no pedir de nuevo', async () => {
+    const ctx = await crearContexto();
+    ctx.conv.visitorPhone = '3001234567';
+    const r = await ejecutarHerramienta('pedir_datos', {}, ctx);
+    expect(ctx.estado.pidioDatos).toBe(false);
+    expect(r.esError).toBe(false);
+    expect(r.contenido).toContain('El contacto ya está guardado');
+  });
+
+  it('con solo correo guardado tampoco pide', async () => {
+    const ctx = await crearContexto();
+    ctx.conv.visitorEmail = 'ana@example.com';
+    await ejecutarHerramienta('pedir_datos', {}, ctx);
+    expect(ctx.estado.pidioDatos).toBe(false);
+  });
+
+  it('con el aviso ya mostrado: no marca y manda a pedir solo lo que falta', async () => {
+    const ctx = await crearContexto();
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'assistant', content: `Datos. ${AVISO_AUTORIZACION}` });
+    nuevoTurno(ctx);
+    const r = await ejecutarHerramienta('pedir_datos', {}, ctx);
+    expect(ctx.estado.pidioDatos).toBe(false);
+    expect(r.contenido).toContain('el visitante ya vio el aviso');
+    expect(r.contenido).toContain('aunque falte el otro dato');
+    expect(r.contenido).toContain('pida solo ese');
+  });
+
+  it('con consentAt ya guardado: no marca', async () => {
+    const ctx = await crearContexto();
+    ctx.conv.consentAt = '2026-12-13T15:00:00.000Z';
+    await ejecutarHerramienta('pedir_datos', {}, ctx);
+    expect(ctx.estado.pidioDatos).toBe(false);
+  });
+
+  it('una entrada no válida sigue siendo error y no marca', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('pedir_datos', { x: 1 }, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.estado.pidioDatos).toBe(false);
+  });
+});
+
+describe('guardar_contacto: cierre', () => {
+  it('el resultado de un guardado correcto manda despedirse sin preguntas', async () => {
+    const ctx = await crearContexto();
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'assistant', content: `Datos. ${AVISO_AUTORIZACION}` });
+    nuevoTurno(ctx);
+    await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', correo: 'ana@example.com' }, ctx);
+    expect(r.esError).toBe(false);
+    expect(r.contenido).toContain('sin ninguna pregunta');
   });
 });

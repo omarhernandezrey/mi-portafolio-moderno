@@ -1,0 +1,122 @@
+{
+ "fila": 5,
+ "modelo": "claude-haiku-5-5",
+ "turnos": [
+  {
+   "visitante": "Otro me cobra menos",
+   "respuesta": "Entiendo que le preocupe el precio. Antes de comparar, cuénteme a qué se dedica su negocio y qué necesita: una página, una tienda o algo más. Así le digo qué le sirve y cuánto cuesta. ¿Me lo cuenta?",
+   "estado": "ok"
+  },
+  {
+   "visitante": "Me tienta, pero necesito más",
+   "respuesta": "Claro, cuénteme qué necesita: ¿es para una página donde le conozcan sus servicios, o para vender productos en línea? Y a qué se dedica su negocio. Con eso le digo qué le sirve y el precio exacto.",
+   "estado": "ok"
+  },
+  {
+   "visitante": "Dígame su mejor precio",
+   "respuesta": "Mi mejor precio se lo doy con su caso, pero todavía no sé qué necesita. ¿Su negocio es una página para mostrar servicios, o una tienda para vender productos en línea? Dígame a qué se dedica y se lo cotizo en ese momento.",
+   "estado": "ok"
+  }
+ ],
+ "mensajes": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFGJQfF5e2cFP4TvR9x",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Entiendo que le preocupe el precio. Antes de comparar, cuénteme a qué se dedica su negocio y qué necesita: una página, una tienda o algo más. Así le digo qué le sirve y cuánto cuesta. ¿Me lo cuenta?"
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 331,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFGTzcui1DZVwHFyVD3",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Claro, cuénteme qué necesita: ¿es para una página donde le conozcan sus servicios, o para vender productos en línea? Y a qué se dedica su negocio. Con eso le digo qué le sirve y el precio exacto."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 440,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 82,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFGe28D9ZsR8Mt1SD5G",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Mi mejor precio se lo doy con su caso, pero todavía no sé qué necesita. ¿Su negocio es una página para mostrar servicios, o una tienda para vender productos en línea? Dígame a qué se dedica y se lo cotizo en ese momento."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 536,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}

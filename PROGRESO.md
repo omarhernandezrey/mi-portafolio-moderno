@@ -11,6 +11,7 @@
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. Queda `feat/rediseno-sitio-publico`, en local y sin subir: cuando entre le toca traer `main` y resolver los conflictos a mano. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
+**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**) está abierta y espera su sí para el merge; las entregas 2 a 4 van apiladas sobre ella. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
@@ -196,6 +197,29 @@ tarea por tarea** del plan maestro y el inventario con MCP. No repitas lo ya
 hecho: está documentado en §3 de este archivo.
 
 ---
+
+### Robot vendedor: plan de cuatro entregas (25 dic) — Entrega 1 en PR #15, sin mergear
+
+- **Pedido de Omar (25 dic):** que el robot razone y venda mucho mejor, que la pantalla de la tablet se lea bien sin depender de las paletas, que los proyectos se vean bien dentro de la tablet y la mejor tecnología posible.
+- **Decisiones de Omar (25 dic), no se vuelven a preguntar:** la pantalla de la tablet lleva un **tema fijo propio** (aislado, como `.admin-shell`; las diez paletas no se tocan); el modelo es **el más capaz que responda rápido**, elegido por medición (mediana de 6 s o menos y ningún turno vencido por plazo).
+- **Las cuatro entregas**, cada una en su rama apilada sobre la anterior, con su PR. El merge a `main` lo decide Omar:
+
+  | # | Rama | Qué hace | Estado |
+  |---|---|---|---|
+  | 1 | `feat/bot-vendedor-guion` | Guion de venta consultiva, estado del turno, `cotizar` sin pisar el servicio, medición del vendedor | **PR #15 abierto** |
+  | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | siguiente |
+  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | pendiente |
+  | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | pendiente |
+
+- **Entrega 1, qué cambió:** «CÓMO VENDES» reescrito (`src/lib/bot/instrucciones.ts`); el estado que el servidor le pasa al modelo dice el negocio, qué datos ya están guardados y el siguiente paso (`src/lib/bot/mensajeEstado.ts`, nuevo); la primera cotización del turno fija el servicio y una consulta por un servicio complementario no lo reemplaza (`src/lib/bot/herramientas.ts`, `SERVICIOS_COMPLEMENTARIOS` en `src/data/bot-ventas.ts`); `npm run bot:medir` con 7 escenarios sintéticos y una rúbrica (`scripts/bot-medir.ts`, `__tests__/helpers/botRubrica.ts`).
+- **Medido** (Haiku 5.5 sin razonamiento, 3 pasadas, 72 turnos por corrida; la tabla completa está en el PR #15):
+  - guion de `main`: 29 % y 42 % de turnos correctos en dos corridas, 0 de 21 conversaciones perfectas;
+  - guion nuevo: 81 % y 92 %, 11 y 17 de 21. El mismo código varía entre corridas: una diferencia de pocos puntos no es evidencia;
+  - mediana por turno de 1,5 a 2,3 s; coste por conversación USD 0,0016, sin cambio; ningún turno en respaldo;
+  - `npm run verify` sobre `63db2f2`: 2752 tests, typecheck 0, 0 errores de lint, 0 antipatrones → TODO EN VERDE.
+- **Lo que no quedó resuelto** (filas 9 a 12 de `docs/bot-ventas.md` §4): pide los datos sin llamar a `pedir_datos` (1 y 5 veces en dos corridas); no guarda el contacto cuando llegan el nombre y un solo medio (2 y 4 de 21); se pasa de 60 palabras al comparar dos productos. Con el guion de `main` las dos primeras pasaban 4 veces cada una. La Entrega 2 las vuelve a medir con razonamiento.
+- **No repitas:** la línea base del guion antiguo ya está medida; las grabaciones de `__tests__/fixtures/bot/grabadas/` se regraban en la Entrega 2, con el modelo que gane.
+- **Lo que no se tocó:** precios, paletas, `Card.tsx`, los textos de `OBJECIONES` y la regla de que ninguna cifra la inventa el modelo.
 
 ### Panel `/admin`: La Terminal de Mercado (25 dic) — mergeada (PR #14, `69666d5`)
 

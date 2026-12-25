@@ -412,3 +412,83 @@ describe('regalo: si se concede, el visitante lo ve', () => {
     expect((await correr()).texto).toBe('Entiendo. La página vale lo que incluye.');
   });
 });
+
+describe('ejecutarTurno: conversación de varios turnos', () => {
+  /** Un turno completo: guarda lo que escribe el visitante, corre y guarda la respuesta (como la ruta). */
+  async function turno(ctx: Awaited<ReturnType<typeof crearContexto>>, guion: Parameters<typeof crearClienteFalso>[0], usuario: string) {
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: usuario });
+    const cliente = crearClienteFalso(guion);
+    const r = await ejecutarTurno(
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => ultimosSinteticos(), ahora: ctx.ahora },
+      ctx.conv,
+    );
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'assistant', content: r.texto });
+    return { r, cliente };
+  }
+  const cot = (servicio: string, id: string) => herramienta('cotizar', { servicio, moneda: 'COP' }, id);
+  const conAvisoMostrado = async () => {
+    const ctx = await crearContexto();
+    await turno(ctx, [herramienta('pedir_datos', {}), texto('¿Me da su nombre, celular y correo para la muestra?')], 'Quiero la tienda');
+    return ctx;
+  };
+
+  it('compara y luego elige otra: el servicio, el aviso y el lead siguen al visitante', async () => {
+    const ctx = await crearContexto();
+    await turno(
+      ctx,
+      [
+        {
+          bloques: [
+            { type: 'tool_use', id: 'a', name: 'cotizar', input: { servicio: 'landing', moneda: 'COP' } },
+            { type: 'tool_use', id: 'b', name: 'cotizar', input: { servicio: 'ecommerce', moneda: 'COP' } },
+          ],
+        },
+        texto('Le recomiendo la página; la tienda es la otra opción.'),
+      ],
+      'Compárame página y tienda',
+    );
+    expect(ctx.conv.quotedService).toBe('landing');
+
+    await turno(ctx, [cot('ecommerce', 'c'), texto('Entonces la tienda. ¿Cuántos productos?')], 'Mejor la tienda');
+    expect(ctx.conv.quotedService).toBe('ecommerce');
+
+    const pedido = await turno(ctx, [herramienta('pedir_datos', {}), texto('¿Me da su nombre, celular y correo?')], 'Sí, la tienda');
+    expect(pedido.r.texto).toContain(AVISO_AUTORIZACION);
+
+    await turno(
+      ctx,
+      [herramienta('guardar_contacto', { nombre: 'Ana Pérez', correo: 'ana@example.com' }), texto('Listo, Omar le escribe pronto.')],
+      'Ana Pérez, ana@example.com',
+    );
+    expect(ctx.repo.leads).toHaveLength(1);
+    expect(ctx.repo.leads[0].servicio).toBe('Tienda con carrito y pagos');
+  });
+
+  it('el estado que recibe el modelo en el turno 2 dice lo cotizado y el siguiente paso', async () => {
+    const ctx = await crearContexto();
+    await turno(ctx, [cot('ecommerce', 'a'), texto('La tienda sale como indica la cotización.')], 'Quiero una tienda');
+    const { cliente } = await turno(ctx, [texto('Claro.')], '¿Qué incluye?');
+    const estado = String(cliente.llamadas[0].messages.find((m) => m.role === 'system')?.content);
+    expect(estado).toContain('Cotizado: Tienda con carrito y pagos');
+    expect(estado).toContain('Siguiente paso:');
+  });
+
+  it('corregir un solo dato no repite el aviso', async () => {
+    const ctx = await conAvisoMostrado();
+    const { r } = await turno(
+      ctx,
+      [herramienta('guardar_contacto', { nombre: 'Ana Pérez', celular: '123' }), texto('¿Me confirma su celular?')],
+      'Ana Pérez, 123',
+    );
+    expect(r.estado).toBe('ok');
+    expect(r.texto).toBe('¿Me confirma su celular?');
+    expect(r.texto).not.toContain(AVISO_AUTORIZACION);
+  });
+
+  it('pedir_datos dos veces: la segunda no repite el aviso', async () => {
+    const ctx = await conAvisoMostrado();
+    const { r } = await turno(ctx, [herramienta('pedir_datos', {}), texto('¿Me confirma su celular?')], 'Ana Pérez');
+    expect(r.estado).toBe('ok');
+    expect(r.texto).not.toContain(AVISO_AUTORIZACION);
+  });
+});
