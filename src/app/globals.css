@@ -814,6 +814,14 @@ body {
   letter-spacing: -0.04em;
 }
 
+/* Un indicador cuyo valor es texto («TypeScript», «Sin datos») no se disfraza
+   de dato: vuelve a la sans, sin el cierre de palabras de la mono. */
+.admin-shell :is(.text-metric, .text-metric-sm)[data-texto] {
+  font-family: var(--main-font-family);
+  letter-spacing: -0.02em;
+  word-spacing: normal;
+}
+
 html.admin-menu-open,
 body.admin-menu-open {
   overflow: hidden !important;

@@ -141,13 +141,13 @@ describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
     expect(screen.queryByText('Aún sin panel de métricas')).not.toBeInTheDocument();
 
     // 3 días con actividad combinada (15, 10 y 16 de noviembre) → racha actual de 1 (hoy, el 16).
-    expect(screen.getByText('COMMITS, ÚLTIMOS 30 DÍAS')).toBeInTheDocument();
-    const tarjetaCommits = screen.getByText('COMMITS, ÚLTIMOS 30 DÍAS').closest('article') as HTMLElement;
+    expect(screen.getByText('Commits, últimos 30 días')).toBeInTheDocument();
+    const tarjetaCommits = screen.getByText('Commits, últimos 30 días').closest('article') as HTMLElement;
     expect(within(tarjetaCommits).getByText('7')).toBeInTheDocument(); // 4 + 2 + 1
     expect(screen.queryByTestId('actividad-cifra')).toBeNull(); // la cifra vive solo en la tarjeta KPI
     expect(screen.queryByText('En vivo')).toBeNull(); // los datos se capturan a diario: no se rotulan «en vivo»
-    expect(screen.getByText('REPOSITORIOS ACTIVOS')).toBeInTheDocument();
-    expect(screen.getByText('LENGUAJE PRINCIPAL')).toBeInTheDocument();
+    expect(screen.getByText('Repositorios activos')).toBeInTheDocument();
+    expect(screen.getByText('Lenguaje principal')).toBeInTheDocument();
     expect(screen.getAllByText('TypeScript').length).toBeGreaterThan(0); // aparece en el KPI y en la gráfica de lenguajes
 
     expect(screen.getByText('Actividad diaria')).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('PortafolioDashboardPage — KPI y gráficas (T-14)', () => {
     const jsx = await PortafolioDashboardPage();
     render(jsx);
 
-    const tarjetaLenguaje = screen.getByText('LENGUAJE PRINCIPAL').closest('article') as HTMLElement;
+    const tarjetaLenguaje = screen.getByText('Lenguaje principal').closest('article') as HTMLElement;
     expect(within(tarjetaLenguaje).getByText('Sin datos')).toBeInTheDocument();
   });
 });
@@ -191,7 +191,7 @@ describe('PortafolioDashboardPage — 5.º KPI y franja de Negocio (T-27)', () =
     const jsx = await PortafolioDashboardPage();
     render(jsx);
 
-    const tarjeta = screen.getByText('LEADS DESDE EL SITIO ESTE MES').closest('article') as HTMLElement;
+    const tarjeta = screen.getByText('Leads desde el sitio este mes').closest('article') as HTMLElement;
     expect(within(tarjeta).getByText('10')).toBeInTheDocument();
     expect(within(tarjeta).getByText('+150 %')).toBeInTheDocument();
   });
@@ -207,7 +207,7 @@ describe('PortafolioDashboardPage — 5.º KPI y franja de Negocio (T-27)', () =
     const jsx = await PortafolioDashboardPage();
     render(jsx);
 
-    const tarjeta = screen.getByText('LEADS DESDE EL SITIO ESTE MES').closest('article') as HTMLElement;
+    const tarjeta = screen.getByText('Leads desde el sitio este mes').closest('article') as HTMLElement;
     expect(within(tarjeta).getByText('5')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Sin base')).toBeInTheDocument();
   });
@@ -218,7 +218,7 @@ describe('PortafolioDashboardPage — 5.º KPI y franja de Negocio (T-27)', () =
     const jsx = await PortafolioDashboardPage();
     render(jsx);
 
-    const tarjeta = screen.getByText('LEADS DESDE EL SITIO ESTE MES').closest('article') as HTMLElement;
+    const tarjeta = screen.getByText('Leads desde el sitio este mes').closest('article') as HTMLElement;
     expect(within(tarjeta).getByText('—')).toBeInTheDocument();
   });
 

@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { sequentialStep } from '@/lib/charts/palette';
 import type { SerieDiaria } from '@/lib/metrics/github-summary';
 import { GlowFilter } from './trading/GlowFilter';
 import { fechaLarga, idSvg } from './trading/formato';
+import { useAnchoContenedor } from './trading/useAnchoContenedor';
 
 export interface ContributionHeatmapProps {
   data: readonly SerieDiaria[];
 }
 
-const CELDA = 12;
 const HUECO = 3;
-const PASO = CELDA + HUECO;
+/** La celda mide entre 12 y 18 px: crece para llenar el ancho y, si no cabe, el mapa se desplaza. */
+const PASO_MIN = 12 + HUECO;
+const PASO_MAX = 18 + HUECO;
 /** Fracción del máximo a partir de la cual un día recibe el brillo suave. */
 const UMBRAL_BRILLO = 0.75;
 
@@ -32,7 +34,7 @@ interface Celda {
  */
 export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
   const [activa, setActiva] = useState<number | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollRef, anchoCaja] = useAnchoContenedor<HTMLDivElement>(0);
   const idBrillo = idSvg(useId(), 'brillo');
 
   const max = Math.max(1, ...data.map((d) => d.commits));
@@ -64,7 +66,7 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollLeft = el.scrollWidth;
-  }, [semanas]);
+  }, [scrollRef, semanas, anchoCaja]);
 
   if (celdas.length === 0) {
     return (
@@ -77,15 +79,17 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
     );
   }
 
-  const ancho = semanas * PASO;
-  const alto = 7 * PASO;
+  const paso = Math.min(PASO_MAX, Math.max(PASO_MIN, Math.floor(anchoCaja / semanas)));
+  const celda = paso - HUECO;
+  const ancho = semanas * paso;
+  const alto = 7 * paso;
   const hoy = celdas[celdas.length - 1];
   const seleccionada = activa !== null ? celdas[activa] : null;
   const indiceHoy = celdas.length - 1;
 
   function indiceDesdePunto(clientX: number, clientY: number, rect: DOMRect): number | null {
-    const c = Math.floor((clientX - rect.left) / PASO);
-    const fila = Math.floor((clientY - rect.top) / PASO);
+    const c = Math.floor((clientX - rect.left) / paso);
+    const fila = Math.floor((clientY - rect.top) / paso);
     const i = celdas.findIndex((x) => x.col === c && x.fila === fila);
     return i >= 0 ? i : null;
   }
@@ -114,10 +118,10 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
       key={c.fecha}
       data-dia={c.fecha}
       data-commits={c.commits}
-      x={c.col * PASO}
-      y={c.fila * PASO}
-      width={CELDA}
-      height={CELDA}
+      x={c.col * paso}
+      y={c.fila * paso}
+      width={celda}
+      height={celda}
       rx={3.5}
       fill={c.commits > 0 ? sequentialStep(c.commits / max) : 'var(--chart-grid)'}
       opacity={seleccionada && seleccionada.fecha !== c.fecha ? 0.7 : 1}
@@ -155,19 +159,19 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
             </g>
             <g data-hoy={hoy.fecha}>
               <rect
-                x={hoy.col * PASO - 2}
-                y={hoy.fila * PASO - 2}
-                width={CELDA + 4}
-                height={CELDA + 4}
+                x={hoy.col * paso - 2}
+                y={hoy.fila * paso - 2}
+                width={celda + 4}
+                height={celda + 4}
                 rx={5}
                 fill="var(--chart-1)"
                 opacity={0.3}
               />
               <rect
-                x={hoy.col * PASO - 1}
-                y={hoy.fila * PASO - 1}
-                width={CELDA + 2}
-                height={CELDA + 2}
+                x={hoy.col * paso - 1}
+                y={hoy.fila * paso - 1}
+                width={celda + 2}
+                height={celda + 2}
                 rx={4.5}
                 fill="none"
                 stroke="var(--chart-1)"
@@ -176,10 +180,10 @@ export function ContributionHeatmap({ data }: ContributionHeatmapProps) {
             </g>
             {seleccionada && (
               <rect
-                x={seleccionada.col * PASO - 1}
-                y={seleccionada.fila * PASO - 1}
-                width={CELDA + 2}
-                height={CELDA + 2}
+                x={seleccionada.col * paso - 1}
+                y={seleccionada.fila * paso - 1}
+                width={celda + 2}
+                height={celda + 2}
                 rx={4.5}
                 fill="none"
                 stroke="var(--admin-ink)"

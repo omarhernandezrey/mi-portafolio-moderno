@@ -68,4 +68,12 @@ describe('StatCard (estilo tablero)', () => {
     render(<StatCard title="x" value="1" />);
     expect(screen.queryByText('En vivo')).toBeNull();
   });
+
+  it('un valor que es texto, no cifra, se marca para salir en la sans (la mono es para datos)', () => {
+    const texto = render(<StatCard title="Lenguaje principal" value="TypeScript" />);
+    expect(texto.getByText('TypeScript')).toHaveAttribute('data-texto');
+    texto.unmount();
+    const cifra = render(<StatCard title="Commits" value="202" />);
+    expect(cifra.container.querySelector('[data-texto]')).toBeNull();
+  });
 });

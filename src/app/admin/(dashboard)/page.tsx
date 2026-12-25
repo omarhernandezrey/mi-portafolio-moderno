@@ -1,20 +1,20 @@
 import React from 'react';
-import Link from 'next/link';
-import { Activity, AlertTriangle, Briefcase, CalendarDays, ChevronRight, Flame, FolderKanban, Gauge, GitCommit, LayoutGrid, Users } from 'lucide-react';
-import { PageHeader, EmptyState, ErrorState, StatCard } from '@/components/admin/ui';
+import { Activity, Briefcase, CalendarDays, FolderKanban, Gauge, GraduationCap, LayoutGrid } from 'lucide-react';
+import { PageHeader, EmptyState, ErrorState } from '@/components/admin/ui';
 import AdminCard from '@/components/admin/ui/AdminCard';
 import { AdminButtonLink } from '@/components/admin/ui/AdminButton';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { hoyEnBogota } from '@/lib/github';
 import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
-import { direccionDeVariacion, formatearVariacion } from '@/lib/metrics/series';
 import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-query';
 import { FUENTES_DEL_SITIO, bogotaStartOfMonth, calcularVariacionMensual } from '@/lib/admin/alcanceDelSitio';
-import { ActividadTradingChart } from '@/components/admin/metrics/ActividadTradingChart';
-import { VelasSemanalesChart } from '@/components/admin/metrics/VelasSemanalesChart';
-import { ContributionHeatmap } from '@/components/admin/metrics/ContributionHeatmap';
-import { LanguagesBarChart } from '@/components/admin/metrics/LanguagesBarChart';
-import { RepoCommitsBarChart } from '@/components/admin/metrics/RepoCommitsBarChart';
+import {
+  AccesosPortafolio,
+  TableroPortafolio,
+  type AlcanceDelSitio,
+  type ModuloDelPortafolio,
+  type SenalesDeNegocio,
+} from '@/components/admin/portfolio/TableroPortafolio';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +55,7 @@ async function contarLeads(desde: Date, hasta?: Date): Promise<number | null> {
  * este mes, comparado con el anterior. `leadsDelta === null` cuando el mes
  * anterior no tiene base para comparar (no se inventa un porcentaje).
  */
-async function obtenerAlcanceDelSitio(): Promise<{ esteMes: number; delta: number | null } | null> {
+async function obtenerAlcanceDelSitio(): Promise<AlcanceDelSitio | null> {
   const inicioMesActual = bogotaStartOfMonth(0);
   const inicioMesAnterior = bogotaStartOfMonth(1);
   const [esteMes, mesAnterior] = await Promise.all([
@@ -71,7 +71,7 @@ async function obtenerAlcanceDelSitio(): Promise<{ esteMes: number; delta: numbe
  * de portafolio solo necesita decir «hay algo pendiente», no reconstruir el
  * resumen completo de `negocio/page.tsx` (eso sigue siendo su propia vista).
  */
-async function obtenerSenalesDeNegocio(): Promise<{ leadsNuevos: number; ticketsUrgentes: number } | null> {
+async function obtenerSenalesDeNegocio(): Promise<SenalesDeNegocio | null> {
   const inicioMes = bogotaStartOfMonth(0);
   const [{ count: leadsNuevos, error: errorLeads }, { count: ticketsUrgentes, error: errorTickets }] =
     await Promise.all([
@@ -92,24 +92,46 @@ async function obtenerSenalesDeNegocio(): Promise<{ leadsNuevos: number; tickets
   return { leadsNuevos: leadsNuevos ?? 0, ticketsUrgentes: ticketsUrgentes ?? 0 };
 }
 
-const DIRECCION_STAT = { sube: 'up', baja: 'down', igual: 'neutral', sinBase: 'neutral' } as const;
-
-/** Variación para el chip de un KPI; `undefined` si no hay base (no se inventa un porcentaje). */
-function variacionParaKpi(variacion: number | null): { value: string; direction: 'up' | 'down' | 'neutral' } | undefined {
-  if (variacion === null) return undefined;
-  return { value: formatearVariacion(variacion, 'es-CO'), direction: DIRECCION_STAT[direccionDeVariacion(variacion)] };
-}
-
 /**
- * Módulos de contenido que ya tienen su propia pantalla de edición
- * (T-09 en adelante). Cada uno se lista aquí con su tabla real, no con una
- * cifra inventada; el resto del contenido sigue en el `EmptyState` de abajo
- * hasta que tenga su propia tarea.
+ * Módulos de contenido con pantalla de edición propia. Los que tienen `tabla`
+ * muestran su conteo real; los demás solo dicen qué se gestiona ahí (una
+ * pantalla con varias tablas no se resume en una cifra inventada).
  */
-const MODULOS_LISTOS = [
-  { tabla: 'portfolio_projects', soloPublicados: true, icon: FolderKanban, nombre: 'Proyectos', nombrePlural: 'proyectos', href: '/admin/proyectos', accion: 'Gestionar proyectos' },
-  { tabla: 'portfolio_skills', soloPublicados: false, icon: Gauge, nombre: 'Skills', nombrePlural: 'skills', href: '/admin/skills', accion: 'Gestionar skills' },
+const MODULOS_CON_CONTEO = [
+  {
+    tabla: 'portfolio_projects',
+    soloPublicados: true,
+    icono: FolderKanban,
+    nombre: 'Proyectos',
+    unidad: ['proyecto', 'proyectos'],
+    href: '/admin/proyectos',
+    detalle: 'Crea, edita, publica y reordena los proyectos del sitio.',
+  },
+  {
+    tabla: 'portfolio_skills',
+    soloPublicados: false,
+    icono: Gauge,
+    nombre: 'Skills',
+    unidad: ['skill', 'skills'],
+    href: '/admin/skills',
+    detalle: 'Crea, edita, publica y reordena las skills.',
+  },
 ] as const;
+
+const MODULOS_SIN_CONTEO: readonly ModuloDelPortafolio[] = [
+  {
+    icono: GraduationCap,
+    nombre: 'Educación',
+    href: '/admin/educacion',
+    detalle: 'Categorías de formación, cursos e insignias destacadas.',
+  },
+  {
+    icono: LayoutGrid,
+    nombre: 'Contenido',
+    href: '/admin/contenido',
+    detalle: 'Servicios, tecnologías, timeline e intereses del perfil.',
+  },
+];
 
 export default async function PortafolioDashboardPage() {
   const currentDate = new Date().toLocaleDateString('es-CO', {
@@ -120,7 +142,7 @@ export default async function PortafolioDashboardPage() {
     timeZone: 'America/Bogota',
   });
   const [conteos, filasMetricas, alcanceDelSitio, senalesDeNegocio] = await Promise.all([
-    Promise.all(MODULOS_LISTOS.map((m) => contarFilas(m.tabla, m.soloPublicados))),
+    Promise.all(MODULOS_CON_CONTEO.map((m) => contarFilas(m.tabla, m.soloPublicados))),
     obtenerUltimasMetricasPorRepo(supabaseServer),
     obtenerAlcanceDelSitio(),
     obtenerSenalesDeNegocio(),
@@ -129,7 +151,6 @@ export default async function PortafolioDashboardPage() {
   const errorMetricas = filasMetricas === null;
   const resumen = filasMetricas ? calcularResumenDePortafolio(filasMetricas, hoyEnBogota()) : null;
   const hayMetricas = resumen !== null && resumen.totalRepos > 0;
-  const sparklineActividad = resumen?.actividadReciente.slice(-14).map((d) => d.commits);
 
   const [totalProyectos, totalSkills] = conteos;
   const descripcionAlcance =
@@ -137,118 +158,40 @@ export default async function PortafolioDashboardPage() {
       ? `${totalProyectos} ${totalProyectos === 1 ? 'proyecto' : 'proyectos'} · ${totalSkills} skills publicados`
       : null;
 
+  const modulos: ModuloDelPortafolio[] = [
+    ...MODULOS_CON_CONTEO.map((m, i) => ({
+      nombre: m.nombre,
+      href: m.href,
+      icono: m.icono,
+      detalle: m.detalle,
+      total: conteos[i],
+      unidad: m.unidad,
+    })),
+    ...MODULOS_SIN_CONTEO,
+  ];
+
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Portafolio"
         title="Resumen"
         description={
           <span className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
             <span className="inline-flex items-center gap-2">
-              <CalendarDays size={14} className="text-primary" />
+              <CalendarDays size={16} aria-hidden="true" className="shrink-0 text-text-muted" />
               {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
             </span>
-            {descripcionAlcance && (
-              <span className="text-text-muted/70">· {descripcionAlcance}</span>
-            )}
+            {descripcionAlcance && <span>· {descripcionAlcance}</span>}
           </span>
         }
         actions={
-          <AdminButtonLink
-            href="/admin/negocio"
-            variant="primary"
-            size="sm"
-            icon={<Briefcase size={15} />}
-          >
+          <AdminButtonLink href="/admin/negocio" variant="primary" size="sm" icon={<Briefcase size={18} className="shrink-0" />}>
             Ir a Negocio
           </AdminButtonLink>
         }
       />
 
       {hayMetricas ? (
-        <div className="space-y-5 lg:space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              className="sm:col-span-2"
-              size="featured"
-              title="COMMITS, ÚLTIMOS 30 DÍAS"
-              value={String(resumen.commitsUltimos30Dias)}
-              icon={<GitCommit size={18} />}
-              color="primary"
-              trend={variacionParaKpi(resumen.variacionCommits30Dias)}
-              description={
-                resumen.variacionCommits30Dias === null
-                  ? 'Sin actividad en los 30 días anteriores para comparar.'
-                  : 'Comparado con los 30 días anteriores.'
-              }
-              sparkline={sparklineActividad}
-            />
-            <StatCard
-              title="RACHA ACTUAL"
-              value={`${resumen.rachaActual} ${resumen.rachaActual === 1 ? 'día' : 'días'}`}
-              icon={<Flame size={18} />}
-              color="neutral"
-              description={`Racha máxima registrada: ${resumen.rachaMaxima} ${resumen.rachaMaxima === 1 ? 'día' : 'días'}.`}
-            />
-            <StatCard
-              title="REPOSITORIOS ACTIVOS"
-              value={String(resumen.reposActivos)}
-              icon={<FolderKanban size={18} />}
-              color="neutral"
-              description={`De ${resumen.totalRepos} ${resumen.totalRepos === 1 ? 'repositorio capturado' : 'repositorios capturados'} en total.`}
-            />
-            <StatCard
-              className="sm:col-span-2"
-              title="LENGUAJE PRINCIPAL"
-              value={resumen.lenguajePrincipal?.lenguaje ?? 'Sin datos'}
-              icon={<Gauge size={18} />}
-              color="neutral"
-              description={
-                resumen.lenguajePrincipal
-                  ? `${resumen.lenguajePrincipal.porcentaje.toFixed(1)}% de los bytes agregados.`
-                  : 'El cron guarda bytes por lenguaje desde esta tarea; aparecerá en la próxima corrida.'
-              }
-            />
-            <StatCard
-              className="sm:col-span-2"
-              title="LEADS DESDE EL SITIO ESTE MES"
-              value={alcanceDelSitio ? String(alcanceDelSitio.esteMes) : '—'}
-              icon={<Users size={18} />}
-              color="neutral"
-              trend={
-                !alcanceDelSitio
-                  ? undefined
-                  : alcanceDelSitio.delta === null
-                    ? { value: 'Sin base', direction: 'neutral', label: 'Primer mes con registros' }
-                    : variacionParaKpi(alcanceDelSitio.delta)
-              }
-              description={
-                alcanceDelSitio
-                  ? 'Formulario de contacto y calculadora, comparado con el mes anterior.'
-                  : 'No se pudo calcular este mes; se reintenta en la próxima carga.'
-              }
-            />
-          </div>
-
-          {/* Móvil: gráfica, velas, lenguajes, repos, mapa. Escritorio: repos antes que lenguajes (lg:order). */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <AdminCard padding="normal" className="lg:col-span-2">
-              <ActividadTradingChart data={resumen.actividadReciente} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:col-span-2">
-              <VelasSemanalesChart data={resumen.actividadReciente} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:order-2">
-              <LanguagesBarChart data={resumen.lenguajesOrdenados} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:order-1">
-              <RepoCommitsBarChart data={resumen.commitsPorRepositorio} />
-            </AdminCard>
-            <AdminCard padding="normal" className="lg:order-3 lg:col-span-2">
-              <ContributionHeatmap data={resumen.actividadAnual} />
-            </AdminCard>
-          </div>
-        </div>
+        <TableroPortafolio resumen={resumen} alcance={alcanceDelSitio} />
       ) : (
         <AdminCard padding="normal">
           {errorMetricas ? (
@@ -263,68 +206,7 @@ export default async function PortafolioDashboardPage() {
         </AdminCard>
       )}
 
-      {senalesDeNegocio && (
-        <div className="flex flex-wrap items-center gap-x-7 gap-y-3 rounded-panel border border-admin-line bg-admin-raised/40 px-5 py-4">
-          <p className="font-mono-label text-3xs text-text-muted/60">Mientras tanto en Negocio</p>
-          <Link
-            href="/admin/leads"
-            className="group inline-flex min-h-11 items-center gap-2 text-sm font-bold text-admin-ink transition-colors hover:text-primary"
-          >
-            <span className="tabular-nums text-admin-ink">{senalesDeNegocio.leadsNuevos}</span>
-            {senalesDeNegocio.leadsNuevos === 1 ? 'lead nuevo este mes' : 'leads nuevos este mes'}
-            <ChevronRight size={14} className="text-text-muted/50 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <span className="hidden h-4 w-px bg-admin-line sm:block" />
-          <Link
-            href="/admin/tickets"
-            className="group inline-flex min-h-11 items-center gap-2 text-sm font-bold text-admin-ink transition-colors hover:text-admin-warning"
-          >
-            {senalesDeNegocio.ticketsUrgentes > 0 && (
-              <AlertTriangle size={14} className="text-admin-warning" />
-            )}
-            <span
-              className={`tabular-nums ${senalesDeNegocio.ticketsUrgentes > 0 ? 'text-admin-warning' : 'text-admin-ink'}`}
-            >
-              {senalesDeNegocio.ticketsUrgentes}
-            </span>
-            {senalesDeNegocio.ticketsUrgentes === 1 ? 'ticket urgente' : 'tickets urgentes'}
-            <ChevronRight size={14} className="text-text-muted/50 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {MODULOS_LISTOS.map((modulo, i) => {
-          const total = conteos[i];
-          const Icon = modulo.icon;
-          return (
-            <AdminCard key={modulo.tabla} padding="normal" className="flex flex-col justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <Icon size={20} className="mt-0.5 shrink-0 text-text-muted/50" />
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-admin-ink">{modulo.nombre}</p>
-                  <p className="mt-1 text-xs font-medium leading-relaxed text-text-muted">
-                    {total === null
-                      ? `Crea, edita, publica y reordena ${modulo.nombrePlural} desde aquí.`
-                      : `${total} ${modulo.nombrePlural}: crea, edita, publica y reordena.`}
-                  </p>
-                </div>
-              </div>
-              <AdminButtonLink href={modulo.href} size="sm" className="self-start">
-                {modulo.accion}
-              </AdminButtonLink>
-            </AdminCard>
-          );
-        })}
-
-        <AdminCard padding="normal">
-          <EmptyState
-            icon={<LayoutGrid size={22} />}
-            title="El resto del contenido aún no se edita desde aquí"
-            description="Educación, servicios y tecnologías se irán sumando a esta área con el mismo patrón que ya usan proyectos y skills."
-          />
-        </AdminCard>
-      </div>
+      <AccesosPortafolio modulos={modulos} senales={senalesDeNegocio} />
     </div>
   );
 }

@@ -68,8 +68,11 @@ function Cifra({ value, className }: { value: string; className: string }) {
   const cantidad = conUnidad?.cantidad ?? value;
   const partes = partirEntero(cantidad);
   const contada = useCuentaHasta(partes?.numero ?? 0);
+  // «TypeScript» o «Sin datos» no son cifras: la monoespaciada es para datos,
+  // así que el valor de texto se marca y `globals.css` lo devuelve a la sans.
+  const esTexto = !/\d/.test(cantidad);
   return (
-    <p className={className}>
+    <p className={className} data-texto={esTexto ? '' : undefined}>
       {partes ? `${Math.round(contada)}${partes.sufijo}` : cantidad}
       {conUnidad && (
         <>

@@ -1,18 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { clientEnv } from '@/config/env';
-import { Flame, FolderGit2, GitCommit, Plus, Users } from 'lucide-react';
+import { FolderKanban, Gauge, GraduationCap, LayoutGrid, Plus } from 'lucide-react';
 import AdminClientWrapper from '@/components/admin/AdminClientWrapper';
 import AdminFrame from '@/components/admin/AdminFrame';
-import { AdminButton, AdminCard, KpiStrip, PageHeader, StatCard } from '@/components/admin/ui';
+import { AdminButton, PageHeader } from '@/components/admin/ui';
+import { AccesosPortafolio, TableroPortafolio } from '@/components/admin/portfolio/TableroPortafolio';
 import { Muestrario } from './Muestrario';
-import { ActividadTradingChart } from '@/components/admin/metrics/ActividadTradingChart';
-import { VelasSemanalesChart } from '@/components/admin/metrics/VelasSemanalesChart';
-import { ContributionHeatmap } from '@/components/admin/metrics/ContributionHeatmap';
-import { LanguagesBarChart } from '@/components/admin/metrics/LanguagesBarChart';
-import { RepoCommitsBarChart } from '@/components/admin/metrics/RepoCommitsBarChart';
-import { formatearVariacion, sumarCommits } from '@/lib/metrics/series';
-import type { LenguajeAgregado, SerieDiaria } from '@/lib/metrics/github-summary';
+import { sumarCommits } from '@/lib/metrics/series';
+import type { LenguajeAgregado, ResumenDePortafolio, SerieDiaria } from '@/lib/metrics/github-summary';
 
 // Laboratorio SOLO de desarrollo: muestra las gráficas del panel con datos de
 // PRUEBA para poder revisarlas sin sesión de administrador. En producción 404.
@@ -40,62 +36,54 @@ export default function AdminLabPage() {
   const reciente = anual.slice(-90);
   const ult30 = sumarCommits(reciente, 30);
   const ant30 = sumarCommits(reciente.slice(0, 60), 30);
-  const variacion = ant30 > 0 ? ((ult30 - ant30) / ant30) * 100 : null;
+
+  // Mismo contrato que la portada real, con valores de PRUEBA.
+  const resumen: ResumenDePortafolio = {
+    totalRepos: 12,
+    reposActivos: 4,
+    commitsUltimos30Dias: ult30,
+    variacionCommits30Dias: ant30 > 0 ? ((ult30 - ant30) / ant30) * 100 : null,
+    rachaActual: 6,
+    rachaMaxima: 21,
+    lenguajePrincipal: LENGUAJES[0],
+    lenguajesOrdenados: LENGUAJES,
+    actividadReciente: reciente,
+    actividadAnual: anual,
+    commitsPorRepositorio: [
+      { repo: 'prueba/portafolio', commits: 41 },
+      { repo: 'prueba/robot-tablet', commits: 23 },
+      { repo: 'prueba/api-leads', commits: 12 },
+      { repo: 'prueba/scripts', commits: 5 },
+    ],
+  };
 
   return (
     <div className="admin-root contents">
       <AdminClientWrapper>
         <AdminFrame role="owner" email="prueba@ejemplo.test">
-          <div className="space-y-6">
+          <div className="space-y-4 lg:space-y-5">
             <p className="rounded-field border border-dashed border-admin-line px-3 py-2 text-xs font-semibold text-admin-ink">
               Laboratorio de desarrollo: todos los datos de esta página son de PRUEBA, no son métricas reales.
             </p>
             <PageHeader
               title="Laboratorio del panel"
-              description="Banco de pruebas del lenguaje visual: armazón, indicadores, gráficas y primitivos con datos de prueba."
+              description="Banco de pruebas del lenguaje visual: la portada con datos de prueba y, debajo, los primitivos."
               actions={
                 <AdminButton variant="primary" icon={<Plus size={18} className="shrink-0" />}>
                   Acción principal
                 </AdminButton>
               }
             />
-            <KpiStrip label="Indicadores de prueba" columns={4}>
-              <StatCard
-                title="Commits, 30 días (PRUEBA)"
-                value={String(ult30)}
-                icon={<GitCommit size={16} />}
-                trend={variacion === null ? undefined : { value: formatearVariacion(variacion, 'es-CO'), direction: variacion >= 0 ? 'up' : 'down' }}
-                description="Frente a los 30 días anteriores."
-                sparkline={reciente.slice(-14).map((d) => d.commits)}
-              />
-              <StatCard title="Racha actual (PRUEBA)" value="6 días" icon={<Flame size={16} />} color="neutral" description="Máxima registrada: 21 días." />
-              <StatCard title="Repositorios activos (PRUEBA)" value="7" icon={<FolderGit2 size={16} />} color="neutral" description="De 12 capturados en total." />
-              <StatCard title="Leads abiertos (PRUEBA)" value="14" icon={<Users size={16} />} color="warning" description="3 sin respuesta hace más de 48 h." />
-            </KpiStrip>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <AdminCard padding="normal" className="lg:col-span-2">
-                <ActividadTradingChart data={reciente} />
-              </AdminCard>
-              <AdminCard padding="normal" className="lg:col-span-2">
-                <VelasSemanalesChart data={reciente} />
-              </AdminCard>
-              <AdminCard padding="normal" className="lg:order-2">
-                <LanguagesBarChart data={LENGUAJES} />
-              </AdminCard>
-              <AdminCard padding="normal" className="lg:order-1">
-                <RepoCommitsBarChart
-                  data={[
-                    { repo: 'prueba/portafolio', commits: 41 },
-                    { repo: 'prueba/robot-tablet', commits: 23 },
-                    { repo: 'prueba/api-leads', commits: 12 },
-                    { repo: 'prueba/scripts', commits: 5 },
-                  ]}
-                />
-              </AdminCard>
-              <AdminCard padding="normal" className="lg:order-3 lg:col-span-2">
-                <ContributionHeatmap data={anual} />
-              </AdminCard>
-            </div>
+            <TableroPortafolio resumen={resumen} alcance={{ esteMes: 14, delta: 40 }} />
+            <AccesosPortafolio
+              modulos={[
+                { nombre: 'Proyectos', href: '#proyectos', icono: FolderKanban, detalle: 'Crea, edita, publica y reordena los proyectos del sitio.', total: 22, unidad: ['proyecto', 'proyectos'] },
+                { nombre: 'Skills', href: '#skills', icono: Gauge, detalle: 'Crea, edita, publica y reordena las skills.', total: 8, unidad: ['skill', 'skills'] },
+                { nombre: 'Educación', href: '#educacion', icono: GraduationCap, detalle: 'Categorías de formación, cursos e insignias destacadas.' },
+                { nombre: 'Contenido', href: '#contenido', icono: LayoutGrid, detalle: 'Servicios, tecnologías, timeline e intereses del perfil.' },
+              ]}
+              senales={{ leadsNuevos: 14, ticketsUrgentes: 2 }}
+            />
             <Muestrario />
           </div>
         </AdminFrame>
