@@ -20,6 +20,9 @@ import { buildBlogPostingSchema } from '@/lib/seoSchemas';
 
 const BASE_URL = 'https://omarhernandezrey.com';
 
+/** Metadato en mono: 0.75rem, tinta tenue (≥4.5:1 en las diez paletas). */
+const META = 'font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]';
+
 // Tag → service page mapping for internal linking
 const TAG_SERVICE: Record<string, { href: string; label: string }> = {
   'desarrollo web': { href: '/servicios/desarrollo-web/bogota', label: 'Desarrollo Web Profesional' },
@@ -120,7 +123,7 @@ function createHeadingComponent(
           href: `#${id}`,
           'aria-label': isEnglish ? `Link to section: ${text}` : `Enlazar a la sección: ${text}`,
           className:
-            'ml-3 inline-block align-middle font-mono-label text-[0.5em] text-primary-40 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100',
+            "relative ml-3 inline-block align-middle font-mono-label before:absolute before:-inset-3 before:content-[''] text-[0.5em] text-[color:var(--site-ink-faint)] opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100",
         },
         '#',
       ),
@@ -130,12 +133,12 @@ function createHeadingComponent(
 
 function createMdxComponents(isEnglish: boolean) {
   const linkClass =
-    'font-medium text-primary underline decoration-primary-30 underline-offset-4 transition-colors hover:decoration-primary';
+    'font-medium text-[color:var(--site-accent-ink)] underline decoration-[color:var(--site-line-strong)] underline-offset-4 transition-colors hover:decoration-current';
 
   return {
     h1: createHeadingComponent(
       'h2',
-      'mt-14 mb-5 font-display text-3xl font-medium italic leading-tight text-text-main sm:text-[2.1rem]',
+      'mt-14 mb-5 font-display text-3xl font-medium italic leading-tight text-text-main sm:text-[2.1rem] [overflow-wrap:anywhere]',
       isEnglish,
     ),
     h2: createHeadingComponent(
@@ -149,19 +152,19 @@ function createMdxComponents(isEnglish: boolean) {
       isEnglish,
     ),
     p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
-      <p {...props} className="mb-6 text-[15px] leading-[1.85] text-muted-70 sm:text-base" />
+      <p {...props} className="mb-6 text-[1.0625rem] leading-[1.75] text-[color:var(--site-ink-soft)]" />
     ),
     ul: (props: React.HTMLAttributes<HTMLUListElement>) => (
-      <ul {...props} className="mb-6 list-disc space-y-2.5 pl-5 marker:text-primary" />
+      <ul {...props} className="mb-6 list-disc space-y-2.5 pl-5 marker:text-[color:var(--site-accent-ink)]" />
     ),
     ol: (props: React.HTMLAttributes<HTMLOListElement>) => (
-      <ol {...props} className="mb-6 list-decimal space-y-2.5 pl-5 marker:text-primary" />
+      <ol {...props} className="mb-6 list-decimal space-y-2.5 pl-5 marker:text-[color:var(--site-accent-ink)]" />
     ),
     li: (props: React.LiHTMLAttributes<HTMLLIElement>) => (
-      <li {...props} className="pl-1 leading-[1.8] text-muted-70" />
+      <li {...props} className="pl-1 text-[1.0625rem] leading-[1.7] text-[color:var(--site-ink-soft)]" />
     ),
     strong: (props: React.HTMLAttributes<HTMLElement>) => (
-      <strong {...props} className="font-bold text-text-main" />
+      <strong {...props} className="font-semibold text-text-main" />
     ),
     a: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
       const external = href?.startsWith('http');
@@ -189,7 +192,7 @@ function createMdxComponents(isEnglish: boolean) {
       return (
         <code
           {...props}
-          className="rounded-md border border-text-muted/15 bg-card-bg px-1.5 py-0.5 font-mono text-[0.85em] text-primary-80"
+          className="rounded-chip border border-[color:var(--site-line)] bg-card-bg px-1.5 py-0.5 font-mono text-[0.85em] text-text-main [overflow-wrap:anywhere]"
         >
           {children}
         </code>
@@ -198,34 +201,35 @@ function createMdxComponents(isEnglish: boolean) {
     pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
       <pre
         {...props}
-        className="mb-6 overflow-x-auto rounded-2xl border border-text-muted/15 bg-[#070c11] p-5 text-[13px] leading-relaxed text-text-main/80"
+        tabIndex={0}
+        className="mb-6 max-w-full overflow-x-auto rounded-card border border-[color:var(--site-line)] bg-[color:var(--site-surface)] p-5 text-sm leading-relaxed text-text-main"
       />
     ),
     blockquote: (props: React.BlockquoteHTMLAttributes<HTMLQuoteElement>) => (
       <blockquote
         {...props}
-        className="my-10 rounded-r-2xl border-l-2 border-primary bg-primary-7 px-6 py-5 font-display text-xl italic leading-relaxed text-text-main [&>p]:mb-0 [&>p]:text-text-main"
+        className="my-10 border-l border-[color:var(--site-line-strong)] py-1 pl-6 font-display text-xl italic leading-relaxed text-text-main [&>p]:mb-0 [&>p]:text-[1.25rem] [&>p]:leading-relaxed [&>p]:text-text-main"
       />
     ),
     hr: (props: React.HTMLAttributes<HTMLHRElement>) => (
-      <hr {...props} className="my-12 border-text-muted/15" />
+      <hr {...props} className="my-12 border-[color:var(--site-line)]" />
     ),
     table: (props: React.HTMLAttributes<HTMLTableElement>) => (
-      <div className="my-8 overflow-x-auto rounded-2xl border border-text-muted/15">
+      <div className="my-8 max-w-full overflow-x-auto rounded-card border border-[color:var(--site-line)]">
         <table {...props} className="w-full min-w-[560px] border-collapse text-left text-sm" />
       </div>
     ),
     th: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
       <th
         {...props}
-        className="border-b border-text-muted/15 bg-card-bg px-4 py-3 text-xs font-bold text-text-main"
+        className="border-b border-[color:var(--site-line)] bg-card-bg px-4 py-3 text-sm font-semibold text-text-main"
       />
     ),
     td: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
-      <td {...props} className="border-b border-text-muted/10 px-4 py-3 align-top text-sm text-muted-70" />
+      <td {...props} className="border-b border-[color:var(--site-line)] px-4 py-3 align-top text-sm text-[color:var(--site-ink-soft)]" />
     ),
     tr: (props: React.HTMLAttributes<HTMLTableRowElement>) => (
-      <tr {...props} className="transition-colors hover:bg-text-muted/10" />
+      <tr {...props} className="transition-colors hover:bg-card-bg" />
     ),
   };
 }
@@ -395,10 +399,10 @@ export default async function BlogPostPage({
 
   const mdxComponents = createMdxComponents(isEnglish);
   const proseVariables = {
-    '--tw-prose-body': 'var(--muted-color)',
+    '--tw-prose-body': 'var(--site-ink-soft)',
     '--tw-prose-headings': 'var(--text-color)',
     '--tw-prose-lead': 'var(--muted-color)',
-    '--tw-prose-links': 'var(--primary-color)',
+    '--tw-prose-links': 'var(--site-accent-ink)',
     '--tw-prose-bold': 'var(--text-color)',
     '--tw-prose-counters': 'var(--primary-color)',
     '--tw-prose-bullets': 'var(--primary-color)',
@@ -408,7 +412,7 @@ export default async function BlogPostPage({
     '--tw-prose-captions': 'var(--muted-color)',
     '--tw-prose-code': 'var(--text-color)',
     '--tw-prose-pre-code': 'var(--text-color)',
-    '--tw-prose-pre-bg': '#070c11',
+    '--tw-prose-pre-bg': 'var(--site-surface)',
     '--tw-prose-th-borders': 'var(--muted-color)',
     '--tw-prose-td-borders': 'var(--muted-color)',
   } as React.CSSProperties;
@@ -421,122 +425,105 @@ export default async function BlogPostPage({
         <JsonLd data={breadcrumbSchema} />
         {faqSchema && <JsonLd data={faqSchema} />}
 
-        <main className="mx-auto w-full min-w-0 max-w-[90rem] flex-1 px-[var(--grid-margin)] pb-24 pt-28 md:pt-36">
+        <main className="site-wrap min-w-0 flex-1 pb-24 pt-24 md:pt-32">
           <nav
             aria-label={isEnglish ? 'Breadcrumb' : 'Migas de pan'}
-            className="flex items-center gap-2 font-mono-label text-[7px] text-muted-35"
+            className={`flex items-center gap-2 ${META}`}
           >
-            <Link href="/" className="transition-colors hover:text-primary">
+            <Link href="/" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-text-main">
               {isEnglish ? 'Home' : 'Inicio'}
             </Link>
             <span aria-hidden="true">/</span>
-            <Link href="/blog" className="transition-colors hover:text-primary">
+            <Link href="/blog" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-text-main">
               Blog
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="max-w-[50vw] truncate text-muted-55">
+            <span className="max-w-[50vw] truncate text-[color:var(--site-ink-soft)]">
               {topic?.label ?? (isEnglish ? 'Essay' : 'Ensayo')}
             </span>
           </nav>
 
           <article itemScope itemType="https://schema.org/BlogPosting">
-            <header className="mt-8 border-b border-text-muted/15 pb-10 md:pb-14">
+            <header className="mt-4 border-b border-[color:var(--site-line)] pb-10 md:pb-14">
               <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
                 <div className="min-w-0 lg:col-span-8">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono-label text-[8px] text-muted-40">
-                    <span className="inline-flex items-center gap-2 text-primary">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                      {topic?.label ?? (isEnglish ? 'Essay' : 'Ensayo')}
-                    </span>
-                    <span className="h-px w-6 bg-text-muted/20" />
+                  <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${META}`}>
+                    <span className="site-kicker">{topic?.label ?? (isEnglish ? 'Essay' : 'Ensayo')}</span>
+                    <span className="h-px w-6 bg-[color:var(--site-line-strong)]" aria-hidden="true" />
                     <span>
                       {isEnglish ? 'Essay' : 'Ensayo'} {indexLabel}
                     </span>
-                    <span className="h-px w-6 bg-text-muted/20" />
+                    <span className="h-px w-6 bg-[color:var(--site-line-strong)]" aria-hidden="true" />
                     <span>{publishedDate}</span>
                   </div>
 
                   <h1
                     itemProp="headline"
-                    className="mt-6 max-w-4xl text-balance font-display text-[clamp(2.4rem,5vw,4.8rem)] font-medium italic leading-[0.98] tracking-tight text-text-main"
+                    className="mt-6 max-w-4xl text-balance font-display text-[clamp(2.25rem,1.4rem+3.6vw,4.8rem)] font-medium italic leading-[1] tracking-tight text-text-main [overflow-wrap:anywhere]"
                   >
                     {post.title}
                   </h1>
 
-                  <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-70 sm:text-lg">
-                    {post.description}
-                  </p>
+                  <p className="site-lead mt-6">{post.description}</p>
 
-                  <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-text-muted/15 pt-5">
+                  <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[color:var(--site-line)] pt-5">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary-25 bg-primary-10 font-display text-xs font-medium italic text-primary">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field border border-[color:var(--site-line-strong)] font-display text-sm font-medium italic text-[color:var(--site-accent-ink)]">
                         OH
                       </div>
                       <div>
                         <p
-                          className="text-xs font-bold text-text-main"
+                          className="text-sm font-semibold text-text-main"
                           itemProp="author"
                           itemScope
                           itemType="https://schema.org/Person"
                         >
                           <span itemProp="name">{post.author}</span>
                         </p>
-                        <p className="font-mono-label text-[7px] text-muted-35">
+                        <p className={META}>
                           {isEnglish ? 'Full Stack Developer' : 'Desarrollador Full Stack'}
                         </p>
                       </div>
                     </div>
-                    <span className="hidden h-7 w-px bg-text-muted/15 sm:block" />
-                    <span className="inline-flex items-center gap-1.5 font-mono-label text-[8px] text-muted-40">
-                      <CalendarDays size={11} />
+                    <span className="hidden h-7 w-px bg-[color:var(--site-line)] sm:block" aria-hidden="true" />
+                    <span className={`inline-flex items-center gap-1.5 ${META}`}>
+                      <CalendarDays size={12} aria-hidden="true" />
                       <time dateTime={post.date} itemProp="datePublished">
                         {publishedDate}
                       </time>
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono-label text-[8px] text-muted-40">
-                      <Clock3 size={11} />
+                    <span className={`inline-flex items-center gap-1.5 ${META}`}>
+                      <Clock3 size={12} aria-hidden="true" />
                       {post.readingTime ?? 5} min
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono-label text-[8px] text-muted-40">
-                      <FileText size={11} />
+                    <span className={`inline-flex items-center gap-1.5 ${META}`}>
+                      <FileText size={12} aria-hidden="true" />
                       {wordCountLabel} {isEnglish ? 'words' : 'palabras'}
                     </span>
                   </div>
                 </div>
 
-                <aside className="min-w-0 lg:col-span-4 lg:border-l lg:border-text-muted/15 lg:pl-8">
-                  <div className="rounded-[26px] border border-text-muted/15 bg-card-40 p-6">
-                    <div className="flex items-center justify-between border-b border-text-muted/15 pb-3">
-                      <p className="font-mono-label text-[8px] text-primary-60">
-                        {isEnglish ? 'At a glance' : 'De un vistazo'}
-                      </p>
-                      <span className="font-mono-label text-[7px] text-muted-30">{indexLabel}</span>
+                <aside className="min-w-0 lg:col-span-4 lg:border-l lg:border-[color:var(--site-line)] lg:pl-8">
+                  <div className="site-card site-card--flat p-6">
+                    <div className="flex items-center justify-between pb-3">
+                      <p className="site-kicker">{isEnglish ? 'At a glance' : 'De un vistazo'}</p>
+                      <span className={META}>{indexLabel}</span>
                     </div>
 
-                    <dl className="divide-y divide-text-muted/10">
+                    <dl className="site-spec">
                       {glance.map((item) => (
-                        <div
-                          key={item.label}
-                          className="flex items-baseline justify-between gap-4 py-2.5"
-                        >
-                          <dt className="font-mono-label text-[7px] text-muted-35">{item.label}</dt>
-                          <dd className="text-right text-[12px] font-bold text-muted-65">
-                            {item.value}
-                          </dd>
+                        <div key={item.label}>
+                          <dt>{item.label}</dt>
+                          <dd>{item.value}</dd>
                         </div>
                       ))}
                     </dl>
 
-                    <div className="mt-3 border-t border-text-muted/15 pt-4">
-                      <p className="font-mono-label text-[7px] text-muted-35">
-                        {isEnglish ? 'Filed under' : 'Archivado en'}
-                      </p>
+                    <div className="mt-3 border-t border-[color:var(--site-line)] pt-4">
+                      <p className={META}>{isEnglish ? 'Filed under' : 'Archivado en'}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {post.tags.slice(0, 4).map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-full border border-text-muted/15 px-2.5 py-1 font-mono-label text-[7px] text-muted-40"
-                          >
+                          <span key={tag} className="site-chip">
                             #{tag}
                           </span>
                         ))}
@@ -548,7 +535,7 @@ export default async function BlogPostPage({
             </header>
 
             <figure className="mt-10 md:mt-12">
-              <div className="overflow-hidden rounded-[28px] border border-text-muted/15">
+              <div className="overflow-hidden rounded-card border border-[color:var(--site-line)]">
                 <PostCover
                   post={post}
                   locale={contentLocale}
@@ -557,7 +544,7 @@ export default async function BlogPostPage({
                   className="aspect-[16/9] w-full sm:aspect-[21/8]"
                 />
               </div>
-              <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono-label text-[7px] text-muted-25">
+              <figcaption className={`mt-3 flex flex-wrap items-center justify-between gap-2 ${META}`}>
                 <span>
                   {isEnglish
                     ? 'Generative cover · The Engineering Journal'
@@ -574,7 +561,7 @@ export default async function BlogPostPage({
 
               <div className="min-w-0 lg:col-span-6">
                 <div
-                  className="prose max-w-none"
+                  className="prose max-w-[72ch]"
                   style={proseVariables}
                   itemProp="articleBody"
                 >
@@ -586,18 +573,15 @@ export default async function BlogPostPage({
                 </div>
 
                 <div className="mt-12 flex items-center gap-4">
-                  <span className="h-px flex-1 bg-text-muted/15" />
-                  <span className="font-display text-lg italic text-primary">OH</span>
-                  <span className="h-px flex-1 bg-text-muted/15" />
+                  <span className="h-px flex-1 bg-[color:var(--site-line)]" />
+                  <span className="font-display text-lg italic text-[color:var(--site-accent-ink)]">OH</span>
+                  <span className="h-px flex-1 bg-[color:var(--site-line)]" />
                 </div>
 
-                <div className="mt-8 flex flex-col gap-5 border-t border-text-muted/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-8 flex flex-col gap-5 border-t border-[color:var(--site-line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap gap-1.5">
                     {post.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-text-muted/15 px-2.5 py-1 font-mono-label text-[7px] text-muted-40"
-                      >
+                      <span key={tag} className="site-chip">
                         #{tag}
                       </span>
                     ))}
@@ -611,34 +595,32 @@ export default async function BlogPostPage({
                   </div>
                 </div>
 
-                <aside className="mt-10 rounded-[28px] border border-text-muted/15 bg-card-40 p-6 sm:p-7">
+                <aside className="site-card site-card--flat mt-10 p-6 sm:p-7">
                   <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-primary-25 bg-primary-10 font-display text-2xl font-medium italic text-primary">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card border border-[color:var(--site-line-strong)] font-display text-2xl font-medium italic text-[color:var(--site-accent-ink)]">
                       OH
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono-label text-[8px] text-primary-60">
-                        {isEnglish ? 'About the author' : 'Sobre el autor'}
-                      </p>
+                      <p className="site-kicker">{isEnglish ? 'About the author' : 'Sobre el autor'}</p>
                       <p className="mt-2 font-display text-2xl font-medium italic text-text-main">
                         {post.author}
                       </p>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-60">
+                      <p className="mt-2 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
                         {isEnglish
                           ? 'Full Stack Web Developer based in Colombia. 3+ years building web apps and e-commerce solutions for Colombia and USA clients. React, Next.js, Node.js specialist.'
                           : 'Desarrollador web full stack con más de 3 años entregando proyectos en Colombia y USA. Especialista en React, Next.js y Node.js.'}
                       </p>
-                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-text-muted/15 pt-4 font-mono-label text-[7px] text-muted-35">
+                      <div className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[color:var(--site-line)] pt-2 ${META}`}>
                         <span>3+ {isEnglish ? 'years' : 'años'}</span>
-                        <span className="h-3 w-px bg-text-muted/15" />
+                        <span className="h-3 w-px bg-[color:var(--site-line-strong)]" aria-hidden="true" />
                         <span>16+ {isEnglish ? 'projects' : 'proyectos'}</span>
-                        <span className="h-3 w-px bg-text-muted/15" />
+                        <span className="h-3 w-px bg-[color:var(--site-line-strong)]" aria-hidden="true" />
                         <Link
                           href="/sobre-mi"
-                          className="inline-flex items-center gap-1 text-muted-45 transition-colors hover:text-primary"
+                          className="site-link inline-flex min-h-11 items-center gap-1"
                         >
                           {isEnglish ? 'Full profile' : 'Perfil completo'}
-                          <ArrowUpRight size={11} />
+                          <ArrowUpRight size={12} aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
@@ -648,26 +630,23 @@ export default async function BlogPostPage({
                 {relatedServices.length > 0 && (
                   <section className="mt-10">
                     <div className="flex items-center justify-between">
-                      <p className="font-mono-label text-[8px] text-primary-60">
-                        {isEnglish ? 'Work with me' : 'Trabaja conmigo'}
-                      </p>
-                      <span className="font-mono-label text-[7px] text-muted-30">
-                        {String(relatedServices.length).padStart(2, '0')}
-                      </span>
+                      <p className="site-kicker">{isEnglish ? 'Work with me' : 'Trabaja conmigo'}</p>
+                      <span className={META}>{String(relatedServices.length).padStart(2, '0')}</span>
                     </div>
                     <div className="mt-3 space-y-2">
                       {relatedServices.map((service) => (
                         <Link
                           key={service.href}
                           href={service.href}
-                          className="group flex items-center justify-between gap-4 rounded-2xl border border-text-muted/15 bg-card-25 px-5 py-4 transition-colors hover:border-primary hover:bg-card-bg"
+                          className="site-card site-card--flat site-card--interactive group flex min-h-11 items-center justify-between gap-4 px-5 py-4"
                         >
-                          <span className="text-sm font-bold text-muted-65 transition-colors group-hover:text-text-main">
+                          <span className="text-[0.9375rem] font-semibold text-[color:var(--site-ink-soft)] transition-colors group-hover:text-text-main">
                             {service.label}
                           </span>
                           <ArrowUpRight
                             size={14}
-                            className="shrink-0 text-muted-30 transition-colors group-hover:text-primary"
+                            aria-hidden="true"
+                            className="shrink-0 text-[color:var(--site-ink-faint)] transition-colors group-hover:text-[color:var(--site-accent-ink)]"
                           />
                         </Link>
                       ))}
@@ -675,45 +654,31 @@ export default async function BlogPostPage({
                   </section>
                 )}
 
-                <footer className="relative mt-10 overflow-hidden rounded-[28px] border border-primary-25 bg-primary-7 p-6 sm:p-8">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary-10 blur-3xl"
-                  />
-                  <div className="relative">
-                    <p className="font-mono-label text-[8px] text-primary-60">
-                      {isEnglish ? 'Next step' : 'Siguiente paso'}
-                    </p>
-                    <h2 className="mt-3 font-display text-3xl font-medium italic leading-tight text-text-main sm:text-4xl">
-                      {isEnglish ? 'Have a project in mind?' : '¿Tienes un proyecto en mente?'}
-                    </h2>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-60">
-                      {isEnglish
-                        ? "Let's talk about how I can apply this to your project. Free consultation, response within 24h."
-                        : 'Hablemos sobre cómo puedo aplicar esto en tu proyecto. Consulta gratis, respuesta en 24h.'}
-                    </p>
-                    <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                      <Link
-                        href="/#contact"
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-mono-label text-[8px] text-background transition-transform hover:scale-[1.02]"
-                      >
-                        {isEnglish ? 'Free consultation' : 'Consulta gratuita'}
-                        <ArrowUpRight size={13} />
-                      </Link>
-                      <Link
-                        href="/calculadora"
-                        className="inline-flex items-center justify-center gap-2 rounded-full border border-primary-30 px-6 py-3 font-mono-label text-[8px] text-primary transition-colors hover:border-primary"
-                      >
-                        {isEnglish ? 'Estimate my project' : 'Calcular presupuesto'}
-                      </Link>
-                    </div>
+                <footer className="site-card mt-10 p-6 sm:p-8">
+                  <p className="site-kicker">{isEnglish ? 'Next step' : 'Siguiente paso'}</p>
+                  <h2 className="mt-3 font-display text-3xl font-medium italic leading-tight text-text-main sm:text-4xl">
+                    {isEnglish ? 'Have a project in mind?' : '¿Tienes un proyecto en mente?'}
+                  </h2>
+                  <p className="mt-3 max-w-md text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
+                    {isEnglish
+                      ? "Let's talk about how I can apply this to your project. Free consultation, response within 24h."
+                      : 'Hablemos sobre cómo puedo aplicar esto en tu proyecto. Consulta gratis, respuesta en 24h.'}
+                  </p>
+                  <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+                    <Link href="/#contact" className="site-btn site-btn--primary">
+                      {isEnglish ? 'Free consultation' : 'Consulta gratuita'}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                    <Link href="/calculadora" className="site-btn site-btn--ghost">
+                      {isEnglish ? 'Estimate my project' : 'Calcular presupuesto'}
+                    </Link>
                   </div>
                 </footer>
               </div>
 
               <aside className="hidden min-w-0 lg:col-span-3 lg:block">
                 <div className="space-y-5 lg:sticky lg:top-28">
-                  <div className="rounded-[26px] border border-text-muted/15 bg-card-40 p-5">
+                  <div className="site-card site-card--flat p-5">
                     <ShareButtons
                       url={path}
                       title={post.title}
@@ -723,41 +688,40 @@ export default async function BlogPostPage({
                   </div>
 
                   {relatedPosts.length > 0 && (
-                    <div className="rounded-[26px] border border-text-muted/15 bg-card-40 p-5">
-                      <p className="font-mono-label text-[8px] text-primary-60">
-                        {isEnglish ? 'Keep reading' : 'Sigue leyendo'}
-                      </p>
-                      <div className="mt-3 divide-y divide-text-muted/10">
+                    <div className="site-card site-card--flat p-5">
+                      <p className="site-kicker">{isEnglish ? 'Keep reading' : 'Sigue leyendo'}</p>
+                      <div className="mt-3 divide-y divide-[color:var(--site-line)]">
                         {relatedPosts.slice(0, 2).map((related) => (
                           <Link
                             key={related.slug}
                             href={`/blog/${related.slug}`}
-                            className="group flex items-start gap-3 py-3 first:pt-2 last:pb-1"
+                            className="group flex min-h-11 items-start gap-3 py-3 first:pt-2 last:pb-2"
                           >
-                            <span className="mt-0.5 font-mono-label text-[7px] text-primary-40">
+                            <span className={`mt-0.5 ${META}`}>
                               {String(indexBySlug.get(related.slug) ?? 1).padStart(2, '0')}
                             </span>
-                            <span className="flex-1 text-[13px] font-semibold leading-snug text-muted-60 transition-colors group-hover:text-text-main">
+                            <span className="flex-1 text-sm font-semibold leading-snug text-[color:var(--site-ink-soft)] transition-colors group-hover:text-text-main">
                               {related.title}
                             </span>
                             <ArrowUpRight
-                              size={11}
-                              className="mt-0.5 shrink-0 text-muted-25 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                              size={12}
+                              aria-hidden="true"
+                              className="mt-1 shrink-0 text-[color:var(--site-ink-faint)] transition-colors group-hover:text-[color:var(--site-accent-ink)]"
                             />
                           </Link>
                         ))}
                       </div>
                       <Link
                         href="/blog"
-                        className="mt-4 inline-flex items-center gap-1.5 font-mono-label text-[7px] text-muted-40 transition-colors hover:text-primary"
+                        className="site-link mt-2 inline-flex min-h-11 items-center gap-1.5 font-mono-label text-xs tracking-[0.14em]"
                       >
                         {isEnglish ? 'All essays' : 'Todos los ensayos'}
-                        <ArrowUpRight size={11} />
+                        <ArrowUpRight size={12} aria-hidden="true" />
                       </Link>
                     </div>
                   )}
 
-                  <p className="px-2 font-mono-label text-[7px] leading-relaxed text-muted-25">
+                  <p className={`px-2 leading-relaxed ${META}`}>
                     {isEnglish
                       ? 'Written in MDX · Built with Next.js · No tracking pixels'
                       : 'Escrito en MDX · Construido con Next.js · Sin píxeles de seguimiento'}
@@ -769,18 +733,18 @@ export default async function BlogPostPage({
 
           <nav
             aria-label={isEnglish ? 'More essays' : 'Más ensayos'}
-            className="mt-16 grid gap-4 border-t border-text-muted/15 pt-8 sm:grid-cols-2"
+            className="mt-16 grid gap-4 border-t border-[color:var(--site-line)] pt-8 sm:grid-cols-2"
           >
             {newerPost ? (
               <Link
                 href={`/blog/${newerPost.slug}`}
-                className="group rounded-2xl border border-text-muted/15 bg-card-25 p-5 transition-colors hover:border-primary"
+                className="site-card site-card--flat site-card--interactive group p-5"
               >
-                <span className="inline-flex items-center gap-2 font-mono-label text-[7px] text-muted-35">
-                  <ArrowLeft size={11} />
+                <span className={`inline-flex items-center gap-2 ${META}`}>
+                  <ArrowLeft size={12} aria-hidden="true" />
                   {isEnglish ? 'Newer essay' : 'Ensayo más reciente'}
                 </span>
-                <span className="mt-3 block font-display text-xl font-medium italic leading-snug text-text-main transition-colors group-hover:text-primary">
+                <span className="mt-3 block font-display text-xl font-medium italic leading-snug text-text-main">
                   {newerPost.title}
                 </span>
               </Link>
@@ -791,13 +755,13 @@ export default async function BlogPostPage({
             {olderPost ? (
               <Link
                 href={`/blog/${olderPost.slug}`}
-                className="group rounded-2xl border border-text-muted/15 bg-card-25 p-5 transition-colors hover:border-primary sm:text-right"
+                className="site-card site-card--flat site-card--interactive group p-5 sm:text-right"
               >
-                <span className="inline-flex items-center gap-2 font-mono-label text-[7px] text-muted-35">
+                <span className={`inline-flex items-center gap-2 ${META}`}>
                   {isEnglish ? 'Older essay' : 'Ensayo anterior'}
-                  <ArrowRight size={11} />
+                  <ArrowRight size={12} aria-hidden="true" />
                 </span>
-                <span className="mt-3 block font-display text-xl font-medium italic leading-snug text-text-main transition-colors group-hover:text-primary">
+                <span className="mt-3 block font-display text-xl font-medium italic leading-snug text-text-main">
                   {olderPost.title}
                 </span>
               </Link>
@@ -808,21 +772,19 @@ export default async function BlogPostPage({
 
           {relatedPosts.length > 0 && (
             <section className="mt-16">
-              <div className="flex flex-col gap-4 border-t border-text-muted/15 pt-10 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex flex-col gap-4 border-t border-[color:var(--site-line)] pt-10 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <p className="font-mono-label text-[8px] text-primary-60">
-                    {isEnglish ? 'Keep reading' : 'Sigue leyendo'}
-                  </p>
+                  <p className="site-kicker">{isEnglish ? 'Keep reading' : 'Sigue leyendo'}</p>
                   <h2 className="mt-2 font-display text-3xl font-medium italic tracking-tight text-text-main sm:text-4xl">
                     {isEnglish ? 'Related essays' : 'Ensayos relacionados'}
                   </h2>
                 </div>
                 <Link
                   href="/blog"
-                  className="inline-flex items-center gap-2 font-mono-label text-[8px] text-muted-45 transition-colors hover:text-primary"
+                  className="site-link inline-flex min-h-11 items-center gap-2 font-mono-label text-xs tracking-[0.14em]"
                 >
                   {isEnglish ? 'The full archive' : 'El archivo completo'}
-                  <ArrowUpRight size={13} />
+                  <ArrowUpRight size={14} aria-hidden="true" />
                 </Link>
               </div>
 
@@ -831,9 +793,9 @@ export default async function BlogPostPage({
                   <Link
                     key={related.slug}
                     href={`/blog/${related.slug}`}
-                    className="group flex h-full flex-col overflow-hidden rounded-[26px] border border-text-muted/15 bg-card-40 transition-all duration-500 hover:-translate-y-1 hover:border-primary"
+                    className="site-card site-card--interactive group flex h-full flex-col overflow-hidden"
                   >
-                    <div className="aspect-[16/10] overflow-hidden border-b border-text-muted/15">
+                    <div className="aspect-[16/10] overflow-hidden border-b border-[color:var(--site-line)]">
                       <PostCover
                         post={related}
                         locale={contentLocale}
@@ -842,22 +804,22 @@ export default async function BlogPostPage({
                       />
                     </div>
                     <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-center justify-between gap-3 font-mono-label text-[8px] text-muted-40">
-                        <span className="text-primary-70">
+                      <div className={`flex items-center justify-between gap-3 ${META}`}>
+                        <span className="text-[color:var(--site-accent-ink)]">
                           {getPrimaryTopic(related, contentLocale)?.label ??
                             (isEnglish ? 'Essay' : 'Ensayo')}
                         </span>
                         <span>{related.readingTime ?? 5} min</span>
                       </div>
-                      <h3 className="mt-3 font-display text-xl font-medium italic leading-snug text-text-main transition-colors group-hover:text-primary">
+                      <h3 className="mt-3 font-display text-xl font-medium italic leading-snug text-text-main">
                         {related.title}
                       </h3>
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-60">
+                      <p className="mt-2 line-clamp-2 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
                         {related.description}
                       </p>
-                      <span className="mt-auto inline-flex items-center gap-1.5 pt-4 font-mono-label text-[8px] text-muted-45 transition-colors group-hover:text-primary">
+                      <span className="mt-auto inline-flex items-center gap-1.5 pt-4 font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-accent-ink)]">
                         {isEnglish ? 'Read the essay' : 'Leer el ensayo'}
-                        <ArrowUpRight size={12} />
+                        <ArrowUpRight size={12} aria-hidden="true" />
                       </span>
                     </div>
                   </Link>
