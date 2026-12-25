@@ -7,12 +7,46 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-24
+**Última actualización:** 2026-12-25
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
+
+**Rediseño del sitio público:** rama `feat/rediseno-sitio-publico`, terminada en local el 25 dic y **sin subir**. Qué se hizo y qué espera a Omar, en el bloque «▶ Rediseño del sitio público», abajo.
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
+
+### ▶ Rediseño del sitio público (24–25 dic) — hecho en local, espera el sí de Omar para subir
+
+Omar pidió el 24 dic un diseño moderno en **todas** las páginas públicas. Está hecho en la rama `feat/rediseno-sitio-publico` (12 commits locales, de `b4e4d91` a `3511e6b`, más el merge de `main` y este registro). **No está subida:** push, PR y merge despliegan a producción y necesitan su sí. La evidencia completa está en `PLAN_MAESTRO_DASHBOARD.md` §6 (fila del 25 dic).
+
+**Qué es.** Refinamiento del sistema «El Taller del Ingeniero», no un mundo visual nuevo: una capa de primitivos `site-*` en `src/app/globals.css` (bloque «SITIO PÚBLICO — primitivos `site-*`») y dos encabezados compartidos, `PageHeader` y `SectionHeading` (`src/components/shared/`). Toda página pública nueva se compone con eso. El texto principal usa `text-text-main`; `text-main` y `text-text-color` no existen.
+
+**Qué cubre.** Barra, menú móvil y pie; portada completa; `/sobre-mi`; `/servicios` y ficha de servicio; `/faq`; `/privacidad`; `/comunidad` y publicación; `/recursos`; `/calculadora`; `/blog` y artículo; 404, `/status` y visor de certificados.
+
+**Qué no se tocó, a propósito.** `Card.tsx`; las diez paletas; títulos, descripciones, h1 y JSON-LD; `DESIGN.md` y `PRODUCT.md`; el panel `/admin`; las 270 landings `[ciudad]`, que solo heredan la capa global (la raíz ya no baja a 14px en móvil, el `body` ya no es contenedor de desplazamiento y `PricingReviewedNote` cambia de tinta).
+
+**Suite en la rama:** 2577 tests en 196 suites · typecheck 0 · 0 errores de lint · `npm run verify` en verde · `next build` con salida 0 (408/408 páginas).
+
+**Siguiente, cuando Omar diga que sí:** push de la rama, PR, merge y `gh run watch`; después, mirar en producción a 375 px la portada, `/calculadora` y un artículo.
+
+**Para decidir con Omar (no se cambió nada de esto: es contenido o producto):**
+- Cifras que no coinciden entre páginas y no tienen fuente en el repo: hero y `/sobre-mi` dicen «3+ años», «6+ destacados» y «< 24h»; `/servicios` dice «+30 proyectos», «5+ años» y «24h»; la FAQ, «más de 3 años» y «30-50% menos que una agencia»; `/recursos`, «15 puntos críticos»; la calculadora cita «Next.js 15+» y el proyecto usa Next 16. También los porcentajes de la sección de habilidades.
+- El pie presenta a Omar como «Desarrollador Web Full Stack apasionado…» y la portada como «Ingeniero de Software».
+- El robot acompañante flota sobre el contenido y a 1440 px tapa parte del nombre en el hero. Es previo al rediseño.
+- Elementos decorativos retirados: las fotos de stock de las cabeceras y la barra «Concepto / Ejecución / Finalización». Etiquetas nuevas visibles en formularios («Correo electrónico», «Proyecto / Funciones / Plazo»).
+- `/recursos` pide el correo sin casilla de consentimiento; en la calculadora, «Finalizar Auditoría» sale deshabilitado sin decir qué falta.
+- La página 404 no lleva pie y solo está en español (previo).
+- El lateral del índice del blog es pegajoso y mide más que la ventana: su parte baja se ve al llegar al final de la lista.
+
+**Pendiente menor, con arreglo conocido:**
+- Las anclas «#» de los títulos del artículo miden menos de 44 px.
+- `useTypewriterLoop` no escucha cambios en vivo de `prefers-reduced-motion`.
+- En el formulario de contacto, el presupuesto elegido queda fuera de las opciones si se cambia de idioma después de elegirlo.
+- Textos fijos sin traducir: `aria-label` del `LanguageSelector`, «Newsletter», «FAQ» y «STATUS» en el pie, y `alt="Logo"`.
+- Archivos que quedaron sin uso y se pueden borrar con el visto bueno de Omar: `src/components/ParticlesComponent.tsx` (con sus dependencias `tsparticles` y su cita en `eslint.config.mjs`), `src/components/ui/ModernInterestCard.tsx`, el export `pageHeroImages` de `src/data/heroImages.ts` y, en `public/images/`, `hero-background.jpg`, `wave-top.svg` y `wave-bottom.svg`. `HeroParallax`, `TiltImageCard`, `ParticleFieldLoader` y `StatCounter` **no** son huérfanos: los usa la landing de ciudad.
+
+**No repetir:** `position: sticky` no pegaba en ninguna página por la regla antigua `html, body { overflow-x: hidden; overflow-y: auto }`; se arregló con `overflow-x: clip` en el `body` y lo cubre `__tests__/unit/site-primitivos.test.tsx`. No se vuelve a `hidden`.
 
 ### ▶ SEO + GEO (22 dic) — PR 1 y PR 2 en producción. Empieza aquí
 
