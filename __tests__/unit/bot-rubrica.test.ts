@@ -114,6 +114,16 @@ describe('evaluarTurno', () => {
     expect(reglas(base, { noLlama: ['cotizar'] })).toEqual(['noLlama']);
   });
 
+  it('llama: pedir_datos de un turno anterior cuenta como hecho; cotizar de un turno anterior no', () => {
+    const yaPedidos = con({ herramientas: [], herramientasPrevias: ['cotizar', 'pedir_datos'] });
+    expect(reglas(yaPedidos, { llama: ['pedir_datos'] })).toEqual([]);
+    expect(reglas(yaPedidos, { llama: ['cotizar'] })).toEqual(['llama']);
+    expect(reglas(con({ herramientas: [] }), { llama: ['pedir_datos'] })).toEqual(['llama']);
+    expect(reglas(con({ herramientas: [], herramientasPrevias: ['cotizar'] }), { llama: ['pedir_datos'] })).toEqual([
+      'llama',
+    ]);
+  });
+
   it('cotizado', () => {
     expect(reglas(base, { cotizado: 'landing' })).toEqual([]);
     expect(reglas(base, { cotizado: 'ecommerce' })).toEqual(['cotizado']);

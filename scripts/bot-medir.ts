@@ -122,6 +122,7 @@ async function main(): Promise<void> {
           ipHash: null,
         });
 
+        const herramientasPrevias: string[] = [];
         for (const t of esc.turnos) {
           if (medido.costo > opciones.topeUsd) {
             detenido = true;
@@ -143,11 +144,13 @@ async function main(): Promise<void> {
               idioma: esc.idioma,
               estado: res.estado,
               herramientas,
+              herramientasPrevias: [...herramientasPrevias],
               cotizado: actual.quotedService,
               contactoGuardado: Boolean(actual.visitorPhone || actual.visitorEmail),
             },
             t.espera,
           );
+          herramientasPrevias.push(...herramientas);
           detalle.push({
             escenario: esc.id,
             pasada,
