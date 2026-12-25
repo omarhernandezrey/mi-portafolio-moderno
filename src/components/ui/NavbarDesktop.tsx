@@ -4,73 +4,53 @@ import React, { useState, useEffect } from "react";
 import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import Image from "next/image";
-import {
-  FaHome,
-  FaUserAlt,
-  FaCode,
-  FaEnvelope,
-  FaProjectDiagram,
-  FaToolbox,
-  FaGraduationCap,
-} from "react-icons/fa";
 import { MdColorLens } from "react-icons/md";
 import { usePalette } from "../../hooks/usePalette";
 import { useTranslation } from "../../hooks/useTranslation";
 import LanguageSelector from "./LanguageSelector";
 
+const SECCIONES = [
+  "#hero",
+  "#about",
+  "#education",
+  "#skills",
+  "#projects",
+  "#services",
+  "#contact",
+];
+
 const NavbarDesktop = () => {
   const pathname = usePathname();
   const locale = useLocale();
-  const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState("#hero");
   const { togglePalette } = usePalette();
   const { t } = useTranslation();
 
-  // Effect para manejar el scroll
+  // Detecta la sección visible (solo tiene sentido en la portada).
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Effect para detectar sección activa
-  useEffect(() => {
-    const sections = [
-      "#hero",
-      "#about",
-      "#education",
-      "#skills",
-      "#services",
-      "#projects",
-      "#contact",
-    ];
-
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 100;
 
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const section = document.querySelector(sections[i]);
+      for (let i = SECCIONES.length - 1; i >= 0; i--) {
+        const section = document.querySelector(SECCIONES[i]);
         if (
           section &&
           section.getBoundingClientRect().top + window.scrollY <= scrollPosition
         ) {
-          setActiveSection(sections[i]);
+          setActiveSection(SECCIONES[i]);
           break;
         }
       }
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
 
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const handleLinkClick = (id: string) => {
-    const prefix = locale === 'es' ? '' : `/${locale}`;
+    const prefix = locale === "es" ? "" : `/${locale}`;
 
     // Si estamos en otra página y es un link interno, redirigir al home con el ancla
     if (pathname !== "/" && id.startsWith("#")) {
@@ -84,99 +64,84 @@ const NavbarDesktop = () => {
     }
   };
 
-  interface NavLink {
-    id: string;
-    label: string;
-    icon: React.ReactNode;
-  }
+  const navLinks = React.useMemo(
+    () => [
+      { id: "#hero", label: t("navigation.home") },
+      { id: "#about", label: t("navigation.about") },
+      { id: "#education", label: t("navigation.education") },
+      { id: "#skills", label: t("navigation.skills") },
+      { id: "#projects", label: t("navigation.projects") },
+      { id: "#services", label: t("navigation.services") },
+      { id: "#contact", label: t("navigation.contact") },
+    ],
+    [t],
+  );
 
-  const navLinks = React.useMemo<NavLink[]>(() => [
-    { id: "#hero", label: t("navigation.home"), icon: <FaHome /> },
-    { id: "#about", label: t("navigation.about"), icon: <FaUserAlt /> },
-    { id: "#education", label: t("navigation.education"), icon: <FaGraduationCap /> },
-    { id: "#skills", label: t("navigation.skills"), icon: <FaToolbox /> },
-    { id: "#projects", label: t("navigation.projects"), icon: <FaProjectDiagram /> },
-    { id: "#services", label: t("navigation.services"), icon: <FaCode /> },
-    { id: "#contact", label: t("navigation.contact"), icon: <FaEnvelope /> },
-  ], [t]);
+  // En páginas interiores las secciones de la portada no existen: no hay
+  // enlace «actual» que marcar.
+  const isHome = pathname === "/";
 
   return (
     <nav
-      className={`fixed top-0 left-0 w-full z-50 relative transition-all duration-500 ease-in-out ${
-        scrolled
-          ? "bg-background/95 backdrop-blur-xl shadow-2xl border-b border-accent/20"
-          : "bg-background/80 backdrop-blur-md"
-      }`}
+      aria-label={t("navigation.menu")}
+      className="fixed inset-x-0 top-0 z-50 border-b border-[color:var(--site-line)] bg-background/85 backdrop-blur-md"
     >
-      <div className="w-full px-2 sm:px-4">
-        <div className="flex flex-wrap items-center justify-between min-h-16 lg:min-h-20 py-2">
-          {/* Logo Section */}
-          <div
-            className="flex items-center cursor-pointer group flex-shrink-0"
-            onClick={() => handleLinkClick("#hero")}
-          >
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-[var(--primary-color)] to-[var(--accent-color)] rounded-full blur-md opacity-50 group-hover:opacity-75 transition-opacity duration-300"></div>
-              <Image
-                src="/images/logo7.png"
-                alt="Logo"
-                width={44}
-                height={44}
-                className="relative h-9 w-9 lg:h-11 lg:w-11 xl:h-12 xl:w-12 object-contain rounded-full border-2 border-primary/30 group-hover:border-[var(--accent-color)] transition-all duration-300 group-hover:scale-105"
-              />
-            </div>
-          </div>
+      <div className="site-wrap flex h-[4.5rem] items-center justify-between gap-6">
+        <button
+          type="button"
+          onClick={() => handleLinkClick("#hero")}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0"
+          aria-label={t("navigation.home")}
+        >
+          <Image
+            src="/images/logo7.png"
+            alt="Logo"
+            width={44}
+            height={44}
+            className="h-10 w-10 rounded-full border border-[color:var(--site-line-strong)] object-contain"
+          />
+        </button>
 
-          {/* Navigation Links */}
-          <div className="hidden md:flex items-center justify-center flex-1 mx-2 min-w-0 max-w-full">
-            <div className="flex flex-wrap items-center gap-x-2 md:gap-x-2.5 lg:gap-x-3 xl:gap-x-3 gap-y-2 pr-2">
-              {navLinks.map((link) => (
+        <ul className="flex min-w-0 items-center gap-x-1 xl:gap-x-2">
+          {navLinks.map((link) => {
+            const current = isHome && activeSection === link.id;
+            return (
+              <li key={link.id}>
                 <button
-                  key={link.id}
+                  type="button"
                   onClick={() => handleLinkClick(link.id)}
-                  className={`relative flex items-center px-2 lg:px-3 xl:px-4 py-2 rounded-full text-xs md:text-sm font-medium transition-all duration-300 hover:scale-105 ${
-                    activeSection === link.id
-                      ? "text-[var(--accent-color)] bg-primary/10"
-                      : "text-[var(--text-color)] hover:text-[var(--primary-color)] hover:bg-[var(--secondary-background-color)]"
+                  aria-current={current ? "page" : undefined}
+                  className={`relative inline-flex min-h-11 items-center px-3 text-[0.9375rem] font-medium transition-colors duration-fast hover:text-text-main ${
+                    current
+                      ? "text-text-main"
+                      : "text-[color:var(--site-ink-soft)]"
                   }`}
                 >
-                  <span className="text-xs md:text-sm xl:tracking-wider">
-                    {link.label}
-                  </span>
-                  {activeSection === link.id && (
-                    <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-6 h-0.5 bg-gradient-to-r from-[var(--primary-color)] to-[var(--accent-color)] rounded-full"></div>
+                  {link.label}
+                  {current && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-3 bottom-1.5 h-px bg-primary"
+                    />
                   )}
                 </button>
-              ))}
-            </div>
-          </div>
+              </li>
+            );
+          })}
+        </ul>
 
-          {/* Actions Section */}
-          <div className="flex items-center gap-1 lg:gap-2 shrink min-w-0">
-            {/* Language Selector */}
-            <div className="hidden sm:block">
-              <LanguageSelector />
-            </div>
-            
-            {/* Palette Toggle Button */}
-            <button
-              onClick={togglePalette}
-              className="relative flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 text-[var(--primary-color)] hover:text-[var(--accent-color)] hover:scale-110 transition-all duration-300"
-              aria-label="Toggle Color Palette"
-            >
-              <MdColorLens size={16} className="lg:w-5 lg:h-5" />
-            </button>
-            
-            {/* Mobile Language Selector */}
-            <div className="sm:hidden">
-              <LanguageSelector />
-            </div>
-          </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <LanguageSelector />
+          <button
+            type="button"
+            onClick={togglePalette}
+            className="site-btn site-btn--ghost !h-11 !w-11 !p-0"
+            aria-label={t("actions.change_theme")}
+          >
+            <MdColorLens size={20} aria-hidden="true" />
+          </button>
         </div>
       </div>
-
-      {/* Glass morphism effect */}
-      <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5 pointer-events-none"></div>
     </nav>
   );
 };

@@ -1012,6 +1012,12 @@ html {
   margin-bottom: 0;
 }
 
+/* La primera sección tras la cabecera no repite todo el aire de una sección:
+   la cabecera ya trae el suyo. Sin esto quedan ~125px vacíos a 375 px. */
+.site-page-header + .site-section {
+  padding-top: clamp(2.5rem, 2rem + 2.5vw, 4.5rem);
+}
+
 .site-page-header__actions {
   display: flex;
   flex-wrap: wrap;

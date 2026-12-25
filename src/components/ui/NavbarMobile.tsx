@@ -5,19 +5,12 @@ import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import Image from "next/image";
 import {
-  AiOutlineHome,
-  AiOutlineUser,
-  AiOutlineBook,
-  AiOutlineProject,
-  AiOutlineMail,
   AiOutlineClose,
   AiOutlineMenu,
   AiFillGithub,
   AiFillLinkedin,
 } from "react-icons/ai";
 import { MdColorLens } from "react-icons/md"; // Icono de paleta
-import { BiBrain } from "react-icons/bi";
-import { FaTools } from "react-icons/fa";
 import { usePalette } from "../../hooks/usePalette";
 import { useTranslation } from "../../hooks/useTranslation";
 import LanguageSelector from "./LanguageSelector";
@@ -28,51 +21,100 @@ interface NavbarMobileProps {
   closeMenu: () => void;
 }
 
+const SECCIONES = [
+  "#hero",
+  "#about",
+  "#education",
+  "#skills",
+  "#projects",
+  "#services",
+  "#contact",
+];
+
+const SELECTOR_FOCALIZABLE =
+  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 const NavbarMobile: React.FC<NavbarMobileProps> = ({ isOpen, toggleMenu, closeMenu }) => {
   const pathname = usePathname();
   const locale = useLocale();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const firstLinkRef = useRef<HTMLButtonElement | null>(null);
+  const eraAbierto = useRef(false);
   const [activeSection, setActiveSection] = useState<string>("#hero");
   const { togglePalette } = usePalette();
   const { t } = useTranslation();
-  const firstLinkRef = useRef<HTMLButtonElement | null>(null);
 
+  // Bloqueo de scroll, foco inicial y devolución del foco al botón de menú.
   useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        menuRef.current &&
-        !menuRef.current.contains(target) &&
-        navRef.current &&
-        !navRef.current.contains(target)
-      ) {
-        closeMenu();
-      }
-    };
-
     if (isOpen) {
-      document.addEventListener("mousedown", handleOutsideClick);
-      // Prevenir scroll del body cuando el menú está abierto
       document.body.style.overflow = "hidden";
-      // Foco inicial en el primer enlace del menú
-      const toFocus = firstLinkRef.current ?? (document.querySelector('.menu-link') as HTMLButtonElement | null);
-      if (toFocus) {
-        setTimeout(() => toFocus.focus(), 0);
-      }
-    } else {
-      // Restaurar scroll del body cuando el menú se cierra
-      document.body.style.overflow = "unset";
+      const id = window.setTimeout(() => firstLinkRef.current?.focus(), 0);
+      eraAbierto.current = true;
+      return () => {
+        window.clearTimeout(id);
+        document.body.style.overflow = "";
+      };
     }
+    if (eraAbierto.current) {
+      eraAbierto.current = false;
+      toggleRef.current?.focus();
+    }
+    return undefined;
+  }, [isOpen]);
 
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.body.style.overflow = "unset";
+  // Escape cierra el menú; Tab queda atrapado dentro del panel.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu();
+        return;
+      }
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const focalizables = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(SELECTOR_FOCALIZABLE),
+      );
+      if (focalizables.length === 0) return;
+      const primero = focalizables[0];
+      const ultimo = focalizables[focalizables.length - 1];
+      const activo = document.activeElement;
+      if (e.shiftKey && activo === primero) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && activo === ultimo) {
+        e.preventDefault();
+        primero.focus();
+      }
     };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, closeMenu]);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + window.innerHeight / 2;
+      for (let i = SECCIONES.length - 1; i >= 0; i--) {
+        const section = document.querySelector(SECCIONES[i]);
+        if (
+          section &&
+          section.getBoundingClientRect().top + window.scrollY <= scrollPosition
+        ) {
+          setActiveSection(SECCIONES[i]);
+          break;
+        }
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   const handleLinkClick = (id: string) => {
-    const prefix = locale === 'es' ? '' : `/${locale}`;
+    const prefix = locale === "es" ? "" : `/${locale}`;
 
     // Si estamos en otra página y es un link interno, redirigir al home con el ancla
     if (pathname !== "/" && id.startsWith("#")) {
@@ -84,204 +126,173 @@ const NavbarMobile: React.FC<NavbarMobileProps> = ({ isOpen, toggleMenu, closeMe
     const element = document.querySelector(id);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
-      closeMenu();
     }
+    closeMenu();
   };
 
-  const navLinks = React.useMemo(() => [
-    { id: "#hero", label: t("navigation.home"), icon: <AiOutlineHome size={20} /> },
-    { id: "#about", label: t("navigation.about"), icon: <AiOutlineUser size={20} /> },
-    { id: "#education", label: t("navigation.education"), icon: <AiOutlineBook size={20} /> },
-    { id: "#skills", label: t("navigation.skills"), icon: <BiBrain size={20} /> },
-    { id: "#projects", label: t("navigation.projects"), icon: <AiOutlineProject size={20} /> },
-    { id: "#services", label: t("navigation.services"), icon: <FaTools size={20} /> },
-    { id: "#contact", label: t("navigation.contact"), icon: <AiOutlineMail size={20} /> },
-  ], [t]);
+  const navLinks = React.useMemo(
+    () => [
+      { id: "#hero", label: t("navigation.home") },
+      { id: "#about", label: t("navigation.about") },
+      { id: "#education", label: t("navigation.education") },
+      { id: "#skills", label: t("navigation.skills") },
+      { id: "#projects", label: t("navigation.projects") },
+      { id: "#services", label: t("navigation.services") },
+      { id: "#contact", label: t("navigation.contact") },
+    ],
+    [t],
+  );
 
-  // Cerrar con tecla Escape
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        e.preventDefault();
-        closeMenu();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, closeMenu]);
+  // En páginas interiores las secciones de la portada no existen.
+  const isHome = pathname === "/";
 
-  useEffect(() => {
-    const sections = [
-      "#hero",
-      "#about",
-      "#education",
-      "#skills",
-      "#projects",
-      "#services",
-      "#contact",
-    ];
-
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY + window.innerHeight / 2;
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const section = document.querySelector(sections[i]);
-        if (
-          section &&
-          section.getBoundingClientRect().top + window.scrollY <= scrollPosition
-        ) {
-          setActiveSection(sections[i]);
-          break;
-        }
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    handleScroll();
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
+  const logo = (
+    <Image
+      src="/images/logo7.png"
+      alt="Logo"
+      width={40}
+      height={40}
+      className="h-10 w-10 rounded-full border border-[color:var(--site-line-strong)] object-contain"
+    />
+  );
 
   return (
     <div className="relative">
-      {/* Navbar */}
-  <nav ref={navRef} className="flex justify-between items-center px-6 py-4 bg-[var(--background-color)] text-[var(--text-color)] border-b border-[var(--accent-color)] fixed top-0 left-0 w-full z-[90] shadow-md">
-        <button
-          onClick={toggleMenu}
-          className="text-[var(--primary-color)] text-3xl rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] hover:text-[var(--accent-color)] transition-colors duration-300"
-          aria-label="Toggle menu"
-          aria-controls="mobile-menu-panel"
-          aria-expanded={isOpen}
-        >
-          {isOpen ? <AiOutlineClose /> : <AiOutlineMenu />}
-        </button>
-        <button
-          onClick={() => handleLinkClick("#hero")}
-          className="absolute right-6 top-1/2 transform -translate-y-1/2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] border-2 rounded-full border-[var(--primary-color)] p-1"
-          aria-label="Go to Home"
-        >
-          <Image
-            src="/images/logo7.png"
-            alt="Logo"
-            width={35}
-            height={35}
-            className="object-contain rounded-full"
-          />
-        </button>
+      {/* Barra */}
+      <nav className="fixed inset-x-0 top-0 z-[90] border-b border-[color:var(--site-line)] bg-background/85 backdrop-blur-md">
+        <div className="site-wrap flex h-16 items-center justify-between">
+          <button
+            type="button"
+            onClick={() => handleLinkClick("#hero")}
+            className="flex h-11 w-11 items-center justify-center rounded-full p-0"
+            aria-label={`${t("navigation.go_to")} ${t("navigation.home")}`}
+          >
+            {logo}
+          </button>
+          <button
+            ref={toggleRef}
+            type="button"
+            onClick={toggleMenu}
+            className="site-btn site-btn--ghost !h-11 !w-11 !p-0"
+            aria-label={t("navigation.menu")}
+            aria-controls="mobile-menu-panel"
+            aria-expanded={isOpen}
+          >
+            <AiOutlineMenu size={22} aria-hidden="true" />
+          </button>
+        </div>
       </nav>
 
-      {/* Menú desplegable */}
+      {/* Panel opaco a pantalla completa. Es un diálogo modal: va por encima
+          del robot acompañante (z 9999), que si no flota sobre sus controles. */}
       <div
-        ref={menuRef}
-        className={`fixed top-0 left-0 bg-[var(--secondary-background-color)] text-[var(--text-color)] z-[100] transform ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } transition-transform duration-500 ease-in-out w-4/5 max-w-sm overflow-hidden mobile-menu-panel h-screen-dvh pt-safe pb-safe flex flex-col`}
-        style={{
-          overscrollBehavior: 'contain',
-        }}
+        ref={panelRef}
         id="mobile-menu-panel"
         role="dialog"
         aria-modal="true"
         aria-label={t("navigation.menu")}
+        aria-hidden={!isOpen}
+        className={`mobile-menu-panel fixed inset-0 z-[10001] flex h-screen-dvh flex-col bg-background pt-safe pb-safe duration-base ease-out-expo motion-reduce:transition-none ${
+          // Al abrir, la visibilidad cambia en el acto (solo se anima la
+          // opacidad): si también se animara, el primer enlace seguiría
+          // oculto en el instante del foco inicial y el foco se quedaría fuera.
+          isOpen
+            ? "visible opacity-100 transition-opacity"
+            : "invisible opacity-0 transition-[opacity,visibility]"
+        }`}
+        style={{ overscrollBehavior: "contain" }}
       >
-        {/* Selector de idioma + botón Cerrar */}
-        <div className="shrink-0 px-4 py-3 border-b border-accent/20 bg-secondary-bg/95 backdrop-blur z-50">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col gap-2 flex-1">
-              <span className="text-sm text-text-main/70 font-medium">
-                {t("navigation.language")}:
-              </span>
-              <div className="relative z-50">
-                <LanguageSelector isMobile={true} />
-              </div>
-            </div>
-            <button
-              onClick={closeMenu}
-              className="flex items-center gap-2 text-[var(--primary-color)] hover:text-[var(--accent-color)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] rounded-lg px-2 py-1"
-              aria-label={`${t("actions.close")} menú`}
-            >
-              <AiOutlineClose size={22} />
-              <span className="text-sm hidden xs:inline">{t("actions.close")}</span>
-            </button>
-          </div>
+        <div className="site-wrap flex h-16 shrink-0 items-center justify-between border-b border-[color:var(--site-line)]">
+          <span className="flex h-11 w-11 items-center justify-center">{logo}</span>
+          <button
+            type="button"
+            onClick={closeMenu}
+            className="site-btn site-btn--ghost !h-11 !w-11 !p-0"
+            aria-label={`${t("actions.close")} ${t("navigation.menu").toLowerCase()}`}
+          >
+            <AiOutlineClose size={22} aria-hidden="true" />
+          </button>
         </div>
 
         {/* Enlaces de navegación */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-6">
-          <ul className="flex flex-col gap-4 menu-links">
-            {navLinks.map((link) => (
-              <li key={link.id} className="w-full">
-                <button
-                  onClick={() => handleLinkClick(link.id)}
-                  className={`flex items-center gap-3 w-full px-3 py-3 text-[var(--primary-color)] hover:text-[var(--accent-color)] hover:bg-[var(--background-color)] rounded-lg transition-all duration-300 menu-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] ${
-                    activeSection === link.id
-                      ? "bg-[var(--background-color)] text-[var(--accent-color)] font-semibold border-l-2 border-[var(--accent-color)]"
-                      : ""
-                  }`}
-                  aria-current={activeSection === link.id ? "page" : undefined}
-                  ref={link.id === "#hero" ? firstLinkRef : undefined}
-                  tabIndex={0}
-                  aria-label={`${t("navigation.go_to")} ${link.label}`}
-                >
-                  {link.icon}
-                  <span className="text-sm font-medium">{link.label}</span>
-                </button>
-              </li>
-            ))}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ul className="site-wrap menu-links">
+            {navLinks.map((link) => {
+              const current = isHome && activeSection === link.id;
+              return (
+                <li key={link.id} className="border-b border-[color:var(--site-line)]">
+                  <button
+                    type="button"
+                    onClick={() => handleLinkClick(link.id)}
+                    className={`menu-link flex min-h-12 w-full items-center px-0 py-3 text-left text-[1.0625rem] font-medium transition-colors duration-fast hover:text-text-main ${
+                      current ? "text-text-main" : "text-[color:var(--site-ink-soft)]"
+                    }`}
+                    aria-current={current ? "page" : undefined}
+                    ref={link.id === "#hero" ? firstLinkRef : undefined}
+                    aria-label={`${t("navigation.go_to")} ${link.label}`}
+                  >
+                    <span
+                      className={
+                        current
+                          ? "underline decoration-primary decoration-1 underline-offset-8"
+                          : undefined
+                      }
+                    >
+                      {link.label}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
-        {/* Sección Tema / Paleta de colores (debajo de los links) */}
-        <div className="flex-shrink-0 px-4 py-4 border-t border-accent/20">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col gap-1">
-              <span className="text-sm text-text-main/70 font-medium">
+        {/* Idioma, tema y redes */}
+        <div className="shrink-0 border-t border-[color:var(--site-line)]">
+          <div className="site-wrap flex flex-col gap-4 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[0.9375rem] text-[color:var(--site-ink-soft)]">
+                {t("navigation.language")}
+              </span>
+              <LanguageSelector isMobile={true} />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[0.9375rem] text-[color:var(--site-ink-soft)]">
                 {t("theme.change")}
               </span>
+              <button
+                type="button"
+                onClick={togglePalette}
+                className="site-btn site-btn--ghost !h-11 !w-11 !p-0"
+                aria-label={t("actions.change_theme")}
+                title={t("actions.change_theme")}
+              >
+                <MdColorLens size={22} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              onClick={togglePalette}
-              className="text-[var(--primary-color)] transition-transform duration-300 hover:scale-110 active:scale-95 hover:text-[var(--accent-color)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] p-2 rounded-lg hover:bg-[var(--background-color)] animate-pulse"
-              aria-label={t("actions.change_theme")}
-              title={t("actions.change_theme")}
-            >
-              <MdColorLens size={28} />
-            </button>
-          </div>
-        </div>
-
-        {/* Iconos sociales */}
-        <div className="shrink-0">
-          <div className="border-t border-[var(--accent-color)] px-4 py-4">
-            <div className="flex items-center justify-center gap-8 social-icons">
+            <div className="social-icons flex items-center gap-2">
               <a
                 href="https://github.com/omarhernandezrey"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center min-w-[44px] min-h-[44px] text-[var(--primary-color)] transition-transform duration-300 hover:text-[var(--accent-color)] hover:scale-110"
+                className="site-btn site-btn--ghost !h-11 !w-11 !p-0"
                 aria-label="GitHub"
               >
-                <AiFillGithub size={32} />
+                <AiFillGithub size={22} aria-hidden="true" />
               </a>
               <a
                 href="https://www.linkedin.com/in/omarhernandezrey/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center min-w-[44px] min-h-[44px] text-[var(--primary-color)] transition-transform duration-300 hover:text-[var(--accent-color)] hover:scale-110"
+                className="site-btn site-btn--ghost !h-11 !w-11 !p-0"
                 aria-label="LinkedIn"
               >
-                <AiFillLinkedin size={32} />
+                <AiFillLinkedin size={22} aria-hidden="true" />
               </a>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Fondo nublado */}
-      {isOpen && (
-        <div onClick={closeMenu} aria-hidden="true" className="fixed top-0 left-0 w-screen h-screen bg-black opacity-50 z-[95]"></div>
-      )}
     </div>
   );
 };
