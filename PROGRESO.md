@@ -8,14 +8,14 @@
 > evidencia de cada tanda.
 
 **Última actualización:** 2026-12-25
-**⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. La 1 ya está aplicada en la rama. Quedan la 5 (subir y mergear el PR 2) y la 4 (el NIT): están en el bloque «Lo primero al abrir sesión», justo debajo.
-**Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2). **Lleva el cambio de `/sobre-mi` y Omar dio el sí para subirla y mergearla (24 dic).** Si no está en GitHub o su PR sigue abierto, retoma la pregunta 5 desde el paso 3. El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
+**⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
+**Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Otra rama en curso, en paralelo:** `feat/panel-terminal-trading` (rediseño completo del panel `/admin`, T-33). Vive en el worktree `../mi-portafolio-moderno-panel`, **subida, con el PR #14 abierto y sin mergear**. Está terminada y con `verify` en verde; el merge espera el sí de Omar, que antes la recorre con sesión real en la vista previa. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `feat/seo-identidad-ingeniero`; `main` tiene 2499 en 192)
+**Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
 
-### ▶ SEO + GEO (22 dic) — PR 1 en producción; PR 2 en local, sin subir. Empieza aquí
+### ▶ SEO + GEO (22 dic) — PR 1 y PR 2 en producción. Empieza aquí
 
 #### ⛔ Lo primero al abrir sesión: aplica las respuestas de Omar (24 dic)
 
@@ -25,36 +25,23 @@ diálogo con sus opciones. **No se le vuelven a preguntar.**
 
 - Se aplica solo lo que respondió. De estas cinco ya no queda nada por preguntarle.
 - Al aplicar y verificar una, bórrala de aquí y anota la decisión en «Decisiones de Omar (no reabrir)».
-- La 1, la 2 y la 3 ya están en «Decisiones de Omar». Conservan su número porque otras notas las citan.
-- Los números de línea son de la rama `feat/seo-identidad-ingeniero` y, entre paréntesis, de `main`.
+- La 1, la 2, la 3 y la 5 ya están hechas o en «Decisiones de Omar». Conservan su número porque otras notas las citan.
 
-**1. `/sobre-mi`.** Aplicada el 24 dic en la rama del PR 2 con el texto exacto que Omar aprobó: está en «Decisiones de Omar» y en «Hecho en `feat/seo-identidad-ingeniero`». Nada más que aplicar.
+**1. `/sobre-mi`.** Aplicada con el texto exacto que Omar aprobó y en producción desde el 24 dic (PR #13). Nada que aplicar.
 
 **2. CV en PDF.** Respondida el 24 dic: le sirve. El resumen del CV cambia con el PR 2 (sale de `OMAR_PROFILE.description`, vía `src/lib/cv/gatherCvData.ts:73`) y no se separa. Nada que aplicar.
 
 **3. Posts en inglés.** Respondida el 24 dic: `how-much-ecommerce-colombia` y `how-much-website-colombia-2026` se quedan en «$990,000 COP». Nada que aplicar.
 
 **4. NIT de las facturas: hace falta el número real.**
-- **Respuesta (24 dic): variable de entorno.** El valor lo pone Omar en Vercel y en su `.env.local`; no se le pide en el chat. La factura conserva el título «Full Stack Web Developer» (respondido el 24 dic). Antes de elegir el nombre de la variable, comprueba si `generate.ts` corre en el navegador: una `NEXT_PUBLIC_` publicaría su cédula en el bundle. Va después del PR 2, en rama propia desde `main`; su merge despliega y necesita otro sí.
+- **Respuesta (24 dic): variable de entorno.** El valor lo pone Omar en Vercel y en su `.env.local`; no se le pide en el chat. La factura conserva el título «Full Stack Web Developer» (respondido el 24 dic). Comprobado el 24 dic: a `generate.ts` solo lo importa `src/app/api/admin/invoices/generate/route.ts`, así que corre en el servidor; la variable va sin prefijo `NEXT_PUBLIC_`, que publicaría su cédula en el bundle. Rama propia desde `main`; su merge despliega y necesita otro sí.
 - `src/lib/invoices/generate.ts:113` imprime «Full Stack Web Developer / NIT: 123456789-0» en la cabecera de cada factura en PDF que genera el panel (`/admin/invoices/new`). Parece un dato de relleno y la regla es «ningún dato inventado».
 - **El repositorio es público** y el NIT de una persona natural es su número de cédula con dígito de verificación. No lo escribas en el código, en este archivo, en un commit ni en un PR.
 - Propuesta para llevarle a Omar: el número va en una variable de entorno (solo el nombre en `.env.example`, leída desde `src/config/env.ts`; él la pone en Vercel y en su `.env.local`). Si falta, la factura sale sin NIT en vez de con uno falso.
 - Opciones: (a) da el número y va en variable de entorno; (b) las facturas salen sin NIT por ahora; (c) se queda como está.
 - Rama propia y prueba primero. La misma línea dice «Full Stack Web Developer»: ese título se queda.
 
-**5. ¿Subo y mergeo el PR 2?**
-- **Respuesta (24 dic): sí, subir y mergear**, con lo respondido en la 1 aplicado antes.
-- Rama `feat/seo-identidad-ingeniero`: la home pasa a «Ingeniero de Software» (título, descripción, h1, imagen Open Graph y JSON-LD). Está hecha y comprobada, pero **solo existe en el disco de Omar, no en GitHub**. Si `git branch --list 'feat/seo-identidad-ingeniero'` no la muestra, estás en otro clon: pídele que la suba con `git push -u origin feat/seo-identidad-ingeniero` antes de seguir.
-- El merge a `main` despliega a producción: necesita su sí explícito.
-- Con el sí, en orden:
-  1. `git checkout feat/seo-identidad-ingeniero` y aplica ahí lo que haya respondido en 1 y 2.
-  2. `npm run verify` y `npm run build`.
-  3. Sube la rama y abre el PR. `gh pr edit` falla en este repo: el cuerpo se cambia con `gh api -X PATCH repos/omarhernandezrey/mi-portafolio-moderno/pulls/<n> -F body=@archivo`.
-  4. Con el CI en verde, mergea con commit de merge («merge: feat/seo-identidad-ingeniero — …») y sigue el CI de `main` con `gh run watch`.
-  5. Contra producción: `node scripts/seo/comprobar-identidad.mjs https://omarhernandezrey.com <carpeta>` debe dar 37 de 37 y `node scripts/seo/comprobar-base.mjs https://omarhernandezrey.com`, 21 de 21.
-  6. Valida `/` y `/sobre-mi` en validator.schema.org.
-  7. Envía `/` y `/en` a IndexNow con el `workflow_dispatch` de `.github/workflows/indexnow.yml`.
-  8. Pasa a ✅ la fila del PR 2 en §6 de `PLAN_MAESTRO_DASHBOARD.md` y actualiza este archivo.
+**5. PR 2.** Subido, mergeado (PR #13, `172eaf6`) y comprobado en producción el 24 dic: el detalle está en «Hecho en `feat/seo-identidad-ingeniero`». Nada que aplicar.
 
 #### Auditoría de indexación en Search Console (24 dic)
 
@@ -98,7 +85,7 @@ Omar pidió «lo mejor en posicionamiento SEO y GEO» y aprobó adelantar esta
 Fase 6 sobre las Fases 0 a 5. El plan aprobado está en `docs/specs/seo-geo.md`
 (copia en el repo desde el 23 dic). Las comprobaciones contra un build o contra
 producción están en `scripts/seo/`; cada script explica su uso en la cabecera.
-Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic.
+Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic y la del 24 dic.
 
 **Decisiones de Omar (no reabrir):**
 - Dos frentes: Home, Sobre mí y Proyectos posicionan «Ingeniero de Software»; `/servicios`, `/blog` y `/calculadora` siguen vendiendo freelance.
@@ -126,7 +113,7 @@ Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic
 - `www`: certificado válido hasta el 22 mar 2027 y 308 a la raíz.
 - validator.schema.org sobre 4 URLs (home, servicio, ciudad y post): 0 errores. Cuatro avisos de «campo no reconocido», todos anteriores a esta tanda y sin corregir: `provider` en el `ProfessionalService` de la home (el PR 2 quita ese nodo), `priceRange` en `Offer` e `inLanguage` en `Service` en la página de servicio, y `addressCountry` en `City` en la landing de ciudad.
 
-**Hecho en `feat/seo-identidad-ingeniero` (verify en verde sobre `51d4c70`; build real y 31 comprobaciones con `next start`). La rama trae `main` desde el 22 dic (merge `8a53adb`); sobre ese commit se repitió todo: verify en verde, build de 408 páginas, 31 de 31 y las 21 del PR 1:**
+**Hecho en `feat/seo-identidad-ingeniero`, mergeado en `main` con el PR #13 (`172eaf6`, 24 dic). Verify en verde sobre `51d4c70`; build real y 31 comprobaciones con `next start`. La rama trae `main` desde el 22 dic (merge `8a53adb`); sobre ese commit se repitió todo: verify en verde, build de 408 páginas, 31 de 31 y las 21 del PR 1:**
 - La home y los valores por defecto del root layout toman título, descripción, keywords e imagen Open Graph de `src/lib/seoHome.ts`: «Omar Hernández Rey | Ingeniero de Software Full Stack» / «… | Full Stack Software Engineer», sin precio ni «contrata».
 - h1 del hero (`hero.h1`): «Ingeniero de Software · Desarrollador Web Full Stack» / «Software Engineer · Full Stack Web Developer». El resto de la home no cambió.
 - `OMAR_PROFILE.jobTitle` es «Software Engineer». **Su `description` también es el resumen del CV en PDF** (`src/lib/cv/gatherCvData.ts`) y la primera línea de `/llms.txt`.
@@ -136,10 +123,21 @@ Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic
 - El 23 dic la rama volvió a traer `main`: solo documentación, el plan y `scripts/seo/`. `src/`, `__tests__/`, `content/` y las dependencias siguen idénticos a `8a53adb`, así que no se repitió verify ni el build; se repiten al aplicar las respuestas de Omar (pregunta 5, paso 2).
 - El 24 dic, con el texto aprobado por Omar: `/sobre-mi` cambia su título, el subtítulo de su imagen Open Graph y el subtítulo visible bajo el h1 (l.29, 33, 45, 49 y 251 de `src/app/[locale]/sobre-mi/page.tsx`). El cargo de la tarjeta de Experiencia (l.337), la descripción y el primer párrafo no se tocaron. 4 pruebas nuevas en `home-seo.test.ts` y 6 comprobaciones nuevas en `comprobar-identidad.mjs`, que pasa de 31 a 37. Repetido todo: verify en verde (2525 tests), build de 408 páginas y, con `next start`, 37 de 37, las 21 del PR 1 y `auditar-sitemap.mjs` sin fallos en 329 URLs. A 375 px el subtítulo ocupa 2 líneas en ambos idiomas, sin desborde.
 
+**Comprobado en producción (24 dic, tras el merge):**
+- CI del PR #13 en verde: Jest, build y auditoría (Cypress no corre en los PR). CI de `main` sobre `172eaf6`: en verde, con Cypress incluido.
+- Contra `omarhernandezrey.com`: `comprobar-identidad.mjs` 37 de 37, `comprobar-base.mjs` 21 de 21 y `auditar-sitemap.mjs` con 329 URLs, 0 fallos y 0 duplicados.
+- Títulos servidos: `/` y `/en` con «Ingeniero de Software Full Stack» / «Full Stack Software Engineer»; `/sobre-mi` y `/en/sobre-mi` con el título nuevo. Sus imágenes Open Graph responden 200 `image/png`; vistas sobre el build local, el título ocupa dos líneas y el subtítulo sale entero.
+- validator.schema.org sobre `/`, `/en`, `/sobre-mi` y `/en/sobre-mi`: 0 errores y 0 avisos. Detecta `WebSite` en la home, y `ProfilePage` y `BreadcrumbList` en Sobre mí.
+- IndexNow: `workflow_dispatch` con `/`, `/en`, `/sobre-mi` y `/en/sobre-mi`; 4 URLs enviadas, estado 200.
+- A 375 px, en inglés, «Developer» queda sola en la segunda línea del subtítulo de `/sobre-mi`. No desborda. Corregirlo exige tocar clases, que Omar no aprobó: no se tocó.
+- No depende del repo: que Google recoja los títulos nuevos. Se solicita en Search Console (bloque de la auditoría).
+
 **Siguiente, en orden:**
-1. **Aplicar las respuestas de Omar** del bloque «Lo primero al abrir sesión», arriba: la 1 y la 5 son el PR 2 (rama `feat/seo-identidad-ingeniero`, hecha en local y sin subir) con sus pasos de después del merge; la 4, el NIT, va después en rama propia. El detalle y la evidencia del PR 2 están en esa rama: este archivo y su fila de §6.
-2. **Las demás decisiones que esperan a Omar** (lista de abajo). No bloquean.
-3. Tandas 2 a 5 (rendimiento de la home, páginas de proyecto, landings de ciudad, medición): **sin aprobar**. Dato de partida de la Tanda 2: home móvil con LCP p75 6,8 s y CLS p75 0,23 en 28 días de `analytics_vitals`.
+1. **Paletas del sitio público** (pedido de Omar el 24 dic: mejorarlas para que se vean profesionales). Levanta «La Regla de la Paleta Intocable»: va con dirección y plan aprobados por él, rama propia y un sí nuevo para el merge. **Estado: en preguntas; ningún valor cambiado.** Omar marcó que le molestan los colores chillones, que cuesta leer y que se ve plano, y pidió propuesta; falta que responda profundidad, qué pasa con la paleta por defecto y cómo queda la regla. Medido ese día sobre `src/app/globals.css` (contraste WCAG; mínimo 4,5:1 para texto): la paleta 4, la clara, deja botones y enlaces a 2,0:1; la 10 a 3,1:1; la 5 a 4,0:1 sobre tarjeta; la 1 pasa todo. No hay test de contraste para las diez: `__tests__/unit/palette-lock.test.ts` solo fija los valores. El panel `/admin` y la paleta de gráficas no entran. **Cruce a resolver antes de abrir rama:** `feat/rediseno-sitio-publico` también edita `src/app/globals.css` (sin cambiar valores de paleta hasta `7abcda4`); las paletas se coordinan con ese rediseño.
+2. **El NIT de las facturas** (pregunta 4 del bloque «Lo primero al abrir sesión», arriba): rama propia desde `main`, prueba primero. Su merge despliega y necesita el sí de Omar.
+3. **Search Console** (bloque de la auditoría, arriba): solicitar la indexación pendiente y la de `/`, `/en` y `/sobre-mi`, confirmándole el sí a Omar antes de pulsar, y repetir el cruce hacia el 7 ene 2027.
+4. **Las demás decisiones que esperan a Omar** (lista de abajo). No bloquean.
+5. Tandas 2 a 5 (rendimiento de la home, páginas de proyecto, landings de ciudad, medición): **sin aprobar**. Dato de partida de la Tanda 2: home móvil con LCP p75 6,8 s y CLS p75 0,23 en 28 días de `analytics_vitals`.
 
 **Línea base de rutas para la Tanda 2** (`next build` sobre `d9d0387`, 408 páginas generadas):
 - Estáticas (○): solo `/llms.txt`, `/llms-full.txt` (revalidan cada hora), `/robots.txt` y `/sitemap.xml`.
@@ -148,12 +146,10 @@ Evidencia de la tanda: `PLAN_MAESTRO_DASHBOARD.md` §6, las dos filas del 22 dic
 
 **Desvío del plan, declarado:** el plan pedía tests de JSON-LD de home, servicio, ciudad y post. Están los de ciudad y post (`__tests__/unit/seo/schemas.test.ts`). El de la home llegó con el PR 2 (`home-seo.test.ts` y `buildSiteGraph` en `schemas.test.ts`); el de la página de servicio queda pendiente.
 
-**Decisiones que esperan a Omar** (además de las 5 preguntas de arriba; estas no bloquean):
+**Decisiones que esperan a Omar** (no bloquean):
 - Los posts de precios citan otros «desde» que no coinciden con `precios.ts` (landing 1,2 M frente a 249.000; corporativo 4 M frente a 690.000). ¿Describen el mercado o sus tarifas? Solo se alineó el e-commerce básico, que es lo que pidió.
-- Los posts en inglés ahora dicen COP 990.000: es la pregunta 3 de arriba.
 - `Organization.name` del JSON-LD global sigue siendo «Omar Hernández Rey — Desarrollo Web Full Stack» (es la cara freelance). Se dejó igual a propósito.
 - La imagen Open Graph de `/en` lleva en español la pastilla «PORTAFOLIO PROFESIONAL» y «Powered by Next.js & IA»: `src/app/api/og/route.tsx` no distingue idioma, y su subtítulo por defecto sigue siendo «Full Stack Web Developer». Ya era así antes de esta tanda; no se tocó.
-- `src/lib/invoices/generate.ts:113` imprime en las facturas un NIT de relleno: es la pregunta 4 de arriba.
 - A su cargo: export de Search Console (Rendimiento → Páginas, 3 meses, e Indexación → Páginas), titular de LinkedIn y bio de GitHub acordes a la nueva identidad, reenviar el sitemap en Bing Webmaster.
 
 **Trampas conocidas (no repetir):**
