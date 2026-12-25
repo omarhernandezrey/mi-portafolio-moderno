@@ -10,7 +10,7 @@
 **Última actualización:** 2026-12-25
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. La 1 ya está aplicada en la rama. Quedan la 5 (subir y mergear el PR 2) y la 4 (el NIT): están en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** `feat/seo-identidad-ingeniero` (SEO + GEO, Tanda 1, PR 2). **Lleva el cambio de `/sobre-mi` y Omar dio el sí para subirla y mergearla (24 dic).** Si no está en GitHub o su PR sigue abierto, retoma la pregunta 5 desde el paso 3. El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
-**Otra rama en curso, en paralelo:** `feat/panel-terminal-trading` (rediseño completo del panel `/admin`, T-33). Vive en el worktree `../mi-portafolio-moderno-panel`, **en local y sin subir**. Está terminada y con `verify` en verde; espera el sí de Omar para push, PR y merge. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
+**Otra rama en curso, en paralelo:** `feat/panel-terminal-trading` (rediseño completo del panel `/admin`, T-33). Vive en el worktree `../mi-portafolio-moderno-panel`, **subida, con el PR #14 abierto y sin mergear**. Está terminada y con `verify` en verde; el merge espera el sí de Omar, que antes la recorre con sesión real en la vista previa. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `feat/seo-identidad-ingeniero`; `main` tiene 2499 en 192)
@@ -201,7 +201,7 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Panel `/admin`: La Terminal de Mercado (25 dic) — terminada en local, sin subir
+### Panel `/admin`: La Terminal de Mercado (25 dic) — PR #14 abierto, sin mergear
 
 Rama `feat/panel-terminal-trading`, worktree `../mi-portafolio-moderno-panel`, 58 commits sobre `172eaf6`. Ficha: T-33 en §5 del plan maestro.
 
