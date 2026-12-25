@@ -5,12 +5,18 @@ import {
   DollarSign,
   Clock,
   User,
-  Building2,
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
-import { PageHeader, EmptyState, StatCard } from '@/components/admin/ui';
-import { AdminButton } from '@/components/admin/ui/AdminButton';
+import {
+  AdminButton,
+  DataTable,
+  EmptyState,
+  KpiStrip,
+  PageHeader,
+  StatCard,
+  type Column,
+} from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
 import { parseBudget, type BudgetCurrency } from '@/lib/budget';
 
@@ -93,43 +99,91 @@ export default function TimeReportPage() {
       ? budgetTotals[singleCurrency] / (totalSeconds / 3600)
       : null;
 
+  const columns: readonly Column<ReportRow>[] = [
+    {
+      id: 'cliente',
+      header: 'Cliente / Proyecto',
+      mobile: 'primary',
+      cell: (row) => <span className="font-semibold text-admin-ink">{row.name}</span>,
+    },
+    {
+      id: 'empresa',
+      header: 'Empresa',
+      mobile: 'meta',
+      cell: (row) => <span className="text-text-muted">{row.company || '—'}</span>,
+    },
+    {
+      id: 'horas',
+      header: 'Horas totales',
+      align: 'right',
+      cell: (row) => <span className="admin-num">{formatHours(row.total_seconds)}</span>,
+    },
+    {
+      id: 'budget',
+      header: 'Ingreso (budget)',
+      align: 'right',
+      cell: (row) => <span className="admin-num">{row.budget || 'N/A'}</span>,
+    },
+    {
+      id: 'ratio',
+      header: 'Ratio $/hora',
+      align: 'right',
+      cell: (row) => {
+        const parsedBudget = parseBudget(row.budget);
+        const ratio =
+          row.total_seconds > 0 && parsedBudget.amount > 0
+            ? parsedBudget.amount / (row.total_seconds / 3600)
+            : null;
+        if (ratio === null) return <span className="admin-num text-text-muted">—</span>;
+        const bajo = averagePerHour !== null && ratio < averagePerHour * 0.5;
+        return (
+          <span className="inline-flex flex-wrap items-baseline justify-end gap-x-2">
+            {bajo && (
+              <span className="text-2xs font-semibold uppercase tracking-[0.06em] text-admin-danger">
+                Bajo el promedio
+              </span>
+            )}
+            <span className={`admin-num ${bajo ? 'text-admin-danger' : 'text-admin-ink'}`}>
+              {formatMoney(ratio, parsedBudget.currency ?? 'USD')}
+              <span className="text-2xs font-normal text-text-muted">/h</span>
+            </span>
+          </span>
+        );
+      },
+    },
+  ];
+
   return (
-    <div className="space-y-5 lg:space-y-6">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
-        overline="Analytics"
         title="Reporte de rentabilidad"
         description="Horas registradas y retorno por proyecto."
         actions={
           <AdminButton
             onClick={fetchReport}
             disabled={isLoading}
-            size="sm"
-            icon={<RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />}
+            icon={<RefreshCw size={18} className={`shrink-0 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Actualizar
           </AdminButton>
         }
       />
 
-      <section
-        aria-label="Resumen de rentabilidad"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-      >
+      <KpiStrip label="Resumen de rentabilidad" columns={3}>
         <StatCard
           title="Horas totales"
           value={formatHours(totalSeconds)}
-          icon={<Clock size={19} />}
-          color="primary"
+          icon={<Clock size={16} />}
           description="Tiempo registrado en proyectos"
         />
         <StatCard
           title="Proyectos"
           value={report.length.toString()}
-          icon={<User size={19} />}
-          color="info"
+          icon={<User size={16} />}
           description="Clientes con tiempo registrado"
         />
         <StatCard
+          className="col-span-2 lg:col-span-1"
           title="Promedio/hora"
           value={
             report.length === 0 || budgetEntries.length === 0
@@ -138,8 +192,7 @@ export default function TimeReportPage() {
                 ? totalBudgetLabel
                 : formatMoney(averagePerHour, singleCurrency as BudgetCurrency)
           }
-          icon={<DollarSign size={19} />}
-          color="success"
+          icon={<DollarSign size={16} />}
           description={
             budgetEntries.length === 0
               ? 'Sin presupuestos registrados'
@@ -148,205 +201,32 @@ export default function TimeReportPage() {
                 : 'Totales por moneda (no comparables)'
           }
         />
-      </section>
+      </KpiStrip>
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-admin-danger/20 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
+          className="flex items-start gap-2.5 rounded-field border border-admin-danger/30 bg-admin-danger/10 p-3.5 text-xs font-medium text-admin-danger"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{error}</span>
         </div>
       )}
 
-      <div className="space-y-3 lg:hidden">
-        {isLoading ? (
-          <div className="rounded-card border border-admin-line bg-card-bg p-8 text-center">
-            <p className="animate-pulse text-xs font-medium text-text-muted">
-              Cargando datos...
-            </p>
-          </div>
-        ) : report.length === 0 ? (
+      <DataTable
+        caption="Horas e ingreso por cliente"
+        columns={columns}
+        rows={report}
+        rowKey={(row) => row.id}
+        loading={isLoading}
+        empty={
           <EmptyState
             icon={<Clock size={24} />}
             title="Sin registros"
             description="No hay registros de tiempo todavía."
           />
-        ) : (
-          report.map((row) => {
-            const parsedBudget = parseBudget(row.budget);
-            const ratio =
-              row.total_seconds > 0 && parsedBudget.amount > 0
-                ? parsedBudget.amount / (row.total_seconds / 3600)
-                : null;
-
-            return (
-              <article
-                key={row.id}
-                className="rounded-card border border-admin-line bg-card-bg p-4 shadow-e3"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-admin-raised/50">
-                    <User size={16} className="text-text-muted" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-admin-ink">
-                      {row.name}
-                    </p>
-                    {row.company && (
-                      <p className="flex items-center gap-1 text-2xs text-text-muted">
-                        <Building2 size={9} className="shrink-0" />
-                        <span className="truncate">{row.company}</span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5 text-center">
-                    <p className="font-mono-label text-2xs text-text-muted">
-                      Horas
-                    </p>
-                    <p className="mt-1 text-xs font-bold text-admin-ink">
-                      {formatHours(row.total_seconds)}
-                    </p>
-                  </div>
-                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5 text-center">
-                    <p className="font-mono-label text-2xs text-text-muted">
-                      Budget
-                    </p>
-                    <p className="mt-1 truncate text-xs font-bold text-admin-success">
-                      {row.budget || 'N/A'}
-                    </p>
-                  </div>
-                  <div className="rounded-field border border-admin-line bg-admin-raised/40 p-2.5 text-center">
-                    <p className="font-mono-label text-2xs text-text-muted">
-                      $/hora
-                    </p>
-                    <p
-                      className={`mt-1 text-xs font-bold ${
-                        averagePerHour !== null &&
-                        ratio !== null &&
-                        ratio < averagePerHour * 0.5
-                          ? 'text-admin-danger'
-                          : 'text-admin-ink'
-                      }`}
-                    >
-                      {ratio === null
-                        ? '—'
-                        : formatMoney(
-                            ratio,
-                            parsedBudget.currency ?? 'USD'
-                          )}
-                    </p>
-                  </div>
-                </div>
-              </article>
-            );
-          })
-        )}
-      </div>
-
-      <div className="hidden overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3 lg:block">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-left">
-            <thead>
-              <tr className="border-b border-admin-line bg-admin-raised/30">
-                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
-                  Cliente / Proyecto
-                </th>
-                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
-                  Horas totales
-                </th>
-                <th className="px-5 py-3 font-mono-label text-2xs text-text-muted">
-                  Ingreso (budget)
-                </th>
-                <th className="px-5 py-3 text-right font-mono-label text-2xs text-text-muted">
-                  Ratio $/hora
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-admin-line">
-              {isLoading ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-5 py-10 text-center text-xs font-medium text-text-muted"
-                  >
-                    Cargando datos...
-                  </td>
-                </tr>
-              ) : report.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-5 py-10">
-                    <EmptyState
-                      icon={<Clock size={24} />}
-                      title="Sin registros"
-                      description="No hay registros de tiempo todavía."
-                      className="border-0 bg-transparent"
-                    />
-                  </td>
-                </tr>
-              ) : (
-                report.map((row) => {
-                  const parsedBudget = parseBudget(row.budget);
-                  const ratio =
-                    row.total_seconds > 0 && parsedBudget.amount > 0
-                      ? parsedBudget.amount / (row.total_seconds / 3600)
-                      : null;
-
-                  return (
-                    <tr
-                      key={row.id}
-                      className="group transition-colors hover:bg-admin-raised/60"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="text-sm font-bold text-admin-ink">
-                          {row.name}
-                        </p>
-                        <p className="text-2xs text-text-muted">
-                          {row.company || '—'}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4 text-xs font-medium text-text-muted">
-                        {formatHours(row.total_seconds)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-admin-success/20 bg-admin-success/10 px-2.5 py-1 text-xs font-bold text-admin-success">
-                          <DollarSign size={10} />
-                          {row.budget || 'N/A'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <span
-                          className={`text-sm font-bold ${
-                            averagePerHour !== null &&
-                            ratio !== null &&
-                            ratio < averagePerHour * 0.5
-                              ? 'text-admin-danger'
-                              : 'text-admin-ink'
-                          }`}
-                        >
-                          {ratio === null
-                            ? '—'
-                            : formatMoney(
-                                ratio,
-                                parsedBudget.currency ?? 'USD'
-                              )}
-                          <span className="text-2xs font-normal text-text-muted">
-                            /h
-                          </span>
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }
