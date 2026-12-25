@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import { Bot, Inbox } from 'lucide-react';
-import { EmptyState, ErrorState, PageHeader, Pagination } from '@/components/admin/ui';
+import { Bot, Filter, Inbox } from 'lucide-react';
+import { AdminButton, EmptyState, ErrorState, FilterBar, PageHeader, Pagination, Select } from '@/components/admin/ui';
 import BandejaEnVivo from '@/components/admin/bot/BandejaEnVivo';
 import IndicadoresBot from '@/components/admin/bot/IndicadoresBot';
 import InterruptorBot from '@/components/admin/bot/InterruptorBot';
@@ -21,31 +20,6 @@ const POR_PAGINA = 25;
 const BASE = '/admin/bot';
 
 type Filtros = { estado?: string; temperatura?: string };
-
-function enlaceFiltro(actual: Filtros, cambio: Filtros): string {
-  const q = new URLSearchParams();
-  const siguiente = { ...actual, ...cambio };
-  if (siguiente.estado) q.set('estado', siguiente.estado);
-  if (siguiente.temperatura) q.set('temperatura', siguiente.temperatura);
-  const s = q.toString();
-  return s ? `${BASE}?${s}` : BASE;
-}
-
-function Chip({ href, activo, children }: { href: string; activo: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={activo ? 'page' : undefined}
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-        activo
-          ? 'border-primary bg-primary text-background'
-          : 'border-admin-line text-text-muted hover:border-primary/30 hover:text-admin-ink'
-      }`}
-    >
-      {children}
-    </Link>
-  );
-}
 
 async function cargar(filtros: Filtros, pagina: number) {
   const [lista, kpis, encendido] = await Promise.allSettled([
@@ -81,13 +55,13 @@ export default async function BandejaBotPage({
   const hayFiltros = Boolean(filtros.estado || filtros.temperatura);
 
   return (
-    <div className="space-y-5 lg:space-y-6">
+    <div className="space-y-4 lg:space-y-5">
       <PageHeader
         title="Bot de ventas"
         description={
           lista && lista.noLeidas > 0
             ? `${lista.noLeidas} ${lista.noLeidas === 1 ? 'conversación sin leer' : 'conversaciones sin leer'}.`
-            : 'Conversaciones del bot, en vivo.'
+            : 'Conversaciones del bot de ventas.'
         }
         actions={<BandejaEnVivo enVivo={recibeEventosEnVivo(rol, aal)} />}
       />
@@ -100,34 +74,35 @@ export default async function BandejaBotPage({
 
       <Resumen kpis={kpis} />
 
-      <section aria-labelledby="titulo-conversaciones" className="space-y-3">
-        <h2 id="titulo-conversaciones" className="text-base font-bold text-admin-ink">
-          Conversaciones
-        </h2>
+      <FilterBar label="Filtrar conversaciones" method="GET" action={BASE}>
+        <Select
+          label="Filtrar por estado"
+          hideLabel
+          name="estado"
+          defaultValue={filtros.estado ?? ''}
+          options={[
+            { value: '', label: 'Todas' },
+            ...ESTADOS_CONVERSACION.map((e) => ({ value: e, label: NOMBRE_ESTADO[e] })),
+          ]}
+          containerClassName="sm:w-52"
+        />
+        <Select
+          label="Filtrar por temperatura"
+          hideLabel
+          name="temperatura"
+          defaultValue={filtros.temperatura ?? ''}
+          options={[
+            { value: '', label: 'Toda temperatura' },
+            ...TEMPERATURAS.map((t) => ({ value: t, label: nombreTemperatura(t) })),
+          ]}
+          containerClassName="sm:w-52"
+        />
+        <AdminButton type="submit" icon={<Filter size={18} aria-hidden="true" className="shrink-0" />}>
+          Filtrar
+        </AdminButton>
+      </FilterBar>
 
-        <nav aria-label="Filtrar por estado" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <Chip href={enlaceFiltro(filtros, { estado: undefined })} activo={!filtros.estado}>
-            Todas
-          </Chip>
-          {ESTADOS_CONVERSACION.map((e) => (
-            <Chip key={e} href={enlaceFiltro(filtros, { estado: e })} activo={filtros.estado === e}>
-              {NOMBRE_ESTADO[e]}
-            </Chip>
-          ))}
-        </nav>
-        <nav aria-label="Filtrar por temperatura" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <Chip href={enlaceFiltro(filtros, { temperatura: undefined })} activo={!filtros.temperatura}>
-            Toda temperatura
-          </Chip>
-          {TEMPERATURAS.map((t) => (
-            <Chip key={t} href={enlaceFiltro(filtros, { temperatura: t })} activo={filtros.temperatura === t}>
-              {nombreTemperatura(t)}
-            </Chip>
-          ))}
-        </nav>
-
-        <Lista lista={lista} hayFiltros={hayFiltros} pagina={pagina} filtros={filtros} />
-      </section>
+      <Lista lista={lista} hayFiltros={hayFiltros} pagina={pagina} filtros={filtros} />
     </div>
   );
 }
@@ -154,13 +129,13 @@ function Lista({
   if (lista.filas.length === 0) {
     return hayFiltros ? (
       <EmptyState
-        icon={<Inbox size={24} />}
+        icon={<Inbox size={20} />}
         title="Sin conversaciones con esos filtros"
         description="Quite un filtro para ver más."
       />
     ) : (
       <EmptyState
-        icon={<Bot size={24} />}
+        icon={<Bot size={20} />}
         title="Aún no hay conversaciones"
         description="Cuando un visitante escriba al bot, la conversación aparece aquí sin recargar."
       />
@@ -168,10 +143,10 @@ function Lista({
   }
   const totalPaginas = Math.max(1, Math.ceil(lista.total / POR_PAGINA));
   return (
-    <div className="space-y-3">
-      <TablaConversaciones filas={lista.filas} />
-      {totalPaginas > 1 && (
-        <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg">
+    <TablaConversaciones
+      filas={lista.filas}
+      footer={
+        totalPaginas > 1 ? (
           <Pagination
             page={pagina}
             totalPages={totalPaginas}
@@ -180,8 +155,8 @@ function Lista({
             basePath={BASE}
             query={filtros}
           />
-        </div>
-      )}
-    </div>
+        ) : undefined
+      }
+    />
   );
 }
