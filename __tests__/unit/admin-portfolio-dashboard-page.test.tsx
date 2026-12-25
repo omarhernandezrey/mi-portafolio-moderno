@@ -64,7 +64,7 @@ jest.mock('@/lib/supabaseServer', () => ({
   },
 }));
 
-import PortafolioDashboardPage from '@/app/admin/(dashboard)/page';
+import PortafolioDashboardPage from '@/app/admin/(dashboard)/(resumen)/page';
 
 function filaMetrica(overrides: Partial<FilaFalsa> = {}): FilaFalsa {
   return {

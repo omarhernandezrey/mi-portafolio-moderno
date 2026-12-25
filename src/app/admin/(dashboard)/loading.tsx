@@ -1,44 +1,37 @@
-import PageHeader from '@/components/admin/ui/PageHeader';
-import KpiStrip from '@/components/admin/ui/KpiStrip';
-import { Skeleton, SkeletonStatCard } from '@/components/admin/ui/Skeleton';
+import { Skeleton } from '@/components/admin/ui/Skeleton';
 
 /**
- * Esqueleto de la portada: cabecera, tira de cinco indicadores, bloque de
- * gráfica (dos tercios + un tercio) y la fila de accesos. Misma estructura
- * que `page.tsx` para que no haya salto de maquetación al llegar los datos.
+ * Esqueleto de cualquier vista del panel que no tenga el suyo. No sabe en qué
+ * ruta está, así que no afirma nada: ni título ni indicadores. Solo la
+ * silueta común a todas —cabecera, una barra de controles y un bloque de
+ * contenido— para que el armazón no salte al llegar los datos.
+ *
+ * La portada tiene su propio esqueleto en `(resumen)/loading.tsx`; las listas
+ * con filtros (leads, tickets, facturas, comunidad), el suyo.
  */
-export default function CargandoResumen() {
+export default function CargandoPanel() {
   return (
     <div aria-busy="true" aria-live="polite" className="space-y-4 lg:space-y-5">
-      <span className="sr-only">Cargando el resumen del portafolio…</span>
-      <PageHeader title="Resumen" description={<Skeleton shape="text" className="w-56" />} />
+      <span className="sr-only">Cargando la vista…</span>
 
-      <KpiStrip label="Cargando indicadores" columns={5}>
-        <SkeletonStatCard className="col-span-2 xl:col-span-1" />
-        <SkeletonStatCard />
-        <SkeletonStatCard />
-        <SkeletonStatCard />
-        <SkeletonStatCard />
-      </KpiStrip>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="space-y-4 rounded-card border border-admin-line bg-card-bg p-4 shadow-e3 lg:col-span-2">
-          <Skeleton shape="text" className="w-40" />
-          <Skeleton className="h-48 w-full lg:h-64" />
-        </div>
-        <div className="space-y-4 rounded-card border border-admin-line bg-card-bg p-4 shadow-e3">
-          <Skeleton shape="text" className="w-32" />
-          <Skeleton className="h-32 w-full lg:h-64" />
-        </div>
+      <div className="space-y-2.5 border-b border-admin-line pb-4">
+        <Skeleton className="h-7 w-44 sm:h-8" />
+        <Skeleton shape="text" className="w-full max-w-sm" />
       </div>
 
-      <div className="space-y-3 rounded-card border border-admin-line bg-card-bg p-4 shadow-e3">
-        <Skeleton shape="text" className="w-36" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
+      <Skeleton className="h-11 w-full sm:w-80" />
+
+      <div className="overflow-hidden rounded-card border border-admin-line bg-card-bg shadow-e3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div
+            key={i}
+            className="flex flex-col gap-2 border-b border-admin-line/70 px-3.5 py-3.5 last:border-0 lg:flex-row lg:gap-4"
+          >
+            <Skeleton shape="text" className="w-2/3 lg:flex-1" />
+            <Skeleton shape="text" className="w-1/3 lg:flex-1" />
+            <Skeleton shape="text" className="hidden lg:block lg:flex-1" />
+          </div>
+        ))}
       </div>
     </div>
   );
