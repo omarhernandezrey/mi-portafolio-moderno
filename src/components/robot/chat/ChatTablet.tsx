@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, type RefObject, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, type RefObject, type SyntheticEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
@@ -28,24 +28,78 @@ const BTN_ICONO =
   'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
 // El contorno es el del campo (`text-muted/60`, 3,9:1 sobre la superficie): con `primary/20` no se distinguía.
 const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-text-muted/60 bg-secondary-bg px-3 py-0 ${NOTA} text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`;
-// Deshabilitado sin opacidad: superficie y tinta apagada (8,2:1), que se leen. El anillo de foco se
-// separa del botón con el color de la pantalla; pegado a un botón del mismo color no se vería.
-const BTN_PRIMARIO = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-secondary-bg disabled:text-text-muted`;
-// Campo de texto. Su alto mínimo es el objetivo táctil (44 px; 36 con ratón) y el contador vive dentro:
-//  · vertical: una línea de texto y, debajo, el contador;
-//  · horizontal: la pantalla es baja, así que el contador pasa a la derecha y la línea se centra en el alto
-//    (relleno = la mitad de lo que sobra entre el alto mínimo, sin bordes, y la línea de 1,3).
+// Deshabilitado sin opacidad: superficie y tinta apagada (8,2:1), que se leen, y un contorno propio para
+// no confundirse con el campo, que usa la misma superficie (el borde se reserva siempre: así no se mueve).
+// El anillo de foco se separa del botón con el color de la pantalla; pegado a un botón del mismo color no se vería.
+const BTN_PRIMARIO = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg border border-transparent bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:border-text-muted/40 disabled:bg-secondary-bg disabled:text-text-muted`;
+// Campo de texto. Con un renglón mide el objetivo táctil (44 px; 36 con ratón): el relleno vertical es la
+// mitad de lo que sobra entre ese alto, sin bordes, y el renglón de 1,3. Crece con lo que se escribe
+// (`--campo-lineas`, que fija `useRenglonesDelCampo`) y, pasado el máximo, se desplaza por dentro.
+// Nada se pinta encima del texto: el contador va fuera del campo.
 const CAMPO = [
   'block w-full resize-none rounded-lg border border-text-muted/60 bg-secondary-bg px-2 [scrollbar-width:none]',
   // `!`: globals.css fuerza `textarea { font-size: 16px !important }` (evita el zoom de iOS).
   '!text-[length:var(--pantalla-cuerpo)] leading-[1.3] text-text-main placeholder:text-text-muted',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
   '[--campo-min:44px] [@media(pointer:fine)]:[--campo-min:36px] min-h-[var(--campo-min)]',
-  'h-[calc(var(--pantalla-cuerpo)*1.3+var(--pantalla-nota)+11px)] pt-1 pb-[calc(var(--pantalla-nota)+5px)]',
-  'group-data-[orientacion=horizontal]/pantalla:h-[calc(var(--pantalla-cuerpo)*1.3+10px)]',
-  'group-data-[orientacion=horizontal]/pantalla:py-[max(4px,calc((var(--campo-min)-2px)/2-var(--pantalla-cuerpo)*0.65))]',
-  'group-data-[orientacion=horizontal]/pantalla:pr-[calc(var(--pantalla-nota)*5.6+8px)]',
+  '[--campo-relleno:max(4px,calc((var(--campo-min)_-_2px)_/_2_-_var(--pantalla-cuerpo)_*_0.65))] py-[var(--campo-relleno)]',
+  'h-[calc(var(--campo-lineas,1)*var(--pantalla-cuerpo)*1.3+var(--campo-relleno)*2+2px)]',
 ].join(' ');
+
+/** Renglones que llega a mostrar el campo antes de desplazarse por dentro. La pantalla apaisada es baja. */
+const MAX_RENGLONES_CAMPO = { vertical: 3, horizontal: 2 } as const;
+/** El contador solo se enseña cuando ya queda poco: antes ocupaba sitio en un campo estrecho sin decir nada. */
+const CONTADOR_VISIBLE_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.8);
+/** Con el tope encima gana peso y tinta de cuerpo; en el tope lo dice con palabras, no solo con la cifra. */
+const CONTADOR_ENFASIS_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.95);
+
+/**
+ * Hace crecer el campo con lo que se escribe: mide cuántos renglones pide el texto y los deja en
+ * `--campo-lineas`, de uno al máximo. Se mide con el campo en un renglón, porque un `textarea` nunca
+ * informa de menos alto del que ya tiene.
+ *
+ * Se mide al cambiar el texto y también al cambiar el ancho del campo, que se estrecha mientras está
+ * «Cancelar» y vuelve a ensancharse después sin que el texto cambie.
+ */
+function ajustarRenglones(el: HTMLTextAreaElement, maximo: number) {
+  // Vacío es un renglón, sin medir: el navegador cuenta el marcador de posición en `scrollHeight` y,
+  // con el campo estrecho, el marcador se parte en dos y dejaba el campo vacío en dos renglones.
+  if (el.value === '') {
+    el.style.setProperty('--campo-lineas', '1');
+    return;
+  }
+  const estilo = getComputedStyle(el);
+  const renglon = parseFloat(estilo.lineHeight);
+  if (!(renglon > 0)) return; // sin maquetación no hay qué medir: se queda en un renglón
+  el.style.setProperty('--campo-lineas', '1');
+  const relleno = (parseFloat(estilo.paddingTop) || 0) + (parseFloat(estilo.paddingBottom) || 0);
+  const pedidos = Math.round((el.scrollHeight - relleno) / renglon);
+  el.style.setProperty('--campo-lineas', String(Math.min(maximo, Math.max(1, pedidos))));
+  // Pasado el máximo el campo se desplaza por dentro. Con el cursor al final, lo último escrito queda a
+  // la vista; si se está corrigiendo más arriba, no se mueve.
+  if (el.selectionStart === el.value.length) el.scrollTop = el.scrollHeight;
+}
+
+function useRenglonesDelCampo(campo: RefObject<HTMLTextAreaElement | null>, texto: string, maximo: number, visible: boolean) {
+  useLayoutEffect(() => {
+    if (campo.current) ajustarRenglones(campo.current, maximo);
+  }, [campo, texto, maximo, visible]);
+
+  useEffect(() => {
+    const el = campo.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let ancho = el.clientWidth;
+    // Solo el ancho: el alto lo cambia la propia medición.
+    const observador = new ResizeObserver((entradas) => {
+      const nuevo = entradas[0]?.contentRect.width ?? el.clientWidth;
+      if (nuevo === ancho) return;
+      ancho = nuevo;
+      ajustarRenglones(el, maximo);
+    });
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [campo, maximo, visible]);
+}
 
 /** Quita el prefijo de idioma de la ruta (las reglas de contexto de WhatsApp no lo llevan). */
 export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/^\/(es|en)(?=\/|$)/, '') || '/';
@@ -136,12 +190,18 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   const presentacion = !chat.desarrollo;
   const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
 
-  // Autoscroll al final (sin animación: respeta prefers-reduced-motion). También al quedar
-  // lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero.
+  // Autoscroll (sin animación: respeta prefers-reduced-motion). Con conversación va al final, también
+  // al quedar lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero. Sin
+  // conversación solo está el saludo, que en apaisado no cabe entero: se lee desde su primer renglón.
   useEffect(() => {
     const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) el.scrollTop = chat.mensajes.length === 0 ? 0 : el.scrollHeight;
   }, [chat.mensajes, chat.estado, lista]);
+
+  useRenglonesDelCampo(inputRef, chat.borrador, MAX_RENGLONES_CAMPO[vertical ? 'vertical' : 'horizontal'], lista);
+  const contadorVisible = chat.borrador.length >= CONTADOR_VISIBLE_DESDE;
+  const cercaDelTope = chat.borrador.length >= CONTADOR_ENFASIS_DESDE;
+  const enElTope = chat.borrador.length >= MAX_CARACTERES_MENSAJE;
 
   const etiquetas = {
     usuario: t('roleUser'),
@@ -188,7 +248,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
           {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título. */}
-          <h2 id={titleId} className={`truncate ${NOTA} font-semibold text-primary`}>
+          <h2 id={titleId} className={`truncate ${vertical ? NOTA : CUERPO} font-semibold text-primary`}>
             {t('dialogTitle')}
           </h2>
           <div className="flex items-center">
@@ -265,8 +325,10 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               href={RUTA_POLITICA_PRIVACIDAD}
               target="_blank"
               rel="noopener noreferrer"
-              // Con ratón el enlace no reserva los 44 px táctiles: el aviso baja a una línea y deja sitio al historial.
-              className="inline-flex min-h-[44px] items-center rounded-sm py-0 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [@media(pointer:fine)]:min-h-0"
+              // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
+              // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
+              // renglones; con ratón no hace falta.
+              className="inline rounded-sm py-4 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [@media(pointer:fine)]:py-0"
             >
               {t('privacyLink')}
             </Link>
@@ -283,7 +345,23 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
           <label htmlFor={`${titleId}-in`} className="sr-only">
             {t('inputLabel')}
           </label>
-          <div className="relative min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* Encima del campo y en el flujo: así no tapa lo escrito y «Enviar» sigue alineado con el campo. */}
+            <span
+              id={hintId}
+              className={
+                contadorVisible
+                  ? `self-end px-1 pb-0.5 ${NOTA} tabular-nums ${cercaDelTope ? 'font-semibold text-text-main' : 'text-text-muted'}`
+                  : 'sr-only'
+              }
+            >
+              <span className="sr-only">{t('inputHint')}. </span>
+              {t(enElTope ? 'counterAtLimit' : 'counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
+            </span>
+            {/* El campo deja de aceptar texto al llegar al tope: se anuncia una vez, al alcanzarlo. */}
+            <span role="status" className="sr-only">
+              {enElTope ? t('limitReached', { max: MAX_CARACTERES_MENSAJE }) : ''}
+            </span>
             <textarea
               id={`${titleId}-in`}
               ref={inputRef}
@@ -301,13 +379,6 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               }}
               className={CAMPO}
             />
-            <span
-              id={hintId}
-              className="pointer-events-none absolute bottom-0.5 right-1.5 text-[length:var(--pantalla-nota)] tabular-nums leading-none text-text-muted group-data-[orientacion=horizontal]/pantalla:bottom-auto group-data-[orientacion=horizontal]/pantalla:right-2 group-data-[orientacion=horizontal]/pantalla:top-1/2 group-data-[orientacion=horizontal]/pantalla:-translate-y-1/2"
-            >
-              <span className="sr-only">{t('inputHint')}. </span>
-              {t('counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
-            </span>
           </div>
           {ocupado && (
             <button type="button" className={BTN} onClick={chat.cancelar}>

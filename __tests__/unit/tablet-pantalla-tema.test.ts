@@ -93,7 +93,7 @@ const PANTALLA: Record<string, string> = {
   '--main-font-family': 'var(--font-body), "Segoe UI", system-ui, sans-serif',
   '--heading-font-family': 'var(--font-body), "Segoe UI", system-ui, sans-serif',
   '--mono-font-family': 'var(--font-mono), ui-monospace, "Courier New", monospace',
-  '--pantalla-cuerpo': '16px',
+  '--pantalla-cuerpo': '17px',
   '--pantalla-nota': '13px',
 };
 
@@ -189,7 +189,10 @@ describe('tamaños de texto de la pantalla de la tablet por modo (en px)', () =>
   const HORIZONTAL = String.raw`\.tablet-pantalla\[data-orientacion=["']horizontal["']\]`;
   const regla = new RegExp(`${HORIZONTAL}\\s*\\{([^{}]*)\\}`, 'g');
   const media = new RegExp(
-    String.raw`@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*not\s*\(\s*pointer\s*:\s*coarse\s*\)\s*\)\s*\{\s*` +
+    // «No táctil» escrito como «fino o ninguno»: `not (pointer: coarse)` es de Media Queries 4 y un navegador
+    // que no lo entienda descartaría la regla entera.
+    String.raw`@media\s*\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)\s*,\s*` +
+      String.raw`\(\s*min-width\s*:\s*1024px\s*\)\s*and\s*\(\s*pointer\s*:\s*none\s*\)\s*\{\s*` +
       `${HORIZONTAL}\\s*\\{([^{}]*)\\}\\s*\\}`,
   );
 

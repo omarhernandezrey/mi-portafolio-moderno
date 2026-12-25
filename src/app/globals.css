@@ -921,8 +921,9 @@ body.admin-menu-open {
   /* Tamaños de texto, en px del lienzo de la pantalla. La escena 3D la
      proyecta más pequeña de lo que mide, así que cada disposición lleva el
      tamaño que, ya proyectado, deja el cuerpo en 16 px o más (medido en
-     Cypress). Estos son los del teléfono en vertical, que casi no encoge. */
-  --pantalla-cuerpo: 16px;
+     Cypress). Estos son los del teléfono en vertical, que casi no encoge:
+     a 16 px se quedaba en 15,9 en los renglones de más arriba. */
+  --pantalla-cuerpo: 17px;
   --pantalla-nota: 13px;
 
   color-scheme: dark;
@@ -937,8 +938,10 @@ body.admin-menu-open {
 }
 
 /* Escritorio (la misma condición que la densidad de escritorio de la
-   escena): la pantalla se proyecta a ≈0,75 y el cuerpo necesita 22 px. */
-@media (min-width: 1024px) and (not (pointer: coarse)) {
+   escena): la pantalla se proyecta a ≈0,75 y el cuerpo necesita 22 px.
+   «No táctil» va como «fino o ninguno»: `not (pointer: coarse)` es de Media
+   Queries 4 y un navegador que no lo entienda descartaría la regla entera. */
+@media (min-width: 1024px) and (pointer: fine), (min-width: 1024px) and (pointer: none) {
   .tablet-pantalla[data-orientacion="horizontal"] {
     --pantalla-cuerpo: 22px;
     --pantalla-nota: 16px;
@@ -1128,7 +1131,7 @@ input, select, textarea {
   }
 
   /* Los títulos de la pantalla de la tablet tampoco entran: su tamaño sale
-     de `--pantalla-nota` y aquí pasaban a 21 px, truncados. */
+     de las variables `--pantalla-*` y aquí pasaban a 21 px, truncados. */
 
   html:not(:has(.admin-root)) h1:not(:where(.tablet-pantalla *)) {
     font-size: 1.75rem !important;
