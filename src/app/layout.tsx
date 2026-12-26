@@ -101,15 +101,20 @@ export default async function RootLayout({
   const locale = await getLocale();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    // Las variables de `next/font` van en <html>: `globals.css` arma las
+    // familias en `:root` y, si la variable solo existe en <body>, la
+    // declaración queda inválida y el cuerpo cae a la fuente por defecto.
+    <html
+      lang={locale}
+      className={`${fraunces.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="preconnect" href="https://omarhernandezrey.com" />
         <link rel="dns-prefetch" href="https://api.indexnow.org" />
         <link rel="alternate" type="application/rss+xml" title="Omar Hernández Rey | Blog" href="/feed.xml" />
       </head>
-      <body
-        className={`${fraunces.variable} ${manrope.variable} ${jetbrainsMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <JsonLd data={buildSiteGraph()} />
         <LocaleSync>
           <ClientProvider>

@@ -27,8 +27,7 @@ function Tile({
       <img src={src} alt={`${alt} (${index + 1}/${total})`} loading="lazy" className="w-full h-full object-cover" />
       {overlay ? (
         <div
-          className="absolute inset-0 flex items-center justify-center text-white text-xl font-bold"
-          style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
+          className="absolute inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--background-color)_70%,transparent)] text-xl font-semibold text-[color:var(--text-color)]"
         >
           +{overlay}
         </div>
@@ -49,11 +48,7 @@ export default function FeedImageGrid({ images, alt }: { images: string[]; alt: 
   if (images.length === 1) {
     return (
       <div
-        className="w-full rounded-xl overflow-hidden my-3 border flex justify-center"
-        style={{
-          borderColor: "color-mix(in srgb, var(--muted-color) 15%, transparent)",
-          backgroundColor: "color-mix(in srgb, var(--muted-color) 6%, transparent)",
-        }}
+        className="my-4 flex w-full justify-center overflow-hidden rounded-card border border-[color:var(--site-line)] bg-[color:var(--site-surface)]"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={images[0]} alt={alt} loading="lazy" className="w-full h-auto max-h-[80vh] object-contain" />
@@ -64,12 +59,9 @@ export default function FeedImageGrid({ images, alt }: { images: string[]; alt: 
   const visible = images.slice(0, MAX_VISIBLE);
   const extraCount = images.length - visible.length;
 
-  const borderColor = "color-mix(in srgb, var(--muted-color) 15%, transparent)";
-
-
   if (visible.length === 2) {
     return (
-      <div className="grid grid-cols-2 gap-1 rounded-xl overflow-hidden my-3 border aspect-[16/9]" style={{ borderColor }}>
+      <div className="grid grid-cols-2 gap-1 my-4 overflow-hidden rounded-card border border-[color:var(--site-line)] aspect-[16/9]">
         <Tile total={images.length} alt={alt} src={visible[0]} index={0} />
         <Tile total={images.length} alt={alt} src={visible[1]} index={1} overlay={extraCount || undefined} />
       </div>
@@ -78,7 +70,7 @@ export default function FeedImageGrid({ images, alt }: { images: string[]; alt: 
 
   if (visible.length === 3) {
     return (
-      <div className="grid grid-cols-2 grid-rows-2 gap-1 rounded-xl overflow-hidden my-3 border aspect-[4/3]" style={{ borderColor }}>
+      <div className="grid grid-cols-2 grid-rows-2 gap-1 my-4 overflow-hidden rounded-card border border-[color:var(--site-line)] aspect-[4/3]">
         <div className="row-span-2">
           <Tile total={images.length} alt={alt} src={visible[0]} index={0} />
         </div>
@@ -90,7 +82,7 @@ export default function FeedImageGrid({ images, alt }: { images: string[]; alt: 
 
   if (visible.length === 4) {
     return (
-      <div className="grid grid-cols-2 grid-rows-2 gap-1 rounded-xl overflow-hidden my-3 border aspect-square" style={{ borderColor }}>
+      <div className="grid grid-cols-2 grid-rows-2 gap-1 my-4 overflow-hidden rounded-card border border-[color:var(--site-line)] aspect-square">
         <Tile total={images.length} alt={alt} src={visible[0]} index={0} />
         <Tile total={images.length} alt={alt} src={visible[1]} index={1} />
         <Tile total={images.length} alt={alt} src={visible[2]} index={2} />
@@ -101,7 +93,7 @@ export default function FeedImageGrid({ images, alt }: { images: string[]; alt: 
 
   // 5 o más: 2 grandes a la izquierda apiladas + 3 en grid a la derecha (última con "+N").
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-xl overflow-hidden my-3 border aspect-[4/3]" style={{ borderColor }}>
+    <div className="grid grid-cols-2 gap-1 my-4 overflow-hidden rounded-card border border-[color:var(--site-line)] aspect-[4/3]">
       <div className="grid grid-rows-2 gap-1 h-full">
         <Tile total={images.length} alt={alt} src={visible[0]} index={0} />
         <Tile total={images.length} alt={alt} src={visible[1]} index={1} />

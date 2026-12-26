@@ -10,6 +10,7 @@ import React, {
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "@/hooks/useTranslation";
+import SectionHeading from "../shared/SectionHeading";
 import styles from "./FeaturedCertificates.module.css";
 
 export interface FeaturedCertificate {
@@ -216,10 +217,13 @@ const FeaturedCertificates: React.FC<FeaturedCertificatesProps> = ({
 
   return (
     <div className={styles.container} ref={rootRef}>
-      <header className={styles.header}>
-        <h3 className={styles.headerTitle}>{labelHeader}</h3>
-        <p className={styles.headerSubtitle}>{labelSub}</p>
-      </header>
+      <SectionHeading
+        as="h3"
+        size="sm"
+        className={styles.header}
+        title={labelHeader}
+        lead={labelSub}
+      />
 
       <div
         className={styles.stage}
@@ -314,11 +318,6 @@ const FeaturedCertificates: React.FC<FeaturedCertificatesProps> = ({
               )}
 
               <div className={styles.content}>
-                <span className={styles.counter}>
-                  <strong>{String(activeIndex + 1).padStart(2, "0")}</strong>
-                  <span aria-hidden="true">/</span>
-                  <span>{String(count).padStart(2, "0")}</span>
-                </span>
                 <span className={styles.badge}>
                   <span className={styles.badgeLogo}>
                     <Image
@@ -341,7 +340,7 @@ const FeaturedCertificates: React.FC<FeaturedCertificatesProps> = ({
                 <p className={styles.summary}>{activeCourse.summary}</p>
                 {activeCourse.certificate && (
                   <a
-                    className={styles.cta}
+                    className={`${styles.cta} site-btn site-btn--primary`}
                     href={activeCourse.certificate}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -391,9 +390,9 @@ const FeaturedCertificates: React.FC<FeaturedCertificatesProps> = ({
         </button>
 
         <div className={styles.pager}>
-          <span className={styles.pagerCounter} aria-hidden="true">
+          <span className={styles.pagerCounter}>
             <strong>{String(activeIndex + 1).padStart(2, "0")}</strong>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span>{String(count).padStart(2, "0")}</span>
           </span>
           <div className={styles.progress} aria-hidden="true">

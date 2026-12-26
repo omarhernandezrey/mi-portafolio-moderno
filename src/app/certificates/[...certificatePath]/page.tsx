@@ -16,10 +16,7 @@ const CertificatePage = () => {
 
   if (!certificatePath) {
     return (
-      <div
-        className="flex items-center justify-center h-screen"
-        style={{ backgroundColor: "var(--background-color)", color: "var(--text-color)" }}
-      >
+      <div className="flex h-screen items-center justify-center bg-background text-text-main">
         <p>Certificado no encontrado.</p>
       </div>
     );
@@ -28,48 +25,25 @@ const CertificatePage = () => {
   const certificateUrl = `/${decodeURIComponent(certificatePath)}`;
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center p-4 gap-8"
-      style={{ backgroundColor: "var(--background-color)", color: "var(--text-color)" }}
-    >
-      <h1 className="font-mono-label text-[0.65rem]" style={{ color: "var(--primary-color)" }}>
-        Certificado Completo
-      </h1>
-      <div
-        className="p-4 rounded-[24px] shadow-2xl border"
-        style={{
-          backgroundColor: "var(--card-bg-color)",
-          borderColor: "color-mix(in srgb, var(--muted-color) 15%, transparent)",
-        }}
-      >
+    <div className="site-wrap flex min-h-screen flex-col items-center justify-center gap-8 bg-background pb-12 pt-28 text-text-main">
+      <h1 className="site-kicker">Certificado Completo</h1>
+      <div className="max-w-full rounded-card border border-[color:var(--site-line)] bg-card-bg p-3 sm:p-4">
         <Image
           src={certificateUrl}
           alt="Certificado Completo"
           width={800}
           height={600}
-          className="max-w-full max-h-screen rounded-2xl object-contain"
+          className="max-h-[75vh] max-w-full rounded-field object-contain"
           priority
         />
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <a
-          href={certificateUrl}
-          download
-          className="inline-flex items-center gap-2 py-3 px-8 rounded-full font-black text-3xs uppercase tracking-widest transition-transform hover:scale-105"
-          style={{ backgroundColor: "var(--primary-color)", color: "var(--background-color)" }}
-        >
-          <Download size={16} />
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <a href={certificateUrl} download className="site-btn site-btn--primary">
+          <Download size={16} aria-hidden />
           Descargar Certificado
         </a>
-        <button
-          onClick={() => router.back()}
-          className="inline-flex items-center gap-2 py-3 px-8 rounded-full font-black text-3xs uppercase tracking-widest border transition-colors"
-          style={{
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--muted-color)",
-          }}
-        >
-          <ChevronLeft size={16} />
+        <button type="button" onClick={() => router.back()} className="site-btn site-btn--ghost">
+          <ChevronLeft size={16} aria-hidden />
           Volver
         </button>
       </div>

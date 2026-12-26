@@ -52,7 +52,7 @@ export default function PostCover({ post, locale, index, variant = 'card', class
   return (
     <div
       aria-hidden="true"
-      className={`relative isolate overflow-hidden bg-[#080d12] text-white ${className ?? ''}`}
+      className={`relative isolate overflow-hidden bg-background text-text-main ${className ?? ''}`}
     >
       {/* Mesh de color derivado de la paleta activa */}
       <div
@@ -61,7 +61,7 @@ export default function PostCover({ post, locale, index, variant = 'card', class
           background: `
             radial-gradient(circle at ${x1}% ${y1}%, color-mix(in srgb, var(--primary-color) 42%, transparent) 0%, transparent 46%),
             radial-gradient(circle at ${x2}% ${y2}%, color-mix(in srgb, var(--accent-color) 30%, transparent) 0%, transparent 44%),
-            linear-gradient(${angle}deg, #070c11 0%, #0d131a 52%, #070c11 100%)
+            linear-gradient(${angle}deg, var(--background-color) 0%, var(--secondary-background-color) 52%, var(--background-color) 100%)
           `,
         }}
       />
@@ -76,11 +76,9 @@ export default function PostCover({ post, locale, index, variant = 'card', class
         }}
       />
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
-
       {/* Anillos orbitales */}
       <div
-        className="absolute rounded-full border transition-transform duration-700 group-hover:scale-105"
+        className="absolute rounded-full border"
         style={{
           width: `${ringSize}%`,
           aspectRatio: '1 / 1',
@@ -90,7 +88,7 @@ export default function PostCover({ post, locale, index, variant = 'card', class
         }}
       />
       <div
-        className="absolute rounded-full border transition-transform duration-700 group-hover:scale-110"
+        className="absolute rounded-full border"
         style={{
           width: `${ringSize * 0.62}%`,
           aspectRatio: '1 / 1',
@@ -101,11 +99,11 @@ export default function PostCover({ post, locale, index, variant = 'card', class
       />
 
       {/* Línea diagonal */}
-      <div className="absolute -inset-x-12 top-[58%] h-px -rotate-[16deg] bg-white/10 transition-transform duration-700 group-hover:translate-y-2" />
+      <div className="absolute -inset-x-12 top-[58%] h-px -rotate-[16deg] bg-[color:var(--site-line)]" />
 
       {/* Índice tipográfico */}
       <span
-        className="pointer-events-none absolute -bottom-[7%] right-[2%] z-[1] select-none font-display font-medium italic leading-none transition-transform duration-700 group-hover:-translate-y-1 group-hover:scale-[1.02]"
+        className="pointer-events-none absolute -bottom-[7%] right-[2%] z-[1] select-none font-display font-medium italic leading-none"
         style={{
           fontSize: variant === 'featured' ? 'clamp(9rem, 20vw, 18rem)' : 'clamp(6.5rem, 13vw, 11rem)',
           color: 'color-mix(in srgb, var(--primary-color) 9%, transparent)',
@@ -117,30 +115,30 @@ export default function PostCover({ post, locale, index, variant = 'card', class
 
       {/* Cabecera */}
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 p-4 sm:p-5">
-        <span className="font-mono-label text-[7px] text-white/45 sm:text-[8px]">
+        <span className="font-mono-label text-[0.6875rem] text-[color:var(--site-ink-faint)]">
           The Engineering Journal
         </span>
-        <span className="font-mono-label text-[7px] text-white/45 sm:text-[8px]">
+        <span className="font-mono-label text-[0.6875rem] text-[color:var(--site-ink-faint)]">
           {locale === 'en' ? 'EN' : 'ES'} · {year}
         </span>
       </div>
 
       {/* Sello del tema */}
       <div className="absolute left-4 top-1/2 z-10 -translate-y-1/2 sm:left-5">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] backdrop-blur-sm transition-colors duration-500 group-hover:border-primary sm:h-12 sm:w-12">
-          <Icon size={22} strokeWidth={1.25} className="text-primary" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-field border border-[color:var(--site-line-strong)] bg-card-bg transition-colors duration-base ease-out-expo group-hover:border-primary sm:h-12 sm:w-12">
+          <Icon size={22} strokeWidth={1.25} className="text-[color:var(--site-accent-ink)]" />
         </div>
-        <p className="mt-2.5 font-mono-label text-[7px] text-white/35">
+        <p className="mt-2.5 font-mono-label text-[0.6875rem] text-[color:var(--site-ink-faint)]">
           {locale === 'en' ? `Note ${indexLabel}` : `Ensayo ${indexLabel}`}
         </p>
       </div>
 
       {/* Pie */}
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-4 sm:p-5">
-        <span className="max-w-[58%] truncate rounded-full border border-white/15 bg-black/25 px-2.5 py-1 font-mono-label text-[7px] text-white/70 backdrop-blur-sm sm:text-[8px]">
+        <span className="max-w-[58%] truncate rounded-chip border border-[color:var(--site-line-strong)] bg-card-bg px-2.5 py-1 font-mono-label text-[0.6875rem] text-[color:var(--site-ink-soft)]">
           #{post.tags[0] ?? topic?.label ?? (locale === 'en' ? 'essay' : 'ensayo')}
         </span>
-        <span className="font-mono-label text-[7px] text-white/30 sm:text-[8px]">
+        <span className="font-mono-label text-[0.6875rem] text-[color:var(--site-ink-faint)]">
           Ref. {reference}
         </span>
       </div>

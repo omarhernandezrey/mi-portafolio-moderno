@@ -52,7 +52,12 @@
     "status": "Disponible para nuevos proyectos",
     "location": "Colombia · Remoto LATAM & USA",
     "responseTime": "Respuesta en 24h",
-    "stackLabel": "Stack principal"
+    "stackLabel": "Stack principal",
+    "spec": {
+      "projects": { "label": "Proyectos", "value": "6+ destacados en GitHub" },
+      "experience": { "label": "Experiencia", "value": "3+ años" },
+      "response": { "label": "Respuesta", "value": "< 24h" }
+    }
   },
   "about": {
     "badge": "Conóceme",

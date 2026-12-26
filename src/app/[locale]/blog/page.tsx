@@ -121,47 +121,38 @@ export default async function BlogPage({ params }: Props) {
         />
         <JsonLd data={blogSchema} />
 
-        <main className="flex-1 w-full min-w-0 max-w-[90rem] mx-auto px-[var(--grid-margin)] pt-32 pb-32 md:pt-40 space-y-16 md:space-y-24">
-          <header className="relative overflow-hidden border-b border-text-muted/15 pb-14">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-              <div className="absolute -right-40 -top-48 h-[520px] w-[520px] rounded-full bg-primary-7 blur-[130px]" />
-              <div className="absolute -left-32 bottom-0 h-[360px] w-[360px] rounded-full bg-accent-5 blur-[110px]" />
-              <div className="bg-tech-grid absolute inset-0 opacity-[0.08] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
-            </div>
-
+        <main className="site-wrap min-w-0 flex-1 pb-24 pt-24 md:pt-32 space-y-16 md:space-y-24">
+          <header className="border-b border-[color:var(--site-line)] pb-12 md:pb-14">
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
-              <div className="lg:col-span-8">
+              <div className="min-w-0 lg:col-span-8">
                 <ScrollReveal immediate y={14}>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-label text-[8px] text-muted-45">
-                    <span className="inline-flex items-center gap-2 text-primary">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                      The Engineering Journal
-                    </span>
-                    <span className="hidden h-px w-10 bg-text-muted/25 sm:block" />
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
+                    <span className="site-kicker">The Engineering Journal</span>
+                    <span className="hidden h-px w-10 bg-[color:var(--site-line-strong)] sm:block" aria-hidden="true" />
                     <span>Vol. 01 — {latestDate?.slice(0, 4) ?? '2026'}</span>
-                    <span className="hidden h-px w-10 bg-text-muted/25 sm:block" />
+                    <span className="hidden h-px w-10 bg-[color:var(--site-line-strong)] sm:block" aria-hidden="true" />
                     <span>Bogotá · CO</span>
                   </div>
                 </ScrollReveal>
 
                 <ScrollReveal immediate delay={0.08}>
-                  <h1 className="mt-8 font-display text-[clamp(3rem,7.5vw,6.5rem)] font-medium italic leading-[0.9] tracking-tight text-text-main">
+                  <h1 className="mt-6 text-balance font-display text-[clamp(2.75rem,1.6rem+5.6vw,6rem)] font-medium italic leading-[0.95] tracking-tight text-text-main">
                     {isEn ? (
                       <>
                         Code, judgment{' '}
-                        <br />&amp; <span className="text-primary">strategy</span>.
+                        <br />&amp; <span className="text-[color:var(--site-accent-ink)]">strategy</span>.
                       </>
                     ) : (
                       <>
                         Código, criterio{' '}
-                        <br />y <span className="text-primary">estrategia</span>.
+                        <br />y <span className="text-[color:var(--site-accent-ink)]">estrategia</span>.
                       </>
                     )}
                   </h1>
                 </ScrollReveal>
 
                 <ScrollReveal immediate delay={0.16}>
-                  <p className="mt-8 max-w-xl text-base leading-relaxed text-muted-70 sm:text-lg">
+                  <p className="site-lead mt-8">
                     {isEn
                       ? 'Technical essays and field notes on web development, SEO, and digital business. What I learn building real products for companies and founders in Colombia and beyond.'
                       : 'Ensayos técnicos y notas de campo sobre desarrollo web, SEO y negocio digital. Lo que aprendo construyendo productos reales para empresas y fundadores en Colombia y el exterior.'}
@@ -169,113 +160,109 @@ export default async function BlogPage({ params }: Props) {
                 </ScrollReveal>
 
                 <ScrollReveal immediate delay={0.24}>
-                  <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-text-muted/15 pt-6 sm:grid-cols-4">
-                    <div>
-                      <p className="font-display text-2xl font-medium italic text-text-main sm:text-3xl">
-                        {posts.length.toString().padStart(2, '0')}
-                      </p>
-                      <p className="mt-1 font-mono-label text-[7px] text-muted-35">
+                  <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[color:var(--site-line)] pt-6 sm:grid-cols-4">
+                    <div className="flex flex-col-reverse gap-1">
+                      <dt className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                         {isEn ? 'Essays' : 'Ensayos'}
-                      </p>
+                      </dt>
+                      <dd className="font-display text-3xl font-medium italic text-text-main">
+                        {posts.length.toString().padStart(2, '0')}
+                      </dd>
                     </div>
-                    <div>
-                      <p className="font-display text-2xl font-medium italic text-text-main sm:text-3xl">
-                        {wordCountLabel}
-                      </p>
-                      <p className="mt-1 font-mono-label text-[7px] text-muted-35">
+                    <div className="flex flex-col-reverse gap-1">
+                      <dt className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                         {isEn ? 'Words' : 'Palabras'}
-                      </p>
+                      </dt>
+                      <dd className="font-display text-3xl font-medium italic text-text-main">
+                        {wordCountLabel}
+                      </dd>
                     </div>
-                    <div>
-                      <p className="font-display text-2xl font-medium italic text-text-main sm:text-3xl">
-                        {averageReadingTime} min
-                      </p>
-                      <p className="mt-1 font-mono-label text-[7px] text-muted-35">
+                    <div className="flex flex-col-reverse gap-1">
+                      <dt className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                         {isEn ? 'Avg. read' : 'Lectura media'}
-                      </p>
+                      </dt>
+                      <dd className="font-display text-3xl font-medium italic text-text-main">
+                        {averageReadingTime} min
+                      </dd>
                     </div>
-                    <div>
-                      <p className="font-display text-base font-medium italic leading-tight text-text-main sm:text-lg">
-                        {latestLabel}
-                      </p>
-                      <p className="mt-1 font-mono-label text-[7px] text-muted-35">
+                    <div className="flex flex-col-reverse gap-1">
+                      <dt className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                         {isEn ? 'Last update' : 'Última actualización'}
-                      </p>
+                      </dt>
+                      <dd className="font-display text-xl font-medium italic leading-tight text-text-main sm:text-2xl">
+                        {latestLabel}
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
                 </ScrollReveal>
               </div>
 
-              <aside className="space-y-4 lg:col-span-4 lg:border-l lg:border-text-muted/15 lg:pl-8">
+              <aside className="min-w-0 space-y-4 lg:col-span-4 lg:border-l lg:border-[color:var(--site-line)] lg:pl-8">
                 <ScrollReveal immediate delay={0.2}>
-                  <div className="relative overflow-hidden rounded-[28px] border border-text-muted/15 bg-card-40 p-6 sm:p-7">
-                    <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary-10 blur-3xl" />
-                    <div className="relative">
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-primary-25 bg-primary-10 font-display text-2xl font-medium italic text-primary">
-                          OH
-                        </div>
-                        <div>
-                          <p className="font-mono-label text-[7px] text-muted-35">
-                            {isEn ? 'Written by' : 'Escrito por'}
-                          </p>
-                          <p className="mt-1 font-display text-xl font-medium italic text-text-main">
-                            Omar Hernández Rey
-                          </p>
-                          <p className="mt-0.5 text-2xs text-muted-55">
-                            Full Stack Developer · Bogotá
-                          </p>
-                        </div>
+                  <div className="site-card p-6 sm:p-7">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card border border-[color:var(--site-line-strong)] font-display text-2xl font-medium italic text-[color:var(--site-accent-ink)]">
+                        OH
                       </div>
-
-                      <p className="mt-6 text-sm leading-relaxed text-muted-60">
-                        {isEn
-                          ? 'I write to make technical decisions easier for founders and teams: real prices, real trade-offs, and code that ships.'
-                          : 'Escribo para que fundadores y equipos tomen mejores decisiones técnicas: precios reales, trade-offs reales y código que llega a producción.'}
-                      </p>
-
-                      <div className="mt-6 flex items-center justify-between border-t border-text-muted/15 pt-5">
-                        <span className="font-mono-label text-[7px] text-muted-35">
-                          {isEn ? 'Available for projects' : 'Disponible para proyectos'}
-                        </span>
-                        <Link
-                          href="/sobre-mi"
-                          className="inline-flex items-center gap-1.5 font-mono-label text-[8px] text-primary-80 transition-colors hover:text-primary"
-                        >
-                          {isEn ? 'About' : 'Sobre mí'}
-                          <ArrowUpRight size={12} />
-                        </Link>
+                      <div className="min-w-0">
+                        <p className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
+                          {isEn ? 'Written by' : 'Escrito por'}
+                        </p>
+                        <p className="mt-1 font-display text-xl font-medium italic text-text-main">
+                          Omar Hernández Rey
+                        </p>
+                        <p className="mt-0.5 text-sm text-[color:var(--site-ink-faint)]">
+                          Full Stack Developer · Bogotá
+                        </p>
                       </div>
+                    </div>
+
+                    <p className="mt-6 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
+                      {isEn
+                        ? 'I write to make technical decisions easier for founders and teams: real prices, real trade-offs, and code that ships.'
+                        : 'Escribo para que fundadores y equipos tomen mejores decisiones técnicas: precios reales, trade-offs reales y código que llega a producción.'}
+                    </p>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[color:var(--site-line)] pt-3">
+                      <span className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
+                        {isEn ? 'Available for projects' : 'Disponible para proyectos'}
+                      </span>
+                      <Link
+                        href="/sobre-mi"
+                        className="site-link inline-flex min-h-11 items-center gap-1.5 font-mono-label text-xs tracking-[0.14em]"
+                      >
+                        {isEn ? 'About' : 'Sobre mí'}
+                        <ArrowUpRight size={12} aria-hidden="true" />
+                      </Link>
                     </div>
                   </div>
                 </ScrollReveal>
 
                 <ScrollReveal immediate delay={0.28}>
-                  <div className="rounded-[28px] border border-text-muted/15 bg-card-25 p-6 sm:p-7">
+                  <div className="site-card site-card--flat p-6 sm:p-7">
                     <div className="flex items-center justify-between">
-                      <p className="font-mono-label text-[7px] text-primary-60">
-                        {isEn ? 'In this issue' : 'En este número'}
-                      </p>
-                      <span className="font-mono-label text-[7px] text-muted-30">
+                      <p className="site-kicker">{isEn ? 'In this issue' : 'En este número'}</p>
+                      <span className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                         01—{posts.length.toString().padStart(2, '0')}
                       </span>
                     </div>
-                    <div className="mt-3 divide-y divide-text-muted/10">
+                    <div className="mt-3 divide-y divide-[color:var(--site-line)]">
                       {posts.slice(0, 3).map((post, index) => (
                         <Link
                           key={post.slug}
                           href={`/blog/${post.slug}`}
-                          className="group flex items-start gap-3 py-3 first:pt-2 last:pb-1"
+                          className="group flex min-h-11 items-start gap-3 py-3 first:pt-2 last:pb-2"
                         >
-                          <span className="mt-0.5 font-mono-label text-[7px] text-primary-40">
+                          <span className="mt-0.5 font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                             {String(index + 1).padStart(2, '0')}
                           </span>
-                          <span className="line-clamp-2 flex-1 text-[13px] font-semibold leading-snug text-muted-60 transition-colors group-hover:text-text-main">
+                          <span className="line-clamp-2 flex-1 text-sm font-semibold leading-snug text-[color:var(--site-ink-soft)] transition-colors group-hover:text-text-main">
                             {post.title}
                           </span>
                           <ArrowUpRight
-                            size={11}
-                            className="mt-0.5 shrink-0 text-muted-20 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                            size={12}
+                            aria-hidden="true"
+                            className="mt-1 shrink-0 text-[color:var(--site-ink-faint)] transition-colors group-hover:text-[color:var(--site-accent-ink)]"
                           />
                         </Link>
                       ))}

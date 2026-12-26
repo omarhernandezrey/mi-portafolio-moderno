@@ -1,37 +1,31 @@
 "use client";
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, CheckCircle, Loader2, Mail, Shield, BookOpen, Target, Sparkles, ChevronRight, Lock } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { CheckCircle, Loader2, ArrowRight } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import ScrollReveal from '@/components/shared/ScrollReveal';
 import Footer from '@/components/shared/Footer';
 import { track } from '@vercel/analytics';
-import TiltImageCard from '@/components/shared/TiltImageCard';
-import HeroParallax from '@/components/shared/HeroParallax';
-import ParticleField from '@/components/shared/ParticleFieldLoader';
+import PageHeader from '@/components/shared/PageHeader';
+import SectionHeading from '@/components/shared/SectionHeading';
 import SmoothScrollProvider from '@/components/shared/SmoothScrollProvider';
-import { pageHeroImages, unsplashUrl } from '@/data/heroImages';
 
 const magnetsEs = [
   {
     id: 'checklist',
     title: 'Checklist de Auditoría Técnica',
     description: 'Protocolo de 15 puntos críticos para auditar la calidad y seguridad de un desarrollo antes de la fase de despliegue.',
-    icon: <Shield size={32} />,
   },
   {
     id: 'guia-precios',
     title: 'Guía de Precios de Desarrollo Web 2026',
     description: 'Análisis detallado de los rangos de inversión en ingeniería de software para el mercado LATAM y Global.',
-    icon: <BookOpen size={32} />,
   },
   {
     id: 'plantilla-brief',
     title: 'Plantilla de Briefing de Proyecto',
     description: 'Documento de alta fidelidad para la definición estratégica de objetivos, KPIs y alcance técnico de proyectos digitales.',
-    icon: <Target size={32} />,
   }
 ];
 
@@ -40,19 +34,16 @@ const magnetsEn = [
     id: 'checklist',
     title: 'Technical Audit Checklist',
     description: '15 critical checkpoints to audit the quality and security of a build before the deployment phase.',
-    icon: <Shield size={32} />,
   },
   {
     id: 'guia-precios',
     title: 'Web Development Pricing Guide 2026',
     description: 'Detailed breakdown of software engineering investment ranges for the LATAM and global market.',
-    icon: <BookOpen size={32} />,
   },
   {
     id: 'plantilla-brief',
     title: 'Project Briefing Template',
     description: 'High-fidelity document for the strategic definition of objectives, KPIs, and technical scope of digital projects.',
-    icon: <Target size={32} />,
   }
 ];
 
@@ -61,6 +52,9 @@ export default function RecursosContent() {
   const isEn = locale === 'en';
   const magnets = isEn ? magnetsEn : magnetsEs;
 
+  const uid = useId();
+  const emailId = `${uid}-email`;
+  const errorId = `${uid}-error`;
   const [email, setEmail] = useState('');
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [successId, setSuccessId] = useState<string | null>(null);
@@ -98,188 +92,145 @@ export default function RecursosContent() {
     }
   };
 
+  const successMagnet = magnets.find((m) => m.id === successId);
+
   return (
     <SmoothScrollProvider>
-    <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30">
-
-      <main className="flex-1 w-full min-w-0 max-w-[90rem] mx-auto px-[var(--grid-margin)] pt-32 pb-32 space-y-16 md:space-y-32">
-
-        {/* Header Architecture */}
-        <header className="relative overflow-hidden max-w-4xl mx-auto text-center space-y-8">
-          <HeroParallax className="absolute -inset-x-20 -inset-y-24 -z-10">
-            <div data-parallax-speed="0.3" className="absolute inset-0">
-              <ParticleField className="w-full h-full opacity-50" />
-            </div>
-          </HeroParallax>
-          <div
-            className="hero-reveal font-mono-label inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[0.65rem]"
-            style={{ '--reveal-y': '10px' } as React.CSSProperties}
-          >
-            {isEn ? 'Digital Assets & Intelligence' : 'Activos Digitales e Inteligencia'}
-          </div>
-          <h1
-            className="hero-reveal font-display italic text-5xl md:text-8xl font-medium text-text-main tracking-tight leading-[0.95]"
-            style={{ '--reveal-delay': '0.1s' } as React.CSSProperties}
-          >
-            {isEn ? (
-              <>High-Fidelity <br /><span className="text-primary">Resources</span></>
-            ) : (
-              <>Recursos de <br /><span className="text-primary">Alta Fidelidad</span></>
-            )}
-          </h1>
-          <p
-            className="hero-reveal text-lg md:text-xl text-text-muted font-medium max-w-2xl mx-auto opacity-70 leading-relaxed italic"
-            style={{ '--reveal-delay': '0.2s' } as React.CSSProperties}
-          >
-            {isEn
-              ? 'Executive tools and technical guides designed to optimize decision-making in the modern digital ecosystem.'
-              : 'Herramientas ejecutivas y guías técnicas diseñadas para optimizar la toma de decisiones en el ecosistema digital moderno.'}
-          </p>
-
-          <TiltImageCard
-            src={unsplashUrl(pageHeroImages.recursos.photoId)}
-            alt={isEn ? pageHeroImages.recursos.alt.en : pageHeroImages.recursos.alt.es}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 768px"
-            priority
-            className="w-full max-w-3xl mx-auto aspect-[3/2] sm:aspect-[16/9] rounded-canvas border border-text-muted/10 shadow-2xl mt-4"
+      <div className="min-h-screen bg-background text-text-main flex flex-col">
+        <main className="flex-1 w-full min-w-0">
+          <PageHeader
+            kicker={isEn ? 'Digital Assets & Intelligence' : 'Activos Digitales e Inteligencia'}
+            title={isEn ? 'High-Fidelity Resources' : 'Recursos de Alta Fidelidad'}
+            lead={
+              isEn
+                ? 'Executive tools and technical guides designed to optimize decision-making in the modern digital ecosystem.'
+                : 'Herramientas ejecutivas y guías técnicas diseñadas para optimizar la toma de decisiones en el ecosistema digital moderno.'
+            }
+            meta={isEn ? `${magnets.length} resources` : `${magnets.length} recursos`}
           />
-        </header>
 
-        {/* Global Access Protocol */}
-        <section className="max-w-xl mx-auto space-y-6">
-          <div className="text-center space-y-2">
-            <h2 className="font-mono-label text-[0.65rem] text-text-muted opacity-40">{isEn ? 'Access Verification' : 'Verificación de Acceso'}</h2>
-            <p className="text-xs text-text-muted/60 font-medium italic">{isEn ? 'Email authorization is required to unlock the assets.' : 'Se requiere autorización vía email para liberar los activos.'}</p>
-          </div>
-
-          <div className="relative group">
-            <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[24px] blur-lg opacity-10 group-focus-within:opacity-30 transition duration-500"></div>
-            <div className="relative flex items-center bg-card-bg/40 rounded-[24px] p-2 border border-text-muted/10 backdrop-blur-xl shadow-2xl overflow-hidden group-focus-within:border-primary/20 transition-all">
-              <Mail className="ml-6 text-text-muted/40 group-focus-within:text-primary transition-colors" size={20} />
-              <input
-                type="email"
-                placeholder={isEn ? 'Enter your business email...' : 'Introduzca su email de negocio...'}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent border-none focus:ring-0 px-6 py-5 text-sm font-bold text-text-main placeholder:text-text-muted/20 placeholder:italic"
-              />
-            </div>
-          </div>
-          <AnimatePresence>
-            {error && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="text-red-400 text-3xs font-black uppercase tracking-widest text-center"
-              >
-                {error}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </section>
-
-        {/* Assets Vault */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {magnets.map((magnet, idx) => (
-            <ScrollReveal
-              key={magnet.id}
-              y={30}
-              delay={idx * 0.1}
-              className="group relative bg-card-bg rounded-canvas md:rounded-[48px] border border-text-muted/10 p-6 md:p-10 flex flex-col h-full shadow-2xl hover:border-primary/20 transition-all duration-500 overflow-hidden"
-            >
-              {/* Decorative Index */}
-              <div className="absolute top-8 right-8 text-[40px] font-black text-text-main opacity-[0.03] italic group-hover:opacity-[0.08] transition-opacity">
-                0{idx + 1}
-              </div>
-
-              <div className="mb-10 w-20 h-20 rounded-canvas bg-background/50 border border-text-muted/10 flex items-center justify-center text-primary shadow-inner group-hover:scale-110 transition-transform duration-500">
-                {magnet.icon}
-              </div>
-
-              <div className="space-y-4 flex-1">
-                <h3 className="text-2xl font-black text-text-main leading-tight tracking-tight italic group-hover:text-primary transition-colors">{magnet.title}</h3>
-                <p className="text-sm text-text-muted font-medium leading-relaxed opacity-60 italic">
-                  {magnet.description}
-                </p>
-              </div>
-
-              <div className="mt-12 pt-8 border-t border-text-muted/10">
-                <button
-                  onClick={() => handleDownload(magnet.id)}
-                  disabled={loadingId !== null || successId === magnet.id}
-                  className={`relative w-full py-5 rounded-[24px] text-3xs font-black uppercase tracking-[0.3em] overflow-hidden transition-all shadow-xl active:scale-95 ${
-                    successId === magnet.id
-                      ? 'bg-primary text-background'
-                      : 'bg-card-bg border border-text-muted/15 text-text-main hover:bg-primary hover:text-background hover:border-primary'
-                  } disabled:opacity-30`}
-                >
-                  <div className="flex items-center justify-center gap-3">
-                    {loadingId === magnet.id ? (
-                      <Loader2 className="animate-spin" size={16} />
-                    ) : successId === magnet.id ? (
-                      <>
-                        <CheckCircle size={16} />
-                        {isEn ? 'Access Granted' : 'Acceso Concedido'}
-                      </>
-                    ) : (
-                      <>
-                        <Lock size={14} className="opacity-40" />
-                        {isEn ? 'Download PDF' : 'Descargar PDF'}
-                      </>
-                    )}
+          <section className="site-section site-section--rule">
+            <div className="site-wrap grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-x-[var(--grid-gutter)]">
+              {/* Verificación de acceso: un solo correo libera los tres recursos. */}
+              <ScrollReveal y={24} className="lg:col-span-4">
+                <div className="lg:sticky lg:top-24">
+                  <SectionHeading
+                    size="sm"
+                    title={isEn ? 'Access Verification' : 'Verificación de Acceso'}
+                    lead={
+                      isEn
+                        ? 'Email authorization is required to unlock the assets.'
+                        : 'Se requiere autorización vía email para liberar los activos.'
+                    }
+                    className="!mb-6"
+                  />
+                  <div className="site-card p-5 sm:p-6">
+                    <label htmlFor={emailId} className="site-label">
+                      {isEn ? 'Email' : 'Correo electrónico'}
+                    </label>
+                    <input
+                      id={emailId}
+                      type="email"
+                      name="email"
+                      autoComplete="email"
+                      inputMode="email"
+                      placeholder={isEn ? 'Enter your business email...' : 'Introduzca su email de negocio...'}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? errorId : undefined}
+                      className="site-field"
+                    />
+                    <div aria-live="polite" role="status" className="min-h-[1.25rem]">
+                      {error && (
+                        <p id={errorId} className="site-field-error">
+                          {error}
+                        </p>
+                      )}
+                      {successMagnet && (
+                        <p className="mt-2 text-[0.875rem] leading-snug text-[color:var(--site-ink-soft)]">
+                          {isEn ? 'Access Granted' : 'Acceso Concedido'}: {successMagnet.title}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </button>
+                </div>
+              </ScrollReveal>
+
+              {/* Los recursos, como lista con líneas finas. */}
+              <ol className="lg:col-span-8 m-0 list-none p-0 border-b border-[color:var(--site-line)]">
+                {magnets.map((magnet) => {
+                  const isLoading = loadingId === magnet.id;
+                  const isDone = successId === magnet.id;
+                  return (
+                    <li
+                      key={magnet.id}
+                      className="grid grid-cols-1 gap-5 border-t border-[color:var(--site-line)] py-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8"
+                    >
+                      <div className="space-y-2">
+                        <p className="font-mono-label text-[0.75rem] text-[color:var(--site-ink-faint)]">PDF</p>
+                        <h3 className="site-title site-title--sm">{magnet.title}</h3>
+                        <p className="site-prose max-w-[52ch] text-[0.9375rem]">{magnet.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(magnet.id)}
+                        disabled={loadingId !== null || isDone}
+                        aria-busy={isLoading}
+                        className={`site-btn w-full sm:w-auto ${isDone ? 'site-btn--primary' : 'site-btn--ghost'}`}
+                      >
+                        {isLoading ? (
+                          <Loader2 className="animate-spin" size={16} aria-hidden="true" />
+                        ) : isDone ? (
+                          <>
+                            <CheckCircle size={16} aria-hidden="true" />
+                            {isEn ? 'Access Granted' : 'Acceso Concedido'}
+                          </>
+                        ) : (
+                          <>{isEn ? 'Download PDF' : 'Descargar PDF'}</>
+                        )}
+                        <span className="sr-only">{`: ${magnet.title}`}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </section>
+
+          <section className="site-section site-section--rule">
+            <div className="site-wrap grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-x-[var(--grid-gutter)]">
+              <ScrollReveal y={24} className="lg:col-span-8">
+                <SectionHeading
+                  title={isEn ? 'Calculate Your Budget' : 'Calcula tu Presupuesto'}
+                  lead={
+                    isEn
+                      ? 'Consolidate your technical requirements and get an instant financial audit for your next deployment.'
+                      : 'Consolide sus requerimientos técnicos y obtenga una auditoría financiera instantánea para su próximo despliegue.'
+                  }
+                />
+              </ScrollReveal>
+              <div className="lg:col-span-4 lg:flex lg:items-end lg:justify-end">
+                <Link href="/calculadora" className="site-btn site-btn--primary site-btn--lg w-full sm:w-auto">
+                  {isEn ? 'Audit Budget' : 'Auditar Presupuesto'}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
               </div>
-            </ScrollReveal>
-          ))}
-        </div>
-
-        {/* Global Strategy CTA */}
-        <section className="bg-background rounded-canvas md:rounded-[60px] border border-text-muted/10 p-8 md:p-12 lg:p-24 shadow-2xl relative overflow-hidden text-center group hover:border-primary/20 transition-all duration-500">
-          <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity blur-[100px]" />
-
-          <div className="max-w-2xl mx-auto space-y-12 relative z-10">
-            <div className="mx-auto w-24 h-24 rounded-[36px] bg-primary text-background flex items-center justify-center shadow-2xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-              <Sparkles size={48} />
             </div>
+          </section>
 
-            <div className="space-y-4">
-              <h2 className="font-display italic text-4xl md:text-5xl font-medium text-text-main tracking-tight">
-                {isEn ? 'Calculate Your Budget' : 'Calcula tu Presupuesto'}
-              </h2>
-              <p className="text-lg text-text-muted font-medium italic opacity-70 leading-relaxed max-w-lg mx-auto">
-                {isEn
-                  ? 'Consolidate your technical requirements and get an instant financial audit for your next deployment.'
-                  : 'Consolide sus requerimientos técnicos y obtenga una auditoría financiera instantánea para su próximo despliegue.'}
-              </p>
+          <section className="site-section site-section--rule site-section--tight">
+            <div className="site-wrap">
+              <ul className="m-0 flex list-none flex-wrap gap-x-10 gap-y-2 p-0 font-mono-label text-[0.75rem] text-[color:var(--site-ink-faint)]">
+                <li>{isEn ? 'Secure Data Transmission' : 'Transmisión Segura de Datos'}</li>
+                <li>{isEn ? 'Document Index 2026.04' : 'Índice de Documento 2026.04'}</li>
+              </ul>
             </div>
+          </section>
+        </main>
 
-            <Link
-              href="/calculadora"
-              className="group inline-flex items-center gap-4 bg-primary text-background px-12 py-6 rounded-[28px] font-black text-[12px] uppercase tracking-[0.4em] hover:scale-105 transition-all shadow-2xl shadow-primary/20"
-            >
-              {isEn ? 'Audit Budget' : 'Auditar Presupuesto'}
-              <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
-        </section>
-
-        {/* Global Security / Info Bar */}
-        <div className="flex flex-wrap justify-center gap-12 pt-8 opacity-20 border-t border-text-muted/10">
-          <div className="font-mono-label flex items-center gap-2 text-[0.55rem] text-text-muted">
-            <Shield size={14} />
-            {isEn ? 'Secure Data Transmission' : 'Transmisión Segura de Datos'}
-          </div>
-          <div className="font-mono-label flex items-center gap-2 text-[0.55rem] text-text-muted">
-            <FileText size={14} />
-            {isEn ? 'Document Index 2026.04' : 'Índice de Documento 2026.04'}
-          </div>
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+        <Footer />
+      </div>
     </SmoothScrollProvider>
   );
 }

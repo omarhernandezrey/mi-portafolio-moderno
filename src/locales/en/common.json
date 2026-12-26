@@ -52,7 +52,12 @@
     "status": "Available for new projects",
     "location": "Colombia · Remote LATAM & USA",
     "responseTime": "24h response",
-    "stackLabel": "Core stack"
+    "stackLabel": "Core stack",
+    "spec": {
+      "projects": { "label": "Projects", "value": "6+ featured on GitHub" },
+      "experience": { "label": "Experience", "value": "3+ years" },
+      "response": { "label": "Response", "value": "< 24h" }
+    }
   },
   "about": {
     "badge": "Get to know me",

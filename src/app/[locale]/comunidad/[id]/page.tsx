@@ -8,6 +8,7 @@ import { Link } from '@/i18n/navigation';
 import JsonLd from '@/components/seo/JsonLd';
 import FeedPostCard from '@/components/feed/FeedPostCard';
 import CommentSection from '@/components/feed/CommentSection';
+import Footer from '@/components/shared/Footer';
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
@@ -103,26 +104,27 @@ export default async function ComunidadPostPage({ params }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background-color)] text-[var(--text-color)]">
+    <>
       <JsonLd data={discussionSchema} />
       <JsonLd data={breadcrumbSchema} />
 
-      <div className="container mx-auto px-4 py-16 max-w-2xl">
-        <Link
-          href="/comunidad"
-          className="inline-flex items-center gap-1 text-sm font-medium mb-8 hover:underline"
-          style={{ color: 'var(--primary-color)' }}
-        >
-          <ChevronLeft size={14} />
-          {isEn ? 'Back to community' : 'Volver a la comunidad'}
-        </Link>
-
-        <div className="mb-6">
-          <FeedPostCard post={post} variant="full" />
+      <div className="site-page-header !pb-2">
+        <div className="site-wrap site-wrap--text">
+          <Link href="/comunidad" className="site-link inline-flex min-h-11 items-center gap-1 text-sm">
+            <ChevronLeft size={16} aria-hidden="true" />
+            {isEn ? 'Back to community' : 'Volver a la comunidad'}
+          </Link>
         </div>
-
-        <CommentSection postId={id} initialComments={comments} initialHasMore={hasMore} />
       </div>
-    </div>
+
+      <section className="site-section site-section--tight">
+        <div className="site-wrap site-wrap--text">
+          <FeedPostCard post={post} variant="full" />
+          <CommentSection postId={id} initialComments={comments} initialHasMore={hasMore} />
+        </div>
+      </section>
+
+      <Footer />
+    </>
   );
 }

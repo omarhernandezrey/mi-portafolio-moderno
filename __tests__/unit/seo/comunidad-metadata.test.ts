@@ -13,6 +13,7 @@ jest.mock('@/i18n/navigation', () => ({ Link: () => null }));
 jest.mock('@/components/seo/JsonLd', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/feed/FeedPostCard', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/feed/CommentSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/components/shared/Footer', () => ({ __esModule: true, default: () => null }));
 
 import { generateMetadata } from '@/app/[locale]/comunidad/[id]/page';
 

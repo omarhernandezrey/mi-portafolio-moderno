@@ -1,15 +1,15 @@
 /* -------------------------------------------------------------------------------------------------
    PremiumSkillsSection.tsx
-   Sección de habilidades con animaciones avanzadas, filtros por categoría y diseño en glassmorphism.
+   Sección de habilidades: lista densa con líneas finas, filtro por categoría y barra de un solo tono.
    - 100 % funcional y tipado en TypeScript.
    - Variables CSS hardcodeadas reemplazadas por sistema dinámico de paletas
 --------------------------------------------------------------------------------------------------*/
 
 "use client";
 
-import React, { useRef, useState, useCallback, useMemo } from "react";
+import { useRef, useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Image from "next/image";
+import SectionHeading from "../shared/SectionHeading";
 import { useTranslation } from "@/hooks/useTranslation";
 import ScrollReveal from "../shared/ScrollReveal";
 import { skillsData, getLocalizedSkillsData, getLocalizedCategories } from "@/lib/skillsData";
@@ -27,10 +27,8 @@ import { skillsData, getLocalizedSkillsData, getLocalizedCategories } from "@/li
 // };
 
 /* -------------------------------------------------------------------------------------------------
-   Constantes para la animación de los círculos de progreso
+   Constantes para la animación de las barras de progreso
 --------------------------------------------------------------------------------------------------*/
-const RADIUS = 36;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const ANIMATION_DURATION = 1200; // duración por defecto
 
 /* -------------------------------------------------------------------------------------------------
@@ -53,7 +51,6 @@ export default function PremiumSkillsSection() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   /* -------------------------- refs ---------------------------- */
-  const sectionRef = React.useRef<HTMLElement>(null);
   const animationRefs = useRef<Array<number | null>>([]);
 
   /* -------------------- filtrado por categoría -------------------- */
@@ -170,69 +167,22 @@ export default function PremiumSkillsSection() {
      Render
   -------------------------------------------------------------------------------------------------*/
   return (
-    <section
-      ref={sectionRef}
-      id="skills"
-      className="relative min-h-screen py-32 px-2 sm:px-4 overflow-hidden"
-      style={{
-        background: "var(--background-color)",
-        backgroundImage: `
-          radial-gradient(circle at 12% -8%, color-mix(in srgb, var(--primary-color) 10%, transparent), transparent 32rem),
-          radial-gradient(circle at 100% 110%, color-mix(in srgb, var(--accent-color) 8%, transparent), transparent 28rem)
-        `,
-      }}
-    >
-      {/* Wave superior */}
-      <div className="absolute top-0 left-0 w-full rotate-180 overflow-hidden leading-[0] z-0">
-        <Image
-          src="/images/wave-top.svg"
-          alt="Wave Top"
-          className="w-full h-auto"
-          width={1920}
-          height={200}
-          priority
-        />
-      </div>
-
-      <div className="relative z-10 max-w-full sm:max-w-7xl mx-auto px-2 sm:px-4">
-        {/* cabecera */}
-        <ScrollReveal y={30} className="text-center mb-16">
-          <motion.span
-            className="font-mono-label inline-flex items-center gap-2 px-4 py-2 mb-6 text-[0.65rem] rounded-full border"
-            style={{
-              color: "var(--accent-color)",
-              backgroundColor: `color-mix(in srgb, var(--accent-color) 10%, transparent)`,
-              borderColor: `color-mix(in srgb, var(--accent-color) 30%, transparent)`,
-            }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--accent-color)" }} />
-            {t('skills.badge')}
-          </motion.span>
-
-          <h2
-            className="font-display italic text-4xl md:text-5xl lg:text-6xl font-medium mb-6"
-            style={{ color: "var(--text-color)" }}
-          >
-            {t('skills.title')}
-          </h2>
-
-          <p
-            className="text-lg md:text-xl max-w-3xl mx-auto leading-relaxed"
-            style={{ color: "var(--muted-color)" }}
-          >
-            {t('skills.description')}
-          </p>
+    <section id="skills" className="site-section site-section--rule">
+      <div className="site-wrap">
+        <ScrollReveal y={16}>
+          <SectionHeading
+            kicker={t('skills.badge')}
+            title={t('skills.title')}
+            lead={t('skills.description')}
+          />
         </ScrollReveal>
 
-        {/* filtros de categoría */}
-        <ScrollReveal y={20} delay={0.2} className="flex justify-center mb-16">
+        {/* filtro de categorías: control segmentado */}
+        <ScrollReveal y={12} className="mt-10">
           <div
-            className="flex w-full max-w-4xl flex-wrap justify-center gap-2 p-2 backdrop-blur-lg rounded-2xl border"
-            style={{
-              backgroundColor: `color-mix(in srgb, var(--secondary-background-color) 50%, transparent)`,
-              borderColor: `color-mix(in srgb, var(--muted-color) 30%, transparent)`,
-            }}
+            role="group"
+            aria-label={t('skills.title')}
+            className="flex flex-wrap gap-2"
           >
             <CategoryButton
               isActive={selectedCategory === "All"}
@@ -251,174 +201,76 @@ export default function PremiumSkillsSection() {
           </div>
         </ScrollReveal>
 
-        {/* grilla de skills */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-          <AnimatePresence>
+        {/* lista de habilidades */}
+        <ul className="mt-8 grid grid-cols-1 gap-x-12 border-b border-[color:var(--site-line)] lg:grid-cols-2">
+          <AnimatePresence initial={false}>
             {filteredSkills.map((skill, idx) => {
               const currentValue = animatedValues[idx] || 0;
-              const offset =
-                CIRCUMFERENCE - (CIRCUMFERENCE * currentValue) / 100;
               const hovered = hoveredIndex === idx;
 
               return (
-                <motion.div
+                <motion.li
                   key={`${skill.name}-${selectedCategory}`}
-                  layout
-                  initial={{ opacity: 0, scale: 0.8, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, y: -20 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: idx * 0.1,
-                    type: "spring",
-                    stiffness: 100,
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="group border-t border-[color:var(--site-line)] py-5 transition-colors duration-base"
+                  style={{
+                    backgroundColor: hovered ? "var(--site-surface)" : "transparent",
                   }}
-                  className="relative group cursor-pointer"
                   onMouseEnter={() => handleSkillHover(idx)}
                   onMouseLeave={() => handleSkillLeave(idx)}
                 >
-                  {/* tarjeta */}
-                  <div
-                    className="relative h-full p-4 sm:p-6 md:p-8 backdrop-blur-xl border rounded-2xl md:rounded-3xl transition-all duration-500 transform-gpu"
-                    style={{
-                      backgroundColor: hovered
-                        ? "var(--card-bg-color)"
-                        : `color-mix(in srgb, var(--secondary-background-color) 40%, transparent)`,
-                      borderColor: hovered
-                        ? "var(--accent-color)"
-                        : `color-mix(in srgb, var(--muted-color) 30%, transparent)`,
-                      boxShadow: hovered
-                        ? `0 25px 50px color-mix(in srgb, var(--accent-color) 15%, transparent)`
-                        : "none",
-                      transform: hovered ? "scale(1.05)" : "scale(1)",
-                    }}
-                  >
-                    {/* brillo */}
-                    <div
-                      className="absolute inset-0 rounded-3xl transition-opacity duration-500"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 100%)",
-                        opacity: hovered ? 1 : 0,
-                      }}
+                  <div className="flex items-start gap-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={skill.icon}
+                      alt={skill.name}
+                      width={32}
+                      height={32}
+                      className="mt-0.5 h-8 w-8 shrink-0 object-contain"
                     />
 
-                    {/* contenido */}
-                    <div className="relative z-10 flex flex-col items-center text-center h-full">
-                      <div className="relative w-24 h-24 sm:w-32 sm:h-32 mb-4 sm:mb-6">
-                        <svg
-                          className="w-full h-full transform -rotate-90"
-                          viewBox="0 0 80 80"
-                        >
-                          <circle
-                            cx="40"
-                            cy="40"
-                            r={RADIUS}
-                            stroke="rgba(255,255,255,0.05)"
-                            strokeWidth="4"
-                            fill="none"
-                          />
-                          <motion.circle
-                            cx="40"
-                            cy="40"
-                            r={RADIUS}
-                            stroke={skill.colorHex}
-                            strokeWidth="4"
-                            fill="none"
-                            strokeDasharray={CIRCUMFERENCE}
-                            strokeDashoffset={offset}
-                            strokeLinecap="round"
-                            className="drop-shadow-lg"
-                            style={{
-                              filter: hovered
-                                ? `drop-shadow(0 0 8px ${skill.colorHex}50)`
-                                : "none",
-                            }}
-                            animate={{ strokeDashoffset: offset }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                          />
-                        </svg>
-
-                        <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <motion.img
-                            src={skill.icon}
-                            alt={skill.name}
-                            className="w-10 h-10 mb-1 opacity-90"
-                            animate={{
-                              scale: hovered ? 1.2 : 1,
-                              filter: hovered
-                                ? "brightness(1.2)"
-                                : "brightness(1)",
-                            }}
-                            transition={{ type: "spring", stiffness: 300 }}
-                          />
-                          <motion.span
-                            className="text-2xl font-bold"
-                            style={{ color: "var(--white-color)" }}
-                            animate={{ scale: hovered ? 1.1 : 1 }}
-                          >
-                            {currentValue}%
-                          </motion.span>
-                        </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="text-base font-semibold text-text-main">
+                          {skill.name}
+                        </h3>
+                        <span className="shrink-0 text-xl font-bold tabular-nums text-text-main">
+                          {currentValue}%
+                        </span>
                       </div>
 
-                      <h3
-                        className="text-xl font-bold mb-3"
-                        style={{ color: "var(--white-color)" }}
-                      >
-                        {skill.name}
-                      </h3>
+                      <p className="mt-0.5 font-mono-label text-xs uppercase tracking-wider text-[color:var(--site-ink-faint)]">
+                        {skill.category}
+                      </p>
 
-                      <motion.p
-                        className="text-sm leading-relaxed flex-grow"
-                        style={{ color: "var(--muted-color)" }}
-                        animate={{ opacity: hovered ? 1 : 0.7 }}
-                        transition={{ duration: 0.3 }}
-                      >
+                      <p className="mt-2 text-sm leading-relaxed text-[color:var(--site-ink-soft)]">
                         {skill.description}
-                      </motion.p>
+                      </p>
 
-                      <motion.div
-                        className="w-full h-px mt-4"
-                        style={{
-                          background: `linear-gradient(to right, transparent 0%, ${skill.colorHex} 50%, transparent 100%)`,
-                        }}
-                        animate={{
-                          scaleX: hovered ? 1 : 0,
-                          opacity: hovered ? 1 : 0,
-                        }}
-                        transition={{ duration: 0.4 }}
-                      />
+                      <div
+                        role="progressbar"
+                        aria-label={skill.name}
+                        aria-valuenow={currentValue}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="mt-3 h-0.5 w-full bg-[color:var(--site-line)]"
+                      >
+                        <div
+                          className="h-full bg-primary"
+                          style={{ width: `${currentValue}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
-
-                  <motion.div
-                    className="absolute -top-3 -right-3 px-3 py-1 rounded-full text-xs font-bold shadow-lg"
-                    style={{
-                      backgroundColor: "var(--accent-color)",
-                      color: "var(--background-color)",
-                    }}
-                    whileHover={{ scale: 1.1 }}
-                    transition={{ type: "spring", stiffness: 400 }}
-                  >
-                    {skill.category}
-                  </motion.div>
-                </motion.div>
+                </motion.li>
               );
             })}
           </AnimatePresence>
-        </div>
-      </div>
-
-      {/* Wave inferior */}
-      <div className="absolute bottom-0 left-0 w-full overflow-hidden z-0">
-        <Image
-          src="/images/wave-bottom.svg"
-          alt="Wave Bottom"
-          className="w-full h-auto"
-          width={1920}
-          height={200}
-        />
+        </ul>
       </div>
     </section>
   );
@@ -434,35 +286,16 @@ type CategoryButtonProps = {
 };
 
 function CategoryButton({ label, isActive, onClick }: CategoryButtonProps) {
-  const handleEnter = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!isActive) {
-      const el = e.currentTarget;
-      el.style.color = "var(--white-color)";
-      el.style.backgroundColor = `color-mix(in srgb, var(--secondary-background-color) 50%, transparent)`;
-    }
-  };
-
-  const handleLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!isActive) {
-      const el = e.currentTarget;
-      el.style.color = "var(--muted-color)";
-      el.style.backgroundColor = "transparent";
-    }
-  };
-
   return (
     <button
+      type="button"
       onClick={onClick}
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
-      className="min-h-11 touch-manipulation whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-medium transition-all duration-300 sm:px-6 sm:py-3 sm:text-sm"
-      style={{
-        backgroundColor: isActive ? "var(--primary-color)" : "transparent",
-        color: isActive ? "var(--white-color)" : "var(--muted-color)",
-        boxShadow: isActive
-          ? `0 10px 25px color-mix(in srgb, var(--primary-color) 30%, transparent)`
-          : "none",
-      }}
+      aria-pressed={isActive}
+      className={`inline-flex min-h-11 touch-manipulation items-center whitespace-nowrap rounded-field border px-4 text-sm font-medium transition-colors duration-fast ${
+        isActive
+          ? "border-primary bg-[color:var(--site-surface)] text-text-main"
+          : "border-[color:var(--site-line)] text-[color:var(--site-ink-soft)] hover:border-[color:var(--site-line-strong)] hover:text-text-main"
+      }`}
     >
       {label}
     </button>

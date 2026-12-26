@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ThumbsUp } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ReactionType } from "@/lib/feed";
+import { FEED_ACTION_CLASS } from "./actionStyles";
 
 export const REACTIONS: { type: ReactionType; emoji: string; labelKey: string }[] = [
   { type: "like", emoji: "👍", labelKey: "feed.reaction.like" },
@@ -104,17 +105,13 @@ export default function ReactionButton({
   const label = t(active?.labelKey ?? "feed.reaction.like");
 
   return (
-    <div className="relative flex-1" onMouseLeave={scheduleClose}>
+    <div className="relative" onMouseLeave={scheduleClose}>
       {pickerOpen && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setPickerOpen(false)} />
           <div
             onMouseEnter={openPicker}
-            className="absolute bottom-full left-0 mb-2 flex items-center gap-1 rounded-full px-2 py-1.5 shadow-lg border z-20"
-            style={{
-              backgroundColor: "var(--card-bg-color)",
-              borderColor: "color-mix(in srgb, var(--muted-color) 20%, transparent)",
-            }}
+            className="absolute bottom-full left-0 z-20 mb-2 flex items-center rounded-card border border-[color:var(--site-line-strong)] bg-card-bg p-1 shadow-e3"
           >
             {REACTIONS.map((r) => (
               <button
@@ -123,7 +120,7 @@ export default function ReactionButton({
                 onClick={() => send(r.type)}
                 title={t(r.labelKey)}
                 aria-label={t(r.labelKey)}
-                className="text-xl leading-none p-1.5 hover:scale-125 transition-transform"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-field text-xl leading-none transition-transform duration-fast hover:scale-110"
               >
                 {r.emoji}
               </button>
@@ -139,20 +136,19 @@ export default function ReactionButton({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         disabled={busy}
-        aria-label={label}
         title={label}
         aria-pressed={Boolean(active)}
-        className="w-full flex items-center justify-center gap-1.5 py-3 rounded-lg transition-all disabled:opacity-60 hover:bg-[color-mix(in_srgb,var(--muted-color)_10%,transparent)] focus-visible:outline-none focus-visible:ring-2 active:scale-95"
-        style={{
-          color: active ? "var(--primary-color)" : "var(--muted-color)",
-          ["--tw-ring-color" as string]: "var(--primary-color)",
-        }}
+        data-active={Boolean(active)}
+        className={FEED_ACTION_CLASS}
       >
         {active ? (
-          <span className={`text-lg leading-none ${busy ? "animate-pulse" : ""}`}>{active.emoji}</span>
+          <span aria-hidden="true" className="text-lg leading-none">
+            {active.emoji}
+          </span>
         ) : (
-          <ThumbsUp size={18} className={busy ? "animate-pulse" : ""} />
+          <ThumbsUp size={18} aria-hidden="true" />
         )}
+        <span>{label}</span>
       </button>
     </div>
   );

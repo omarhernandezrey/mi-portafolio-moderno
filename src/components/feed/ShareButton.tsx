@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Share2, Check } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { FEED_ACTION_CLASS } from "./actionStyles";
 
 export default function ShareButton({ url, title }: { url: string; title: string }) {
   const { t } = useTranslation();
@@ -36,19 +37,21 @@ export default function ShareButton({ url, title }: { url: string; title: string
   const label = copied ? t("feed.linkCopied") : t("feed.share");
 
   return (
-    <button
-      type="button"
-      onClick={handleShare}
-      disabled={busy}
-      aria-label={label}
-      title={label}
-      className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-lg transition-all disabled:opacity-60 hover:bg-[color-mix(in_srgb,var(--muted-color)_10%,transparent)] focus-visible:outline-none focus-visible:ring-2 active:scale-95"
-      style={{
-        color: copied ? "var(--primary-color)" : "var(--muted-color)",
-        ["--tw-ring-color" as string]: "var(--primary-color)",
-      }}
-    >
-      {copied ? <Check size={18} /> : <Share2 size={18} />}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={handleShare}
+        disabled={busy}
+        data-active={copied}
+        title={label}
+        className={FEED_ACTION_CLASS}
+      >
+        {copied ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
+        <span>{label}</span>
+      </button>
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? label : ""}
+      </span>
+    </>
   );
 }

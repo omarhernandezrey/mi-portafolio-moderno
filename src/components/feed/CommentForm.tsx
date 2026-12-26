@@ -60,63 +60,56 @@ export default function CommentForm({
     }
   };
 
+  const fieldId = (campo: string) => `comment-${postId}-${campo}`;
+
   return (
-    <form onSubmit={handleSubmit} className="mt-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t("feed.namePlaceholder")}
-          required
-          maxLength={80}
-          className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
-          style={{
-            backgroundColor: "var(--background-color)",
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--text-color)",
-          }}
-        />
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("feed.emailPlaceholder")}
-          required
-          maxLength={254}
-          className="w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2"
-          style={{
-            backgroundColor: "var(--background-color)",
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--text-color)",
-          }}
-        />
+    <form onSubmit={handleSubmit} aria-busy={status === "submitting"} className="relative mt-8">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={fieldId("name")} className="site-label">
+            {t("feed.namePlaceholder")}
+          </label>
+          <input
+            id={fieldId("name")}
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={80}
+            autoComplete="name"
+            className="site-field text-base"
+          />
+        </div>
+        <div>
+          <label htmlFor={fieldId("email")} className="site-label">
+            {t("feed.emailPlaceholder")}
+          </label>
+          <input
+            id={fieldId("email")}
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            maxLength={254}
+            autoComplete="email"
+            className="site-field text-base"
+          />
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="mb-4">
+        <label htmlFor={fieldId("body")} className="site-label">
+          {t("feed.commentPlaceholder")}
+        </label>
         <input
+          id={fieldId("body")}
           type="text"
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder={t("feed.commentPlaceholder")}
           required
           maxLength={1000}
-          className="flex-1 rounded-full border px-4 py-2 text-sm outline-none focus:ring-2"
-          style={{
-            backgroundColor: "var(--background-color)",
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--text-color)",
-          }}
+          className="site-field text-base"
         />
-        <button
-          type="submit"
-          disabled={status === "submitting" || !name.trim() || !email.trim() || !body.trim()}
-          aria-label={t("feed.commentSubmit")}
-          className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-opacity disabled:opacity-40"
-          style={{ backgroundColor: "var(--primary-color)", color: "#fff" }}
-        >
-          <Send size={14} />
-        </button>
       </div>
 
       <input
@@ -131,16 +124,19 @@ export default function CommentForm({
         aria-hidden="true"
       />
 
-      {status === "error" && (
-        <p className="text-xs font-medium mt-2" style={{ color: "#e5484d" }}>
-          {t("feed.commentError")}
-        </p>
-      )}
-      {status === "rateLimited" && (
-        <p className="text-xs font-medium mt-2" style={{ color: "#e5484d" }}>
-          {t("feed.rateLimited")}
-        </p>
-      )}
+      <button
+        type="submit"
+        disabled={status === "submitting" || !name.trim() || !email.trim() || !body.trim()}
+        className="site-btn site-btn--primary"
+      >
+        <Send size={16} aria-hidden="true" />
+        {t("feed.commentSubmit")}
+      </button>
+
+      <div role="alert">
+        {status === "error" && <p className="site-field-error mt-3">{t("feed.commentError")}</p>}
+        {status === "rateLimited" && <p className="site-field-error mt-3">{t("feed.rateLimited")}</p>}
+      </div>
     </form>
   );
 }

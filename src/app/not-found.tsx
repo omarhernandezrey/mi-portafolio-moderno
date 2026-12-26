@@ -1,118 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Home, ArrowLeft, Search } from "lucide-react";
+import { Home, ArrowLeft } from "lucide-react";
+
+const ENLACES_UTILES = [
+  { href: "/#about", etiqueta: "Sobre Mí" },
+  { href: "/#projects", etiqueta: "Proyectos" },
+  { href: "/#skills", etiqueta: "Habilidades" },
+  { href: "/#contact", etiqueta: "Contacto" },
+] as const;
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-blue-900 to-gray-900 px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="text-center max-w-2xl mx-auto"
-      >
-        {/* 404 Número animado */}
-        <motion.div
-          initial={{ scale: 0.5, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="relative mb-8"
-        >
-          <h1 className="text-9xl md:text-[200px] font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
-            404
-          </h1>
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 md:w-96 md:h-96 opacity-20"
-          >
-            <Search className="w-full h-full text-blue-500" />
-          </motion.div>
-        </motion.div>
+    <main className="flex min-h-[70vh] items-center bg-background text-text-main">
+      <div className="site-wrap w-full py-32">
+        <div className="max-w-2xl">
+          <h1 className="site-kicker">404</h1>
 
-        {/* Mensaje de error */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="mb-8"
-        >
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-            ¡Oops! Página no encontrada
-          </h2>
-          <p className="text-gray-300 text-lg mb-2">
-            La página que buscas no existe o fue movida.
-          </p>
-          <p className="text-gray-400">
-            Pero no te preocupes, puedes volver al inicio y explorar mi portafolio.
-          </p>
-        </motion.div>
-
-        {/* Botones de navegación */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-        >
-          <Link
-            href="/"
-            className="group flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
-          >
-            <Home className="w-5 h-5 group-hover:scale-110 transition-transform" />
-            Volver al Inicio
-          </Link>
-
-          <button
-            onClick={() => window.history.back()}
-            className="group flex items-center gap-2 px-8 py-4 bg-gray-800 text-white font-semibold rounded-lg hover:bg-gray-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
-          >
-            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            Página Anterior
-          </button>
-        </motion.div>
-
-        {/* Links útiles */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
-          className="mt-12 pt-8 border-t border-gray-700"
-        >
-          <p className="text-gray-400 mb-4">Enlaces útiles:</p>
-          <div className="flex flex-wrap justify-center gap-4 text-sm">
-            <Link
-              href="/#about"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Sobre Mí
-            </Link>
-            <span className="text-gray-600">•</span>
-            <Link
-              href="/#projects"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Proyectos
-            </Link>
-            <span className="text-gray-600">•</span>
-            <Link
-              href="/#skills"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Habilidades
-            </Link>
-            <span className="text-gray-600">•</span>
-            <Link
-              href="/#contact"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Contacto
-            </Link>
+          <h2 className="site-title mt-4">¡Oops! Página no encontrada</h2>
+          <div className="site-prose mt-6">
+            <p>La página que buscas no existe o fue movida.</p>
+            <p>Pero no te preocupes, puedes volver al inicio y explorar mi portafolio.</p>
           </div>
-        </motion.div>
-      </motion.div>
-    </div>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/" className="site-btn site-btn--primary">
+              <Home className="h-4 w-4" aria-hidden />
+              Volver al Inicio
+            </Link>
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="site-btn site-btn--ghost"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              Página Anterior
+            </button>
+          </div>
+
+          <nav
+            aria-label="Enlaces útiles"
+            className="mt-12 border-t border-[color:var(--site-line)] pt-6"
+          >
+            <p className="text-sm text-[color:var(--site-ink-faint)]">Enlaces útiles:</p>
+            <ul className="mt-2 flex flex-wrap gap-x-6">
+              {ENLACES_UTILES.map((enlace) => (
+                <li key={enlace.href}>
+                  <Link href={enlace.href} className="site-link inline-flex min-h-11 items-center">
+                    {enlace.etiqueta}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </main>
   );
 }
