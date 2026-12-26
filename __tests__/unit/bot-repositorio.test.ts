@@ -152,7 +152,7 @@ describe('guardarLead: un lead del robot por conversación (Supabase)', () => {
 
   it('con más de un lead de la conversación, actualiza el más antiguo', async () => {
     const base = { ...VIEJO, source: 'sales_bot', conversation_id: 'conv-nueva', email: null, phone: null };
-    const { tablas, repo } = armar([
+    const { repo } = armar([
       { ...base, id: 'B2', created_at: '2026-02-05T00:00:00.000Z' },
       { ...base, id: 'B1', created_at: '2026-02-04T00:00:00.000Z' },
     ]);

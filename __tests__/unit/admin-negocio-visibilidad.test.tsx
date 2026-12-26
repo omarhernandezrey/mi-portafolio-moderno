@@ -7,7 +7,6 @@
  * un `viewer` no debe recibir los leads del robot en esa lectura.
  */
 import '@testing-library/jest-dom';
-import React from 'react';
 
 let rolActual: string | null = 'viewer';
 let orPorTabla: Record<string, string[]> = {};

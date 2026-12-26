@@ -7,7 +7,6 @@
  * se trata como un id inexistente (`notFound()`), y la tabla `messages` ni se consulta.
  */
 import '@testing-library/jest-dom';
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 
 let leadActual: Record<string, unknown> | null = null;

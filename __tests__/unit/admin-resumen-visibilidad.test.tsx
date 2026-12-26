@@ -7,7 +7,6 @@
  * cuando quien mira es un `viewer`: una cifra con ellos delataría su existencia.
  */
 import '@testing-library/jest-dom';
-import React from 'react';
 
 let rolActual: string | null = 'viewer';
 let orPorTabla: Record<string, string[]> = {};

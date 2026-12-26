@@ -316,7 +316,8 @@ describe('esAvisosPanel', () => {
 
   it('rechaza si falta un campo', () => {
     for (const campo of ['total', 'conversacionesSinLeer', 'leadsNuevos', 'avisos', 'hayMas']) {
-      const { [campo]: _quitado, ...resto } = valido() as unknown as Record<string, unknown>;
+      const resto = { ...(valido() as unknown as Record<string, unknown>) };
+      delete resto[campo];
       expect(esAvisosPanel(resto)).toBe(false);
     }
   });

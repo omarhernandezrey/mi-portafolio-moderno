@@ -7,7 +7,6 @@
  * es del robot, un `viewer` ve el ticket pero no a quién pertenece.
  */
 import '@testing-library/jest-dom';
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 
 let rolActual: string | null = 'viewer';
