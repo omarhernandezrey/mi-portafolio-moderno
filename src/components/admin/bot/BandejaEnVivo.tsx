@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { pedirActualizarAvisos } from '@/lib/admin/avisosActualizar';
 
 const MARGEN_MS = 500;
 const RESPALDO_MS = 15_000;
@@ -35,9 +36,17 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    // En la bandeja, un cambio puede mover el contador de la campana. En el
+    // detalle NO se pide: correría contra `marcarLeida` y podría sumar uno y
+    // anunciar la conversación que se está mirando (eso ya lo hace `SincronizarAvisos`).
+    const refrescarTodo = () => {
+      router.refresh();
+      if (!conversacionId) pedirActualizarAvisos();
+    };
+
     if (!enVivo) {
       setEstado('respaldo');
-      const soloRespaldo = setInterval(() => router.refresh(), RESPALDO_MS);
+      const soloRespaldo = setInterval(refrescarTodo, RESPALDO_MS);
       return () => clearInterval(soloRespaldo);
     }
 
@@ -46,11 +55,11 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
 
     const refrescar = () => {
       if (temporizador.current) clearTimeout(temporizador.current);
-      temporizador.current = setTimeout(() => router.refresh(), MARGEN_MS);
+      temporizador.current = setTimeout(refrescarTodo, MARGEN_MS);
     };
     const activarRespaldo = () => {
       setEstado('respaldo');
-      if (!intervalo) intervalo = setInterval(() => router.refresh(), RESPALDO_MS);
+      if (!intervalo) intervalo = setInterval(refrescarTodo, RESPALDO_MS);
     };
 
     let canal = supabase.channel(conversacionId ? `bot-conversacion-${conversacionId}` : 'bot-bandeja');
