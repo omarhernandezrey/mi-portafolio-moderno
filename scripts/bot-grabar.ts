@@ -23,6 +23,7 @@ import { join } from 'node:path';
 
 import { PERFIL_BOT, type RespuestaModelo } from '../src/lib/bot/modelo';
 import { crearRepositorioMemoria } from '../src/lib/bot/repositorioMemoria';
+import { projectsData } from '../src/lib/projectsData';
 import { ejecutarTurno } from '../src/lib/bot/turno';
 
 import { RAIZ, crearClienteMedido, prepararEntorno, salir as salirConMotivo } from './bot-arnes';
@@ -97,6 +98,8 @@ async function main(): Promise<void> {
           cliente: medido.cliente,
           avisarOmar: async () => undefined,
           ultimosPrecios,
+          proyectos: async () => projectsData,
+          conTarjetas: true,
           ahora: () => new Date(),
         },
         conv,

@@ -18,6 +18,7 @@ import {
 } from '../src/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '../src/lib/bot/negociacion';
 import type { ConversacionBot, RepositorioBot } from '../src/lib/bot/repositorio';
+import { projectsData } from '../src/lib/projectsData';
 import { ejecutarTurno, type ResultadoTurno } from '../src/lib/bot/turno';
 
 export const RAIZ = join(__dirname, '..');
@@ -98,6 +99,9 @@ export async function ejecutarTurnoMedido(
       cliente: medido.cliente,
       avisarOmar: async () => undefined,
       ultimosPrecios: entorno.ultimosPrecios,
+      // Datos locales, nunca `getProjects` (lee la base). El cliente web real siempre pide tarjetas: se mide ese camino.
+      proyectos: async () => projectsData,
+      conTarjetas: true,
       ahora: () => new Date(),
       perfil,
     },

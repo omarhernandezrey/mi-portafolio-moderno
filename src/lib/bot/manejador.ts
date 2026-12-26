@@ -200,6 +200,7 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
         cliente,
         avisarOmar: dep.avisarOmar,
         ultimosPrecios: dep.ultimosPrecios,
+        proyectos: dep.proyectos,
         ahora: dep.ahora,
         plazoMs: dep.plazoMs,
       },

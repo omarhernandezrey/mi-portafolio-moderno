@@ -11,6 +11,7 @@ import {
   SERVICIOS_COMPLEMENTARIOS,
   TIPOS_DE_NEGOCIO,
 } from '@/data/bot-ventas';
+import { VITRINA } from '@/data/bot-vitrina';
 import { revisarCifras } from '@/lib/bot/cifras';
 import { ETIQUETAS_ESTADO } from '@/lib/bot/mensajeEstado';
 import { construirInstrucciones, construirSystem } from '@/lib/bot/instrucciones';
@@ -180,9 +181,22 @@ describe('venta consultiva', () => {
     expect(plano).toMatch(/ya no vendes ni pides datos/);
   });
 
-  it('si piden ver trabajos, un solo caso real por mensaje', () => {
-    expect(plano).toMatch(/nombra un solo caso real, el más parecido a su negocio/);
-    expect(plano).toMatch(/Nunca dos enlaces en un mensaje/);
+  it('si piden ver trabajos, llama a mostrar_proyectos con uno solo, sin escribir enlaces', () => {
+    expect(plano).toMatch(/llama a `mostrar_proyectos` con el más parecido a su negocio \(uno solo\)/);
+    expect(plano).toMatch(/No escribas enlaces: la tarjeta lleva el botón/);
+    expect(plano).toContain(`«${ETIQUETAS_ESTADO.proyectosMostrados}»`);
+    expect(plano).not.toMatch(/Nunca dos enlaces/);
+  });
+
+  it('el prompt ya no lleva ninguna URL', () => {
+    expect(texto).not.toMatch(/https?:\/\//);
+  });
+
+  it('solo puede nombrar los trabajos de la vitrina; los casos reales son los marcados', () => {
+    for (const v of VITRINA) expect(texto).toContain(v.nombre);
+    const reales = VITRINA.filter((v) => v.casoReal).map((v) => v.nombre);
+    expect(plano).toContain(`Los casos reales (clientes) son solo ${reales.join(', ')}`);
+    expect(plano).toMatch(/los demás son proyectos propios de Omar y no los presentes como clientes/);
   });
 
   it('si eligen un producto distinto del cotizado, vuelve a cotizar antes de pedir datos', () => {

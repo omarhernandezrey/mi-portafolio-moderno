@@ -3,18 +3,25 @@
  * Valores de último precio sintéticos; ver `__tests__/helpers/bot.ts`.
  */
 import { AVISO_AUTORIZACION, REGALOS } from '@/data/bot-ventas';
+import { IDS_VITRINA, VITRINA } from '@/data/bot-vitrina';
 import { PRECIOS_COP, PRECIOS_USD, formatoCop, formatoUsd, type ServicioConPrecio } from '@/data/precios';
 import { revisarCifras } from '@/lib/bot/cifras';
 import {
   HERRAMIENTAS,
   NOMBRES_HERRAMIENTAS,
+  anotarTarjeta,
+  crearEstadoTurno,
+  datosDeCotizacion,
   debeFijarCotizacion,
   ejecutarHerramienta,
   normalizarCelular,
   normalizarNombre,
   resultadoCotizar,
+  tarjetaDeCotizacion,
 } from '@/lib/bot/herramientas';
 import { SI_YA_ESCRIBIO_DATOS } from '@/lib/bot/mensajeEstado';
+import { projectsData } from '@/lib/projectsData';
+import { MAX_TARJETAS_POR_MENSAJE, tarjetaCotizacionSchema, tarjetaProyectoSchema } from '@/lib/bot/tarjetas';
 
 import { ULTIMOS_SINTETICOS, crearContexto, nuevoTurno, type ContextoDePrueba } from '../helpers/bot';
 
@@ -31,7 +38,7 @@ async function ctxCotizado(
 const SERVICIOS = Object.keys(PRECIOS_COP) as ServicioConPrecio[];
 
 describe('definiciones de herramientas', () => {
-  it('son las cinco, estrictas y con streaming anticipado', () => {
+  it('son las seis, estrictas y con streaming anticipado', () => {
     expect(HERRAMIENTAS.map((h) => h.name)).toEqual([...NOMBRES_HERRAMIENTAS]);
     for (const h of HERRAMIENTAS) {
       expect(h.strict).toBe(true);
@@ -744,5 +751,203 @@ describe('guardar_contacto: cierre', () => {
     const r = await ejecutarHerramienta('guardar_contacto', { nombre: 'Ana Pérez', correo: 'ana@example.com' }, ctx);
     expect(r.esError).toBe(false);
     expect(r.contenido).toContain('sin ninguna pregunta');
+  });
+});
+
+describe('cotizar: la tarjeta dice lo mismo que el texto que lee el modelo', () => {
+  it.each(SERVICIOS.flatMap((s) => [[s, 'COP'] as const, [s, 'USD'] as const]))('%s en %s', (s, moneda) => {
+    const texto = resultadoCotizar(s, moneda).contenido;
+    const t = tarjetaDeCotizacion(datosDeCotizacion(s, moneda));
+    expect(texto).toContain(`Servicio: ${t.nombre}`);
+    expect(texto).toContain(`Precio: ${t.precio} (pago ${t.pago})`);
+    if (t.hasta !== null) expect(texto).toContain(`puede llegar hasta ${t.hasta}.`);
+    else expect(texto).not.toContain('Es un precio «desde»');
+    if (t.plazo !== null) {
+      expect(texto).toContain(`Incluye: ${t.incluye.join('; ')}`);
+      expect(texto).toContain(`No incluye: ${t.noIncluye.join('; ')}`);
+      expect(texto).toContain(`Plazo: ${t.plazo}`);
+    } else {
+      expect([...t.incluye, ...t.noIncluye]).toEqual([]);
+      expect(texto).toContain('Lo que incluye y el plazo los confirma Omar');
+    }
+    expect(texto).toContain(`Dominio: ${t.dominio}`);
+    if (t.muestra !== null) expect(texto).toContain(`Muestra: ${t.muestra}`);
+  });
+
+  it('las cifras permitidas son el mínimo y el máximo de la banda', () => {
+    expect(resultadoCotizar('landing', 'COP').cifras).toEqual([PRECIOS_COP.landing.min, PRECIOS_COP.landing.max]);
+    expect(resultadoCotizar('landing', 'USD').cifras).toEqual([PRECIOS_USD.landing.min, PRECIOS_USD.landing.max]);
+  });
+});
+
+describe('cotizar: tarjeta de cotización', () => {
+  it.each(SERVICIOS.flatMap((s) => [[s, 'COP'] as const, [s, 'USD'] as const]))('%s en %s produce una tarjeta válida', (s, moneda) => {
+    const datos = datosDeCotizacion(s, moneda);
+    const r = tarjetaCotizacionSchema.safeParse(tarjetaDeCotizacion(datos));
+    expect(r.success).toBe(true);
+  });
+
+  it('«hasta» solo va en los precios «desde»', () => {
+    expect(tarjetaDeCotizacion(datosDeCotizacion('landing', 'COP')).hasta).toBeNull();
+    const servicioDesde = SERVICIOS.find((s) => datosDeCotizacion(s, 'COP').modo === 'desde');
+    expect(servicioDesde).toBeDefined();
+    const desde = tarjetaDeCotizacion(datosDeCotizacion(servicioDesde!, 'COP'));
+    expect(desde.hasta).not.toBeNull();
+  });
+
+  it('sin conTarjetas el contenido es el de siempre y no hay tarjeta', async () => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    expect(r.contenido).toBe(resultadoCotizar('landing', 'COP').contenido);
+    expect(r.tarjeta).toBeUndefined();
+    expect(ctx.estado.tarjetas).toEqual([]);
+  });
+
+  it('con conTarjetas, en pesos y en español: anota la tarjeta y añade la nota', async () => {
+    const ctx = await crearContexto();
+    ctx.conTarjetas = true;
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    expect(r.tarjeta).toMatchObject({ tipo: 'cotizacion', servicio: 'landing' });
+    expect(ctx.estado.tarjetas).toEqual([r.tarjeta]);
+    expect(r.contenido.startsWith(resultadoCotizar('landing', 'COP').contenido)).toBe(true);
+    expect(r.contenido).toContain('Nota: el visitante ya ve una tarjeta con el precio, el pago, el plazo y lo que incluye.');
+    expect(revisarCifras(r.contenido, { idioma: 'es', extras: r.cifras }).ok).toBe(true);
+  });
+
+  it('en dólares o en inglés no lleva tarjeta aunque el cliente la pida', async () => {
+    const usd = await crearContexto();
+    usd.conTarjetas = true;
+    const r1 = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'USD' }, usd);
+    expect(r1.tarjeta).toBeUndefined();
+    expect(usd.estado.tarjetas).toEqual([]);
+    const en = await crearContexto({ idioma: 'en' });
+    en.conTarjetas = true;
+    const r2 = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, en);
+    expect(r2.tarjeta).toBeUndefined();
+    expect(en.estado.tarjetas).toEqual([]);
+  });
+
+  it('aplicar_concesion no lleva tarjeta', async () => {
+    const ctx = await ctxCotizado();
+    ctx.conTarjetas = true;
+    const antes = ctx.estado.tarjetas.length;
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(r.tarjeta).toBeUndefined();
+    expect(ctx.estado.tarjetas).toHaveLength(antes);
+  });
+});
+
+describe('anotarTarjeta', () => {
+  const proyecto = (id: string) => ({ tipo: 'proyecto' as const, id, titulo: 'T', descripcion: 'D', demo: 'https://x.dev/' });
+
+  it('anota, no repite y respeta el tope', () => {
+    const estado = crearEstadoTurno();
+    expect(anotarTarjeta(estado, proyecto('a'))).toBe(true);
+    expect(anotarTarjeta(estado, proyecto('a'))).toBe(false);
+    for (const id of ['b', 'c', 'd']) anotarTarjeta(estado, proyecto(id));
+    expect(estado.tarjetas).toHaveLength(MAX_TARJETAS_POR_MENSAJE);
+    expect(anotarTarjeta(estado, proyecto('e'))).toBe(false);
+  });
+
+  it('rechaza una tarjeta que no cumple el esquema', () => {
+    const estado = crearEstadoTurno();
+    expect(anotarTarjeta(estado, { ...proyecto('a'), demo: 'http://inseguro.dev' })).toBe(false);
+    expect(estado.tarjetas).toEqual([]);
+  });
+});
+
+describe('mostrar_proyectos', () => {
+  const llamar = async (ctx: ContextoDePrueba, proyecto: unknown) => ejecutarHerramienta('mostrar_proyectos', { proyecto }, ctx);
+
+  it('el esquema es estricto: un solo campo, enum de la vitrina y sin límites que la API no admite', () => {
+    const def = HERRAMIENTAS.find((h) => h.name === 'mostrar_proyectos')!;
+    expect(def.input_schema.required).toEqual(['proyecto']);
+    const prop = def.input_schema.properties as Record<string, { enum: string[] }>;
+    expect(prop.proyecto.enum).toEqual([...IDS_VITRINA]);
+    expect(JSON.stringify(def.input_schema)).not.toMatch(/minItems|maxItems|minimum|maximum|maxLength|minLength/);
+    for (const v of VITRINA) expect(def.description).toContain(`${v.id}: ${v.descripcion.es}`);
+  });
+
+  it('arma la tarjeta con datos reales y devuelve el texto para el modelo', async () => {
+    const ctx = await crearContexto();
+    const r = await llamar(ctx, 'tienda-lizz');
+    expect(r.esError).toBe(false);
+    expect(r.tarjeta).toBeDefined();
+    expect(tarjetaProyectoSchema.safeParse(r.tarjeta).success).toBe(true);
+    expect(r.tarjeta).toMatchObject({ id: 'tienda-lizz', titulo: 'Tienda Lizz', descripcion: 'Tienda en línea con carrito, pagos y contacto.' });
+    expect(r.contenido).toContain('Tarjeta mostrada al visitante: «Tienda Lizz» — Tienda en línea con carrito, pagos y contacto.');
+    expect(r.contenido).toContain('no escriba el enlace');
+    expect(r.contenido).not.toContain('https://');
+    expect(r.contenido).not.toContain('Es un proyecto propio');
+    expect(ctx.estado.tarjetas).toEqual([r.tarjeta]);
+  });
+
+  it('un proyecto propio de Omar avisa que no es un cliente', async () => {
+    const r = await llamar(await crearContexto(), 'shopi');
+    expect(r.contenido).toContain('Es un proyecto propio de Omar, no un cliente: no lo presente como cliente.');
+  });
+
+  it('la descripción sigue el idioma de la conversación', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    const r = await llamar(ctx, 'shopi');
+    expect(r.tarjeta).toMatchObject({ descripcion: 'Online store with user accounts, cart and catalog.' });
+  });
+
+  it('pedir el mismo proyecto dos veces en el turno da el mismo texto y una sola tarjeta', async () => {
+    const ctx = await crearContexto();
+    const a = await llamar(ctx, 'shopi');
+    const b = await llamar(ctx, 'shopi');
+    expect(b.esError).toBe(false);
+    expect(b.contenido).toBe(a.contenido);
+    expect(ctx.estado.tarjetas).toHaveLength(1);
+  });
+
+  it('el tope de tarjetas: la cuarta no se da por mostrada', async () => {
+    const ctx = await crearContexto();
+    for (const id of ['shopi', 'restaurante', 'hamburguesas']) expect((await llamar(ctx, id)).esError).toBe(false);
+    const cuarta = await llamar(ctx, 'diccionario-dev');
+    expect(cuarta.esError).toBe(true);
+    expect(ctx.estado.tarjetas).toHaveLength(MAX_TARJETAS_POR_MENSAJE);
+  });
+
+  it.each([
+    ['id desconocido', { proyecto: 'no-existe' }],
+    ['sin proyecto', {}],
+    ['campo extra', { proyecto: 'shopi', otro: 1 }],
+    ['no es texto', { proyecto: 3 }],
+  ])('entrada no válida (%s) es error y no anota nada', async (_n, input) => {
+    const ctx = await crearContexto();
+    const r = await ejecutarHerramienta('mostrar_proyectos', input, ctx);
+    expect(r.esError).toBe(true);
+    expect(ctx.estado.tarjetas).toEqual([]);
+  });
+
+  const NO_DISPONIBLE = 'Ese proyecto no está disponible ahora. No lo mencione; siga con el paso en que iba.';
+
+  it('si el proyecto no está publicado, falla con el mensaje fijo', async () => {
+    const ctx = await crearContexto();
+    ctx.proyectos = async () => [];
+    const r = await llamar(ctx, 'shopi');
+    expect(r).toMatchObject({ esError: true, contenido: NO_DISPONIBLE });
+    expect(ctx.estado.tarjetas).toEqual([]);
+  });
+
+  it('si la demo no es https, falla', async () => {
+    const ctx = await crearContexto();
+    ctx.proyectos = async () => projectsData.map((p) => ({ ...p, demo: p.demo.replace('https:', 'http:') }));
+    expect(await llamar(ctx, 'shopi')).toMatchObject({ esError: true, contenido: NO_DISPONIBLE });
+  });
+
+  it('si leer los proyectos lanza, falla sin tumbar nada', async () => {
+    const ctx = await crearContexto();
+    ctx.proyectos = async () => {
+      throw new Error('base caída');
+    };
+    expect(await llamar(ctx, 'shopi')).toMatchObject({ esError: true, contenido: NO_DISPONIBLE });
+  });
+
+  it('la herramienta acepta el nombre con otra capitalización', async () => {
+    const r = await ejecutarHerramienta(' Mostrar_Proyectos ', { proyecto: 'shopi' }, await crearContexto());
+    expect(r.esError).toBe(false);
   });
 });

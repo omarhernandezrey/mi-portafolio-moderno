@@ -13,6 +13,7 @@
  *    `instrucciones.ts` interpola: guion y estado no pueden desalinearse.
  */
 import { NOMBRE_SERVICIO } from '@/data/bot-ventas';
+import { VITRINA } from '@/data/bot-vitrina';
 import type { ServicioConPrecio } from '@/data/precios';
 import type { MensajeModelo } from '@/lib/bot/modelo';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
@@ -22,6 +23,7 @@ export const ETIQUETAS_ESTADO = {
   cotizado: 'Cotizado',
   datosPedidos: 'Datos ya pedidos',
   contactoGuardado: 'Contacto ya guardado',
+  proyectosMostrados: 'Proyectos ya mostrados',
   siguientePaso: 'Siguiente paso',
 } as const;
 
@@ -70,7 +72,28 @@ export function siguientePaso(conv: ConversacionBot, avisoMostrado: boolean): st
   );
 }
 
-export function mensajeDeEstado(conv: ConversacionBot, avisoMostrado: boolean): MensajeModelo {
+const escapar = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+/** Un patrón por entrada de la vitrina: el nombre como palabra entera (`Shopi` no casa con `Shopify`). */
+const PATRONES_VITRINA: ReadonlyArray<{ nombre: string; patron: RegExp }> = VITRINA.map((v) => ({
+  nombre: v.nombre,
+  patron: new RegExp(`(?<![\\p{L}\\p{N}])${escapar(v.nombre)}(?![\\p{L}\\p{N}])`, 'iu'),
+}));
+
+/**
+ * Nombres de la vitrina que el asistente ya dijo en el historial, en el orden de la vitrina. Sin distinguir
+ * mayúsculas y con límite de palabra Unicode. No depende de ninguna columna de la base.
+ */
+export function proyectosNombrados(historial: ReadonlyArray<{ role: string; content: string }>): string[] {
+  const textos = historial.filter((m) => m.role === 'assistant').map((m) => m.content);
+  return PATRONES_VITRINA.filter(({ patron }) => textos.some((t) => patron.test(t))).map((p) => p.nombre);
+}
+
+export function mensajeDeEstado(
+  conv: ConversacionBot,
+  avisoMostrado: boolean,
+  proyectosMostrados: readonly string[] = [],
+): MensajeModelo {
   const cotizado = conv.quotedService
     ? (NOMBRE_SERVICIO[conv.quotedService as ServicioConPrecio] ?? conv.quotedService)
     : 'nada todavía';
@@ -86,6 +109,7 @@ export function mensajeDeEstado(conv: ConversacionBot, avisoMostrado: boolean): 
     `- Celular guardado: ${sino(conv.visitorPhone)}`,
     `- Correo guardado: ${sino(conv.visitorEmail)}`,
     `- ${ETIQUETAS_ESTADO.contactoGuardado}: ${sino(tieneContacto(conv))}`,
+    `- ${ETIQUETAS_ESTADO.proyectosMostrados}: ${proyectosMostrados.length > 0 ? proyectosMostrados.join(', ') : 'ninguno'}`,
     `- ${ETIQUETAS_ESTADO.siguientePaso}: ${siguientePaso(conv, avisoMostrado)}`,
   ];
   return { role: 'system', content: lineas.join('\n') };

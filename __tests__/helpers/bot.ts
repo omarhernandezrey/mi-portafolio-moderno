@@ -15,6 +15,7 @@ import type {
   RespuestaModelo,
   UsoModelo,
 } from '@/lib/bot/modelo';
+import { projectsData } from '@/lib/projectsData';
 import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
 import { crearRepositorioMemoria, type RepositorioMemoria } from '@/lib/bot/repositorioMemoria';
@@ -77,6 +78,8 @@ export async function crearContexto(
     ultimosPrecios: () => ultimos,
     ahora: () => new Date(repo.reloj()),
     estado: crearEstadoTurno(),
+    proyectos: async () => projectsData,
+    conTarjetas: false,
   };
 }
 
@@ -210,6 +213,7 @@ export function crearDependencias(
       avisosDatos.push({ evento, datos });
     },
     ultimosPrecios: () => ultimos,
+    proyectos: async () => projectsData,
     ahora: () => new Date(repo.reloj()),
     plazoMs: opciones.plazoMs,
     interruptorAdmin: opciones.interruptorAdmin ?? (async () => true),

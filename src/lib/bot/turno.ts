@@ -23,7 +23,7 @@ import {
   type ContextoHerramientas,
 } from '@/lib/bot/herramientas';
 import { construirSystem } from '@/lib/bot/instrucciones';
-import { mensajeDeEstado, tieneContacto } from '@/lib/bot/mensajeEstado';
+import { mensajeDeEstado, proyectosNombrados, tieneContacto } from '@/lib/bot/mensajeEstado';
 import {
   PERFIL_BOT,
   USO_CERO,
@@ -40,7 +40,9 @@ import {
 import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import type { UltimosPrecios } from '@/lib/bot/negociacion';
+import type { ClaveEstado, Tarjeta } from '@/lib/bot/tarjetas';
 import { ajustarTextoFinal } from '@/lib/bot/textoFinal';
+import type { Project } from '@/lib/projectsData';
 
 export const MAX_VUELTAS_HERRAMIENTAS = 3;
 export const MAX_MENSAJES_HISTORIAL = 20;
@@ -55,6 +57,12 @@ export interface DependenciasTurno {
   cliente: ClienteModelo;
   avisarOmar: AvisarOmar;
   ultimosPrecios: () => UltimosPrecios | null;
+  /** Proyectos publicados: de ahí sale la demo de las tarjetas de `mostrar_proyectos`. */
+  proyectos: () => Promise<Project[]>;
+  /** El cliente pidió el flujo NDJSON: solo entonces las cotizaciones llevan tarjeta. */
+  conTarjetas?: boolean;
+  /** Avisa qué hace el servidor mientras el visitante espera. Nunca puede tumbar el turno. */
+  alEstado?: (clave: ClaveEstado) => void;
   ahora: () => Date;
   /** Plazo de todo el turno. Por defecto 15 s. */
   plazoMs?: number;
@@ -69,6 +77,8 @@ export interface ResultadoTurno {
   texto: string;
   estado: 'ok' | 'respaldo';
   motivo?: MotivoRespaldo;
+  /** Tarjetas del mensaje: las del turno si terminó `ok`; `[]` siempre que cae en respaldo. */
+  tarjetas: Tarjeta[];
   /** Uso sumado de todas las llamadas del turno. */
   uso: UsoAcumulado;
   /** `model` de la última respuesta recibida en el turno; si no llegó ninguna, el id del perfil. */
@@ -87,6 +97,16 @@ function esTexto(b: { type: string }): b is BloqueTexto {
 function esToolUse(b: { type: string }): b is BloqueToolUse {
   return b.type === 'tool_use';
 }
+
+/** Qué estado se anuncia antes de ejecutar cada herramienta. */
+const ESTADO_DE_HERRAMIENTA: Readonly<Record<string, ClaveEstado>> = {
+  cotizar: 'cotizando',
+  aplicar_concesion: 'cotizando',
+  mostrar_proyectos: 'proyectos',
+  pedir_datos: 'guardando',
+  guardar_contacto: 'guardando',
+  escalar_a_omar: 'avisando',
+};
 
 const MARCA_INTERNA = String.raw`(?:<?\/?antml:[\w-]+>?|<\/?answer>)`;
 const MARCA_Y_RELLENO = new RegExp(`${MARCA_INTERNA}\\[?[ \\t]*`, 'gu');
@@ -146,6 +166,17 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
     ultimosPrecios: dep.ultimosPrecios,
     ahora: dep.ahora,
     estado,
+    proyectos: dep.proyectos,
+    conTarjetas: dep.conTarjetas ?? false,
+  };
+
+  /** `alEstado` es de cortesía: si lanza, el turno sigue. */
+  const anunciar = (clave: ClaveEstado): void => {
+    try {
+      dep.alEstado?.(clave);
+    } catch {
+      /* el aviso de estado no puede tumbar el turno */
+    }
   };
 
   /** Llama al modelo hasta tener un texto final. Lanza `FalloDelTurno` si no se puede. */
@@ -153,6 +184,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
     for (let vuelta = 0; vuelta <= MAX_VUELTAS_HERRAMIENTAS; vuelta++) {
       if (llamadasAlModelo >= MAX_LLAMADAS_MODELO) throw new FalloDelTurno('vueltas');
       llamadasAlModelo++;
+      if (vuelta > 0) anunciar('escribiendo');
       const r = await dep.cliente.messages.create(
         {
           ...parametrosDePerfil(perfil),
@@ -174,6 +206,8 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         if (vuelta === MAX_VUELTAS_HERRAMIENTAS) throw new FalloDelTurno('vueltas');
         const resultados: BloqueToolResult[] = [];
         for (const u of usos) {
+          const clave = ESTADO_DE_HERRAMIENTA[u.name.trim().toLowerCase()];
+          if (clave) anunciar(clave);
           const res = await ejecutarHerramienta(u.name, u.input, ctx);
           cifrasDelTurno.push(...res.cifras);
           resultados.push({
@@ -211,16 +245,19 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
   const respaldo = (motivo: MotivoRespaldo, texto = TEXTO_RESPALDO): ResultadoTurno => ({
     texto,
     estado: 'respaldo',
+    tarjetas: [],
     motivo,
     uso,
     modelo,
   });
 
   try {
-    const historial = await dep.repo.historial(conv.id, MAX_MENSAJES_HISTORIAL);
-    const avisoMostrado = await dep.repo.avisoAutorizacionMostrado(conv.id);
+    const [historial, avisoMostrado] = await Promise.all([
+      dep.repo.historial(conv.id, MAX_MENSAJES_HISTORIAL),
+      dep.repo.avisoAutorizacionMostrado(conv.id),
+    ]);
     const mensajes: MensajeModelo[] = historial.map((m) => ({ role: m.role, content: m.content }));
-    const marcaEstado = mensajeDeEstado(conv, avisoMostrado);
+    const marcaEstado = mensajeDeEstado(conv, avisoMostrado, proyectosNombrados(historial));
     // La API solo acepta un `system` a mitad de conversación justo después de un mensaje `user`
     // (400 en cualquier otra posición): el estado va al final, tras el mensaje recién recibido.
     mensajes.push(marcaEstado);
@@ -247,6 +284,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         regaloDelTurno: estado.regaloEnEsteTurno ? (conv.giftDescription ?? null) : null,
       }),
       estado: 'ok',
+      tarjetas: [...estado.tarjetas],
       uso,
       modelo,
     };
