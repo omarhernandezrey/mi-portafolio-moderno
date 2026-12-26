@@ -16,6 +16,10 @@ function singleLine(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim();
 }
 
+/** Remitente y destinatario de los avisos internos (mismos valores que usa el formulario de contacto). */
+const REMITENTE_CONTACTO = 'Omar Hernández <contacto@omarhernandezrey.com>';
+const DESTINATARIOS_OMAR = ['omarhernandezrey@gmail.com'];
+
 export async function sendContactNotification(name: string, email: string, message: string) {
   if (!serverEnv.RESEND_API_KEY) return null;
 
@@ -25,8 +29,8 @@ export async function sendContactNotification(name: string, email: string, messa
 
   try {
     const { error } = await resend.emails.send({
-      from: 'Omar Hernández <contacto@omarhernandezrey.com>',
-      to: ['omarhernandezrey@gmail.com'],
+      from: REMITENTE_CONTACTO,
+      to: DESTINATARIOS_OMAR,
       replyTo: safeEmail,
       subject: `📩 Nuevo mensaje de ${safeName} — Formulario de contacto`,
       html: `
@@ -48,6 +52,43 @@ export async function sendContactNotification(name: string, email: string, messa
     }
   } catch (err) {
     console.error('Error sending contact notification:', err);
+  }
+}
+
+export interface CorreoInterno {
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+}
+
+/**
+ * Correo genérico de aviso a Omar. Nunca lanza: devuelve `{ sent, reason }` para que quien avisa
+ * decida si libera su marca de «ya avisado». Solo registra el nombre del error, jamás el cuerpo.
+ */
+export async function sendInternalNotification(correo: CorreoInterno): Promise<{ sent: boolean; reason?: string }> {
+  if (!serverEnv.RESEND_API_KEY) return { sent: false, reason: 'resend-sin-clave' };
+  try {
+    const resend = new Resend(serverEnv.RESEND_API_KEY);
+    const { error } = await resend.emails.send({
+      from: REMITENTE_CONTACTO,
+      to: DESTINATARIOS_OMAR,
+      subject: correo.subject,
+      html: correo.html,
+      text: correo.text,
+      ...(correo.replyTo ? { replyTo: correo.replyTo } : {}),
+    });
+    if (error) {
+      // Solo el código del error: el mensaje libre del proveedor puede traer la dirección de destino.
+      const motivo = String(error.name || 'error-resend').slice(0, 80);
+      console.error(`[email] aviso interno no enviado: ${motivo}`);
+      return { sent: false, reason: motivo };
+    }
+    return { sent: true };
+  } catch (err) {
+    const motivo = (err instanceof Error ? err.name : 'error').slice(0, 80);
+    console.error(`[email] aviso interno falló: ${motivo}`);
+    return { sent: false, reason: motivo };
   }
 }
 

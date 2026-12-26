@@ -13,7 +13,7 @@
  * de `feed_comments.post_id` solo arrastra los comentarios de los posts
  * propios, no los que la persona dejó en publicaciones de otros.
  */
-const tablasTocadas: { tabla: string; op: string; filtro?: unknown }[] = [];
+const tablasTocadas: { tabla: string; op: string; filtro?: unknown; enLista?: unknown; patron?: unknown }[] = [];
 
 function constructorConsulta(tabla: string, filas: unknown[]) {
   const api: Record<string, unknown> = {
@@ -27,7 +27,16 @@ function constructorConsulta(tabla: string, filas: unknown[]) {
       if (ultimo && ultimo.tabla === tabla) ultimo.filtro = { [col]: val };
       return api;
     },
-    in: () => api,
+    in: (col: string, val: unknown) => {
+      const ultimo = tablasTocadas[tablasTocadas.length - 1];
+      if (ultimo && ultimo.tabla === tabla) ultimo.enLista = { [col]: val };
+      return api;
+    },
+    like: (col: string, val: unknown) => {
+      const ultimo = tablasTocadas[tablasTocadas.length - 1];
+      if (ultimo && ultimo.tabla === tabla) ultimo.patron = { [col]: val };
+      return api;
+    },
     filter: () => api,
     not: () => api,
     then: undefined,
@@ -135,5 +144,29 @@ describe('POST /api/privacy/delete — feed de comunidad', () => {
         }),
       })
     );
+  });
+});
+
+describe('POST /api/privacy/delete — marcas de correo del robot de ventas', () => {
+  it('borra las marcas de las conversaciones del titular y solo las suyas', async () => {
+    filasPorTabla.conversations = [{ id: 'conv-A' }, { id: 'conv-B' }];
+
+    await POST(peticion('visitante@test.com'));
+
+    const marcas = tablasTocadas.filter((t) => t.tabla === 'notification_log' && t.op === 'delete');
+    expect(marcas.map((m) => m.patron)).toEqual([{ dedupe_key: 'conv-A:%' }, { dedupe_key: 'conv-B:%' }]);
+    for (const m of marcas) {
+      expect(m.enLista).toEqual({ event: ['bot_correo_contacto', 'bot_correo_escalado', 'bot_correo_cupo'] });
+    }
+    // Se borran antes que las conversaciones: un reintento todavía las encontraría.
+    const indiceMarcas = tablasTocadas.findIndex((t) => t.tabla === 'notification_log');
+    const indiceConversaciones = tablasTocadas.findIndex((t) => t.tabla === 'conversations' && t.op === 'delete');
+    expect(indiceMarcas).toBeGreaterThanOrEqual(0);
+    expect(indiceMarcas).toBeLessThan(indiceConversaciones);
+  });
+
+  it('sin conversaciones del titular no toca notification_log', async () => {
+    await POST(peticion('otro@test.com'));
+    expect(tablasTocadas.some((t) => t.tabla === 'notification_log')).toBe(false);
   });
 });

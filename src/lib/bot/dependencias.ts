@@ -11,9 +11,12 @@ import { after } from 'next/server';
 import { clientEnv, serverEnv } from '@/config/env';
 import { SITE_URL } from '@/lib/seo';
 import { supabaseServer } from '@/lib/supabaseServer';
-import type { AvisarOmar } from '@/lib/bot/avisos';
+import { combinarAvisos, type AvisarOmar, type EntornoAviso } from '@/lib/bot/avisos';
+import { crearAvisarOmarCorreo } from '@/lib/bot/avisosCorreo';
 import { crearAvisarOmarTelegram } from '@/lib/bot/avisosTelegram';
+import { sendInternalNotification } from '@/lib/chatbot/email';
 import { notifyTelegram } from '@/lib/chatbot/telegram';
+import { liberarAviso, reclamarAviso } from '@/lib/notifications/dedupe';
 import { crearClienteAnthropic, type ClienteModelo } from '@/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
 import { interruptorCacheado } from '@/lib/bot/interruptor';
@@ -54,6 +57,13 @@ function origenesDelSitio(): string[] {
   return [SITE_URL, www];
 }
 
+/** Vista previa de Vercel, desarrollo o producción: fuera de producción los avisos llevan una marca. */
+function entornoActual(): EntornoAviso {
+  if (serverEnv.IS_VERCEL_PREVIEW) return 'vista-previa';
+  if (clientEnv.IS_DEV) return 'desarrollo';
+  return 'produccion';
+}
+
 let cache: DependenciasBot | null = null;
 
 export function obtenerDependencias(): DependenciasBot {
@@ -68,8 +78,27 @@ export function obtenerDependencias(): DependenciasBot {
       cliente ??= crearClienteAnthropic(clave);
       return cliente;
     },
-    // Telegram fuera del camino de la respuesta: `after` corre al terminar de responder.
-    avisarOmar: crearAvisarOmarTelegram({ repo, enviar: notifyTelegram, programar: after, urlAdmin: `${SITE_URL}/admin` }),
+    // Telegram y correo fuera del camino de la respuesta (`after` corre al terminar de responder); cada canal
+    // va aislado: si uno falla, el otro se envía igual.
+    avisarOmar: combinarAvisos(
+      crearAvisarOmarTelegram({
+        repo,
+        enviar: notifyTelegram,
+        programar: after,
+        urlAdmin: `${SITE_URL}/admin`,
+        entorno: entornoActual(),
+      }),
+      crearAvisarOmarCorreo({
+        repo,
+        enviar: (c) => sendInternalNotification({ subject: c.asunto, html: c.html, text: c.texto, replyTo: c.replyTo }),
+        programar: after,
+        reclamar: reclamarAviso,
+        liberar: liberarAviso,
+        secreto: () => serverEnv.BOT_IP_HASH_SECRET,
+        urlAdmin: `${SITE_URL}/admin`,
+        entorno: entornoActual,
+      }),
+    ),
     ultimosPrecios: () => leerUltimosPrecios(),
     ahora: () => new Date(),
     interruptorAdmin: () => interruptorCacheado.leer(),
