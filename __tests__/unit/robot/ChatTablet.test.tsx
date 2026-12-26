@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -281,8 +281,14 @@ describe('ChatTablet', () => {
     await c.terminar();
     expect(screen.getByText('<b>negrita</b> <img src=x onerror="alert(1)">')).toBeInTheDocument();
     expect(container.ownerDocument.querySelector('b, img, script')).toBeNull();
-    for (const f of ['ChatTablet.tsx', 'useRobotChat.ts']) {
-      const src = readFileSync(join(process.cwd(), 'src/components/robot/chat', f), 'utf8');
+    // Todo el directorio, no una lista fija: las tarjetas y el visor también pintan textos que vienen del servidor.
+    const dir = join(process.cwd(), 'src/components/robot/chat');
+    const archivos = readdirSync(dir).filter((f) => /\.tsx?$/.test(f));
+    expect(archivos).toEqual(
+      expect.arrayContaining(['ChatTablet.tsx', 'useRobotChat.ts', 'TarjetaProyecto.tsx', 'TarjetaCotizacion.tsx', 'VisorProyecto.tsx']),
+    );
+    for (const f of archivos) {
+      const src = readFileSync(join(dir, f), 'utf8');
       expect(src).not.toContain('dangerouslySetInnerHTML');
     }
   });

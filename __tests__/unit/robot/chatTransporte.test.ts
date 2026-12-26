@@ -1,9 +1,10 @@
+import type { EventoBot } from '@/lib/bot/tarjetas';
 import { crearEchoTransport, trocear } from '@/components/robot/lab/echoTransport';
 import { ChatCanceladoError, ChatTimeoutError, TIMEOUT_TRANSPORTE_MS, consumirTransporte } from '@/lib/robot/chat/transporte';
 import type { ChatTransport } from '@/lib/robot/chat/types';
 
-async function juntar(it: AsyncIterable<string>): Promise<string[]> {
-  const r: string[] = [];
+async function juntar(it: AsyncIterable<string | EventoBot>): Promise<Array<string | EventoBot>> {
+  const r: Array<string | EventoBot> = [];
   for await (const x of it) r.push(x);
   return r;
 }
@@ -61,6 +62,23 @@ describe('consumirTransporte', () => {
     const p = juntar(consumirTransporte(lento, [], { signal: new AbortController().signal }));
     await jest.advanceTimersByTimeAsync(46_000);
     expect(await p).toEqual(['a', 'b', 'c']);
+  });
+
+  it('deja pasar los eventos junto a los trozos y también reinician el temporizador', async () => {
+    jest.useFakeTimers();
+    const estado: EventoBot = { t: 'estado', clave: 'cotizando' };
+    const fin: EventoBot = { t: 'fin', estado: 'ok' };
+    const t: ChatTransport = {
+      async *enviar() {
+        for (const x of [estado, 'a', fin] as const) {
+          await new Promise((r) => setTimeout(r, 15_000));
+          yield x;
+        }
+      },
+    };
+    const p = juntar(consumirTransporte(t, [], { signal: new AbortController().signal }));
+    await jest.advanceTimersByTimeAsync(46_000);
+    expect(await p).toEqual([estado, 'a', fin]);
   });
 
   it('el AbortSignal del usuario cancela (y se propaga al transporte)', async () => {

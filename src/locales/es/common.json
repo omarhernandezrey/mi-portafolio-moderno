@@ -367,6 +367,35 @@
     "counterAtLimit": "{count}/{max} · límite",
     "limitReached": "Límite de {max} caracteres alcanzado.",
     "thinking": "Pensando…",
+    "status": {
+      "pensando": "Pensando…",
+      "cotizando": "Consultando precios…",
+      "proyectos": "Buscando un proyecto…",
+      "guardando": "Guardando tus datos…",
+      "avisando": "Avisando a Omar…",
+      "escribiendo": "Escribiendo…"
+    },
+    "cards": {
+      "label": "Tarjetas del mensaje",
+      "project": {
+        "live": "Ver en vivo",
+        "newTab": "Abrir {titulo} en una pestaña nueva"
+      },
+      "quote": {
+        "payment": "Pago {pago}",
+        "upTo": "hasta {hasta}",
+        "term": "Plazo: {plazo}",
+        "details": "Qué incluye",
+        "notIncluded": "No incluye"
+      }
+    },
+    "viewer": {
+      "back": "Volver al chat",
+      "loading": "Cargando…",
+      "hint": "¿No carga? Ábrelo en una pestaña nueva.",
+      "frameTitle": "Demo en vivo de {titulo}",
+      "newTab": "Abrir en pestaña nueva"
+    },
     "devLabel": "Sin conexión (eco de desarrollo)",
     "intro": "Soy el asistente de Omar Hernández, ingeniero de software en Bogotá. Funciono con inteligencia artificial y Omar lee cada conversación. Cuénteme qué negocio tiene y le digo qué le sirve y cuánto vale.",
     "dataNotice": "Esta conversación se guarda para poder atenderle.",

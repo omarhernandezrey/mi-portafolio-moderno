@@ -1,0 +1,359 @@
+/**
+ * @jest-environment jsdom
+ */
+import '@testing-library/jest-dom';
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import esCommon from '@/locales/es/common.json';
+import enCommon from '@/locales/en/common.json';
+import { ChatTablet } from '@/components/robot/chat/ChatTablet';
+import { ANCHO_VIRTUAL_HORIZONTAL, ANCHO_VIRTUAL_VERTICAL, VisorProyecto } from '@/components/robot/chat/VisorProyecto';
+import { useRobotChat, type RobotChat } from '@/components/robot/chat/useRobotChat';
+import type { EventoBot, Tarjeta, TarjetaCotizacion, TarjetaProyecto } from '@/lib/bot/tarjetas';
+import type { ChatTransport } from '@/lib/robot/chat/types';
+
+// next-intl es ESM y Jest no lo transforma: se simula con los textos reales de es/common.json.
+jest.mock('next-intl', () => {
+  const lookup = (obj: unknown, ruta: string): unknown => ruta.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], obj);
+  return {
+    useLocale: () => 'es',
+    useTranslations: (ns: string) => (key: string, vals?: Record<string, string | number>) => {
+      const base = lookup(jest.requireActual('@/locales/es/common.json'), ns.replace(/^common\./, ''));
+      const texto = String(lookup(base, key) ?? `${ns}.${key}`);
+      return texto.replace(/\{(\w+)\}/g, (_m, k: string) => String(vals?.[k] ?? ''));
+    },
+  };
+});
+jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
+jest.mock('next/navigation', () => ({ usePathname: () => '/es/robot-lab' }));
+jest.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
+    <a href={`/es${href}`} {...resto}>
+      {children}
+    </a>
+  ),
+}));
+
+const T = esCommon.robotChat;
+
+const PROYECTO: TarjetaProyecto = { tipo: 'proyecto', id: 'tienda', titulo: 'Tienda Web', descripcion: 'Tienda en línea con pagos', demo: 'https://demo.example/tienda' };
+const COTIZACION: TarjetaCotizacion = {
+  tipo: 'cotizacion',
+  servicio: 'web',
+  nombre: 'Sitio web',
+  precio: 'Desde $1.500 USD',
+  pago: 'único',
+  hasta: '$3.000 USD',
+  plazo: '3 a 4 semanas',
+  incluye: ['Diseño a medida', 'Hospedaje el primer año'],
+  noIncluye: ['Fotografía profesional'],
+  dominio: 'El dominio se paga aparte.',
+  muestra: 'Hay una muestra de ejemplo.',
+};
+
+/** Transporte manejado a mano: cadenas y eventos, en el orden en que la prueba los empuja. */
+function controlable() {
+  const cola: Array<string | EventoBot | { fin: true }> = [];
+  let despertar: (() => void) | null = null;
+  const empujar = (x: (typeof cola)[number]) => {
+    cola.push(x);
+    despertar?.();
+  };
+  const transporte: ChatTransport = {
+    enviar() {
+      return (async function* () {
+        for (;;) {
+          while (cola.length === 0) await new Promise<void>((r) => (despertar = r));
+          const x = cola.shift()!;
+          if (typeof x === 'object' && 'fin' in x) return;
+          yield x;
+        }
+      })();
+    },
+  };
+  return {
+    transporte,
+    emitir: (x: string | EventoBot) => act(async () => empujar(x)),
+    terminar: () => act(async () => empujar({ fin: true })),
+  };
+}
+
+function Arnes({ transporte, vertical = false }: { transporte: ChatTransport; vertical?: boolean }) {
+  const chat = useRobotChat({ transporte, robot: null, almacen: null });
+  return (
+    <>
+      <button type="button" onClick={chat.abrir}>
+        Hablar con el asistente
+      </button>
+      <ChatTablet chat={chat} vertical={vertical} />
+    </>
+  );
+}
+
+const abrir = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+  return screen.findByRole('dialog');
+};
+
+/** Abre el chat, envía un mensaje y deja la respuesta completa con las tarjetas dadas. */
+async function conversacionConTarjetas(tarjetas: Tarjeta[], vertical = false) {
+  const user = userEvent.setup();
+  const c = controlable();
+  render(<Arnes transporte={c.transporte} vertical={vertical} />);
+  await abrir(user);
+  await user.type(screen.getByLabelText(T.inputLabel), 'Hola{Enter}');
+  await c.emitir({ t: 'estado', clave: 'pensando' });
+  await c.emitir('Mira esto');
+  await c.emitir({ t: 'tarjetas', v: tarjetas });
+  await c.emitir({ t: 'fin', estado: 'ok' });
+  await c.terminar();
+  await screen.findByTestId(tarjetas[0]!.tipo === 'proyecto' ? 'tarjeta-proyecto' : 'tarjeta-cotizacion');
+  return { user, c };
+}
+
+/** Un `RobotChat` armado a mano, para casos que el hook no deja pasar (datos ya validados por `leerTarjetas`). */
+function chatFalso(tarjetas: Tarjeta[]): RobotChat {
+  return {
+    abierto: true,
+    pantallaLista: true,
+    mensajes: [
+      { id: 'u1', rol: 'usuario', texto: 'hola', estado: 'ok' },
+      { id: 'a1', rol: 'asistente', texto: 'mira', estado: 'ok', tarjetas },
+    ],
+    estado: 'inactivo',
+    error: null,
+    actividad: null,
+    desarrollo: false,
+    borrador: '',
+    cambiarBorrador: jest.fn(),
+    enviar: jest.fn(() => 'enviado' as const),
+    cancelar: jest.fn(),
+    reintentar: jest.fn(),
+    limpiar: jest.fn(),
+    abrir: jest.fn(),
+    cerrar: jest.fn(),
+  };
+}
+
+describe('textos de las tarjetas y del visor', () => {
+  it('es y en tienen las mismas claves en status, cards y viewer', () => {
+    const forma = (o: unknown): unknown => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, forma(v)])) : typeof o);
+    for (const k of ['status', 'cards', 'viewer'] as const) expect(forma(enCommon.robotChat[k])).toEqual(forma(esCommon.robotChat[k]));
+  });
+});
+
+describe('indicador de estado', () => {
+  it('sin actividad dice «Pensando…» y con actividad muestra la que informa el servidor', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(screen.getByLabelText(T.inputLabel), 'Cuánto cuesta{Enter}');
+    expect(screen.getByText(T.thinking)).toBeInTheDocument();
+    await c.emitir({ t: 'estado', clave: 'cotizando' });
+    expect(screen.getByText(T.status.cotizando)).toBeInTheDocument();
+    expect(screen.queryByText(T.thinking)).toBeNull();
+    await c.emitir({ t: 'estado', clave: 'proyectos' });
+    expect(screen.getByText(T.status.proyectos)).toBeInTheDocument();
+    await c.emitir('Listo');
+    expect(screen.queryByText(T.status.proyectos)).toBeNull();
+  });
+});
+
+describe('tarjeta de proyecto', () => {
+  it('pinta título, descripción, el botón «Ver en vivo» y el enlace a pestaña nueva', async () => {
+    await conversacionConTarjetas([PROYECTO]);
+    const tarjeta = screen.getByTestId('tarjeta-proyecto');
+    expect(within(tarjeta).getByText('Tienda Web')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Tienda en línea con pagos')).toBeInTheDocument();
+    expect(within(tarjeta).getByTestId('tarjeta-proyecto-ver')).toHaveTextContent(T.cards.project.live);
+    const enlace = within(tarjeta).getByTestId('tarjeta-proyecto-abrir');
+    expect(enlace).toHaveAttribute('href', PROYECTO.demo);
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(enlace).toHaveAccessibleName('Abrir Tienda Web en una pestaña nueva');
+    // En una lista con nombre, bajo la burbuja del asistente (mismo <li>).
+    const lista = screen.getByRole('list', { name: T.cards.label });
+    expect(lista).toContainElement(tarjeta);
+    expect(lista.closest('li')).toHaveTextContent('Mira esto');
+  });
+
+  it('antes de abrir no hay ningún iframe en el documento', async () => {
+    await conversacionConTarjetas([PROYECTO]);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+  });
+});
+
+describe('tarjeta de cotización', () => {
+  it('pinta nombre, precio, pago, «hasta», plazo y el detalle desplegable', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    expect(within(tarjeta).getByText('Sitio web')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-semibold');
+    expect(within(tarjeta).getByText('Pago único')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('hasta $3.000 USD')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Plazo: 3 a 4 semanas')).toBeInTheDocument();
+    const detalle = tarjeta.querySelector('details')!;
+    expect(detalle).not.toHaveAttribute('open');
+    expect(within(detalle).getByText(T.cards.quote.details).tagName).toBe('SUMMARY');
+    expect(within(detalle).getByText('Diseño a medida')).toBeInTheDocument();
+    expect(within(detalle).getByText(T.cards.quote.notIncluded)).toBeInTheDocument();
+    expect(within(detalle).getByText('Fotografía profesional')).toBeInTheDocument();
+    expect(within(detalle).getByText('El dominio se paga aparte.')).toBeInTheDocument();
+    expect(within(detalle).getByText('Hay una muestra de ejemplo.')).toBeInTheDocument();
+  });
+
+  it('sin «hasta», sin plazo y sin detalle, no pinta esas líneas', async () => {
+    await conversacionConTarjetas([{ ...COTIZACION, hasta: null, plazo: null, incluye: [], noIncluye: [], dominio: null, muestra: null }]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    expect(within(tarjeta).queryByText(/^hasta /)).toBeNull();
+    expect(within(tarjeta).queryByText(/^Plazo:/)).toBeNull();
+    expect(tarjeta.querySelector('details')).toBeNull();
+  });
+});
+
+describe('visor del proyecto', () => {
+  it('«Ver en vivo» monta un solo iframe con sandbox, título y referrerPolicy, y oculta el formulario', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    const marcos = document.querySelectorAll('iframe');
+    expect(marcos).toHaveLength(1);
+    const marco = screen.getByTestId('visor-marco');
+    expect(marco).toBe(marcos[0]);
+    expect(marco).toHaveAttribute('src', PROYECTO.demo);
+    expect(marco).toHaveAttribute('title', 'Demo en vivo de Tienda Web');
+    expect(marco).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+    expect(marco).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(screen.queryByLabelText(T.inputLabel)).toBeNull();
+    expect(screen.queryByRole('button', { name: T.send })).toBeNull();
+    expect(screen.queryByTestId('tarjeta-proyecto')).toBeNull();
+    // La cabecera del diálogo con su botón de cerrar sigue.
+    expect(screen.getByRole('button', { name: T.close })).toBeInTheDocument();
+    expect(screen.getByTestId('visor-volver')).toHaveFocus();
+    expect(screen.getByText(T.viewer.hint)).toBeInTheDocument();
+  });
+
+  it('«Cargando…» hasta que el marco dispara onLoad; la pista sigue a la vista', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    expect(screen.getByText(T.viewer.loading)).toHaveAttribute('role', 'status');
+    fireEvent.load(screen.getByTestId('visor-marco'));
+    expect(screen.queryByText(T.viewer.loading)).toBeNull();
+    expect(screen.getByText(T.viewer.hint)).toBeInTheDocument();
+  });
+
+  it('«Volver al chat» desmonta el iframe y devuelve el foco a la tarjeta que lo abrió', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    await user.click(screen.getByTestId('visor-volver'));
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.getByLabelText(T.inputLabel)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('tarjeta-proyecto-ver')).toHaveFocus());
+  });
+
+  it('Escape con el visor abierto cierra solo el visor; el siguiente cierra el chat', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('Escape con el foco fuera del diálogo (manejador del documento) también cierra solo el visor', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('la trampa de foco sigue funcionando con el visor abierto', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    const d = screen.getByRole('dialog');
+    const enfocables = Array.from(d.querySelectorAll<HTMLElement>('a[href],button:not([disabled])'));
+    const ultimo = enfocables[enfocables.length - 1]!;
+    ultimo.focus();
+    await user.tab();
+    expect(enfocables[0]).toHaveFocus();
+  });
+
+  it('al cerrar el chat el visor se cierra y no reaparece al reabrir', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    await user.click(screen.getByRole('button', { name: T.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.querySelector('iframe')).toBeNull();
+    await abrir(user);
+    expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+    expect(screen.getByLabelText(T.inputLabel)).toBeInTheDocument();
+  });
+
+  it('una demo que no es https: no hay acciones ni visor', () => {
+    const insegura: TarjetaProyecto = { ...PROYECTO, demo: 'http://demo.example/tienda' };
+    render(<ChatTablet chat={chatFalso([insegura])} />);
+    expect(screen.getByText('Tienda Web')).toBeInTheDocument();
+    expect(screen.queryByTestId('tarjeta-proyecto-ver')).toBeNull();
+    expect(screen.queryByTestId('tarjeta-proyecto-abrir')).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('VisorProyecto no monta nada con una URL que no es https', () => {
+    const { container } = render(<VisorProyecto tarjeta={{ ...PROYECTO, demo: 'javascript:alert(1)' }} vertical alVolver={() => undefined} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('escala del marco', () => {
+  const original = global.ResizeObserver;
+  let avisar: ((ancho: number, alto: number) => void) | null = null;
+  beforeEach(() => {
+    global.ResizeObserver = class {
+      constructor(private readonly cb: ResizeObserverCallback) {
+        avisar = (width, height) => this.cb([{ contentRect: { width, height } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  });
+  afterEach(() => {
+    global.ResizeObserver = original;
+    avisar = null;
+  });
+
+  it('en vertical pinta a 390 px y escala al ancho disponible; el alto compensa la escala', () => {
+    render(<VisorProyecto tarjeta={PROYECTO} vertical alVolver={() => undefined} />);
+    act(() => avisar?.(195, 300));
+    const marco = screen.getByTestId('visor-marco');
+    expect(ANCHO_VIRTUAL_VERTICAL).toBe(390);
+    expect(marco.style.width).toBe('390px');
+    expect(marco.style.height).toBe('600px');
+    expect(marco.style.transform).toBe('scale(0.5)');
+    expect(marco.style.transformOrigin).toBe('top left');
+  });
+
+  it('en horizontal pinta a 1024 px', () => {
+    render(<VisorProyecto tarjeta={PROYECTO} vertical={false} alVolver={() => undefined} />);
+    act(() => avisar?.(512, 256));
+    const marco = screen.getByTestId('visor-marco');
+    expect(ANCHO_VIRTUAL_HORIZONTAL).toBe(1024);
+    expect(marco.style.width).toBe('1024px');
+    expect(marco.style.transform).toBe('scale(0.5)');
+    expect(marco.style.height).toBe('512px');
+  });
+
+  it('sin ResizeObserver no hay escala (k = 1)', () => {
+    // @ts-expect-error simula un entorno sin ResizeObserver
+    delete global.ResizeObserver;
+    render(<VisorProyecto tarjeta={PROYECTO} vertical alVolver={() => undefined} />);
+    const marco = screen.getByTestId('visor-marco');
+    expect(marco.style.transform).toBe('scale(1)');
+    expect(marco.style.height).toBe('100%');
+  });
+});

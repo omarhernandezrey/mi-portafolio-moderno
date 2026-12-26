@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import type { ClaveEstado } from '@/lib/bot/tarjetas';
 import { chatInicial, chatReducer, ultimoDelUsuario } from '@/lib/robot/chat/chatReducer';
 import { almacenSesion, borrarHistorial, cargarHistorial, guardarHistorial, type AlmacenChat } from '@/lib/robot/chat/persistencia';
 import { ChatTimeoutError, consumirTransporte } from '@/lib/robot/chat/transporte';
@@ -30,6 +31,8 @@ export interface RobotChat {
   mensajes: readonly MensajeChat[];
   estado: EstadoChat;
   error: CodigoErrorChat | null;
+  /** Lo que el servidor dice que está haciendo mientras el chat piensa (`null` sin dato). */
+  actividad: ClaveEstado | null;
   desarrollo: boolean;
   borrador: string;
   cambiarBorrador: (valor: string) => void;
@@ -101,6 +104,12 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
       try {
         for await (const trozo of consumirTransporte(transporteRef.current, historial, { signal: ctl.signal })) {
           if (!vigente()) return;
+          if (typeof trozo !== 'string') {
+            // Evento del servidor. `fin` no hace nada: el cierre lo da el fin del iterador.
+            if (trozo.t === 'estado') dispatch({ tipo: 'actividad', clave: trozo.clave });
+            else if (trozo.t === 'tarjetas') dispatch({ tipo: 'tarjetas', tarjetas: trozo.v });
+            continue;
+          }
           if (!hablando && trozo !== '') {
             hablando = true;
             conversar('hablar');
@@ -254,6 +263,7 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
     mensajes: state.mensajes,
     estado: state.estado,
     error: state.error,
+    actividad: state.actividad,
     desarrollo: transporte.desarrollo === true,
     borrador,
     cambiarBorrador,

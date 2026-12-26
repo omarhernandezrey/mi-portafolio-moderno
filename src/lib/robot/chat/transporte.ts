@@ -1,3 +1,4 @@
+import type { EventoBot } from '@/lib/bot/tarjetas';
 import type { ChatTransport, MensajeTransporte } from './types';
 
 /** Tiempo máximo (ms) sin recibir nada del transporte (se reinicia con cada trozo). */
@@ -25,14 +26,14 @@ export interface OpcionesConsumo {
 
 /**
  * Envuelve el transporte combinando la señal del usuario con un timeout de inactividad
- * (20 s por defecto, reiniciado con cada trozo). Aunque el transporte ignore su `signal`,
+ * (20 s por defecto, reiniciado con cada trozo o evento). Aunque el transporte ignore su `signal`,
  * la espera se corta y se lanza `ChatCanceladoError` o `ChatTimeoutError`.
  */
 export async function* consumirTransporte(
   transporte: ChatTransport,
   historial: readonly MensajeTransporte[],
   { signal, timeoutMs = TIMEOUT_TRANSPORTE_MS }: OpcionesConsumo,
-): AsyncGenerator<string, void, undefined> {
+): AsyncGenerator<string | EventoBot, void, undefined> {
   if (signal.aborted) throw new ChatCanceladoError();
 
   const interna = new AbortController();
@@ -57,7 +58,7 @@ export async function* consumirTransporte(
   });
   cortada.catch(() => undefined); // evita "unhandled rejection" si nadie la espera
 
-  let it: AsyncIterator<string> | null = null;
+  let it: AsyncIterator<string | EventoBot> | null = null;
   try {
     it = transporte.enviar(historial, { signal: interna.signal })[Symbol.asyncIterator]();
     for (;;) {

@@ -1,8 +1,10 @@
 /**
  * @jest-environment jsdom
  */
+import type { Tarjeta } from '@/lib/bot/tarjetas';
 import {
   CLAVE_STORAGE,
+  CLAVE_STORAGE_V1,
   MAX_MENSAJES_GUARDADOS,
   almacenSesion,
   borrarHistorial,
@@ -33,7 +35,8 @@ const quePeta = (): AlmacenChat => {
 
 describe('persistencia del chat', () => {
   it('la clave está versionada', () => {
-    expect(CLAVE_STORAGE).toBe('robot-chat:v1');
+    expect(CLAVE_STORAGE).toBe('robot-chat:v2');
+    expect(CLAVE_STORAGE_V1).toBe('robot-chat:v1');
   });
 
   it('guarda y recupera el historial', () => {
@@ -96,5 +99,71 @@ describe('persistencia del chat', () => {
     expect(cargarHistorial()).toEqual([m(0)]);
     borrarHistorial();
     expect(cargarHistorial()).toEqual([]);
+  });
+
+  describe('tarjetas y migración v1 → v2', () => {
+    const PROYECTO: Tarjeta = { tipo: 'proyecto', id: 'p1', titulo: 'Tienda', descripcion: 'Una tienda', demo: 'https://demo.example/tienda' };
+    const conTarjetas = (tarjetas: unknown) => ({ ...m(1), tarjetas });
+    const guardado = (a: ReturnType<typeof almacenMemoria>) => JSON.parse(a.datos.get(CLAVE_STORAGE) ?? 'null');
+
+    it('ida y vuelta con tarjetas', () => {
+      const a = almacenMemoria();
+      const con: MensajeChat = { ...m(1), tarjetas: [PROYECTO] };
+      guardarHistorial([m(0), con], a);
+      expect(cargarHistorial(a)).toEqual([m(0), con]);
+    });
+
+    it('sin tarjetas el campo no se guarda ni existe al leer', () => {
+      const a = almacenMemoria();
+      guardarHistorial([m(0), { ...m(1), tarjetas: [] }], a);
+      expect(guardado(a)[1]).not.toHaveProperty('tarjetas');
+      expect(cargarHistorial(a)[1]).not.toHaveProperty('tarjetas');
+    });
+
+    it('una tarjeta inválida se descarta sin perder el mensaje', () => {
+      const a = almacenMemoria(JSON.stringify([m(0), conTarjetas([PROYECTO, { tipo: 'proyecto', id: 'x' }, 7])]));
+      const r = cargarHistorial(a);
+      expect(r).toHaveLength(2);
+      expect(r[1]).toEqual({ ...m(1), tarjetas: [PROYECTO] });
+    });
+
+    it.each([['con todas inválidas', [{ tipo: 'raro' }]], ['que no es un array', 'hola']])(
+      'tarjetas %s: el mensaje se conserva sin el campo',
+      (_n, tarjetas) => {
+        const a = almacenMemoria(JSON.stringify([conTarjetas(tarjetas)]));
+        const r = cargarHistorial(a);
+        expect(r).toEqual([m(1)]);
+        expect(r[0]).not.toHaveProperty('tarjetas');
+      },
+    );
+
+    it('migra un v1 válido: carga sus mensajes, escribe v2 y borra v1', () => {
+      const a = almacenMemoria();
+      a.datos.set(CLAVE_STORAGE_V1, JSON.stringify([m(0), m(1)]));
+      expect(cargarHistorial(a)).toEqual([m(0), m(1)]);
+      expect(guardado(a)).toEqual([m(0), m(1)]);
+      expect(a.datos.has(CLAVE_STORAGE_V1)).toBe(false);
+    });
+
+    it('un v1 inválido se borra y no deja v2', () => {
+      const a = almacenMemoria();
+      a.datos.set(CLAVE_STORAGE_V1, '{roto');
+      expect(cargarHistorial(a)).toEqual([]);
+      expect(a.datos.has(CLAVE_STORAGE_V1)).toBe(false);
+      expect(a.datos.has(CLAVE_STORAGE)).toBe(false);
+    });
+
+    it('con v2 presente no se toca v1', () => {
+      const a = almacenMemoria(JSON.stringify([m(5)]));
+      a.datos.set(CLAVE_STORAGE_V1, JSON.stringify([m(0)]));
+      expect(cargarHistorial(a)).toEqual([m(5)]);
+    });
+
+    it('borrarHistorial borra ambas claves', () => {
+      const a = almacenMemoria(JSON.stringify([m(0)]));
+      a.datos.set(CLAVE_STORAGE_V1, JSON.stringify([m(0)]));
+      borrarHistorial(a);
+      expect(a.datos.size).toBe(0);
+    });
   });
 });

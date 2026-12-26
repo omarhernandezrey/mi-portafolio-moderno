@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { lineaNdjson, type EventoBot, type Tarjeta } from '@/lib/bot/tarjetas';
 import { CLAVE_SESION_BOT, crearTransporteBot, type EntornoBot } from '@/lib/robot/chat/transporteBot';
 
 const ENTORNO: EntornoBot = { pathname: '/servicios', referrer: 'https://google.com/', idioma: 'es', dispositivo: 'mobile' };
@@ -22,8 +23,8 @@ function respuesta(trozos: string[], status = 200): Response {
   return new Response(body, { status });
 }
 
-async function juntar(it: AsyncIterable<string>): Promise<string[]> {
-  const out: string[] = [];
+async function juntar(it: AsyncIterable<string | EventoBot>): Promise<Array<string | EventoBot>> {
+  const out: Array<string | EventoBot> = [];
   for await (const t of it) out.push(t);
   return out;
 }
@@ -135,5 +136,90 @@ describe('crearTransporteBot', () => {
   it('sin mensaje del usuario lanza error', async () => {
     const t = crearTransporteBot({ fetchFn: jest.fn(), almacen: almacen(), entorno: () => ENTORNO });
     await expect(juntar(t.enviar([], { signal: new AbortController().signal }))).rejects.toThrow();
+  });
+
+  it('pide NDJSON y, como respaldo, texto plano', async () => {
+    const fetchFn = jest.fn().mockResolvedValue(respuesta(['x']));
+    const t = crearTransporteBot({ fetchFn, almacen: almacen(), entorno: () => ENTORNO, generarId: () => UUID_X });
+    await juntar(t.enviar(historial, { signal: new AbortController().signal }));
+    expect(fetchFn.mock.calls[0][1].headers.Accept).toBe('application/x-ndjson, text/plain;q=0.9');
+  });
+
+  describe('respuesta NDJSON', () => {
+    const PROYECTO: Tarjeta = { tipo: 'proyecto', id: 'p1', titulo: 'Tienda', descripcion: 'Una tienda', demo: 'https://demo.example/tienda' };
+    const enc = new TextEncoder();
+
+    function ndjson(trozos: Uint8Array[], opciones: { rechazarAlFinal?: boolean } = {}): Response {
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          trozos.forEach((t) => c.enqueue(t));
+          if (opciones.rechazarAlFinal) c.error(new TypeError('network error'));
+          else c.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' } });
+    }
+    const crear = (res: Response) =>
+      crearTransporteBot({ fetchFn: jest.fn().mockResolvedValue(res), almacen: almacen(), entorno: () => ENTORNO, generarId: () => UUID_X });
+    const leer = (res: Response) => juntar(crear(res).enviar(historial, { signal: new AbortController().signal }));
+
+    const FLUJO: EventoBot[] = [
+      { t: 'estado', clave: 'pensando' },
+      { t: 'estado', clave: 'cotizando' },
+      { t: 'texto', v: 'Cuesta ' },
+      { t: 'texto', v: 'más: «sí», ñandú' },
+      { t: 'tarjetas', v: [PROYECTO] },
+      { t: 'fin', estado: 'ok' },
+    ];
+    const bytes = enc.encode(FLUJO.map(lineaNdjson).join(''));
+
+    it('varias líneas en un solo trozo', async () => {
+      expect(await leer(ndjson([bytes]))).toEqual([
+        FLUJO[0], FLUJO[1], 'Cuesta ', 'más: «sí», ñandú', FLUJO[4], FLUJO[5],
+      ]);
+    });
+
+    it('líneas partidas byte a byte (también dentro de un carácter multibyte)', async () => {
+      const unoAUno = Array.from(bytes, (b) => Uint8Array.of(b));
+      expect(await leer(ndjson(unoAUno))).toEqual([FLUJO[0], FLUJO[1], 'Cuesta ', 'más: «sí», ñandú', FLUJO[4], FLUJO[5]]);
+    });
+
+    it('la última línea sin salto final se procesa al cerrar', async () => {
+      const sinSalto = enc.encode(FLUJO.map(lineaNdjson).join('').trimEnd());
+      const r = await leer(ndjson([sinSalto]));
+      expect(r[r.length - 1]).toEqual({ t: 'fin', estado: 'ok' });
+    });
+
+    it('ignora líneas basura, eventos desconocidos y tarjetas inválidas', async () => {
+      const cuerpo = [
+        'esto no es json\n',
+        '{"t":"raro","v":1}\n',
+        '\n',
+        '{"t":"tarjetas","v":[{"tipo":"proyecto","id":"x"}]}\n',
+        lineaNdjson({ t: 'texto', v: 'ok' }),
+        lineaNdjson({ t: 'tarjetas', v: [PROYECTO, { tipo: 'otro' } as unknown as Tarjeta] }),
+        lineaNdjson({ t: 'fin', estado: 'respaldo' }),
+      ].join('');
+      expect(await leer(ndjson([enc.encode(cuerpo)]))).toEqual([
+        'ok',
+        { t: 'tarjetas', v: [PROYECTO] },
+        { t: 'fin', estado: 'respaldo' },
+      ]);
+    });
+
+    it('un flujo que se cierra sin `fin` es un error', async () => {
+      const sinFin = enc.encode(FLUJO.slice(0, 3).map(lineaNdjson).join(''));
+      await expect(leer(ndjson([sinFin]))).rejects.toThrow();
+    });
+
+    it('un flujo que se rompe a mitad es un error', async () => {
+      const parcial = enc.encode(FLUJO.slice(0, 3).map(lineaNdjson).join(''));
+      await expect(leer(ndjson([parcial], { rechazarAlFinal: true }))).rejects.toThrow();
+    });
+
+    it('un `text/plain` se sigue leyendo como texto', async () => {
+      const res = new Response('Hola {"t":"fin"}', { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      expect((await leer(res)).join('')).toBe('Hola {"t":"fin"}');
+    });
   });
 });
