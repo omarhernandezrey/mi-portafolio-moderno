@@ -41,6 +41,8 @@ export type { SwitchProps } from './Switch';
 // Estructura y estado
 export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
+export { CountBadge } from './CountBadge';
+export type { CountBadgeProps } from './CountBadge';
 export { FilterBar } from './FilterBar';
 export type { FilterBarProps } from './FilterBar';
 export { FormSection, FormActions } from './FormSection';
