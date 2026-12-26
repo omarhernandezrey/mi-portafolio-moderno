@@ -1000,9 +1000,10 @@ body.admin-menu-open {
   --site-on-primary: var(--text-color);
 }
 
-/* Lienzo: dos radiales fijos y muy tenues (el panel pinta los suyos encima,
-   con su propio fondo opaco). */
-body {
+/* Lienzo: dos radiales fijos y muy tenues. Solo en el sitio público: todo
+   /admin (`.admin-root`) queda fuera, porque el panel tiene tema propio.
+   `:where()` no suma especificidad: pesa lo mismo que un `body` desnudo. */
+:where(html:not(:has(.admin-root))) body {
   background-image:
     radial-gradient(
       circle at 12% -8%,
@@ -1018,7 +1019,10 @@ body {
 }
 
 /* Selección, foco, cursor y barra de desplazamiento con la paleta activa.
-   Van a nivel raíz; `.admin-shell` tiene las suyas y gana por especificidad. */
+   Selección y foco van a nivel raíz: `.admin-shell` tiene los suyos y gana por
+   especificidad. Acento, cursor y barra se HEREDAN, y ahí la especificidad no
+   protege: un `html` desnudo metía en el panel el primario de la paleta
+   pública. Por eso su regla deja fuera todo /admin (`.admin-root`). */
 ::selection {
   background: color-mix(in srgb, var(--primary-color) 28%, transparent);
   color: var(--text-color);
@@ -1029,7 +1033,7 @@ body {
   outline-offset: 2px;
 }
 
-html {
+html:where(:not(:has(.admin-root))) {
   accent-color: var(--primary-color);
   caret-color: var(--primary-color);
   scrollbar-color: color-mix(in srgb, var(--primary-color) 34%, var(--background-color))

@@ -198,6 +198,28 @@ describe('capa site-* de globals.css', () => {
     expect(regla![1]).toMatch(/overflow-y:\s*visible\s*!important/);
   });
 
+  // `accent-color`, `caret-color` y `scrollbar-color` se heredan. Puestas en un
+  // `html` desnudo entraban en el panel con el primario de la paleta PÚBLICA:
+  // el cursor de un campo de /admin salía del color que el visitante hubiera
+  // elegido en el sitio, y la barra de la página, teñida sobre el lienzo
+  // público. El panel tiene tema propio y aislado, así que estas reglas —y el
+  // lienzo del body— dejan fuera todo /admin (`.admin-root`).
+  it('lo que el sitio pinta en la raíz y en el body no entra en el panel', () => {
+    const sinComentarios = capa.replace(/\/\*[\s\S]*?\*\//g, '');
+    const reglas = [...sinComentarios.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({ selector: m[1].trim(), cuerpo: m[2] }))
+      .filter((r) =>
+        /(?:^|[\s;])(?:accent-color|caret-color|scrollbar-color|background-attachment)\s*:/.test(r.cuerpo),
+      );
+    // Dos reglas: el lienzo del body y las propiedades heredables de la raíz.
+    expect(reglas).toHaveLength(2);
+    for (const regla of reglas) {
+      expect(regla.selector).toContain(':not(:has(.admin-root))');
+      // Sin especificidad añadida: siguen pesando como una etiqueta desnuda.
+      expect(regla.selector).toMatch(/:where\(/);
+    }
+  });
+
   it('las proporciones que mide esta prueba son las que declara la hoja', () => {
     expect(capa).toMatch(/--site-ink-soft:\s*color-mix\(in srgb, var\(--text-color\) 80%, var\(--background-color\)\)/);
     expect(capa).toMatch(/--site-ink-faint:\s*color-mix\(in srgb, var\(--text-color\) 66%, var\(--background-color\)\)/);
