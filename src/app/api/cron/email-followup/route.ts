@@ -33,6 +33,9 @@ export async function GET(req: NextRequest) {
       .select('id, name, email, service_requested')
       .eq('status', 'cold')
       .not('email', 'is', null)
+      // Los leads del robot de ventas no reciben seguimiento automático: Omar decide a quién escribir.
+      // `source` es anulable (filas viejas sin fuente): un `neq` a secas las descartaría.
+      .or('source.is.null,source.neq.sales_bot')
       .limit(50);
     if (errorLeads) throw errorLeads;
 

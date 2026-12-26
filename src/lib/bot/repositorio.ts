@@ -222,6 +222,38 @@ export function unirNotas(previas: string | null | undefined, nuevas: string): s
   return `${antes}\n${ahora}`;
 }
 
+/** Tope de leads previos que se consultan por criterio (correo y celular). */
+const TOPE_LEADS_PREVIOS = 50;
+
+/**
+ * Fecha `AAAA-MM-DD` en hora de Bogotá (UTC-5, sin horario de verano) de un instante ISO o en milisegundos.
+ * `null` si el instante no se puede interpretar: `toISOString` lanzaría, y quien pide la fecha la usa en un
+ * texto de apoyo que no debe tumbar la operación.
+ */
+export function fechaEnBogota(instante: string | number): string | null {
+  const ms = typeof instante === 'number' ? instante : Date.parse(instante);
+  const fecha = new Date(ms - 5 * 3600 * 1000);
+  return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString().slice(0, 10);
+}
+
+/**
+ * Añade al final de las notas la línea que avisa a Omar de que el visitante ya había dejado datos antes.
+ * Sin leads previos devuelve las notas tal cual. La fecha del más reciente va solo si se conoce.
+ */
+export function notasConContactoRecurrente(
+  notas: string,
+  previos: number,
+  alMenos: boolean,
+  masReciente: string | number | null,
+): string {
+  if (previos === 0) return notas;
+  const cuantos = alMenos ? `al menos ${previos}` : String(previos);
+  const fecha = masReciente === null ? null : fechaEnBogota(masReciente);
+  const cuando = fecha ? ` (el más reciente, del ${fecha})` : '';
+  const linea = `Contacto recurrente: ya había ${cuantos} lead(s) con este correo o celular${cuando}.`;
+  return notas.trim() ? `${notas.trim()}\n${linea}` : linea;
+}
+
 function literalIlike(valor: string): string {
   return valor.replace(/[\\%_]/g, '\\$&');
 }
@@ -408,37 +440,69 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
     },
 
     async guardarLead(d) {
-      const columnas = 'id, name, email, phone, conversation_id, consent_at, notes, service_requested, budget';
-      let existente: Fila | null = null;
-      if (d.correo) {
-        const { data, error } = await db.from('leads').select(columnas).ilike('email', literalIlike(d.correo)).limit(1);
-        lanzar('guardarLead/correo', error);
-        existente = ((data as Fila[] | null) ?? [])[0] ?? null;
-      }
-      if (!existente && d.telefono) {
-        const { data, error } = await db.from('leads').select(columnas).eq('phone', d.telefono).limit(1);
-        lanzar('guardarLead/celular', error);
-        existente = ((data as Fila[] | null) ?? [])[0] ?? null;
-      }
+      // Un lead `sales_bot` por conversación. Antes se fundía con cualquier lead del mismo correo o celular
+      // y, si coincidía con uno viejo de otra fuente, no nacía ningún lead nuevo en el panel.
+      const columnas = 'id, name, email, phone, consent_at, notes, service_requested, budget';
+      const { data: propios, error: errorPropio } = await db
+        .from('leads')
+        .select(columnas)
+        .eq('conversation_id', d.conversacionId)
+        .eq('source', FUENTE_LEAD_BOT)
+        .order('created_at', { ascending: true })
+        .limit(1);
+      lanzar('guardarLead/propio', errorPropio);
+      const propio = ((propios as Fila[] | null) ?? [])[0] ?? null;
 
-      if (existente) {
-        // Solo se rellena lo vacío: un segundo contacto no pisa lo que ya se capturó (ni el consentimiento).
-        const vacio = (v: unknown) => v === null || v === undefined || v === '';
-        const cambios: Fila = { notes: unirNotas(existente.notes as string | null, d.notas) };
-        if (vacio(existente.name) && d.nombre) cambios.name = d.nombre;
-        if (vacio(existente.email) && d.correo) cambios.email = d.correo;
-        if (vacio(existente.phone) && d.telefono) cambios.phone = d.telefono;
-        if (vacio(existente.conversation_id)) cambios.conversation_id = d.conversacionId;
-        if (vacio(existente.consent_at) && d.consentAt) cambios.consent_at = d.consentAt;
-        if (vacio(existente.service_requested) && d.servicio) cambios.service_requested = d.servicio;
-        if (vacio(existente.budget) && d.presupuesto) cambios.budget = d.presupuesto;
-        const id = String(existente.id);
+      if (propio) {
+        // Los datos vigentes mandan (el visitante puede corregir su celular); un valor ausente no borra el guardado.
+        // `status`, `source` y `created_at` no se tocan: Omar puede haber gestionado ya el lead.
+        const cambios: Fila = { notes: unirNotas(propio.notes as string | null, d.notas) };
+        if (d.nombre) cambios.name = d.nombre;
+        if (d.correo) cambios.email = d.correo;
+        if (d.telefono) cambios.phone = d.telefono;
+        if (d.servicio) cambios.service_requested = d.servicio;
+        if (d.presupuesto) cambios.budget = d.presupuesto;
+        if ((propio.consent_at === null || propio.consent_at === undefined || propio.consent_at === '') && d.consentAt) {
+          cambios.consent_at = d.consentAt;
+        }
+        const id = String(propio.id);
         const { error } = await db.from('leads').update(cambios).eq('id', id);
         lanzar('guardarLead/actualizar', error);
         return { id, creado: false };
       }
 
-      const campos: Fila = { conversation_id: d.conversacionId, consent_at: d.consentAt, notes: d.notas };
+      // Leads anteriores del mismo contacto: solo se cuentan, no se tocan. Dos consultas separadas
+      // (nada de `.or()` con el correo del visitante dentro: se interpretaría como sintaxis del filtro).
+      const previos = new Map<string, string>();
+      let alTope = false;
+      const anotar = (filas: Fila[]) => {
+        if (filas.length >= TOPE_LEADS_PREVIOS) alTope = true;
+        for (const f of filas) previos.set(String(f.id), String(f.created_at ?? ''));
+      };
+      if (d.correo) {
+        const { data, error } = await db
+          .from('leads')
+          .select('id, created_at')
+          .ilike('email', literalIlike(d.correo))
+          .order('created_at', { ascending: false })
+          .limit(TOPE_LEADS_PREVIOS);
+        lanzar('guardarLead/correo', error);
+        anotar((data as Fila[] | null) ?? []);
+      }
+      if (d.telefono) {
+        const { data, error } = await db
+          .from('leads')
+          .select('id, created_at')
+          .eq('phone', d.telefono)
+          .order('created_at', { ascending: false })
+          .limit(TOPE_LEADS_PREVIOS);
+        lanzar('guardarLead/celular', error);
+        anotar((data as Fila[] | null) ?? []);
+      }
+      const masReciente = [...previos.values()].filter(Boolean).sort().at(-1) ?? null;
+      const notas = notasConContactoRecurrente(d.notas, previos.size, alTope, masReciente);
+
+      const campos: Fila = { conversation_id: d.conversacionId, consent_at: d.consentAt, notes: notas };
       if (d.nombre) campos.name = d.nombre;
       if (d.correo) campos.email = d.correo;
       if (d.telefono) campos.phone = d.telefono;

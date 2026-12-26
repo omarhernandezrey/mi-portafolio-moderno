@@ -7,11 +7,12 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-25
+**Última actualización:** 2026-12-26
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. Queda `feat/rediseno-sitio-publico`, en local y sin subir: cuando entre le toca traer `main` y resolver los conflictos a mano. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**) y la 2 (`feat/bot-modelo-razonamiento`, **PR #16**, apilada sobre la 1) están abiertas y esperan su sí para el merge; siguen la 3 (tema fijo de la tablet) y la 4 (tarjetas de proyectos), apiladas igual. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
+**Avisos del robot (26 dic):** `feat/bot-avisos-panel-correo` (**PR #19**, abierto contra `main`): un lead por conversación, campana de avisos en `/admin` y correo a Omar. `npm run verify` y el CI del PR en verde. **El merge espera a Omar:** la prueba de extremo a extremo se hizo en local, porque en las vistas previas de Vercel el bot está apagado. Detalle en su sección, más abajo.
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
@@ -195,6 +196,50 @@ y correr `npm run verify` y todas las pruebas.
 y limpiadas, README corregido, verify en verde). Lo que falta es la **tabla
 tarea por tarea** del plan maestro y el inventario con MCP. No repitas lo ya
 hecho: está documentado en §3 de este archivo.
+
+---
+
+### Avisos del robot: lead, campana y correo (26 dic) — PR #19 abierto; el merge espera a Omar
+
+Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3`): 78 archivos (+5489/−157), 25 archivos de test nuevos. Sin migraciones ni variables de entorno nuevas. Cómo operarlo y probarlo: `docs/bot-ventas.md` §2 y §3.
+
+- **Pedido de Omar (25 dic):** los datos y la conversación del robot le llegaban a Telegram, pero no al panel. Pidió que el panel avisara y que también llegara un correo.
+- **Eran tres causas distintas:**
+  - **el lead no se creaba:** el robot escribía los datos sobre un lead viejo con el mismo correo o celular, así que `/admin/leads` no mostraba nada nuevo;
+  - **el panel no avisaba** de nada;
+  - **no había correo.**
+- **Qué cambió:**
+  - cada conversación crea su propio lead (`sales_bot` / `new`); si el contacto ya existía, la nota dice «Contacto recurrente» y el lead anterior no se toca;
+  - correo a Omar en «contacto guardado» y «escalado», con tope de 3 por conversación y aislado de Telegram: si uno falla, el otro sale;
+  - campana en el encabezado de `/admin` (`GET /api/admin/notifications`, sondeo cada 60 s), contadores en «Bot de ventas» y «Leads» del menú, y aviso emergente al llegar algo con el panel abierto;
+  - el rol `viewer` no ve los leads del robot (lista y detalle de leads, Negocio y tickets); la lista de leads muestra el origen de cada uno;
+  - fuera de producción los avisos llevan «[vista previa]» o «[desarrollo]».
+- **Lo que no se tocó:** el sitio público, el guion, las herramientas y el modelo del robot (eso va en los PR #15, #16 y #17, sin mergear), `Card.tsx`, las diez paletas y `DataTable`. Al visitante no se le envía nada: todos los avisos son para Omar.
+- **Medido:**
+  - `npm run verify` sobre `4f0e942`: 2957 tests, typecheck 0, 0 errores de lint (169 advertencias, ninguna añadida por la rama), 0 antipatrones, visor intacto → TODO EN VERDE;
+  - CI de GitHub en el PR, sobre `4f0e942`: build de producción, auditoría de seguridad, Jest y Vercel en verde; Cypress e `indexnow` figuran como omitidos en el PR;
+  - pruebas de mutación (cada cambio deliberado del código debe poner una prueba en rojo): 23/23 en la visibilidad por rol, 54/54 en el servidor de la campana, 36/36 y 50/50 en la interfaz, 8/8 en los arreglos de la revisión y 2/2 en la tabla de leads; en el lead y el correo, 8 de 9 (la novena no se ejecutó);
+  - dos revisiones independientes del diff (servidor e interfaz): nada crítico y ninguna fuga hacia el rol `viewer`;
+  - campana en Chrome sin interfaz a 375 y 1280 px: el contador no tapa el icono, el panel de avisos (320 px) cabe en pantalla, sus enlaces miden 44 px o más y el teclado responde;
+  - tabla de leads con datos sintéticos a 1024, 1152, 1280, 1366 y 1440 px: mismo ancho que en `main` en los quince casos.
+- **Prueba de extremo a extremo (26 dic), con datos de prueba `@example.com`:**
+  - **vista previa de Vercel:** un turno. Respondió con el respaldo (`X-Bot-Estado: respaldo`), sin errores y con el registro `[bot] aviso conversacion_nueva enviado`. Allí el bot está apagado por configuración de Preview, así que no hubo turno real. No se tocó ninguna variable;
+  - **en local** (`BOT_VENTAS_ENABLED=true` solo en el proceso, contra la misma base): dos conversaciones en sesiones distintas con el mismo celular ficticio. Es el caso que antes fallaba;
+    - quedó un lead `sales_bot` / `new` por conversación, el segundo con «Contacto recurrente»;
+    - el primer lead no cambió: su huella md5 es la misma antes y después de la segunda conversación;
+    - las dos conversaciones quedaron sin leer, y cada una con sus marcas de correo en `notification_log`;
+    - registros `[bot] aviso contacto_guardado enviado` y `[bot] correo contacto_guardado enviado` por cada una, sin errores;
+    - la campana, leída con datos reales: 5 avisos para `owner` (las dos conversaciones de prueba entre ellos) y 0 para `viewer`, que ve 42 de los 44 leads;
+  - **limpieza:** se borraron solo las filas de la prueba (2 conversaciones, 12 mensajes, 2 leads y 4 marcas). Los totales volvieron a los de antes: 42 leads, ninguno del robot, 35 conversaciones y 14 marcas;
+  - coste de API: unos 0,004 USD.
+- **Sin verificar:**
+  - que el lead se cree y el correo salga desde las funciones de Vercel (la vista previa tiene el bot apagado);
+  - que el correo y los Telegram llegaron: lo confirma Omar. Salieron 2 correos «[desarrollo]» y 4 Telegram (1 «[vista previa]» y 3 «[desarrollo]»);
+  - `/admin` con sesión y datos reales: solo puede verlo Omar. La campana se midió en `lab-panel`; el aviso emergente y los contadores del menú, solo con pruebas automáticas.
+- **Bloquea el merge:** Omar autorizó mergear esta entrega con una prueba real en su vista previa, y esa prueba no pudo correr allí. Decide él:
+  - o enciende el bot en Preview (`BOT_VENTAS_ENABLED`) y se repite la prueba en la vista previa;
+  - o acepta la evidencia local y da el sí.
+- **Tras el merge:** `/api/admin/notifications` sin sesión ya responde 401 hoy, porque el middleware cubre todo `/api/admin/*`. Ese 401 no prueba que la ruta exista: hay que mirar el despliegue (commit del merge, estado READY y la ruta en el build). Después, traer `main` a los PR #15, #16 y #17.
 
 ---
 

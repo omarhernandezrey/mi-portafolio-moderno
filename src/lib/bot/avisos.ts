@@ -40,6 +40,27 @@ export interface DatosAviso {
 
 export type AvisarOmar = (evento: EventoAviso, datos: DatosAviso) => void | Promise<void>;
 
+/** Dónde corre el servidor: fuera de producción los avisos llevan una marca para no confundirlos con reales. */
+export type EntornoAviso = 'produccion' | 'vista-previa' | 'desarrollo';
+
+/**
+ * Une varios canales de aviso (Telegram, correo…). Cada canal va aislado: si uno lanza (incluso de forma
+ * síncrona) o rechaza su promesa, los demás se llaman igual y el fallo solo se registra, sin datos personales.
+ */
+export function combinarAvisos(...canales: AvisarOmar[]): AvisarOmar {
+  return async (evento, datos) => {
+    await Promise.all(
+      canales.map(async (canal) => {
+        try {
+          await canal(evento, datos);
+        } catch (error) {
+          console.error(`[bot] canal de aviso ${evento} falló: ${error instanceof Error ? error.name : 'error'}`);
+        }
+      }),
+    );
+  };
+}
+
 /** Respaldo sin red: solo registra el evento, sin datos personales. */
 export const avisarOmarConsola: AvisarOmar = (evento, { conversacionId }) => {
   console.info(`[bot] aviso a Omar: ${evento} (conversación ${conversacionId})`);

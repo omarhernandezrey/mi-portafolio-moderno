@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabaseServer';
 import { z } from 'zod';
 import { notifyTelegram } from '@/lib/chatbot/telegram';
 import { requireAdmin } from '@/lib/admin/auth';
+import { leadEmbebidoParaRol } from '@/lib/admin/leadsVisibles';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { dispatchEvent } from '@/lib/events/dispatcher';
 
@@ -23,11 +24,15 @@ export async function GET() {
   try {
     const { data: tickets, error } = await supabaseServer
       .from('tickets')
-      .select('*, lead:leads(name, company)')
+      .select('*, lead:leads(name, company, source)')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    return NextResponse.json(tickets);
+    // Falla cerrado: rol ausente = viewer. El ticket se ve; el lead del robot, no.
+    const role = auth.role ?? 'viewer';
+    return NextResponse.json(
+      (tickets ?? []).map((t) => ({ ...t, lead: leadEmbebidoParaRol(t.lead, role) }))
+    );
   } catch (error) {
     console.error('Tickets list API error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
