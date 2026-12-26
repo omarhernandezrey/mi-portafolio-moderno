@@ -282,21 +282,22 @@ export default function FeedComposer({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={handleImageChange}
-          className="sr-only"
-          id="feed-composer-image"
-          disabled={limitImages}
-        />
+        {/* El campo va DENTRO del label: el foco cae en un campo de 1 px y solo
+            así el botón puede pintar el anillo (`has-[:focus-visible]`). */}
         <label
           htmlFor="feed-composer-image"
-          aria-disabled={limitImages}
-          className={`site-btn site-btn--ghost ${limitImages ? "cursor-not-allowed opacity-55" : ""}`}
+          className={`site-btn site-btn--ghost relative has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${limitImages ? "cursor-not-allowed opacity-55" : ""}`}
         >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={handleImageChange}
+            className="sr-only"
+            id="feed-composer-image"
+            disabled={limitImages}
+          />
           <ImageIcon size={18} aria-hidden="true" />
           {t("feed.addImage")}
         </label>
@@ -304,9 +305,8 @@ export default function FeedComposer({
           type="button"
           onClick={() => setShowLink((v) => !v)}
           aria-label={t("feed.linkPlaceholder")}
-          aria-pressed={showLink}
           aria-expanded={showLink}
-          aria-controls="feed-composer-link"
+          aria-controls={showLink ? "feed-composer-link" : undefined}
           title={t("feed.linkPlaceholder")}
           className={`site-btn site-btn--ghost w-11 !px-0 ${showLink ? "!border-[color:var(--site-accent-ink)]" : ""}`}
         >
