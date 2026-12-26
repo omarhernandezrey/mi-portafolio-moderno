@@ -64,6 +64,11 @@ jest.mock('@/lib/supabaseServer', () => ({
   },
 }));
 
+// El resumen resuelve el rol antes de consultar leads (los del robot solo los ve quien entra a /admin/bot).
+jest.mock('@/lib/admin/auth', () => ({
+  getAdminRole: async () => 'owner',
+}));
+
 import PortafolioDashboardPage from '@/app/admin/(dashboard)/(resumen)/page';
 
 function filaMetrica(overrides: Partial<FilaFalsa> = {}): FilaFalsa {

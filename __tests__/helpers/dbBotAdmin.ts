@@ -49,12 +49,18 @@ function derivar(tablas: Tablas): void {
   }
 }
 
-/** `col.op.valor` de PostgREST, solo `eq` e `is` (lo que usa admin.ts). */
+/**
+ * `col.op.valor` de PostgREST: `eq`, `is` y `neq` (lo que usan admin.ts y los
+ * filtros de leads por rol). `neq` sigue la semántica de SQL: una fila con la
+ * columna nula o ausente NO lo cumple (`NULL <> 'x'` no es verdadero), por eso
+ * el filtro real lo acompaña de `is.null`.
+ */
 function condicion(expr: string): (f: Fila) => boolean {
   const [col, op, crudo] = expr.split('.');
   const valor = crudo === 'null' ? null : crudo === 'true' ? true : crudo === 'false' ? false : crudo;
   if (op === 'is') return (f) => (f[col] ?? null) === valor;
   if (op === 'eq') return (f) => f[col] === valor;
+  if (op === 'neq') return (f) => f[col] != null && f[col] !== valor;
   throw new Error(`dbBotAdmin: operador no soportado en or(): ${op}`);
 }
 

@@ -22,7 +22,8 @@ import {
 } from '@/lib/admin/types';
 import { pageRange, parsePage } from '@/lib/admin/query';
 import { getAdminRole } from '@/lib/admin/auth';
-import { hasMinRole } from '@/lib/admin/roles';
+import { hasMinRole, type AdminRole } from '@/lib/admin/roles';
+import { leadEmbebidoParaRol } from '@/lib/admin/leadsVisibles';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,7 @@ export const dynamic = 'force-dynamic';
  * contadores, que así reflejan el total real sin importar la página.
  */
 async function getTickets(
+  role: AdminRole,
   status?: string,
   page = 1,
   pageSize = DEFAULT_PAGE_SIZE
@@ -43,7 +45,7 @@ async function getTickets(
 
   let query = supabaseServer
     .from('tickets')
-    .select('*, lead:leads(name, company)', { count: 'exact' })
+    .select('*, lead:leads(name, company, source)', { count: 'exact' })
     .order('updated_at', { ascending: false })
     .range(from, to);
 
@@ -57,7 +59,10 @@ async function getTickets(
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  return { data: (data || []) as TicketRow[], total, page, pageSize, totalPages, error: Boolean(error) };
+  // El ticket se ve; el lead del robot, no, salvo para quien entra a /admin/bot.
+  const filas = ((data || []) as TicketRow[]).map((t) => ({ ...t, lead: leadEmbebidoParaRol(t.lead, role) }));
+
+  return { data: filas, total, page, pageSize, totalPages, error: Boolean(error) };
 }
 
 async function getTicketCounts() {
@@ -99,12 +104,13 @@ export default async function AdminTicketsPage({
   const params = await searchParams;
   const statusFilter = params.status || '';
   const page = parsePage(params.page);
+  // El rol va antes de consultar y falla cerrado: sin rol se trata como viewer.
+  const role = (await getAdminRole()) ?? 'viewer';
   const [{ data: tickets, total, totalPages, pageSize, error: cargaFallida }, counts] = await Promise.all([
-    getTickets(statusFilter, page),
+    getTickets(role, statusFilter, page),
     getTicketCounts(),
   ]);
-  const role = await getAdminRole();
-  const canWrite = hasMinRole(role ?? 'viewer', 'assistant');
+  const canWrite = hasMinRole(role, 'assistant');
 
   const filas: FilaTicket[] = tickets.map((t) => ({
     id: t.id,

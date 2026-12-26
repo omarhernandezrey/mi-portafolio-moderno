@@ -6,6 +6,7 @@ import { CheckCircle2, XCircle, Archive, Loader2 } from 'lucide-react';
 import { AdminButton } from '@/components/admin/ui';
 import { useAdminToast } from '@/hooks/useAdminToast';
 import { adminFetch } from '@/lib/admin/client-fetch';
+import { pedirActualizarAvisos } from '@/lib/admin/avisosActualizar';
 
 interface LeadActionsProps {
   leadId: string;
@@ -40,6 +41,8 @@ export default function LeadActions({ leadId, currentStatus, canEdit = true }: L
 
       toast.success(statusMessages[status] || 'Estado actualizado');
       router.refresh();
+      // El lead deja de ser «nuevo»: la campana no debe seguir contándolo hasta el próximo sondeo.
+      pedirActualizarAvisos();
     } catch (error) {
       console.error('Error updating lead status:', error);
       const message = error instanceof Error ? error.message : 'Error al actualizar estado';

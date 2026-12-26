@@ -8,7 +8,7 @@
  *    texto plano.
  *  - Un fallo solo se registra con su motivo, sin datos personales.
  */
-import type { AvisarOmar, DatosAviso, EventoAviso } from '@/lib/bot/avisos';
+import type { AvisarOmar, DatosAviso, EntornoAviso, EventoAviso } from '@/lib/bot/avisos';
 import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
 import { lineasResumen, nombreServicio } from '@/lib/bot/resumen';
 import type { TelegramSendResult } from '@/lib/chatbot/telegram';
@@ -61,7 +61,14 @@ function lineasContacto(conv: ConversacionBot): string[] {
 export interface OpcionesFormato {
   /** URL base del panel, p. ej. `https://omarhernandezrey.com/admin`. */
   urlAdmin: string;
+  /** Por omisión producción (sin marca). */
+  entorno?: EntornoAviso;
 }
+
+const MARCA_ENTORNO: Record<Exclude<EntornoAviso, 'produccion'>, string> = {
+  'vista-previa': '[vista previa]',
+  desarrollo: '[desarrollo]',
+};
 
 /** Texto del aviso. `conv` puede faltar si la conversación ya no existe. */
 export function formatearAviso(
@@ -120,7 +127,10 @@ export function formatearAviso(
       break;
     }
   }
-  return lineas.filter((l): l is string => l !== null).join('\n');
+  const texto = lineas.filter((l): l is string => l !== null).join('\n');
+  const entorno = op.entorno ?? 'produccion';
+  // El corchete abre un enlace en el Markdown legado de Telegram: se escapa como el resto del texto.
+  return entorno === 'produccion' ? texto : `${escaparMarkdown(MARCA_ENTORNO[entorno])} ${texto}`;
 }
 
 export interface OpcionesAvisarTelegram extends OpcionesFormato {

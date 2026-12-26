@@ -25,6 +25,11 @@ jest.mock('@/lib/bot/admin', () => ({
   borrarConversacion: (...a: unknown[]) => mockBorrar(...a),
 }));
 
+const mockLiberar = jest.fn();
+jest.mock('@/lib/notifications/dedupe', () => ({
+  liberarAvisosPorPrefijo: (...a: unknown[]) => mockLiberar(...a),
+}));
+
 const env = { BOT_VENTAS_ENABLED: true };
 jest.mock('@/config/env', () => ({
   serverEnv: {
@@ -38,6 +43,7 @@ import { NextRequest } from 'next/server';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { GET, PATCH } from '@/app/api/admin/bot/ajustes/route';
 import { DELETE } from '@/app/api/admin/bot/conversaciones/[id]/route';
+import { EVENTOS_MARCA_CORREO } from '@/lib/bot/avisosCorreo';
 
 const mockAudit = writeAuditLog as jest.Mock;
 const ID = '3f0c2a52-6d1e-4b8a-9c57-0a1b2c3d4e5f';
@@ -195,6 +201,31 @@ describe('DELETE /api/admin/bot/conversaciones/[id]', () => {
       expect.objectContaining({ userId: 'u1' }),
       { action: 'bot.conversation_deleted', resourceType: 'bot_conversation', resourceId: ID, metadata: { tenia_lead: teniaLead } },
     );
+  });
+
+  it('borrado correcto: libera las marcas de correo de esa conversación una sola vez', async () => {
+    auth('assistant');
+    mockBorrar.mockResolvedValue({ existia: true, teniaLead: false });
+    mockLiberar.mockResolvedValue(undefined);
+    await borrar(ID);
+    expect(mockLiberar).toHaveBeenCalledTimes(1);
+    expect(mockLiberar).toHaveBeenCalledWith(EVENTOS_MARCA_CORREO, `${ID}:`);
+  });
+
+  it('no existía: no libera nada', async () => {
+    auth('assistant');
+    mockBorrar.mockResolvedValue({ existia: false, teniaLead: false });
+    await borrar(ID);
+    expect(mockLiberar).not.toHaveBeenCalled();
+  });
+
+  it('si la liberación lanza: misma respuesta que el borrado correcto', async () => {
+    auth('assistant');
+    mockBorrar.mockResolvedValue({ existia: true, teniaLead: false });
+    mockLiberar.mockRejectedValue(new Error('db caída'));
+    const res = await borrar(ID);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
   });
 
   it('si la base falla: 500 genérico sin detalle', async () => {

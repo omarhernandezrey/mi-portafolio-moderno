@@ -35,6 +35,10 @@ import { createClient } from '@/lib/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NAV_ITEMS } from '@/lib/admin/permissions';
 import { ADMIN_ROLE_LABELS, type AdminRole } from '@/lib/admin/roles';
+import { contadoresDeMenu, type AvisosPanel, type ContadorDeMenu } from '@/lib/admin/avisosPanel';
+import { useAvisosPanel } from '@/hooks/useAvisosPanel';
+import { CountBadge } from '@/components/admin/ui';
+import CampanaAvisos from '@/components/admin/CampanaAvisos';
 
 const NAV_ICONS: Record<string, LucideIcon> = {
   '/admin': LayoutDashboard,
@@ -75,6 +79,8 @@ const GROUP_LABELS: Record<(typeof AREAS)[number]['id'], Record<'core' | 'ops' |
 interface AdminNavProps {
   role: AdminRole;
   userEmail?: string;
+  /** Solo el laboratorio: avisos de ejemplo en lugar de consultar la API. */
+  avisosDeEjemplo?: AvisosPanel;
 }
 
 /**
@@ -114,11 +120,13 @@ function NavLink({
   esRutaActiva,
   onClick,
   tactil = false,
+  contador,
 }: {
   item: NavItemConIcono;
   esRutaActiva: (href: string) => boolean;
   onClick?: () => void;
   tactil?: boolean;
+  contador?: ContadorDeMenu;
 }) {
   const isActive = esRutaActiva(item.href);
   const Icon = item.icon;
@@ -143,6 +151,7 @@ function NavLink({
         }`}
       />
       <span className="truncate">{item.label}</span>
+      {contador && <CountBadge count={contador.cuenta} label={contador.etiqueta} className="ml-auto shrink-0" />}
     </Link>
   );
 }
@@ -184,6 +193,7 @@ function NavGroups({
   esRutaActiva,
   onNavigate,
   tactil = false,
+  contadores,
 }: {
   itemsDelArea: NavItemConIcono[];
   areaActiva: AreaId;
@@ -191,6 +201,7 @@ function NavGroups({
   esRutaActiva: (href: string) => boolean;
   onNavigate?: () => void;
   tactil?: boolean;
+  contadores?: Readonly<Record<string, ContadorDeMenu>>;
 }) {
   return (
     <div className="space-y-5">
@@ -213,6 +224,7 @@ function NavGroups({
                   esRutaActiva={esRutaActiva}
                   onClick={onNavigate}
                   tactil={tactil}
+                  contador={contadores?.[item.href]}
                 />
               ))}
             </div>
@@ -263,8 +275,10 @@ function UserCard({
   );
 }
 
-export default function AdminNav({ role, userEmail }: AdminNavProps) {
+export default function AdminNav({ role, userEmail, avisosDeEjemplo }: AdminNavProps) {
   const pathname = usePathname();
+  const { avisos, fallo } = useAvisosPanel({ ruta: pathname, avisosFijos: avisosDeEjemplo });
+  const contadores = contadoresDeMenu(avisos);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -403,6 +417,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
             areaActiva={areaActiva}
             mostrarEncabezadosDeGrupo={mostrarEncabezadosDeGrupo}
             esRutaActiva={esRutaActiva}
+            contadores={contadores}
           />
         </nav>
 
@@ -427,15 +442,18 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
           <ChevronRight size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
           <span className="truncate font-semibold text-admin-ink">{paginaActual}</span>
         </p>
-        <Link
-          href="/"
-          target="_blank"
-          rel="noreferrer"
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-raised/60 hover:text-admin-ink ${FILA_DENSA}`}
-        >
-          Ver sitio
-          <ExternalLink size={14} className="shrink-0" />
-        </Link>
+        <div className="flex shrink-0 items-center gap-1">
+          <Link
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-field px-2.5 text-label font-medium text-text-muted transition-colors duration-fast hover:bg-admin-raised/60 hover:text-admin-ink ${FILA_DENSA}`}
+          >
+            Ver sitio
+            <ExternalLink size={14} className="shrink-0" />
+          </Link>
+          <CampanaAvisos avisos={avisos} fallo={fallo} denso />
+        </div>
       </div>
 
       <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b border-admin-line bg-admin-surface pl-2 pr-2 lg:hidden">
@@ -461,6 +479,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
               <Search size={20} />
             </Link>
           )}
+          <CampanaAvisos avisos={avisos} fallo={fallo} />
           <button
             ref={mobileMenuButtonRef}
             type="button"
@@ -534,6 +553,7 @@ export default function AdminNav({ role, userEmail }: AdminNavProps) {
                   esRutaActiva={esRutaActiva}
                   onNavigate={() => closeMobileMenu()}
                   tactil
+                  contadores={contadores}
                 />
               </nav>
 
