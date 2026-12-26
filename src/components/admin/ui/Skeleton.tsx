@@ -24,8 +24,8 @@ export function Skeleton({ className, shape = 'block' }: SkeletonProps) {
     <span
       aria-hidden="true"
       className={cn(
-        'block animate-pulse bg-white/[0.06] motion-reduce:animate-none',
-        shape === 'text' && 'h-3 rounded-[4px]',
+        'block animate-pulse bg-admin-raised motion-reduce:animate-none',
+        shape === 'text' && 'h-3 rounded-chip',
         shape === 'block' && 'rounded-field',
         shape === 'circle' && 'rounded-full',
         className,
@@ -63,7 +63,7 @@ export function SkeletonStatCard({ className }: SkeletonCardProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 rounded-card border border-admin-line bg-card-bg p-5 shadow-e3',
+        'flex flex-col gap-3 rounded-card border border-admin-line bg-card-bg p-4 shadow-e3',
         className,
       )}
     >

@@ -10,16 +10,16 @@ interface InfoItemProps {
 
 export default function InfoItem({ icon, label, value, isLink, href }: InfoItemProps) {
   return (
-    <div className="flex items-start gap-4 p-4 rounded-card border border-transparent hover:border-white/5 hover:bg-white/[0.01] transition-all group/item">
-      <div className="mt-1 text-primary opacity-40 group-hover/item:opacity-100 transition-opacity">{icon}</div>
+    <div className="group/item flex items-start gap-3 rounded-field border border-transparent p-3 transition-colors hover:border-admin-line hover:bg-admin-raised/60">
+      <div className="mt-0.5 shrink-0 text-text-muted transition-colors group-hover/item:text-primary">{icon}</div>
       <div className="overflow-hidden min-w-0">
-        <p className="text-4xs font-black uppercase text-text-muted/40 tracking-[0.15em] mb-1">{label}</p>
+        <p className="mb-1 text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">{label}</p>
         {isLink && href ? (
           <a 
             href={href} 
             target="_blank" 
             rel="noopener noreferrer"
-            className="text-sm font-bold text-white-custom hover:text-primary transition-colors flex items-center gap-1 group/link min-w-0"
+            className="group/link flex min-w-0 items-center gap-1 text-sm font-semibold text-admin-ink transition-colors hover:text-primary"
           >
             <span className="truncate">{value}</span>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-0 group-hover/link:opacity-100 transition-opacity">
@@ -27,7 +27,7 @@ export default function InfoItem({ icon, label, value, isLink, href }: InfoItemP
             </svg>
           </a>
         ) : (
-          <p className="text-sm font-bold text-white-custom truncate">{value}</p>
+          <p className="truncate text-sm font-semibold text-admin-ink">{value}</p>
         )}
       </div>
     </div>

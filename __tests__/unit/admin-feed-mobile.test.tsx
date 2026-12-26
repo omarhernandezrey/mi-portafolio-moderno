@@ -71,9 +71,10 @@ describe('AdminFeedPage — variante móvil de la tabla (T-29)', () => {
     expect(mobil).not.toBeNull();
     expect(mobil?.textContent).toContain('Nuevo release');
 
-    // ...y la tabla real (720px mínimo) queda en su propio contenedor `lg:block`.
+    // ...y la tabla real queda en su propio contenedor `lg:block`, sin ancho
+    // mínimo fijo (antes `min-w-[720px]`): nada fuerza scroll horizontal.
     const tabla = screen.getByRole('table');
-    expect(tabla.className).toContain('min-w-[720px]');
+    expect(tabla.className).not.toContain('min-w-');
     expect(tabla.closest('.lg\\:block')).not.toBeNull();
   });
 });

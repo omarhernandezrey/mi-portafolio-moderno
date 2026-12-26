@@ -609,7 +609,7 @@ body {
    calculados en OKLCH (lightness alternada para que los pares vecinos se
    separen también en luminosidad) y verificados: banda de lightness,
    piso de croma, separación protan/deutan/tritan ΔE ≥ 8, piso de visión
-   normal ΔE ≥ 15 y contraste ≥ 3:1, en superficie oscura (#070c11, la del
+   normal ΔE ≥ 15 y contraste ≥ 3:1, en superficie oscura (#06080b, la del
    panel) y clara (#fff, para palette4).
 
    Reglas de uso:
@@ -707,43 +707,119 @@ body {
    portafolio (incluida la clara) no rompan la legibilidad ni el contraste.
    ═══════════════════════════════════════════════════════════════ */
 .admin-shell {
-  --background-color: #070c11;
-  --secondary-background-color: #0b131a;
-  --card-bg-color: #0f1922;
+  /* Superficies: grafito casi negro, neutro. La profundidad se da por
+     filetes y pasos de superficie, no por sombra ni por resplandor. */
+  --background-color: #06080b;
+  --secondary-background-color: #0a0d11;
+  --card-bg-color: #0e1217;
   --white-color: #f8fafc;
-  --text-color: #dbe6f0;
-  --muted-color: #8ea0b5;
-  --primary-color: #2dd4bf;
+  --text-color: #d3dae2;
+  --muted-color: #8b97a6;
+  /* Cromo cálido (naranja Bitcoin) frente a series de datos frías: el color
+     de la interfaz nunca se confunde con el de una serie. */
+  --primary-color: #f7931a;
   --accent-color: #7dd3fc;
-  --inner-circle-bg-color: #2dd4bf;
-  --inner-circle-text-color: #06201c;
-  --item-title-color-palette2: #2dd4bf;
-  --loading-text-color-palette2: #2dd4bf;
-  --admin-bg: #070c11;
-  --admin-surface: #0b131a;
-  --admin-raised: #101c26;
-  --admin-line: #1e2c38;
-  --admin-ink: #f1f6fa;
-  --admin-muted: #8ea0b5;
+  --inner-circle-bg-color: #f7931a;
+  --inner-circle-text-color: #160c00;
+  --item-title-color-palette2: #f7931a;
+  --loading-text-color-palette2: #f7931a;
+  --admin-bg: #06080b;
+  --admin-surface: #0a0d11;
+  --admin-raised: #151a21;
+  --admin-line: #222a35;
+  --admin-ink: #eef2f6;
+  --admin-muted: #8b97a6;
   --admin-success: #34d399;
-  --admin-warning: #fbbf24;
+  /* Amarillo, no ámbar: el ámbar se confundía con el primario naranja. */
+  --admin-warning: #facc15;
   --admin-danger: #fb7185;
   --admin-info: #60a5fa;
+
+  /* Estructura con alcance: el sitio público conserva los valores de :root. */
+  --radius-field: 0.375rem;
+  --radius-chip: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-panel: 0.625rem;
+  --radius-canvas: 0.75rem;
+  --elev-1: 0 1px 1px rgb(0 0 0 / 30%);
+  --elev-2: 0 2px 6px -2px rgb(0 0 0 / 45%);
+  --elev-3: 0 4px 14px -8px rgb(0 0 0 / 60%);
+  --elev-4: 0 16px 40px -16px rgb(0 0 0 / 75%);
+
+  /* Tipografía. `--font-body` y `--font-mono` las pone next/font en <body>;
+     desde :root no resuelven, así que las familias se declaran aquí, donde
+     sí están en alcance. Los titulares del panel van en la sans, no en la
+     serif editorial del sitio: es una herramienta, no una portada. */
+  --main-font-family: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --heading-font-family: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --mono-font-family: var(--font-mono), ui-monospace, "Courier New", monospace;
+  --font-geist-sans: var(--font-body);
+  --font-geist-mono: var(--font-mono);
+
+  /* Rejilla y ejes siguen la superficie del panel (en :root usan respaldo). */
+  --chart-grid: color-mix(in srgb, var(--admin-line) 80%, transparent);
+  --chart-axis: color-mix(in srgb, var(--admin-muted) 80%, transparent);
   color-scheme: dark;
   background-color: var(--admin-bg);
-  background-image:
-    radial-gradient(
-      circle at 12% -8%,
-      color-mix(in srgb, var(--primary-color) 10%, transparent),
-      transparent 32rem
-    ),
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--accent-color) 7%, transparent),
-      transparent 28rem
-    );
-  background-attachment: fixed;
   color: var(--text-color);
+  font-family: var(--main-font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rótulos: la monoespaciada queda para cifras, código y medidas. Un rótulo
+   es texto de interfaz y va en la sans, con versalitas discretas. */
+/* Manrope trae un espacio de 0,20em (Arial: 0,28em). A 12px, y con el
+   redondeo a píxel entero de Linux, se queda en 2px y las palabras se pegan.
+   El panel es texto pequeño y denso: se le devuelve el aire entre palabras. */
+.admin-shell {
+  word-spacing: 0.07em;
+}
+
+/* La monoespaciada ya separa de sobra: una cifra con su unidad («6 días») no
+   debe abrirse como dos columnas. */
+.admin-shell :is(.font-mono, .admin-num, .text-metric, .text-metric-sm, code, kbd, pre) {
+  word-spacing: -0.2em;
+}
+
+/* El sitio público fuerza `font-size: 16px !important` y `border-radius: 0` en
+   todo campo para evitar el zoom de iOS. En móvil el panel lo conserva; desde
+   640px el campo vuelve a la escala del panel y recupera su radio. */
+@media (min-width: 640px) {
+  .admin-shell :is(input, select, textarea) {
+    font-size: 0.875rem !important;
+  }
+}
+
+.admin-shell :is(input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="search"], textarea) {
+  border-radius: var(--radius-field);
+}
+
+.admin-shell .font-mono-label {
+  font-family: var(--main-font-family);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* Cifras de dato: JetBrains Mono con numerales tabulares. */
+.admin-shell .admin-num {
+  font-family: var(--mono-font-family);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0;
+}
+
+.admin-shell .text-metric,
+.admin-shell .text-metric-sm {
+  font-family: var(--mono-font-family);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+/* Un indicador cuyo valor es texto («TypeScript», «Sin datos») no se disfraza
+   de dato: vuelve a la sans, sin el cierre de palabras de la mono. */
+.admin-shell :is(.text-metric, .text-metric-sm)[data-texto] {
+  font-family: var(--main-font-family);
+  letter-spacing: -0.02em;
+  word-spacing: normal;
 }
 
 html.admin-menu-open,
@@ -1366,8 +1442,13 @@ button {
   color: var(--primary-color);
 }
 
-a:hover,
-button:hover {
+/* El panel queda fuera de esta regla. Pesa (0,1,1) y, al pasar el cursor, le
+   ganaba al `text-*` y al `bg-*` de cualquier botón del panel: el texto de un
+   botón primario pasaba a tinta clara sobre naranja (contraste 1,98, medido
+   con un `:hover` real). `:not(:where(…))` no suma especificidad: en el sitio
+   público la regla pesa y pinta exactamente igual que antes. */
+a:hover:not(:where(.admin-shell *)),
+button:hover:not(:where(.admin-shell *)) {
   background-color: transparent;
   color: var(--text-color);
 }
@@ -1586,6 +1667,34 @@ textarea {
   section {
     padding-top: 3rem;
     padding-bottom: 3rem;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EL PANEL NO HEREDA LOS AJUSTES MÓVILES DEL SITIO PÚBLICO
+   Las reglas de arriba apuntan a etiquetas desnudas (`button`, `section`,
+   `p`) y dentro de /admin rompían la composición:
+   · `button { padding: 12px 20px }` dejaba 4px de ancho al icono de un botón
+     de 44×44 sin clase de padding (menú móvil, «más acciones» de cada fila);
+   · `section { padding: 3rem 0 }` abría 48px vacíos dentro de la cinta de KPI
+     y de cualquier `<section>` del panel;
+   · `p { font-size: 1rem }` subía a 16px todo párrafo sin clase de tamaño.
+   `:where()` deja la especificidad en la de la etiqueta: estas reglas ganan
+   por orden a las de arriba y ceden ante cualquier utilidad del elemento.
+   El mínimo táctil de 44px de los botones SÍ se conserva en el panel.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  :where(.admin-shell) button {
+    padding: 0;
+  }
+
+  :where(.admin-shell) section {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  :where(.admin-shell) p {
+    font-size: inherit;
   }
 }
 

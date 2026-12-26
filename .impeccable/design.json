@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-14T19:32:33.690Z",
+  "generatedAt": "2026-12-25T05:21:40.000Z",
   "title": "Design System: Portafolio de Omar Hernández Rey",
   "extensions": {
     "colorMeta": {
@@ -111,17 +111,17 @@
       },
       "admin-primary": {
         "role": "primary",
-        "displayName": "Teal de Instrumento (panel)",
-        "canonical": "#2dd4bf",
+        "displayName": "Naranja de Mercado",
+        "canonical": "#f7931a",
         "tonalRamp": [
-          "#000f0c",
-          "#002e28",
-          "#045148",
-          "#04776a",
-          "#039f8e",
-          "#11c9b4",
-          "#a6ded4",
-          "#c3fcf1"
+          "#150700",
+          "#3b1f02",
+          "#643906",
+          "#945402",
+          "#c47207",
+          "#f69218",
+          "#fdc492",
+          "#ffeada"
         ]
       },
       "admin-accent": {
@@ -142,106 +142,106 @@
       "admin-bg": {
         "role": "neutral",
         "displayName": "Tinta de Taller (panel)",
-        "canonical": "#070c11",
+        "canonical": "#06080b",
         "tonalRamp": [
-          "#090b0e",
-          "#21272d",
-          "#3f464c",
-          "#60676e",
-          "#838a91",
-          "#a7afb6",
-          "#ced1d5",
-          "#ebeff2"
+          "#0a0b0d",
+          "#252729",
+          "#424549",
+          "#63666b",
+          "#86898e",
+          "#aaaeb3",
+          "#cfd1d4",
+          "#edeef0"
         ]
       },
       "admin-surface": {
         "role": "neutral",
         "displayName": "Banco",
-        "canonical": "#0b131a",
+        "canonical": "#0a0d11",
         "tonalRamp": [
-          "#080c0f",
-          "#1f282f",
-          "#3d464f",
-          "#5d6770",
-          "#808b94",
-          "#a5afb9",
-          "#cdd2d6",
-          "#eaeff4"
+          "#0a0b0d",
+          "#24272a",
+          "#42454a",
+          "#62666c",
+          "#85898f",
+          "#aaaeb4",
+          "#cfd1d4",
+          "#edeef0"
         ]
       },
       "admin-raised": {
         "role": "neutral",
         "displayName": "Banco",
-        "canonical": "#101c26",
+        "canonical": "#151a21",
         "tonalRamp": [
-          "#070c10",
-          "#1c2832",
-          "#394752",
-          "#5a6874",
-          "#7c8b98",
-          "#a1b0be",
-          "#cbd2d8",
-          "#e8f0f6"
+          "#090b0e",
+          "#23272c",
+          "#40454d",
+          "#60676f",
+          "#838a93",
+          "#a8afb8",
+          "#cdd1d7",
+          "#eceff2"
         ]
       },
       "admin-card": {
         "role": "neutral",
         "displayName": "Banco",
-        "canonical": "#0f1922",
+        "canonical": "#0e1217",
         "tonalRamp": [
-          "#080c0f",
-          "#1d2831",
-          "#3b4651",
-          "#5c6873",
-          "#7e8b97",
-          "#a3b0bc",
-          "#ccd2d8",
-          "#e9eff5"
+          "#0a0b0d",
+          "#24272b",
+          "#41454b",
+          "#61676d",
+          "#848a91",
+          "#a9aeb6",
+          "#ced1d5",
+          "#edeff1"
         ]
       },
       "admin-line": {
         "role": "neutral",
         "displayName": "Hilo",
-        "canonical": "#1e2c38",
+        "canonical": "#222a35",
         "tonalRamp": [
-          "#070c10",
-          "#1a2834",
-          "#384754",
-          "#586876",
-          "#7b8b9a",
-          "#9fb0c0",
-          "#cad2d9",
-          "#e7f0f7"
+          "#080b10",
+          "#21272e",
+          "#3e4650",
+          "#5e6774",
+          "#808a97",
+          "#a5afbd",
+          "#ccd1d9",
+          "#ebeff3"
         ]
       },
       "admin-ink": {
         "role": "neutral",
         "displayName": "Papel",
-        "canonical": "#f1f6fa",
+        "canonical": "#eef2f6",
         "tonalRamp": [
           "#0a0b0c",
-          "#23272a",
-          "#424649",
-          "#62676a",
-          "#858a8d",
-          "#aaafb2",
+          "#252729",
+          "#424548",
+          "#63666a",
+          "#868a8d",
+          "#abaeb2",
           "#cfd1d3",
-          "#eceff0"
+          "#edeef0"
         ]
       },
       "admin-muted": {
         "role": "neutral",
         "displayName": "Grafito",
-        "canonical": "#8ea0b5",
+        "canonical": "#8b97a6",
         "tonalRamp": [
-          "#060c12",
-          "#192838",
-          "#374659",
-          "#57687b",
-          "#798b9f",
-          "#9eb0c5",
-          "#c9d2dc",
-          "#e7effa"
+          "#080b10",
+          "#20272f",
+          "#3c4652",
+          "#5c6775",
+          "#7f8a99",
+          "#a3afbf",
+          "#cbd2da",
+          "#ebeff4"
         ]
       },
       "admin-success": {
@@ -262,16 +262,16 @@
       "admin-warning": {
         "role": "status",
         "displayName": "admin-warning",
-        "canonical": "#fbbf24",
+        "canonical": "#facc15",
         "tonalRamp": [
-          "#120900",
-          "#332400",
-          "#594100",
-          "#826001",
-          "#ad8104",
-          "#dba409",
-          "#e8ce99",
-          "#ffecc8"
+          "#100a00",
+          "#302502",
+          "#544307",
+          "#7b6302",
+          "#a58607",
+          "#d0aa19",
+          "#e7d087",
+          "#fbeec8"
         ]
       },
       "admin-danger": {
@@ -312,7 +312,7 @@
       },
       "section": {
         "displayName": "Section",
-        "purpose": "Títulos de sección y de diálogo en el panel."
+        "purpose": "Títulos de sección. En el panel no hay serif: sus títulos van en Manrope."
       },
       "metric": {
         "displayName": "Metric",
@@ -332,7 +332,7 @@
       },
       "kicker": {
         "displayName": "Kicker",
-        "purpose": "Rótulos en mono y mayúsculas sobre títulos y datos."
+        "purpose": "Rótulos sobre títulos y nombres de dato en el sitio público. El panel usa en su lugar el rótulo micro de su sección y nunca lo pone sobre un título."
       }
     },
     "shadows": [
@@ -355,6 +355,26 @@
         "name": "e4",
         "value": "0 28px 70px -40px rgb(0 0 0 / 95%)",
         "purpose": "Diálogos y hojas."
+      },
+      {
+        "name": "admin-e1",
+        "value": "0 1px 1px rgb(0 0 0 / 30%)",
+        "purpose": "Dentro de `.admin-shell`: controles pequeños y el botón primario."
+      },
+      {
+        "name": "admin-e2",
+        "value": "0 2px 6px -2px rgb(0 0 0 / 45%)",
+        "purpose": "Dentro de `.admin-shell`: burbujas y menús."
+      },
+      {
+        "name": "admin-e3",
+        "value": "0 4px 14px -8px rgb(0 0 0 / 60%)",
+        "purpose": "Dentro de `.admin-shell`: tarjetas. La profundidad la dan los pasos de superficie y los filetes, no la sombra."
+      },
+      {
+        "name": "admin-e4",
+        "value": "0 16px 40px -16px rgb(0 0 0 / 75%)",
+        "purpose": "Dentro de `.admin-shell`: diálogos y hojas."
       }
     ],
     "motion": [
@@ -422,7 +442,7 @@
       "refersTo": "button-primary",
       "description": "La acción principal de la vista. Una por pantalla.",
       "html": "<button class=\"ds-btn-primary\">Guardar cambios</button>",
-      "css": ".ds-btn-primary { font-family: Manrope, 'Segoe UI', Arial, sans-serif; background:#2dd4bf; color:#070c11; border:1px solid #2dd4bf; border-radius:0.75rem; padding:10px 16px; font-size:0.875rem; font-weight:700; cursor:pointer; transition:background-color 220ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-primary:hover { background:rgb(45 212 191 / 90%); } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 2px rgb(45 212 191 / 40%); }"
+      "css": ".ds-btn-primary { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:0.375rem; padding:8px 14px; font-size:0.8125rem; line-height:1.2; letter-spacing:0.01em; font-weight:600; cursor:pointer; transition:color 120ms cubic-bezier(0.4,0,0.2,1), background-color 120ms cubic-bezier(0.4,0,0.2,1), border-color 120ms cubic-bezier(0.4,0,0.2,1); background:#f7931a; color:#06080b; border:1px solid #f7931a; box-shadow:0 1px 1px rgb(0 0 0 / 30%); } .ds-btn-primary:hover { background:rgb(247 147 26 / 90%); } .ds-btn-primary:focus-visible { outline:2px solid rgb(247 147 26 / 75%); outline-offset:2px; box-shadow:0 0 0 2px rgb(247 147 26 / 40%), 0 1px 1px rgb(0 0 0 / 30%); }"
     },
     {
       "name": "Botón secundario",
@@ -430,7 +450,15 @@
       "refersTo": "button-secondary",
       "description": "Acciones de apoyo junto a la principal.",
       "html": "<button class=\"ds-btn-secondary\">Vista previa</button>",
-      "css": ".ds-btn-secondary { font-family: Manrope, 'Segoe UI', Arial, sans-serif; background:rgb(255 255 255 / 4%); color:#f1f6fa; border:1px solid #1e2c38; border-radius:0.75rem; padding:10px 16px; font-size:0.875rem; font-weight:700; cursor:pointer; transition:border-color 220ms, background-color 220ms; } .ds-btn-secondary:hover { border-color:rgb(45 212 191 / 30%); background:rgb(255 255 255 / 7%); } .ds-btn-secondary:focus-visible { outline:none; box-shadow:0 0 0 2px rgb(45 212 191 / 40%); }"
+      "css": ".ds-btn-secondary { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:0.375rem; padding:8px 14px; font-size:0.8125rem; line-height:1.2; letter-spacing:0.01em; font-weight:600; cursor:pointer; transition:color 120ms cubic-bezier(0.4,0,0.2,1), background-color 120ms cubic-bezier(0.4,0,0.2,1), border-color 120ms cubic-bezier(0.4,0,0.2,1); background:#151a21; color:#eef2f6; border:1px solid #222a35; } .ds-btn-secondary:hover { border-color:rgb(139 151 166 / 50%); background:rgb(34 42 53 / 70%); } .ds-btn-secondary:focus-visible { outline:2px solid rgb(247 147 26 / 75%); outline-offset:2px; box-shadow:0 0 0 2px rgb(247 147 26 / 40%); }"
+    },
+    {
+      "name": "Botón fantasma",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Acciones terciarias: sin fondo ni borde, texto atenuado que se aclara al pasar.",
+      "html": "<button class=\"ds-btn-ghost\">Cancelar</button>",
+      "css": ".ds-btn-ghost { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:0.375rem; padding:8px 14px; font-size:0.8125rem; line-height:1.2; letter-spacing:0.01em; font-weight:600; cursor:pointer; transition:color 120ms cubic-bezier(0.4,0,0.2,1), background-color 120ms cubic-bezier(0.4,0,0.2,1), border-color 120ms cubic-bezier(0.4,0,0.2,1); background:transparent; color:#8b97a6; border:1px solid transparent; } .ds-btn-ghost:hover { background:#151a21; color:#eef2f6; } .ds-btn-ghost:focus-visible { outline:2px solid rgb(247 147 26 / 75%); outline-offset:2px; box-shadow:0 0 0 2px rgb(247 147 26 / 40%); }"
     },
     {
       "name": "Campo de texto",
@@ -438,35 +466,35 @@
       "refersTo": "input",
       "description": "Entrada con etiqueta y pista. 16px en móvil para evitar el zoom de iOS.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Título del proyecto</span><input class=\"ds-input\" placeholder=\"Ej. Tienda Lizz\" /><span class=\"ds-field-hint\">Se muestra en el visor de proyectos.</span></label>",
-      "css": ".ds-field { font-family: Manrope, 'Segoe UI', Arial, sans-serif; display:flex; flex-direction:column; gap:8px; } .ds-field-label { font-size:0.8125rem; font-weight:600; color:#f1f6fa; } .ds-field-hint { font-size:0.75rem; color:#8ea0b5; } .ds-input { font-family: Manrope, 'Segoe UI', Arial, sans-serif; min-height:44px; background:rgb(7 12 17 / 60%); color:#f1f6fa; border:1px solid #1e2c38; border-radius:0.75rem; padding:10px 14px; font-size:1rem; transition:border-color 220ms; } .ds-input::placeholder { color:rgb(142 160 181 / 70%); } .ds-input:hover { border-color:rgb(45 212 191 / 30%); } .ds-input:focus-visible { outline:none; border-color:rgb(45 212 191 / 50%); box-shadow:0 0 0 2px rgb(45 212 191 / 40%); }"
+      "css": ".ds-field { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; display:flex; flex-direction:column; gap:6px; } .ds-field-label { font-size:0.8125rem; line-height:1.2; letter-spacing:0.01em; font-weight:600; color:#eef2f6; } .ds-field-hint { font-size:0.75rem; color:#8b97a6; } .ds-input { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; min-height:44px; background:#06080b; color:#eef2f6; border:1px solid #222a35; border-radius:0.375rem; padding:8px 12px; font-size:1rem; transition:color 120ms cubic-bezier(0.4,0,0.2,1), background-color 120ms cubic-bezier(0.4,0,0.2,1), border-color 120ms cubic-bezier(0.4,0,0.2,1); } @media (min-width:640px) { .ds-input { font-size:0.875rem; } } .ds-input::placeholder { color:rgb(139 151 166 / 70%); } .ds-input:hover { border-color:rgb(139 151 166 / 50%); } .ds-input:focus-visible { border-color:rgb(247 147 26 / 60%); outline:2px solid rgb(247 147 26 / 75%); outline-offset:2px; box-shadow:0 0 0 2px rgb(247 147 26 / 40%); }"
     },
     {
       "name": "Insignia de estado",
       "kind": "chip",
       "refersTo": "status-badge",
-      "description": "Estado con punto y etiqueta: texto, borde al 20 % y fondo al 10 % del mismo color.",
+      "description": "Estado con punto y etiqueta: texto, borde al 20 % y fondo al 10 % del mismo color. Esquina de chip, no píldora.",
       "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span>Publicado</span>",
-      "css": ".ds-badge { font-family: Manrope, 'Segoe UI', Arial, sans-serif; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:9999px; font-size:0.75rem; font-weight:600; color:#34d399; border:1px solid rgb(52 211 153 / 20%); background:rgb(52 211 153 / 10%); } .ds-badge-dot { width:6px; height:6px; border-radius:9999px; background:#34d399; }"
+      "css": ".ds-badge { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:0.25rem; font-size:0.75rem; font-weight:600; white-space:nowrap; color:#34d399; border:1px solid rgb(52 211 153 / 20%); background:rgb(52 211 153 / 10%); } .ds-badge-dot { width:6px; height:6px; border-radius:9999px; background:#34d399; }"
     },
     {
       "name": "Tarjeta de métrica",
       "kind": "card",
       "refersTo": "card",
-      "description": "Una cifra real con su rótulo en mono y su contexto.",
-      "html": "<div class=\"ds-card\"><span class=\"ds-card-kicker\">Commits · 30 días</span><span class=\"ds-card-metric\">412</span><span class=\"ds-card-note\">en 6 repositorios</span></div>",
-      "css": ".ds-card { font-family: Manrope, 'Segoe UI', Arial, sans-serif; display:flex; flex-direction:column; gap:12px; background:#0f1922; color:#f1f6fa; border:1px solid #1e2c38; border-radius:1.25rem; padding:20px; box-shadow:0 18px 45px -32px rgb(0 0 0 / 95%); } .ds-card-kicker { font-family:'JetBrains Mono','Courier New',monospace; font-size:0.6875rem; font-weight:600; letter-spacing:0.2em; text-transform:uppercase; color:#8ea0b5; } .ds-card-metric { font-size:clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem); font-weight:700; line-height:0.95; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; } .ds-card-note { font-size:0.75rem; color:#8ea0b5; }"
+      "description": "Una cifra real en monoespaciada tabular, con su título y su contexto.",
+      "html": "<div class=\"ds-card\"><span class=\"ds-card-title\">Commits · 30 días</span><span class=\"ds-card-metric\">412</span><span class=\"ds-card-note\">en 6 repositorios</span></div>",
+      "css": ".ds-card { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; position:relative; display:flex; flex-direction:column; background:#0e1217; color:#eef2f6; border:1px solid #222a35; border-radius:0.5rem; padding:16px; box-shadow:0 4px 14px -8px rgb(0 0 0 / 60%); } .ds-card-title { font-size:0.75rem; font-weight:500; line-height:1.375; color:#8b97a6; } .ds-card-metric { margin-top:12px; font-family:'JetBrains Mono', ui-monospace, 'Courier New', monospace; font-size:clamp(1.25rem, 1rem + 1.2vw, 1.75rem); font-weight:600; line-height:1; letter-spacing:-0.04em; font-variant-numeric:tabular-nums; color:#eef2f6; } .ds-card-note { margin-top:8px; font-size:0.75rem; line-height:1.625; color:#8b97a6; }"
     },
     {
       "name": "Pestañas",
       "kind": "nav",
-      "description": "Navegación entre secciones; se desplaza en horizontal en móvil.",
+      "description": "Navegación entre secciones; se desplaza en horizontal en móvil. Contadores en mono sobre esquina de chip.",
       "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Proyectos <span class=\"ds-tab-count\">22</span></button><button class=\"ds-tab\">Skills <span class=\"ds-tab-count\">8</span></button><button class=\"ds-tab\">Insignias <span class=\"ds-tab-count\">7</span></button></div>",
-      "css": ".ds-tabs { font-family: Manrope, 'Segoe UI', Arial, sans-serif; display:flex; gap:4px; border-bottom:1px solid #1e2c38; overflow-x:auto; } .ds-tab { font-family: Manrope, 'Segoe UI', Arial, sans-serif; position:relative; display:flex; align-items:center; gap:8px; min-height:44px; padding:10px 14px 12px; background:none; border:none; color:#8ea0b5; font-size:0.8125rem; font-weight:600; white-space:nowrap; cursor:pointer; transition:color 220ms; } .ds-tab:hover { color:#f1f6fa; } .ds-tab:focus-visible { outline:none; box-shadow:0 0 0 2px rgb(45 212 191 / 40%); } .ds-tab-active { color:#f1f6fa; } .ds-tab-active::after { content:''; position:absolute; left:8px; right:8px; bottom:-1px; height:2px; border-radius:9999px; background:#2dd4bf; } .ds-tab-count { font-family:'JetBrains Mono',monospace; font-size:11px; padding:2px 6px; border-radius:9999px; background:rgb(255 255 255 / 6%); } .ds-tab-active .ds-tab-count { background:rgb(45 212 191 / 15%); color:#2dd4bf; }"
+      "css": ".ds-tabs { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; display:flex; gap:4px; border-bottom:1px solid #222a35; overflow-x:auto; } .ds-tab { font-family:Manrope, 'Segoe UI', system-ui, sans-serif; position:relative; display:flex; align-items:center; gap:8px; min-height:44px; padding:10px 14px 12px; background:none; border:none; color:#8b97a6; font-size:0.8125rem; line-height:1.2; letter-spacing:0.01em; font-weight:600; white-space:nowrap; cursor:pointer; transition:color 120ms cubic-bezier(0.4,0,0.2,1); } .ds-tab:hover { color:#eef2f6; } .ds-tab:focus-visible { outline:2px solid rgb(247 147 26 / 75%); outline-offset:2px; box-shadow:0 0 0 2px rgb(247 147 26 / 40%); } .ds-tab-active { color:#eef2f6; } .ds-tab-active::after { content:''; position:absolute; left:8px; right:8px; bottom:-1px; height:2px; background:#f7931a; } .ds-tab-count { font-family:'JetBrains Mono', ui-monospace, 'Courier New', monospace; font-size:0.6875rem; font-variant-numeric:tabular-nums; padding:2px 6px; border-radius:0.25rem; background:rgb(34 42 53 / 70%); color:#8b97a6; } .ds-tab-active .ds-tab-count { background:rgb(247 147 26 / 15%); color:#f7931a; }"
     }
   ],
   "narrative": {
     "northStar": "El Taller del Ingeniero",
-    "overview": "Un banco de trabajo ordenado: superficie oscura, herramientas precisas a la vista y etiquetas técnicas que dicen exactamente qué es cada cosa. Nada está de adorno. El carácter no viene de efectos, sino de la precisión: un titular serif con peso, una etiqueta monoespaciada con tracking amplio, una línea fina teñida que separa sin gritar.\n\nEl sistema es denso sin ser apretado. La información manda y el color se reserva para lo que es acción o estado. El panel de administración es la versión más sobria de este mundo: componentes contenidos, de líneas finas, donde el acento aparece solo cuando algo se puede hacer o algo cambió.\n\nEl trabajo debe leerse como hecho a mano por un equipo de diseño. Composición, jerarquía y ritmo se deciden caso por caso; no se aplican recetas de plantilla.",
+    "overview": "Un banco de trabajo ordenado: superficie oscura, herramientas precisas a la vista y etiquetas técnicas que dicen exactamente qué es cada cosa. Nada está de adorno. El carácter no viene de efectos, sino de la precisión: un titular serif con peso, una etiqueta monoespaciada con tracking amplio, una línea fina teñida que separa sin gritar.\n\nEl sistema es denso sin ser apretado. La información manda y el color se reserva para lo que es acción o estado. El panel de administración tiene mundo propio, «La Terminal de Mercado», descrito en su sección al final de este documento: lo que allí se dice sustituye, dentro de `.admin-shell`, a lo que dicen las secciones generales.\n\nEl trabajo debe leerse como hecho a mano por un equipo de diseño. Composición, jerarquía y ritmo se deciden caso por caso; no se aplican recetas de plantilla.",
     "keyCharacteristics": [
       "Superficie oscura con profundidad dada por dos gradientes radiales fijos y muy tenues, no por imágenes.",
       "Tres voces tipográficas con papeles separados: serif para titulares, sans para cuerpo y cifras, mono en mayúsculas para etiquetas.",
@@ -493,6 +521,11 @@
       {
         "name": "La Regla del Panel Aislado",
         "body": "Todo lo que vive en `/admin` va dentro de `.admin-shell`, que redefine sus propias variables para que la única paleta clara del sitio no rompa su contraste.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla de la Superficie Propia",
+        "body": "En el panel no hay velos: nada de `bg-white/*` ni `bg-black/*` como relleno o hover (la única excepción es el telón del diálogo). Lo que descansa va en `admin-raised`; lo que se enciende sobre una tarjeta, en `admin-raised/60`; lo que se enciende sobre un realce, en `admin-line/70`.",
         "section": "colors"
       },
       {
@@ -528,7 +561,8 @@
       "Don't usar halos ni sombras de color para iluminar.",
       "Don't mostrar tablas con desplazamiento horizontal en móvil.",
       "Don't ciclar los colores de serie ni reutilizar un color de estado como serie.",
-      "Don't mostrar datos de ejemplo, inventados o de relleno."
+      "Don't mostrar datos de ejemplo, inventados o de relleno.",
+      "Don't usar en el panel velos blancos o negros, tarjetas anidadas, un rótulo sobre un título ni texto por debajo de 11px."
     ]
   }
 }

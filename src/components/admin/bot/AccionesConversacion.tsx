@@ -60,7 +60,7 @@ export default function AccionesConversacion({
           rel="noopener noreferrer"
           className={adminButtonClasses({ variant: 'primary', size: 'md', className: 'justify-center' })}
         >
-          <MessageCircle size={16} aria-hidden="true" />
+          <MessageCircle size={18} aria-hidden="true" className="shrink-0" />
           Escribir por WhatsApp
         </a>
       ) : (
@@ -72,7 +72,7 @@ export default function AccionesConversacion({
           variant="danger"
           size="md"
           className="justify-center"
-          icon={<Trash2 size={16} />}
+          icon={<Trash2 size={18} aria-hidden="true" className="shrink-0" />}
           onClick={() => setConfirmando(true)}
         >
           Borrar conversación

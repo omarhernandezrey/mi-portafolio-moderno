@@ -5,21 +5,28 @@ interface AdminCardProps {
   className?: string;
   padding?: 'none' | 'normal' | 'large';
   radius?: '2xl' | '3xl' | '4xl';
+  /**
+   * @deprecated Sin efecto. El halo de esquina era decoración; el panel
+   * marca la profundidad con filetes y pasos de superficie. Se conserva la
+   * prop para no romper a quien la pase.
+   */
   glow?: boolean;
 }
 
+/**
+ * Panel del tablero: superficie de un paso sobre el fondo, filete de 1px y
+ * esquina contenida. Los valores de `radius` se conservan por compatibilidad
+ * y mapean a la escala de roles (card < panel < canvas), que dentro de
+ * `.admin-shell` va de 8 a 12 px.
+ */
 export default function AdminCard({
   children,
   className = '',
   padding = 'normal',
   radius = '2xl',
-  glow = false,
 }: AdminCardProps) {
   const paddingClass =
-    padding === 'none' ? '' : padding === 'large' ? 'p-8 md:p-10' : 'p-5 md:p-7';
-  // T-26: los valores del prop se conservan por compatibilidad, pero mapean a
-  // la escala de roles de T-01 (card=20px, panel=28px, canvas=32px) — la deuda
-  // que DESIGN.md §Shapes dejó anotada en T-24 y la auditoría mandó saldar.
+    padding === 'none' ? '' : padding === 'large' ? 'p-5 md:p-7' : 'p-4 md:p-5';
   const radiusClass =
     radius === '2xl'
       ? 'rounded-card'
@@ -31,9 +38,6 @@ export default function AdminCard({
     <div
       className={`relative overflow-hidden border border-admin-line bg-card-bg shadow-e3 ${paddingClass} ${radiusClass} ${className}`}
     >
-      {glow && (
-        <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-primary/10 blur-[80px]" />
-      )}
       {children}
     </div>
   );

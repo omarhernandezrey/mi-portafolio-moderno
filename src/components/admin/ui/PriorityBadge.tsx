@@ -23,7 +23,7 @@ const PRIORITY_META: Record<string, { label: string; className: string; dot: str
   },
   low: {
     label: 'Baja',
-    className: 'text-text-muted bg-white/[0.04] border-admin-line',
+    className: 'text-text-muted bg-admin-raised border-admin-line',
     dot: 'bg-text-muted',
   },
 };
@@ -39,7 +39,7 @@ export default function PriorityBadge({ priority, compact = false, className = '
   const meta = PRIORITY_META[priority] || PRIORITY_META.low;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border text-4xs font-bold ${compact ? 'shrink-0 px-1.5 py-0.5' : 'px-2 py-0.5'} ${meta.className} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-chip border text-2xs font-semibold ${compact ? 'shrink-0 px-1.5 py-0.5' : 'px-2 py-0.5'} ${meta.className} ${className}`}
     >
       <span className={`h-1 w-1 rounded-full ${meta.dot}`} />
       {meta.label}

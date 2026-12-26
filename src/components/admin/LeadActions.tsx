@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, XCircle, Archive, Loader2 } from 'lucide-react';
+import { AdminButton } from '@/components/admin/ui';
 import { useAdminToast } from '@/hooks/useAdminToast';
 import { adminFetch } from '@/lib/admin/client-fetch';
 
@@ -50,7 +51,7 @@ export default function LeadActions({ leadId, currentStatus, canEdit = true }: L
 
   if (!leadId) {
     return (
-      <div className="p-4 bg-admin-danger/10 border border-admin-danger/20 rounded-card text-admin-danger text-xs">
+      <div className="rounded-field border border-admin-danger/30 bg-admin-danger/10 p-4 text-xs text-admin-danger">
         Error: No se pudo cargar el ID del lead
       </div>
     );
@@ -60,55 +61,54 @@ export default function LeadActions({ leadId, currentStatus, canEdit = true }: L
 
   if (!canEdit) {
     return (
-      <div className="p-4 bg-white/5 border border-white/10 rounded-card text-text-muted text-xs text-center">
+      <div className="rounded-field border border-admin-line bg-admin-raised p-4 text-center text-xs text-text-muted">
         Tu rol no tiene permiso para cambiar el estado de este lead
       </div>
     );
   }
 
+  const icono = (clave: string, normal: React.ReactNode) =>
+    loading === clave ? <Loader2 size={18} aria-hidden="true" className="shrink-0 animate-spin" /> : normal;
+
   return (
-    <div className="grid grid-cols-1 gap-3">
+    <div className="flex flex-col gap-2">
       {normalizedStatus !== 'contacted' && normalizedStatus !== 'paid' && (
-        <button
+        <AdminButton
           onClick={() => updateStatus('contacted')}
           disabled={loading !== null}
-          className="flex items-center gap-3 w-full px-6 py-4 rounded-card border text-3xs font-black uppercase tracking-widest transition-all group/act text-primary hover:bg-primary/10 border-primary/20 disabled:opacity-50 active:scale-[0.98]"
+          icon={icono('contacted', <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />)}
+          className="w-full"
         >
-          <span className="group-hover/act:scale-110 transition-transform">
-            {loading === 'contacted' ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
-          </span>
-          {loading === 'contacted' ? 'Procesando...' : 'Confirmar Contacto'}
-        </button>
+          {loading === 'contacted' ? 'Procesando...' : 'Confirmar contacto'}
+        </AdminButton>
       )}
 
       {normalizedStatus !== 'lost' && normalizedStatus !== 'paid' && (
-        <button
+        <AdminButton
+          variant="danger"
           onClick={() => updateStatus('lost')}
           disabled={loading !== null}
-          className="flex items-center gap-3 w-full px-6 py-4 rounded-card border text-3xs font-black uppercase tracking-widest transition-all group/act text-admin-danger hover:bg-admin-danger/10 border-admin-danger/20 disabled:opacity-50 active:scale-[0.98]"
+          icon={icono('lost', <XCircle size={18} aria-hidden="true" className="shrink-0" />)}
+          className="w-full"
         >
-          <span className="group-hover/act:scale-110 transition-transform">
-            {loading === 'lost' ? <Loader2 size={18} className="animate-spin" /> : <XCircle size={18} />}
-          </span>
-          {loading === 'lost' ? 'Procesando...' : 'Marcar como Perdido'}
-        </button>
+          {loading === 'lost' ? 'Procesando...' : 'Marcar como perdido'}
+        </AdminButton>
       )}
 
       {normalizedStatus !== 'archived' && (
-        <button
+        <AdminButton
+          variant="ghost"
           onClick={() => updateStatus('archived')}
           disabled={loading !== null}
-          className="flex items-center gap-3 w-full px-6 py-4 rounded-card border text-3xs font-black uppercase tracking-widest transition-all group/act text-text-muted hover:bg-white/5 border-white/10 disabled:opacity-50 active:scale-[0.98]"
+          icon={icono('archived', <Archive size={18} aria-hidden="true" className="shrink-0" />)}
+          className="w-full"
         >
-          <span className="group-hover/act:scale-110 transition-transform">
-            {loading === 'archived' ? <Loader2 size={18} className="animate-spin" /> : <Archive size={18} />}
-          </span>
-          {loading === 'archived' ? 'Procesando...' : 'Archivar Lead'}
-        </button>
+          {loading === 'archived' ? 'Procesando...' : 'Archivar lead'}
+        </AdminButton>
       )}
 
       {normalizedStatus === 'archived' && (
-        <div className="p-4 bg-white/5 border border-white/10 rounded-card text-text-muted text-xs text-center">
+        <div className="rounded-field border border-admin-line bg-admin-raised p-4 text-center text-xs text-text-muted">
           Lead archivado - No hay acciones disponibles
         </div>
       )}

@@ -56,9 +56,9 @@ export function ImageField({ label, hint, urlValue, onUrlChange, pendingDataUrl,
           <img
             src={vistaPrevia}
             alt=""
-            className="h-16 w-16 shrink-0 rounded-field border border-admin-line object-contain bg-admin-raised/50 p-1"
+            className="h-16 w-16 shrink-0 rounded-field border border-admin-line bg-admin-raised object-contain p-1"
           />
-          <AdminButton type="button" variant="ghost" size="sm" icon={<X size={14} />} onClick={quitar}>
+          <AdminButton type="button" variant="ghost" size="sm" icon={<X size={18} aria-hidden="true" />} onClick={quitar}>
             Quitar
           </AdminButton>
         </div>
@@ -67,12 +67,12 @@ export function ImageField({ label, hint, urlValue, onUrlChange, pendingDataUrl,
       <div className="flex flex-wrap items-end gap-2">
         <label
           htmlFor={fileId}
-          className="flex h-11 cursor-pointer items-center gap-2 rounded-field border border-admin-line bg-admin-bg/60 px-3.5 text-sm font-semibold text-admin-ink transition-colors hover:border-primary/30"
+          className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-field border border-admin-line bg-admin-raised px-3.5 text-sm font-semibold text-admin-ink transition-colors hover:border-primary/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40"
         >
-          <Upload size={15} />
+          <Upload size={18} className="shrink-0" aria-hidden="true" />
           Subir archivo
+          <input id={fileId} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} className="sr-only" />
         </label>
-        <input id={fileId} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} className="sr-only" />
 
         <Input
           label="O pegar una URL"
@@ -84,11 +84,11 @@ export function ImageField({ label, hint, urlValue, onUrlChange, pendingDataUrl,
           }}
           error={error}
           placeholder="https://…"
-          containerClassName="min-w-[14rem] flex-1"
+          containerClassName="min-w-0 flex-1 basis-56"
         />
       </div>
 
-      {hint && <p className="text-xs text-admin-muted">{hint}</p>}
+      {hint && <p className="text-xs text-text-muted">{hint}</p>}
     </div>
   );
 }

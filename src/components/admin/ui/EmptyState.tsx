@@ -17,15 +17,15 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-4 rounded-card border border-dashed border-admin-line bg-admin-raised/30 px-6 py-10 text-center ${className}`}
+      className={`flex flex-col items-center justify-center gap-3 rounded-card border border-dashed border-admin-line bg-admin-surface px-6 py-10 text-center ${className}`}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-admin-line bg-white/[0.03] text-text-muted/60">
+      <div className="flex h-11 w-11 items-center justify-center rounded-field border border-admin-line bg-admin-raised text-text-muted">
         {icon}
       </div>
       <div className="space-y-1">
-        <p className="text-sm font-bold text-admin-ink">{title}</p>
+        <p className="text-sm font-semibold text-admin-ink">{title}</p>
         {description && (
-          <p className="mx-auto max-w-sm text-xs font-medium leading-relaxed text-text-muted">
+          <p className="mx-auto max-w-sm text-xs leading-relaxed text-text-muted">
             {description}
           </p>
         )}

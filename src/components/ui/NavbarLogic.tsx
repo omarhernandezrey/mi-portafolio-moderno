@@ -29,8 +29,9 @@ const NavbarLogic = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // No renderizar el navbar principal en el panel de administración
-  if (pathname?.startsWith('/admin')) {
+  // No renderizar el navbar principal en el panel de administración ni en su
+  // laboratorio de desarrollo (`/lab-panel`, que en producción responde 404).
+  if (pathname?.startsWith('/admin') || /(^|\/)lab-panel(\/|$)/.test(pathname ?? '')) {
     return null;
   }
 

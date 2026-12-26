@@ -2,37 +2,45 @@ import React from 'react';
 import Link from 'next/link';
 import {
   Users,
-  TrendingUp,
   DollarSign,
   ChevronRight,
   Ticket,
-  Clock,
   ArrowUpRight,
-  ArrowRight,
   RefreshCw,
   CalendarDays,
   Target,
   BarChart3,
   BadgeCheck,
   Inbox,
-  Activity,
 } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabaseServer';
-import { PageHeader, StatCard, StatusBadge, EmptyState, PriorityBadge } from '@/components/admin/ui';
-import AdminCard from '@/components/admin/ui/AdminCard';
-import { AdminButton, AdminButtonLink } from '@/components/admin/ui/AdminButton';
+import {
+  AdminButton,
+  AdminButtonLink,
+  AdminCard,
+  EmptyState,
+  ErrorState,
+  KpiStrip,
+  PageHeader,
+  Panel,
+  PriorityBadge,
+  StatCard,
+  StatusBadge,
+} from '@/components/admin/ui';
 import { getAdminRole } from '@/lib/admin/auth';
 import { canAccessAdminPath } from '@/lib/admin/permissions';
+import { SerieTemporalChart, type VistaDeSerie } from '@/components/admin/metrics/SerieTemporalChart';
+import { diaCubiertoDesde, serieCubierta, serieDiaria, serieMensual, serieSemanal } from '@/lib/metrics/agrupar';
 
 export const dynamic = 'force-dynamic';
 
 const PIPELINE_STAGES = [
-  { key: 'new', label: 'Nuevos', color: 'bg-accent' },
-  { key: 'contacted', label: 'Contactados', color: 'bg-admin-info' },
-  { key: 'followed_up', label: 'En seguimiento', color: 'bg-primary' },
-  { key: 'paid', label: 'Pagados', color: 'bg-admin-success' },
-  { key: 'cold', label: 'Fríos', color: 'bg-text-muted' },
-  { key: 'lost', label: 'Perdidos', color: 'bg-admin-danger' },
+  { key: 'new', label: 'Nuevos' },
+  { key: 'contacted', label: 'Contactados' },
+  { key: 'followed_up', label: 'En seguimiento' },
+  { key: 'paid', label: 'Pagados' },
+  { key: 'cold', label: 'Fríos' },
+  { key: 'lost', label: 'Perdidos' },
 ] as const;
 
 function formatDate(date: Date): string {
@@ -131,7 +139,10 @@ async function getStats(includeRevenue: boolean) {
   const firstDayOfMonthIso = firstDayOfMonth.toISOString();
   const firstDayOfPrevMonthIso = firstDayOfPrevMonth.toISOString();
 
-  const [{ data: leadsRows }, { data: ticketsRows }] = await Promise.all([
+  const [
+    { data: leadsRows, error: leadsError },
+    { data: ticketsRows, error: ticketsError },
+  ] = await Promise.all([
     supabaseServer
       .from('leads')
       .select('id, name, email, service_requested, status, created_at, paid_at')
@@ -142,6 +153,13 @@ async function getStats(includeRevenue: boolean) {
       .neq('status', 'closed')
       .order('created_at', { ascending: false }),
   ]);
+
+  // Un fallo de lectura no es «cero»: `?? []` lo convertía en 0 leads y
+  // 0 tickets, cifras falsas con aspecto de dato. Sin lectura no hay resumen.
+  if (leadsError || ticketsError) {
+    console.error('Error al leer el resumen de negocio:', leadsError ?? ticketsError);
+    return null;
+  }
 
   const leads = leadsRows ?? [];
   const ticketsAbiertos = ticketsRows ?? [];
@@ -165,11 +183,16 @@ async function getStats(includeRevenue: boolean) {
   let prevInvoiceData: Array<{ total: number | null; currency: string | null }> = [];
 
   if (includeRevenue) {
-    const { data: invoiceRows } = await supabaseServer
+    const { data: invoiceRows, error: invoiceError } = await supabaseServer
       .from('invoices')
       .select('total, currency, created_at')
       .gte('created_at', firstDayOfPrevMonthIso)
       .eq('status', 'paid');
+
+    if (invoiceError) {
+      console.error('Error al leer los ingresos del resumen de negocio:', invoiceError);
+      return null;
+    }
 
     const rows = invoiceRows ?? [];
     invoiceData = rows.filter((r) => r.created_at >= firstDayOfMonthIso);
@@ -202,6 +225,17 @@ async function getStats(includeRevenue: boolean) {
     const count = leads.filter((l) => l.created_at >= startIso && l.created_at < endIso).length;
     return { key: range.key, label: range.label, count };
   });
+
+  // La misma lectura de leads, agrupada por día, semana y mes. Una ventana que
+  // la lectura no cubre entera (tope de filas) no se ofrece: saldría a medias.
+  const leadsFechados = leads.map((l) => ({ fecha: l.created_at }));
+  const cubiertoDesde = diaCubiertoDesde(leadsFechados);
+  const todasLasVistas: VistaDeSerie[] = [
+    { clave: 'dia', etiqueta: 'Día', granularidad: 'dia', data: serieDiaria(leadsFechados, 30) },
+    { clave: 'semana', etiqueta: 'Semana', granularidad: 'semana', data: serieSemanal(leadsFechados, 12) },
+    { clave: 'mes', etiqueta: 'Mes', granularidad: 'mes', data: serieMensual(leadsFechados, 12) },
+  ];
+  const vistasDeLeads = todasLasVistas.filter((vista) => serieCubierta(vista.data, cubiertoDesde));
 
   const revenueByCurrency = addTotals(invoiceData);
   const prevRevenueByCurrency = addTotals(prevInvoiceData);
@@ -241,7 +275,7 @@ async function getStats(includeRevenue: boolean) {
     recentTickets: recentTickets || [],
     statusCounts,
     activityDays,
-    activityTotal: activityDays.reduce((sum, day) => sum + day.count, 0),
+    vistasDeLeads,
     revenueByCurrency,
     revenueLabel: formatTotals(revenueByCurrency),
     revenueIsMixed,
@@ -271,7 +305,48 @@ export default async function NegocioDashboardPage() {
     timeZone: 'America/Bogota',
   });
 
-  const maxActivity = Math.max(...stats.activityDays.map((day) => day.count), 1);
+  const cabecera = (
+    <PageHeader
+      title="Resumen de negocio"
+      description={
+        <span className="inline-flex items-center gap-2">
+          <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
+          {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
+        </span>
+      }
+      actions={
+        <>
+          <form action="/admin/negocio" method="GET">
+            <AdminButton type="submit" icon={<RefreshCw size={18} className="shrink-0" />}>
+              Actualizar
+            </AdminButton>
+          </form>
+          {canSeeReports && (
+            <AdminButtonLink
+              href="/admin/reports/time"
+              variant="primary"
+              icon={<BarChart3 size={18} className="shrink-0" />}
+            >
+              Reporte de horas
+            </AdminButtonLink>
+          )}
+        </>
+      }
+    />
+  );
+
+  if (!stats) {
+    return (
+      <div className="space-y-4 lg:space-y-5">
+        {cabecera}
+        <ErrorState
+          title="No se pudo cargar el resumen"
+          description="Falló la lectura de leads, tickets o ingresos, y sin ella no hay cifras que mostrar. Intenta de nuevo en unos segundos."
+        />
+      </div>
+    );
+  }
+
   const pipelineTotal = PIPELINE_STAGES.reduce(
     (sum, stage) => sum + (stats.statusCounts[stage.key] || 0),
     0
@@ -290,58 +365,22 @@ export default async function NegocioDashboardPage() {
         };
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <PageHeader
-        overline="Negocio"
-        title="Resumen"
-        description={
-          <span className="inline-flex items-center gap-2">
-            <CalendarDays size={14} className="text-primary" />
-            {currentDate.charAt(0).toUpperCase() + currentDate.slice(1)}
-          </span>
-        }
-        actions={
-          <>
-            <form action="/admin/negocio" method="GET">
-              <AdminButton
-                type="submit"
-                size="sm"
-                icon={<RefreshCw size={15} />}
-              >
-                Actualizar
-              </AdminButton>
-            </form>
-            {canSeeReports && (
-              <AdminButtonLink
-                href="/admin/reports/time"
-                variant="primary"
-                size="sm"
-                icon={<BarChart3 size={15} />}
-              >
-                Reporte de horas
-              </AdminButtonLink>
-            )}
-          </>
-        }
-      />
+    <div className="space-y-4 lg:space-y-5">
+      {cabecera}
 
-      <section
-        aria-label="Indicadores principales"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
+      <KpiStrip label="Indicadores principales" columns={4}>
         <StatCard
           title="Leads del mes"
           value={stats.monthLeads.toString()}
-          icon={<Users size={20} />}
+          icon={<Users size={16} />}
           trend={leadsTrend}
-          color="primary"
           description="Nuevos contactos registrados este mes"
           sparkline={stats.activityDays.map((day) => day.count)}
         />
         <StatCard
           title="Tickets abiertos"
           value={stats.openTickets.toString()}
-          icon={<Ticket size={20} />}
+          icon={<Ticket size={16} />}
           trend={
             stats.urgentTickets > 0
               ? {
@@ -355,13 +394,12 @@ export default async function NegocioDashboardPage() {
                   label: 'Bandeja al día',
                 }
           }
-          color="info"
           description="Tickets de soporte pendientes de cierre"
         />
         <StatCard
           title="Ventas cerradas"
           value={stats.monthPaid.toString()}
-          icon={<BadgeCheck size={20} />}
+          icon={<BadgeCheck size={16} />}
           trend={
             stats.conversionDelta === null
               ? {
@@ -375,14 +413,13 @@ export default async function NegocioDashboardPage() {
                   label: `Conversión: ${stats.conversionRate.toFixed(0)}% vs mes anterior`,
                 }
           }
-          color="success"
           description="Leads convertidos en clientes este mes"
         />
         {canSeeRevenue ? (
           <StatCard
             title="Ingresos del mes"
             value={stats.revenueLabel}
-            icon={<DollarSign size={20} />}
+            icon={<DollarSign size={16} />}
             trend={
               stats.revenueIsMixed
                 ? {
@@ -403,368 +440,167 @@ export default async function NegocioDashboardPage() {
                       label: 'vs mes anterior',
                     }
             }
-            color="accent"
             description="Facturación cobrada durante el mes"
           />
         ) : (
           <StatCard
             title="Conversión"
             value={`${stats.conversionRate.toFixed(0)}%`}
-            icon={<Target size={20} />}
+            icon={<Target size={16} />}
             trend={{
               value: 'Leads → ventas',
               direction: 'neutral',
               label: 'Conversión del mes',
             }}
-            color="accent"
             description="Porcentaje de leads que terminaron en venta"
           />
         )}
-      </section>
+      </KpiStrip>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <div className="space-y-5 xl:col-span-8">
-          <section className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
-            <div className="flex flex-col gap-3 border-b border-admin-line p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="flex items-center gap-2 text-base font-bold text-admin-ink">
-                  Actividad de leads
-                  <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono-label text-4xs text-primary">
-                    Últimos 7 días
-                  </span>
-                </h2>
-                <p className="mt-1 text-xs font-medium text-text-muted">
-                  Contactos recibidos por día
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-black text-admin-ink">
-                  {stats.activityTotal}
-                </p>
-                <p className="font-mono-label text-4xs text-text-muted/60">
-                  Total semanal
-                </p>
-              </div>
-            </div>
+      <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-12 xl:items-start">
+        <div className="min-w-0 space-y-4 lg:space-y-5 xl:col-span-8">
+          {/* Sin ninguna ventana cubierta por la lectura no se dibuja: un «sin leads» sería falso. */}
+          {stats.vistasDeLeads.length > 0 && (
+            <AdminCard padding="normal">
+              <SerieTemporalChart
+                nivel={2}
+                titulo="Leads recibidos"
+                subtitulo="Contactos nuevos por fecha de llegada, hora de Bogotá."
+                vistas={stats.vistasDeLeads}
+                unidad={['lead', 'leads']}
+                forma="area"
+                mensajeVacio="Sin leads en este periodo. Los nuevos contactos aparecerán aquí."
+              />
+            </AdminCard>
+          )}
 
-            <div className="p-5 sm:p-6">
-              {stats.activityTotal === 0 ? (
-                <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-admin-line bg-admin-raised/20 text-center">
-                  <Activity size={22} className="text-text-muted/50" />
-                  <p className="text-xs font-bold text-admin-ink">
-                    Sin actividad esta semana
-                  </p>
-                  <p className="text-2xs font-medium text-text-muted">
-                    Los nuevos leads aparecerán aquí.
-                  </p>
-                </div>
-              ) : (
-                <div className="flex h-40 items-end gap-2 sm:gap-3">
-                  {stats.activityDays.map((day) => {
-                    const height = Math.max(
-                      10,
-                      (day.count / maxActivity) * 100
-                    );
-                    return (
-                      <div
-                        key={day.key}
-                        className="group flex h-full flex-1 flex-col justify-end gap-2"
-                      >
-                        <div className="relative flex h-32 items-end">
-                          <div
-                            className="relative w-full rounded-t-md bg-gradient-to-t from-primary/15 to-primary/70 transition-all duration-300 group-hover:to-primary"
-                            style={{ height: `${height}%` }}
-                            title={`${day.count} leads`}
-                          >
-                            <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-md border border-admin-line bg-admin-raised px-1.5 py-0.5 text-4xs font-bold text-admin-ink opacity-0 transition-opacity group-hover:opacity-100">
-                              {day.count}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-center font-mono-label text-4xs text-text-muted/70">
-                          {day.label}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-admin-line bg-card-bg shadow-e3">
-            <div className="flex flex-col gap-3 border-b border-admin-line p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-base font-bold text-admin-ink">
-                  Leads recientes
-                </h2>
-                <p className="mt-1 text-xs font-medium text-text-muted">
-                  Últimos contactos que interactuaron con el sistema
-                </p>
-              </div>
-              <AdminButtonLink
-                href="/admin/leads"
-                size="sm"
-                icon={<ArrowUpRight size={14} />}
-              >
+          <Panel
+            title="Leads recientes"
+            description="Últimos contactos que interactuaron con el sistema"
+            padding="none"
+            actions={
+              <AdminButtonLink href="/admin/leads" icon={<ArrowUpRight size={18} className="shrink-0" />}>
                 Ver todos
               </AdminButtonLink>
-            </div>
-
-            <div className="divide-y divide-admin-line md:hidden">
-              {stats.recentLeads.length > 0 ? (
-                stats.recentLeads.map((lead) => (
-                  <Link
-                    key={lead.id}
-                    href={`/admin/leads/${lead.id}`}
-                    className="flex items-start gap-3 p-4 transition-colors hover:bg-white/[0.03]"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04] text-xs font-black text-admin-ink">
-                      {lead.name?.[0]?.toUpperCase() || '?'}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="truncate text-sm font-bold text-admin-ink">
+            }
+          >
+            {stats.recentLeads.length > 0 ? (
+              <ul className="divide-y divide-admin-line">
+                {stats.recentLeads.map((lead) => (
+                  <li key={lead.id}>
+                    <Link
+                      href={`/admin/leads/${lead.id}`}
+                      aria-label={`Ver lead ${lead.name || 'anónimo'}`}
+                      className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-admin-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_auto] md:px-5"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-admin-ink">
                           {lead.name || 'Anónimo'}
-                        </p>
-                        <StatusBadge status={lead.status || 'new'} size="sm" />
-                      </div>
-                      <p className="mt-0.5 truncate text-2xs text-text-muted">
-                        {lead.email || 'Sin correo'}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <p className="truncate text-xs font-medium text-text-muted">
-                          {lead.service_requested || 'Consulta general'}
-                        </p>
-                        <span className="shrink-0 font-mono-label text-4xs text-text-muted/60">
-                          {formatDate(new Date(lead.created_at))}
                         </span>
-                      </div>
-                    </div>
-                  </Link>
-                ))
-              ) : (
-                <div className="p-4">
-                  <EmptyState
-                    icon={<Users size={24} />}
-                    title="Sin leads recientes"
-                    description="Los nuevos contactos aparecerán aquí."
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] text-left">
-                <thead>
-                  <tr className="border-b border-admin-line bg-white/[0.02]">
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                      Cliente
-                    </th>
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                      Interés
-                    </th>
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                      Estado
-                    </th>
-                    <th className="px-5 py-3 font-mono-label text-4xs text-text-muted/60">
-                      Fecha
-                    </th>
-                    <th className="px-5 py-3 text-right font-mono-label text-4xs text-text-muted/60">
-                      Acción
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-admin-line">
-                  {stats.recentLeads.length > 0 ? (
-                    stats.recentLeads.map((lead) => (
-                      <tr
-                        key={lead.id}
-                        className="group transition-colors hover:bg-white/[0.03]"
-                      >
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-admin-line bg-white/[0.04] text-2xs font-black text-admin-ink">
-                              {lead.name?.[0]?.toUpperCase() || '?'}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-admin-ink transition-colors group-hover:text-primary">
-                                {lead.name || 'Anónimo'}
-                              </p>
-                              <p className="truncate text-3xs text-text-muted/70">
-                                {lead.email || 'Sin correo'}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="max-w-[220px] px-5 py-4">
-                          <p className="truncate text-xs font-medium text-text-muted">
-                            {lead.service_requested || 'Consulta general'}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">
-                          <StatusBadge status={lead.status || 'new'} size="sm" />
-                        </td>
-                        <td className="whitespace-nowrap px-5 py-4 font-mono-label text-4xs text-text-muted/60">
-                          {formatDate(new Date(lead.created_at))}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <Link
-                            href={`/admin/leads/${lead.id}`}
-                            aria-label={`Ver lead ${lead.name || 'anónimo'}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-admin-line bg-white/[0.03] text-text-muted transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
-                          >
-                            <ArrowUpRight size={14} />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-10">
-                        <EmptyState
-                          icon={<Inbox size={24} />}
-                          title="Sin leads recientes"
-                          description="Los nuevos contactos aparecerán aquí."
-                          className="border-0 bg-transparent"
-                        />
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <Link
-              href="/admin/leads"
-              className="flex items-center justify-center gap-2 border-t border-admin-line p-4 font-mono-label text-4xs text-text-muted transition-colors hover:text-primary"
-            >
-              Ver todos los leads
-              <ChevronRight size={13} />
-            </Link>
-          </section>
+                        <span className="block truncate text-xs text-text-muted">
+                          {lead.email || 'Sin correo'}
+                        </span>
+                      </span>
+                      <span className="justify-self-end md:order-3">
+                        <StatusBadge status={lead.status || 'new'} size="sm" />
+                      </span>
+                      <span className="min-w-0 truncate text-xs text-text-muted md:order-2">
+                        {lead.service_requested || 'Consulta general'}
+                      </span>
+                      <span className="admin-num justify-self-end text-xs text-text-muted md:order-4">
+                        {formatDate(new Date(lead.created_at))}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="p-4 md:p-5">
+                <EmptyState
+                  icon={<Inbox size={24} />}
+                  title="Sin leads recientes"
+                  description="Los nuevos contactos aparecerán aquí."
+                />
+              </div>
+            )}
+          </Panel>
         </div>
 
-        <aside className="space-y-5 xl:col-span-4">
-          <AdminCard padding="normal">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-admin-ink">Pipeline</h2>
-                <p className="mt-1 text-xs font-medium text-text-muted">
-                  Distribución actual de leads
-                </p>
-              </div>
-              <span className="rounded-full border border-admin-line bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-admin-ink">
-                {pipelineTotal}
-              </span>
-            </div>
-
-            <div className="mt-5 space-y-4">
+        <aside className="min-w-0 space-y-4 lg:space-y-5 xl:col-span-4">
+          <Panel
+            title="Pipeline"
+            description={`Distribución actual de leads · ${pipelineTotal} en total`}
+            actions={
+              <AdminButtonLink href="/admin/leads" icon={<ChevronRight size={18} className="shrink-0" />}>
+                Responder leads
+              </AdminButtonLink>
+            }
+          >
+            <ul className="space-y-4">
               {PIPELINE_STAGES.map((stage) => {
                 const count = stats.statusCounts[stage.key] || 0;
                 const percent =
                   pipelineTotal > 0 ? (count / pipelineTotal) * 100 : 0;
 
                 return (
-                  <div key={stage.key}>
+                  <li key={stage.key}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-xs font-semibold text-text-muted">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${stage.color}`}
-                        />
-                        {stage.label}
-                      </span>
-                      <span className="text-xs font-bold text-admin-ink">
-                        {count}
-                      </span>
+                      <span className="text-xs font-semibold text-text-muted">{stage.label}</span>
+                      <span className="admin-num text-xs font-semibold text-admin-ink">{count}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-chip bg-admin-raised">
                       <div
-                        className={`h-full rounded-full ${stage.color} transition-all duration-500`}
+                        className="h-full rounded-chip bg-chart-1"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
+          </Panel>
 
-            <Link
-              href="/admin/leads"
-              className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2.5 text-xs font-bold text-text-muted transition-colors hover:border-primary/25 hover:text-primary"
-            >
-              Responder leads
-              <ArrowRight size={14} />
-            </Link>
-          </AdminCard>
-
-          <AdminCard padding="normal">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-admin-ink">
-                  Tickets activos
-                </h2>
-                <p className="mt-1 text-xs font-medium text-text-muted">
-                  Prioriza lo que requiere atención
-                </p>
-              </div>
-              <span className="rounded-full border border-admin-danger/20 bg-admin-danger/10 px-2.5 py-1 text-xs font-bold text-admin-danger">
-                {stats.openTickets}
-              </span>
-            </div>
-
-            <div className="mt-4 space-y-2.5">
-              {stats.recentTickets.length > 0 ? (
-                stats.recentTickets.map((ticket) => {
-                  return (
+          <Panel
+            title="Tickets activos"
+            description={`${stats.openTickets} abiertos · prioriza lo que requiere atención`}
+            padding="none"
+            actions={
+              <AdminButtonLink href="/admin/tickets" icon={<ChevronRight size={18} className="shrink-0" />}>
+                Resolver tickets
+              </AdminButtonLink>
+            }
+          >
+            {stats.recentTickets.length > 0 ? (
+              <ul className="divide-y divide-admin-line">
+                {stats.recentTickets.map((ticket) => (
+                  <li key={ticket.id}>
                     <Link
-                      key={ticket.id}
                       href={`/admin/tickets/${ticket.id}`}
-                      className="group block rounded-xl border border-admin-line bg-admin-raised/50 p-3.5 transition-colors hover:border-primary/25 hover:bg-admin-raised"
+                      className="block min-h-11 px-4 py-3 transition-colors hover:bg-admin-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 md:px-5"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="min-w-0 truncate text-xs font-bold text-admin-ink transition-colors group-hover:text-primary">
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 truncate text-sm font-semibold text-admin-ink">
                           {ticket.title}
-                        </p>
+                        </span>
                         <PriorityBadge priority={ticket.priority} compact />
-                      </div>
-                      <div className="mt-2 flex items-center justify-between gap-2">
+                      </span>
+                      <span className="mt-2 flex items-center justify-between gap-2">
                         <StatusBadge status={ticket.status} size="sm" />
-                        <span className="flex items-center gap-1 font-mono-label text-4xs text-text-muted/60">
-                          <Clock size={9} />
+                        <span className="admin-num text-xs text-text-muted">
                           {getTimeAgo(new Date(ticket.created_at))}
                         </span>
-                      </div>
+                      </span>
                     </Link>
-                  );
-                })
-              ) : (
-                <div className="rounded-xl border border-dashed border-admin-line bg-admin-raised/30 p-5 text-center">
-                  <p className="text-xs font-medium text-text-muted">
-                    No hay tickets pendientes.
-                  </p>
-                </div>
-              )}
-            </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 py-5 text-sm text-text-muted md:px-5">No hay tickets pendientes.</p>
+            )}
+          </Panel>
 
-            <Link
-              href="/admin/tickets"
-              className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-admin-line bg-white/[0.03] px-3 py-2.5 text-xs font-bold text-text-muted transition-colors hover:border-primary/25 hover:text-primary"
-            >
-              Resolver tickets
-              <ArrowRight size={14} />
-            </Link>
-          </AdminCard>
-
-          <AdminCard padding="normal">
-            <div className="flex items-center gap-2">
-              <TrendingUp size={16} className="text-primary" />
-              <h2 className="text-base font-bold text-admin-ink">
-                Resumen del mes
-              </h2>
-            </div>
-
-            <dl className="mt-4 space-y-3">
+          <Panel title="Resumen del mes">
+            <dl className="space-y-3">
               <MetricItem label="Leads" value={stats.monthLeads.toString()} />
               <MetricItem
                 label="Conversión"
@@ -788,18 +624,16 @@ export default async function NegocioDashboardPage() {
               )}
             </dl>
 
-            <div className="mt-4 rounded-xl border border-primary/15 bg-primary/5 p-3">
-              <p className="text-2xs font-medium leading-relaxed text-text-muted">
-                {stats.openTickets > 0
-                  ? `Tienes ${stats.openTickets} ticket${stats.openTickets === 1 ? '' : 's'} abierto${stats.openTickets === 1 ? '' : 's'}. ${
-                      stats.urgentTickets > 0
-                        ? `${stats.urgentTickets} con prioridad alta o urgente.`
-                        : 'Ninguno es urgente.'
-                    }`
-                  : 'La bandeja de soporte está al día.'}
-              </p>
-            </div>
-          </AdminCard>
+            <p className="mt-4 border-t border-admin-line pt-3 text-xs leading-relaxed text-text-muted">
+              {stats.openTickets > 0
+                ? `Tienes ${stats.openTickets} ticket${stats.openTickets === 1 ? '' : 's'} abierto${stats.openTickets === 1 ? '' : 's'}. ${
+                    stats.urgentTickets > 0
+                      ? `${stats.urgentTickets} con prioridad alta o urgente.`
+                      : 'Ninguno es urgente.'
+                  }`
+                : 'La bandeja de soporte está al día.'}
+            </p>
+          </Panel>
         </aside>
       </div>
     </div>
@@ -809,8 +643,8 @@ export default async function NegocioDashboardPage() {
 function MetricItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-admin-line pb-3 last:border-0 last:pb-0">
-      <dt className="font-mono-label text-4xs text-text-muted/70">{label}</dt>
-      <dd className="text-sm font-black text-admin-ink">{value}</dd>
+      <dt className="text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">{label}</dt>
+      <dd className="admin-num min-w-0 break-words text-right text-sm font-semibold text-admin-ink">{value}</dd>
     </div>
   );
 }

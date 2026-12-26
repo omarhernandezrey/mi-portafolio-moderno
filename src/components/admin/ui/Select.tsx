@@ -16,6 +16,8 @@ export interface SelectProps
   label?: React.ReactNode;
   hint?: React.ReactNode;
   error?: string;
+  /** Oculta la etiqueta a la vista; el nombre accesible se conserva. Para barras de filtros. */
+  hideLabel?: boolean;
   options: readonly SelectOption[];
   /** Opción vacía inicial. Sin ella, el primer valor queda elegido de facto. */
   placeholder?: string;
@@ -40,6 +42,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       required,
       className,
       containerClassName,
+      hideLabel,
       id,
       ...props
     },
@@ -53,6 +56,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         hint={hint}
         error={error}
         required={required}
+        hideLabel={hideLabel}
         ids={ids}
         className={containerClassName}
       >

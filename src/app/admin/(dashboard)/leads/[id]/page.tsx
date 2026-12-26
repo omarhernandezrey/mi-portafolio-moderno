@@ -1,27 +1,19 @@
+import React from 'react';
+import { FileText, MessageSquare } from 'lucide-react';
+import { notFound } from 'next/navigation';
 import IndustrySelector from '@/components/admin/IndustrySelector';
 import LeadActions from '@/components/admin/LeadActions';
 import OnboardingLinkButton from '@/components/admin/OnboardingLinkButton';
-import React from 'react';
-import { supabaseServer } from '@/lib/supabaseServer';
-import { 
-  ArrowLeft, 
-  Mail, 
-  Phone, 
-  Building2, 
-  Clock, 
-  MessageSquare,
-  FileText,
-  User,
-  BadgeDollarSign,
-  Shield,
-  Zap,
-  Target
-} from 'lucide-react';
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { StatusBadge, EmptyState } from '@/components/admin/ui';
-import InfoItem from '@/components/admin/ui/InfoItem';
+import {
+  AdminButtonLink,
+  DetailList,
+  EmptyState,
+  PageHeader,
+  Panel,
+  StatusBadge,
+} from '@/components/admin/ui';
 import ChatBubble from '@/components/admin/ui/ChatBubble';
+import { supabaseServer } from '@/lib/supabaseServer';
 import { getAdminRole } from '@/lib/admin/auth';
 import { hasMinRole } from '@/lib/admin/roles';
 
@@ -56,6 +48,20 @@ interface ChatMessage {
   created_at: string;
 }
 
+const enlaceClases =
+  'inline-flex min-h-11 max-w-full items-center break-all text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+
+function fechaHora(value: string) {
+  return new Date(value).toLocaleString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Bogota',
+  });
+}
+
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const data = await getLeadDetail(id);
@@ -67,154 +73,105 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   const canWrite = hasMinRole(role ?? 'viewer', 'assistant');
 
   return (
-    <div className="space-y-10">
-      {/* Header / Breadcrumbs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-card-bg/40 p-6 rounded-2xl border border-admin-line backdrop-blur-xl">
-        <div className="flex items-center gap-6">
-          <Link 
-            href="/admin/leads" 
-            className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-admin-line flex items-center justify-center text-text-muted hover:text-primary hover:border-primary/30 transition-all group"
-          >
-            <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2 text-primary font-black text-3xs uppercase tracking-[0.3em] mb-1">
-              CRM Intelligence
-            </div>
-            <h1 className="font-display text-2xl font-medium text-admin-ink tracking-tight flex items-center gap-3">
-              {lead.name || 'Entidad no identificada'}
-              <StatusBadge status={lead.status} />
-            </h1>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <Link 
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader
+        back={{ href: '/admin/leads', label: 'Leads' }}
+        title={lead.name || 'Lead sin identificar'}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <StatusBadge status={lead.status} size="sm" />
+            <span>
+              Recibido el <span className="admin-num">{fechaHora(lead.created_at)}</span>
+            </span>
+          </span>
+        }
+        actions={
+          <AdminButtonLink
             href={`/proposal/${lead.id}`}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-background text-3xs font-black uppercase tracking-widest hover:scale-105 transition-all shadow-lg shadow-primary/20"
+            variant="primary"
+            icon={<FileText size={18} aria-hidden="true" className="shrink-0" />}
           >
-            <FileText size={16} />
-            Generar Propuesta
-          </Link>
-        </div>
-      </div>
+            Generar propuesta
+          </AdminButtonLink>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Data Intelligence */}
-        <div className="lg:col-span-4 space-y-8">
-          {/* Identity Card */}
-          <section className="bg-card-bg rounded-2xl border border-admin-line p-5 shadow-2xl sm:p-7 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
-              <User size={120} className="-rotate-12" />
-            </div>
-            
-            <h3 className="text-3xs font-black uppercase tracking-[0.3em] text-primary mb-8 flex items-center gap-2">
-              <Target size={14} />
-              Perfil del Cliente
-            </h3>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5">
+        <div className="min-w-0 space-y-4 lg:space-y-5">
+          <Panel title="Transcripción" description="Conversación con el bot que originó este lead.">
+            {messages.length > 0 ? (
+              <ol className="max-h-[70vh] space-y-5 overflow-y-auto">
+                {messages.map((msg) => (
+                  <li key={msg.id}>
+                    <ChatBubble
+                      role={msg.role}
+                      senderName={msg.role === 'user' ? (lead.name || 'Visitante') : 'Bot'}
+                      content={msg.content}
+                      timestamp={new Date(msg.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' })}
+                    />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <EmptyState
+                icon={<MessageSquare size={20} aria-hidden="true" />}
+                title="Sin mensajes"
+                description="Este lead no tiene una conversación vinculada."
+              />
+            )}
+          </Panel>
 
-            <div className="space-y-6 relative z-10">
-              <InfoItem icon={<Mail size={18} />} label="Canal de Contacto" value={lead.email} isLink href={`mailto:${lead.email}`} />
-              <InfoItem icon={<Phone size={18} />} label="Línea Directa" value={lead.phone || 'Pendiente'} isLink={!!lead.phone} href={`tel:${lead.phone}`} />
-              <InfoItem icon={<Building2 size={18} />} label="Organización" value={lead.company || 'Privada / N/A'} />
-              <div className="grid grid-cols-2 gap-4">
-                <InfoItem icon={<BadgeDollarSign size={18} />} label="Inversión" value={lead.budget || 'Bajo consulta'} />
-                <InfoItem icon={<Clock size={18} />} label="Plazo" value={lead.timeline || 'Flexible'} />
-              </div>
-            </div>
-
-            <div className="mt-10 pt-8 border-t border-admin-line">
-              <div className="p-6 rounded-2xl bg-admin-bg/50 border border-admin-line group-hover:border-primary/10 transition-colors">
-                <h4 className="text-4xs font-black uppercase tracking-widest text-text-muted mb-3 opacity-40">Servicio Prioritario</h4>
-                <p className="text-sm font-bold text-admin-ink">{lead.service_requested || 'Consultoría General de Software'}</p>
-              </div>
-            </div>
-          </section>
-
-          {/* AI Insights & Actions */}
-          <section className="bg-admin-bg rounded-2xl border border-admin-line p-5 shadow-xl sm:p-7">
-            <h3 className="text-3xs font-black uppercase tracking-[0.3em] text-primary mb-8 flex items-center gap-2">
-              <Zap size={14} />
-              AI Insights & Operaciones
-            </h3>
-
-            <div className="space-y-8">
-              <div className="space-y-3">
-                <h4 className="text-3xs font-black uppercase tracking-widest text-text-muted/60 ml-2">Asignar Industria</h4>
-                <IndustrySelector leadId={lead.id} currentIndustry={(lead as { industry?: string }).industry} canEdit={canWrite} />
-              </div>
-
-              <div className="space-y-4">
-                <h4 className="text-3xs font-black uppercase tracking-widest text-text-muted/60 ml-2">Control de Pipeline</h4>
-                <LeadActions leadId={lead.id} currentStatus={lead.status} canEdit={canWrite} />
-              </div>
-
-              {canWrite && <OnboardingLinkButton leadId={lead.id} />}
-
-              {lead.notes && (
-                <div className="p-6 rounded-2xl bg-primary/5 border border-primary/10">
-                  <h4 className="text-3xs font-black uppercase tracking-widest text-primary mb-3">Resumen de la IA</h4>
-                  <p className="text-xs text-text-muted leading-relaxed font-medium opacity-80">
-                    &ldquo;{lead.notes}&rdquo;
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
+          {lead.notes && (
+            <Panel title="Notas">
+              <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-admin-ink">
+                {lead.notes}
+              </p>
+            </Panel>
+          )}
         </div>
 
-        {/* Right Column: Interaction Intelligence */}
-        <div className="lg:col-span-8">
-          <div className="bg-card-bg rounded-2xl border border-admin-line h-full min-h-[520px] lg:min-h-[720px] flex flex-col shadow-2xl overflow-hidden backdrop-blur-sm relative">
-            {/* Terminal Header */}
-            <div className="p-4 sm:p-6 border-b border-admin-line flex items-center justify-between bg-admin-bg/30 backdrop-blur-md sticky top-0 z-20">
-              <div className="flex items-center gap-4">
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-admin-danger/20" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-500/20" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-admin-success/20" />
-                </div>
-                <div className="h-4 w-px bg-white/[0.07] mx-2" />
-                <h3 className="font-bold flex items-center gap-2 text-sm tracking-tight">
-                  <MessageSquare size={18} className="text-primary" />
-                  Transcripción de Seguridad
-                </h3>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-4xs font-black uppercase tracking-widest text-text-muted/40">Encrypted Session</span>
-                <Shield size={12} className="text-primary opacity-40" />
-              </div>
-            </div>
+        <div className="min-w-0 space-y-4 lg:space-y-5">
+          <Panel title="Ficha" padding="none">
+            <DetailList
+              items={[
+                {
+                  label: 'Correo',
+                  value: lead.email ? (
+                    <a href={`mailto:${lead.email}`} className={enlaceClases}>
+                      {lead.email}
+                    </a>
+                  ) : null,
+                },
+                {
+                  label: 'Teléfono',
+                  value: lead.phone ? (
+                    <a href={`tel:${String(lead.phone).replace(/[^\d+]/g, '')}`} className={`${enlaceClases} admin-num`}>
+                      {lead.phone}
+                    </a>
+                  ) : null,
+                },
+                { label: 'Organización', value: lead.company },
+                { label: 'Servicio', value: lead.service_requested },
+                { label: 'Presupuesto', value: lead.budget ? <span className="admin-num">{lead.budget}</span> : null },
+                { label: 'Plazo', value: lead.timeline },
+                { label: 'ID', value: <span className="admin-num break-all text-xs">{lead.id}</span> },
+              ]}
+            />
+          </Panel>
 
-            {/* Chat Body */}
-            <div className="flex-1 space-y-8 p-4 sm:p-6 overflow-y-auto scrollbar-hide">
-              {messages.length > 0 ? messages.map((msg) => (
-                <ChatBubble
-                  key={msg.id}
-                  role={msg.role}
-                  senderName={msg.role === 'user' ? (lead.name || 'Visitante') : 'Bot Omar v3.1'}
-                  content={msg.content}
-                  timestamp={new Date(msg.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' })}
-                />
-              )) : (
-                <div className="h-full flex flex-col items-center justify-center text-text-muted/10 py-24">
-                  <EmptyState 
-                    icon={<MessageSquare size={80} strokeWidth={0.5} />}
-                    title="No Logs Found"
-                    className="opacity-20"
-                  />
-                </div>
-              )}
-            </div>
+          <Panel title="Industria">
+            <IndustrySelector leadId={lead.id} currentIndustry={(lead as { industry?: string }).industry} canEdit={canWrite} />
+          </Panel>
 
-            {/* Terminal Footer */}
-            <div className="p-6 border-t border-admin-line bg-admin-bg/20 backdrop-blur-md">
-              <div className="flex items-center justify-between text-3xs font-black uppercase tracking-[0.2em] text-text-muted/40">
-                <span>Capture Timestamp: {new Date(lead.created_at).toLocaleString()}</span>
-                <span>UUID: {lead.id.slice(0, 8)}...</span>
-              </div>
-            </div>
-          </div>
+          <Panel title="Estado del lead">
+            <LeadActions leadId={lead.id} currentStatus={lead.status} canEdit={canWrite} />
+          </Panel>
+
+          {canWrite && (
+            <Panel title="Onboarding del cliente">
+              <OnboardingLinkButton leadId={lead.id} />
+            </Panel>
+          )}
         </div>
       </div>
     </div>

@@ -1,16 +1,22 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  Loader2, 
-  Ticket, 
-  Send
-} from 'lucide-react';
-import Link from 'next/link';
+import { Loader2, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAdminToast } from '@/hooks/useAdminToast';
 import { adminFetch } from '@/lib/admin/client-fetch';
+import {
+  AdminButton,
+  AdminButtonLink,
+  AdminCard,
+  FormActions,
+  FormSection,
+  Input,
+  PageHeader,
+  Segmented,
+  Select,
+  Textarea,
+} from '@/components/admin/ui';
 
 export default function NewTicketPage() {
   const router = useRouter();
@@ -70,92 +76,82 @@ export default function NewTicketPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <Link 
-        href="/admin/tickets" 
-        className="inline-flex items-center gap-2 text-xs sm:text-sm text-text-muted hover:text-primary mb-4 sm:mb-8 transition-colors"
-      >
-        <ArrowLeft size={18} /> Volver a Tickets
-      </Link>
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader
+        back={{ href: '/admin/tickets', label: 'Tickets' }}
+        title="Nuevo ticket"
+        description="Registra un nuevo requerimiento de soporte."
+      />
 
-      <div className="rounded-2xl border border-admin-line bg-card-bg p-4 shadow-e3 sm:p-6 lg:p-8">
-        <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div className="p-2 sm:p-3 bg-primary/10 rounded-xl sm:rounded-2xl text-primary">
-            <Ticket size={28} />
-          </div>
-          <div>
-            <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-medium text-admin-ink">Nuevo Ticket</h1>
-            <p className="text-xs sm:text-sm text-text-muted">Registra un nuevo requerimiento de soporte.</p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-          <div>
-            <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Cliente / Lead (Opcional)</label>
-            <select 
-              className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm"
+      <AdminCard padding="large">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <FormSection title="Cliente" description="A quién pertenece el requerimiento." columns={1}>
+            <Select
+              label="Cliente / Lead (Opcional)"
               value={formData.lead_id}
-              onChange={(e) => setFormData({...formData, lead_id: e.target.value})}
-            >
-              <option value="">Selecciona un cliente...</option>
-              {leads.map(lead => (
-                <option key={lead.id} value={lead.id}>{lead.name} {lead.company ? `(${lead.company})` : ''}</option>
-              ))}
-            </select>
-          </div>
+              onChange={(e) => setFormData({ ...formData, lead_id: e.target.value })}
+              options={[
+                { value: '', label: 'Selecciona un cliente...' },
+                ...leads.map((lead) => ({
+                  value: lead.id,
+                  label: `${lead.name}${lead.company ? ` (${lead.company})` : ''}`,
+                })),
+              ]}
+            />
+          </FormSection>
 
-          <div>
-            <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Asunto / Título *</label>
-            <input 
+          <FormSection title="Requerimiento" description="Qué ocurre y qué tan urgente es." columns={1}>
+            <Input
+              label="Asunto / Título"
               type="text"
               required
-              className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 text-admin-ink text-sm placeholder:text-text-muted/50"
               placeholder="Ej: Error en pasarela de pagos"
               value={formData.title}
-              onChange={(e) => setFormData({...formData, title: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             />
-          </div>
-
-          <div>
-            <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Prioridad</label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {['low', 'medium', 'high', 'urgent'].map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setFormData({...formData, priority: p})}
-                  className={`py-2 sm:py-3 rounded-lg sm:rounded-xl text-3xs sm:text-xs font-bold uppercase transition-all border ${
-                    formData.priority === p 
-                      ? 'bg-primary text-background border-primary' 
-                      : 'bg-transparent text-text-muted border-admin-line hover:border-primary/50'
-                  }`}
-                >
-                  {p === 'low' ? 'Baja' : p === 'medium' ? 'Media' : p === 'high' ? 'Alta' : 'Urgente'}
-                </button>
-              ))}
+            <div className="space-y-1.5">
+              <span className="block text-label font-medium text-admin-ink">Prioridad</span>
+              <Segmented
+                ariaLabel="Prioridad"
+                value={formData.priority}
+                onChange={(priority) => setFormData({ ...formData, priority })}
+                options={[
+                  { value: 'low', label: 'Baja' },
+                  { value: 'medium', label: 'Media' },
+                  { value: 'high', label: 'Alta' },
+                  { value: 'urgent', label: 'Urgente' },
+                ]}
+              />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs sm:text-sm font-bold mb-2 text-admin-ink">Descripción del problema *</label>
-            <textarea 
+            <Textarea
+              label="Descripción del problema"
               required
-              className="w-full bg-admin-bg border border-admin-line rounded-xl sm:rounded-2xl p-3 sm:p-4 outline-none focus:ring-2 focus:ring-primary/50 min-h-[120px] sm:min-h-[150px] text-admin-ink text-sm placeholder:text-text-muted/50 resize-none"
+              rows={6}
               placeholder="Describe detalladamente el requerimiento..."
               value={formData.content}
-              onChange={(e) => setFormData({...formData, content: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
             />
-          </div>
+          </FormSection>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3 sm:py-4 bg-primary text-background rounded-xl sm:rounded-2xl font-black flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-primary/20 text-sm"
-          >
-            {submitting ? <Loader2 className="animate-spin" size={20} /> : <>Crear Ticket <Send size={19} /></>}
-          </button>
+          <FormActions>
+            <AdminButtonLink href="/admin/tickets">Cancelar</AdminButtonLink>
+            <AdminButton
+              type="submit"
+              variant="primary"
+              disabled={submitting}
+              icon={
+                submitting ? (
+                  <Loader2 className="shrink-0 animate-spin" size={18} aria-hidden="true" />
+                ) : (
+                  <Send size={18} className="shrink-0" aria-hidden="true" />
+                )
+              }
+            >
+              Crear ticket
+            </AdminButton>
+          </FormActions>
         </form>
-      </div>
+      </AdminCard>
     </div>
   );
 }

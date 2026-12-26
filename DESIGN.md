@@ -9,17 +9,18 @@ colors:
   card: "#1c2731"
   text: "#e5e7eb"
   muted: "#b8bfca"
-  admin-primary: "#2dd4bf"
+  admin-primary: "#f7931a"
+  admin-on-primary: "#160c00"
   admin-accent: "#7dd3fc"
-  admin-bg: "#070c11"
-  admin-surface: "#0b131a"
-  admin-raised: "#101c26"
-  admin-card: "#0f1922"
-  admin-line: "#1e2c38"
-  admin-ink: "#f1f6fa"
-  admin-muted: "#8ea0b5"
+  admin-bg: "#06080b"
+  admin-surface: "#0a0d11"
+  admin-raised: "#151a21"
+  admin-card: "#0e1217"
+  admin-line: "#222a35"
+  admin-ink: "#eef2f6"
+  admin-muted: "#8b97a6"
   admin-success: "#34d399"
-  admin-warning: "#fbbf24"
+  admin-warning: "#facc15"
   admin-danger: "#fb7185"
   admin-info: "#60a5fa"
 typography:
@@ -73,6 +74,12 @@ rounded:
   panel: "1.75rem"
   canvas: "2rem"
   pill: "9999px"
+  # Dentro de `.admin-shell` la misma escala se redefine más corta.
+  admin-chip: "0.25rem"
+  admin-field: "0.375rem"
+  admin-card: "0.5rem"
+  admin-panel: "0.625rem"
+  admin-canvas: "0.75rem"
 spacing:
   "1": "0.5rem"
   "2": "0.75rem"
@@ -87,31 +94,33 @@ components:
   button-primary:
     backgroundColor: "{colors.admin-primary}"
     textColor: "{colors.admin-bg}"
-    rounded: "{rounded.field}"
-    padding: "10px 16px"
+    rounded: "{rounded.admin-field}"
+    padding: "8px 14px"
   button-secondary:
     backgroundColor: "{colors.admin-raised}"
     textColor: "{colors.admin-ink}"
-    rounded: "{rounded.field}"
-    padding: "10px 16px"
+    rounded: "{rounded.admin-field}"
+    padding: "8px 14px"
   button-ghost:
     textColor: "{colors.admin-muted}"
-    rounded: "{rounded.field}"
-    padding: "10px 16px"
+    rounded: "{rounded.admin-field}"
+    padding: "8px 14px"
   card:
     backgroundColor: "{colors.admin-card}"
     textColor: "{colors.admin-ink}"
-    rounded: "{rounded.card}"
-    padding: "20px"
+    rounded: "{rounded.admin-card}"
+    padding: "16px"
   input:
     backgroundColor: "{colors.admin-bg}"
     textColor: "{colors.admin-ink}"
-    rounded: "{rounded.field}"
-    padding: "10px 14px"
+    rounded: "{rounded.admin-field}"
+    padding: "8px 12px"
     height: "44px"
+  # El texto de la insignia lleva el color de su estado (éxito, aviso, peligro,
+  # información); los estados neutros van en `admin-muted` sobre `admin-raised`.
   status-badge:
-    textColor: "{colors.admin-primary}"
-    rounded: "{rounded.pill}"
+    textColor: "{colors.admin-muted}"
+    rounded: "{rounded.admin-chip}"
 ---
 
 # Design System: Portafolio de Omar Hernández Rey
@@ -122,7 +131,7 @@ components:
 
 Un banco de trabajo ordenado: superficie oscura, herramientas precisas a la vista y etiquetas técnicas que dicen exactamente qué es cada cosa. Nada está de adorno. El carácter no viene de efectos, sino de la precisión: un titular serif con peso, una etiqueta monoespaciada con tracking amplio, una línea fina teñida que separa sin gritar.
 
-El sistema es denso sin ser apretado. La información manda y el color se reserva para lo que es acción o estado. El panel de administración es la versión más sobria de este mundo: componentes contenidos, de líneas finas, donde el acento aparece solo cuando algo se puede hacer o algo cambió.
+El sistema es denso sin ser apretado. La información manda y el color se reserva para lo que es acción o estado. El panel de administración tiene mundo propio, «La Terminal de Mercado», descrito en su sección al final de este documento: lo que allí se dice sustituye, dentro de `.admin-shell`, a lo que dicen las secciones generales.
 
 El trabajo debe leerse como hecho a mano por un equipo de diseño. Composición, jerarquía y ritmo se deciden caso por caso; no se aplican recetas de plantilla.
 
@@ -138,7 +147,7 @@ El trabajo debe leerse como hecho a mano por un equipo de diseño. Composición,
 Un solo acento teal sobre azules casi negros, con una paleta de datos fija y aparte para las gráficas.
 
 ### Primary
-- **Teal de Instrumento** (`primary`, y `admin-primary` dentro del panel): acciones principales, estado activo, foco, enlaces y la marca de selección. Es el único color con voz propia en la interfaz.
+- **Teal de Instrumento** (`primary`): acciones principales, estado activo, foco, enlaces y la marca de selección. Es el único color con voz propia en la interfaz. Dentro del panel ese mismo token vale **Naranja de Mercado** (`admin-primary`).
 
 ### Secondary
 - **Teal Profundo** (`accent`) en el sitio público y **Cielo Tenue** (`admin-accent`) en el panel: segundo extremo de los gradientes a 135° y acentos de apoyo. Nunca compite con el primario en la misma pieza.
@@ -174,12 +183,12 @@ Un solo acento teal sobre azules casi negros, con una paleta de datos fija y apa
 
 ### Hierarchy
 - **Display** (Fraunces): titulares del sitio público y títulos de página.
-- **Section** (Fraunces 600, fluido de 1.125 a 1.5rem, interlineado 1.15): títulos de sección y de diálogo en el panel.
-- **Metric** (Manrope 700, fluido de 1.75 a 2.75rem, interlineado 0.95): la cifra protagonista de una tarjeta. Escala con el ancho para no desbordar a 375 px.
+- **Section** (Fraunces 600, fluido de 1.125 a 1.5rem, interlineado 1.15): títulos de sección. En el panel no hay serif: sus títulos van en Manrope.
+- **Metric** (Manrope 700, fluido de 1.75 a 2.75rem, interlineado 0.95): la cifra protagonista de una tarjeta. Escala con el ancho para no desbordar a 375 px. Dentro del panel se pinta en JetBrains Mono 600 (ver «La Terminal de Mercado»).
 - **Metric-sm** (Manrope 700, fluido de 1.25 a 1.75rem): cifras secundarias.
 - **Body** (Manrope, 1rem): texto corrido. En campos de formulario, 16px en móvil y 14px desde `sm`.
 - **Label** (Manrope, 0.8125rem): etiquetas de campo y texto de interfaz.
-- **Kicker** (JetBrains Mono 600, 0.6875rem, tracking 0.2em, mayúsculas): rótulos sobre títulos, encabezados de tabla y nombres de dato.
+- **Kicker** (JetBrains Mono 600, 0.6875rem, tracking 0.2em, mayúsculas): rótulos sobre títulos y nombres de dato en el sitio público. El panel usa en su lugar el rótulo micro de su sección y nunca lo pone sobre un título.
 
 ### Named Rules
 **La Regla de los 16 Píxeles.** Ningún campo editable baja de 16px en móvil. Por debajo, Safari en iOS hace zoom al enfocar y descoloca la pantalla.
@@ -213,41 +222,89 @@ Híbrido de capas tonales y sombra difusa. La profundidad principal es tonal: ca
 
 Esquinas generosas y consistentes, con una escala corta y nombrada: chip (0.625rem), campo (0.75rem), tarjeta (1.25rem), panel (1.75rem) y lienzo (2rem); píldora completa para insignias y contadores. Los bordes son de un píxel, teñidos: el acento al 20 o 30 % en el sitio público y `admin-line` en el panel.
 
-Nota de estado: `AdminCard`, anterior a estos tokens, usa todavía 16, 24 y 32px escritos a mano. Los componentes nuevos usan la escala nombrada; la migración de `AdminCard` está anotada como deuda en el plan maestro.
+Dentro del panel la escala nombrada es la misma pero más corta (de 0.25 a 0.75rem) y la píldora queda para puntos de estado e interruptores. `AdminCard` ya usa la escala nombrada; su prop `radius` se conserva sin efecto.
 
 ## Components
 
-Precisos y sobrios: contenidos, de líneas finas, con el color reservado para acción y estado.
+Precisos y sobrios: contenidos, de líneas finas, con el color reservado para acción y estado. Los valores concretos del panel (radios, superficies, hover) están en «La Terminal de Mercado».
 
 ### Buttons
-- **Shape:** esquina de campo (0.75rem); peso tipográfico fuerte.
-- **Primary:** fondo del primario, texto del color del lienzo, relleno 10px 16px.
-- **Secondary:** superficie apenas levantada con borde `admin-line`; al pasar el cursor el borde se tiñe del primario al 30 %.
+- **Shape:** esquina de campo; peso tipográfico fuerte.
+- **Primary:** fondo del primario, texto del color del lienzo, relleno 8px 14px (12px de lado en la talla pequeña) y alto mínimo de 44px. La talla de solo icono es un cuadrado de 44px.
+- **Secondary:** superficie apenas levantada con borde `admin-line`; al pasar el cursor sube un paso de superficie.
 - **Ghost:** sin fondo ni borde, texto atenuado que se aclara al pasar.
 - **Danger:** tríada de estado en rojo; nunca relleno sólido.
-- **Focus:** anillo de 2px del primario al 40 %.
+- **Focus:** anillo de 2px del primario al 40 %, más el contorno común del panel (ver «Foco» en «La Terminal de Mercado»).
 
 ### Cards / Containers
-- **Corner Style:** tarjeta (1.25rem); panel (1.75rem) para contenedores mayores.
+- **Corner Style:** tarjeta; panel para contenedores mayores.
 - **Background:** `card-bg` opaco.
 - **Shadow Strategy:** e3.
 - **Border:** un píxel, `admin-line`.
-- **Internal Padding:** 20px en móvil, 28px desde `md`.
+- **Internal Padding:** 16px en móvil y 20px desde `md`; en `large`, 20 y 28px.
 
 ### Inputs / Fields
-- **Style:** fondo del lienzo al 60 %, borde `admin-line`, esquina de campo, alto mínimo 44px.
-- **Focus:** borde del primario al 50 % más anillo de 2px al 40 %.
-- **Error / Disabled:** borde de peligro al 50 % con mensaje que sustituye a la pista; deshabilitado al 50 % de opacidad.
+- **Style:** fondo del lienzo, opaco; borde `admin-line`, esquina de campo, relleno 8px 12px, alto mínimo 44px.
+- **Focus:** borde del primario al 60 % más anillo de 2px al 40 %.
+- **Error / Disabled:** borde de peligro al 60 % con mensaje que sustituye a la pista; deshabilitado al 50 % de opacidad.
 
 ### Chips
-- **Style:** píldora con punto de color, tríada texto + borde 20 % + fondo 10 %.
+- **Style:** chip con punto de color, tríada texto + borde 20 % + fondo 10 %. Los estados neutros (frío, archivado, borrador) van sobre `admin-raised`.
 - **State:** el color comunica estado y siempre va con su etiqueta.
 
 ### Navigation
-- Pestañas con subrayado de 2px del primario sobre el borde del contenedor; la activa en tinta plena, el resto atenuadas. En móvil se desplazan con ajuste por pestaña. Contadores en mono dentro de una píldora.
+- Pestañas con subrayado de 2px del primario sobre el borde del contenedor; la activa en tinta plena, el resto atenuadas. En móvil se desplazan con ajuste por pestaña. Contadores en mono dentro de un chip. Solo la pestaña activa apunta a su panel (`aria-controls`), porque es el único que existe en el documento.
 
 ### Visor de proyectos
 Tres dispositivos (portátil, tableta, teléfono) con el sitio de cada proyecto funcionando dentro, también al tacto. Vive en `src/components/shared/Card.tsx`. Su geometría está ajustada a mano píxel a píxel. **No se modifica**: ni su marcado, ni sus estilos, ni su escala.
+
+## El panel `/admin`: La Terminal de Mercado
+
+**Creative North Star: "La Terminal de Mercado"**
+
+Decisión de Omar (diciembre de 2026): el panel deja de ser la versión sobria del Taller y tiene mundo propio, el de la pantalla de un operador. Negro casi puro, filetes de un píxel, cifras en monoespaciada tabular y un solo color con voz, el naranja, reservado a la acción. Es una superficie de operación: la ambición se expresa como precisión, jerarquía y densidad legible, nunca como espectáculo.
+
+Todo lo de esta sección vale **solo dentro de `.admin-shell`** y sustituye allí a las secciones generales. El sitio público y sus diez paletas no cambian.
+
+### Color
+- **Superficies**, de abajo arriba: lienzo `admin-bg` (#06080b) → barra `admin-surface` (#0a0d11, cabeceras de tabla y de panel) → tarjeta `card-bg` (#0e1217) → realce `admin-raised` (#151a21, controles, relleno neutro y hover). Los separa el hilo `admin-line` (#222a35).
+- **Texto**: tinta `admin-ink` (#eef2f6) y grafito `admin-muted` (#8b97a6). El grafito va siempre al 100 % de opacidad: da 6.3:1 sobre la tarjeta, 5.9:1 sobre el realce y 4.9:1 sobre el hilo; rebajarlo lo saca del mínimo de 4.5:1.
+- **Naranja de Mercado** (`primary`, #f7931a): la acción primaria, el foco, la selección y el elemento activo de la navegación. El texto sobre naranja es el del lienzo (#06080b). Una sola acción primaria por vista.
+- **Cielo Tenue** (`accent`, #7dd3fc): apoyo; nunca compite con el naranja en la misma pieza.
+- **Estado**: `admin-success` (#34d399), `admin-warning` (#facc15), `admin-danger` (#fb7185), `admin-info` (#60a5fa). El aviso es amarillo a propósito, para no confundirse con el naranja de acción.
+- **Datos**: `chart-1` a `chart-8`, sin cambios. Ejes en `chart-axis` y rejilla en `chart-grid`.
+
+**La Regla de la Superficie Propia.** En el panel no hay velos: nada de `bg-white/*` ni `bg-black/*` como relleno o hover (la única excepción es el telón del diálogo). Lo que descansa va en `admin-raised`; lo que se enciende sobre una tarjeta, en `admin-raised/60`; lo que se enciende sobre un realce, en `admin-line/70`.
+
+### Tipografía
+- **Dos voces.** Manrope para todo el texto y todos los títulos; JetBrains Mono solo para cifras, identificadores y código (`admin-num`, `text-metric`, `text-metric-sm` y las columnas `align: 'right'` de `DataTable`). El texto corrido nunca va en monoespaciada.
+- **Rótulo micro**: `text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted` (o `font-mono-label`). Sirve para cabeceras de columna y nombres de dato. No se pone sobre un título.
+- **Mínimo 11px** (`text-2xs`). Los pasos `3xs` y `4xs` no se usan en el panel. Vale también para el texto dibujado en SVG: etiquetas de eje, marcas de fecha y el chip de variación van a 11px.
+- **Cifras protagonistas** (`text-metric`, `text-metric-sm`): JetBrains Mono 600 con -0.04em. Cuando el valor de un indicador es texto («TypeScript», «Sin datos») vuelve a Manrope.
+- **Cifras tabulares** en todo el panel (`tabular-nums` heredado), para que las columnas comparen.
+
+### Forma y profundidad
+- **Radios cortos**: chip 0.25rem, campo 0.375rem, tarjeta 0.5rem, panel 0.625rem, lienzo 0.75rem. Píldora solo para puntos de estado e interruptores.
+- **Elevación casi plana**: e1 `0 1px 1px`, e2 `0 2px 6px -2px`, e3 `0 4px 14px -8px`, e4 `0 16px 40px -16px`. La profundidad la dan los pasos de superficie y los filetes, no la sombra.
+- Sin cristal, sin desenfoque decorativo, sin degradados, sin `hover:scale`. La excepción de brillo de las gráficas sigue vigente y sigue limitada a `src/components/admin/metrics/`.
+- **Foco**: todo lo que recibe el foco por teclado dentro del panel lleva un contorno de 2px del primario al 75 %, separado 2px. Es una regla de `.admin-shell`, no de cada componente, así que ninguno puede quedarse sin él; botones y campos le suman su anillo al 40 %.
+
+### Composición
+Contenedor de página `space-y-4 lg:space-y-5`. Tres formas cubren el panel, y su referencia viva está en `/lab-panel` (solo en desarrollo, con datos rotulados como de prueba):
+
+- **Lista**: `PageHeader` con la acción principal → `KpiStrip` (solo si hay indicadores reales) → `FilterBar` → `DataTable` con `Pagination` en su pie.
+- **Formulario**: `PageHeader` con vuelta → una sola `AdminCard` grande → `FormSection`s (título a la izquierda y campos a la derecha desde `lg`; apilados por debajo) → `FormActions`.
+- **Detalle**: `PageHeader` con vuelta, estado en la descripción y acciones a la derecha → dos columnas desde `lg`: contenido en `Panel`es a la izquierda, ficha (`DetailList`) y controles a la derecha.
+
+Un `Panel` no se anida en otro ni en una `AdminCard`. Un dato ausente se dice («Sin dato»), no se rellena.
+
+### KPI y gráficas
+- **Tira de KPI**: de 4 a 6 `StatCard` en un `KpiStrip`, cada una con contexto real. La variación (`ChipVariacion`, un chip de esquina corta) solo aparece cuando existe la base de comparación; sin ella se dice que no la hay.
+- **Gráficas de terminal**, SVG a mano: línea de 2px con área y brillo, último valor marcado sobre el eje, cruz de lectura con etiquetas en ambos ejes, velas semanales, mapa de calor y barras. La gráfica principal no repite la cifra de su KPI.
+- **Una gráfica no se pinta a un ancho supuesto**: reserva su alto y aparece cuando ha medido su contenedor.
+- **Las velas declaran su escala**: resumen commits diarios de cada bloque de 7 días, no totales semanales.
+- **Nada de «en vivo»**: el panel lee métricas preagregadas. No hay indicadores de directo, tickers ni variaciones sin comparación.
+- Una ventana parcial de datos (los últimos N registros) se rotula como tal y no se grafica como periodo completo.
 
 ## Do's and Don'ts
 
@@ -269,3 +326,4 @@ Tres dispositivos (portátil, tableta, teléfono) con el sitio de cada proyecto 
 - **Don't** mostrar tablas con desplazamiento horizontal en móvil.
 - **Don't** ciclar los colores de serie ni reutilizar un color de estado como serie.
 - **Don't** mostrar datos de ejemplo, inventados o de relleno.
+- **Don't** usar en el panel velos blancos o negros, tarjetas anidadas, un rótulo sobre un título ni texto por debajo de 11px.

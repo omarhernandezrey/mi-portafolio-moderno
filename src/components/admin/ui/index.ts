@@ -16,6 +16,7 @@ export { default as PageHeader } from './PageHeader';
 export { default as EmptyState } from './EmptyState';
 export { default as ErrorState } from './ErrorState';
 export { default as StatCard } from './StatCard';
+export { default as KpiStrip } from './KpiStrip';
 export { default as StatusBadge } from './StatusBadge';
 export { default as PriorityBadge } from './PriorityBadge';
 export { default as RowReorderActions } from './RowReorderActions';
@@ -38,6 +39,16 @@ export { Switch } from './Switch';
 export type { SwitchProps } from './Switch';
 
 // Estructura y estado
+export { Panel } from './Panel';
+export type { PanelProps } from './Panel';
+export { FilterBar } from './FilterBar';
+export type { FilterBarProps } from './FilterBar';
+export { FormSection, FormActions } from './FormSection';
+export type { FormSectionProps, FormActionsProps } from './FormSection';
+export { DetailList } from './DetailList';
+export type { DetailItem, DetailListProps } from './DetailList';
+export { Segmented } from './Segmented';
+export type { SegmentedOption, SegmentedProps } from './Segmented';
 export { Tabs, TabPanel } from './Tabs';
 export type { TabItem, TabsProps, TabPanelProps } from './Tabs';
 export { Tooltip } from './Tooltip';

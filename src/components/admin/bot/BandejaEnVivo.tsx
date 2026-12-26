@@ -96,12 +96,12 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-2 rounded-full border border-admin-line px-3 py-1.5 text-3xs font-bold text-text-muted"
+      className="inline-flex min-h-8 items-center gap-2 rounded-chip border border-admin-line px-3 py-1.5 text-xs font-semibold text-text-muted"
     >
       <span
         aria-hidden="true"
         className={`h-2 w-2 rounded-full ${
-          estado === 'en_vivo' ? 'bg-admin-success' : estado === 'respaldo' ? 'bg-admin-warning' : 'bg-text-muted/40'
+          estado === 'en_vivo' ? 'bg-admin-success' : estado === 'respaldo' ? 'bg-admin-warning' : 'bg-text-muted'
         }`}
       />
       {texto}
