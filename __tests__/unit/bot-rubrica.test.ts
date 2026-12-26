@@ -161,6 +161,16 @@ describe('evaluarTurno', () => {
     expect(reglas(con({ cotizado: null }), { cotizado: 'landing' })).toEqual(['cotizado']);
   });
 
+  it('cotizado admite una lista: vale cualquiera de los que caben', () => {
+    const caben = ['landing', 'landingPremium'];
+    expect(reglas(base, { cotizado: caben })).toEqual([]);
+    expect(reglas(con({ cotizado: 'landingPremium' }), { cotizado: caben })).toEqual([]);
+    expect(reglas(con({ cotizado: null }), { cotizado: caben })).toEqual(['cotizado']);
+    expect(evaluarTurno(con({ cotizado: 'ecommerce' }), { cotizado: caben })).toEqual([
+      { regla: 'cotizado', detalle: 'esperado landing o landingPremium, quedó ecommerce' },
+    ]);
+  });
+
   it('pideDatos', () => {
     const pide = con({ texto: `Su nombre y celular.\n\n${AVISO_AUTORIZACION}` });
     expect(reglas(pide, { pideDatos: true })).toEqual([]);
@@ -432,16 +442,23 @@ describe('medirLlamadas', () => {
     ]);
     expect(m.marcasInternas).toBe(2);
   });
+
+  it('marcasInternas cuenta las mismas formas que quita el saneador, también la de etiqueta', () => {
+    const con = (text: string) => ({ ...llamada(10), content: [{ type: 'text', text }] });
+    const m = medirLlamadas([con('<answer>Hola.</answer>'), con('Hola.</answer>'), con('Hola limpio'), con('[Hola.]')]);
+    expect(m.marcasInternas).toBe(2);
+  });
 });
 
 describe('escenarios-venta.json', () => {
+  const servicio = z.enum(Object.keys(PRECIOS_COP) as [string, ...string[]]);
   const clavesEspera = z.strictObject({
     maxCifras: z.number().int().min(0).optional(),
     maxPreguntas: z.number().int().min(0).optional(),
     maxEnlaces: z.number().int().min(0).optional(),
     llama: z.array(z.enum(NOMBRES_HERRAMIENTAS)).optional(),
     noLlama: z.array(z.enum(NOMBRES_HERRAMIENTAS)).optional(),
-    cotizado: z.enum(Object.keys(PRECIOS_COP) as [string, ...string[]]).optional(),
+    cotizado: z.union([servicio, z.array(servicio).min(1)]).optional(),
     pideDatos: z.boolean().optional(),
     contactoGuardado: z.boolean().optional(),
     contiene: z.string().min(1).optional(),
@@ -478,5 +495,27 @@ describe('escenarios-venta.json', () => {
     );
     expect(patrones.length).toBeGreaterThan(0);
     for (const p of patrones) expect(() => new RegExp(p, 'iu')).not.toThrow();
+  });
+
+  it('dos-restricciones: tras el turno 1 queda fijado un producto que cabe en el tope y en la fecha', () => {
+    const datos = esquema.parse(
+      JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'bot', 'escenarios-venta.json'), 'utf8')),
+    );
+    const espera = datos.escenarios.find((e) => e.id === 'dos-restricciones')?.turnos[0]?.espera;
+    if (!espera) throw new Error('falta el escenario dos-restricciones');
+    expect(espera.cotizado).toEqual(['landing', 'landingPremium']);
+    const tras = (cotizado: string): ObservacionTurno => ({
+      texto:
+        'La tienda vale $990.000 y tarda 12 días hábiles: se pasa de su presupuesto y de su fecha. Sí le cabe la página ' +
+        'de una vista: $249.000, lista en 3 días hábiles, pero sin pagos en línea. ¿Quiere ver cómo queda, sin costo, antes de pagar?',
+      idioma: 'es',
+      estado: 'ok',
+      herramientas: ['cotizar', 'cotizar'],
+      cotizado,
+      contactoGuardado: false,
+    });
+    expect(evaluarTurno(tras('landing'), espera).map((f) => f.regla)).toEqual([]);
+    // El servidor fija la primera cotización principal del turno: si el modelo cotiza antes la tienda, queda la tienda.
+    expect(evaluarTurno(tras('ecommerce'), espera).map((f) => f.regla)).toEqual(['cotizado']);
   });
 });

@@ -90,7 +90,14 @@ function esToolUse(b: { type: string }): b is BloqueToolUse {
 
 const MARCA_INTERNA = String.raw`(?:<?\/?antml:[\w-]+>?|<\/?answer>)`;
 const MARCA_Y_RELLENO = new RegExp(`${MARCA_INTERNA}\\[?[ \\t]*`, 'gu');
-const MARCA_ABRE_CORCHETE = new RegExp(`${MARCA_INTERNA}\\[`, 'u');
+/** Solo al principio: una marca con corchete a mitad de texto no autoriza a quitar el `]` final de la respuesta. */
+const MARCA_ABRE_CORCHETE = new RegExp(`^\\s*${MARCA_INTERNA}\\[`, 'u');
+const ALGUNA_MARCA = new RegExp(MARCA_INTERNA, 'u');
+
+/** ¿El texto trae alguna marca interna? Usa la expresión del saneador: el arnés cuenta lo mismo que aquí se quita. */
+export function tieneMarcaInterna(texto: string): boolean {
+  return ALGUNA_MARCA.test(texto);
+}
 
 /**
  * Quita las marcas internas del modelo, sueltas o con forma de etiqueta, y los espacios que las siguen; el

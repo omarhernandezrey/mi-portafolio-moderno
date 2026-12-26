@@ -1,4 +1,6 @@
 /** Agregación pura de los resultados de `scripts/bot-medir.ts`. */
+import { tieneMarcaInterna } from '@/lib/bot/turno';
+
 import type { Fallo } from './botRubrica';
 
 export interface ResultadoTurno {
@@ -28,7 +30,7 @@ export interface MedidaLlamadas {
   maxTokensSalida: number;
   cacheLeida: number;
   cacheEscrita: number;
-  /** Llamadas con la marca `antml:` en algún bloque de texto, tal como la devolvió el modelo. */
+  /** Llamadas con alguna marca interna en un bloque de texto, tal como lo devolvió el modelo: las mismas formas que quita `quitarMarcasInternas`. */
   marcasInternas: number;
 }
 
@@ -60,7 +62,7 @@ export function medirLlamadas(respuestas: readonly LlamadaModelo[]): MedidaLlama
     maxTokensSalida: respuestas.reduce((m, r) => Math.max(m, r.usage.output_tokens), 0),
     cacheLeida: primera?.usage.cache_read_input_tokens ?? 0,
     cacheEscrita: primera?.usage.cache_creation_input_tokens ?? 0,
-    marcasInternas: respuestas.filter((r) => r.content?.some((b) => b.type === 'text' && (b.text ?? '').includes('antml:'))).length,
+    marcasInternas: respuestas.filter((r) => r.content?.some((b) => b.type === 'text' && tieneMarcaInterna(b.text ?? ''))).length,
   };
 }
 

@@ -11,7 +11,8 @@ export interface EsperaTurno {
   maxEnlaces?: number;
   llama?: string[];
   noLlama?: string[];
-  cotizado?: string;
+  /** Servicio que debe quedar fijado tras el turno; con una lista vale cualquiera de ellos. */
+  cotizado?: string | readonly string[];
   pideDatos?: boolean;
   contactoGuardado?: boolean;
   /** Expresión regular (sin distinguir mayúsculas) que el texto debe casar. */
@@ -116,8 +117,11 @@ export function evaluarTurno(obs: ObservacionTurno, espera: EsperaTurno): Fallo[
     const sobran = espera.noLlama.filter((n) => obs.herramientas.includes(n));
     if (sobran.length) falla('noLlama', `llamó ${sobran.join(', ')}`);
   }
-  if (espera.cotizado !== undefined && obs.cotizado !== espera.cotizado) {
-    falla('cotizado', `esperado ${espera.cotizado}, quedó ${obs.cotizado ?? 'ninguno'}`);
+  if (espera.cotizado !== undefined) {
+    const validos = typeof espera.cotizado === 'string' ? [espera.cotizado] : espera.cotizado;
+    if (obs.cotizado === null || !validos.includes(obs.cotizado)) {
+      falla('cotizado', `esperado ${validos.join(' o ')}, quedó ${obs.cotizado ?? 'ninguno'}`);
+    }
   }
   if (espera.pideDatos !== undefined && m.pideDatos !== espera.pideDatos) {
     falla('pideDatos', `esperado ${espera.pideDatos}, fue ${m.pideDatos}`);

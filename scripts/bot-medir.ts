@@ -112,6 +112,8 @@ interface DetalleTurno extends Omit<ResultadoTurno, 'cortada'>, MedidaLlamadas {
   visitante: string;
   texto: string;
   herramientas: string[];
+  /** Servicio que quedó fijado tras el turno (`conv.quotedService`): el archivo solo guarda nombres de herramientas, no sus entradas. */
+  cotizado: string | null;
   modelo: string;
   motivo?: string;
   metricas: MedidasTexto;
@@ -258,6 +260,7 @@ async function main(): Promise<void> {
             texto: res.texto,
             estado: res.estado,
             herramientas,
+            cotizado: actual.quotedService,
             modelo,
             ...(motivo ? { motivo } : {}),
             metricas: medirTexto(res.texto, esc.idioma),
@@ -291,6 +294,10 @@ async function main(): Promise<void> {
       ...(resumen.conversacionesIncompletas > 0 ? [`conversaciones incompletas: ${resumen.conversacionesIncompletas}`] : []),
       `latencia mediana: ${fmt(resumen.latenciaMedianaMs)} ms | p95: ${fmt(resumen.latenciaP95Ms)} ms`,
       `coste: USD ${resumen.costoTotalUsd.toFixed(4)} (medio por conversación: USD ${resumen.costoMedioPorConversacionUsd.toFixed(4)})`,
+      // El calentamiento no entra en el resumen, pero sí se pagó: sin esta línea el gasto impreso queda corto.
+      ...(calentamiento
+        ? [`calentamiento, fuera del resumen: USD ${calentamiento.costoUsd.toFixed(4)} | gasto total de la corrida: USD ${medido.costo.toFixed(4)}`]
+        : []),
       `turnos en respaldo: ${resumen.respaldo} | cortados por max_tokens: ${resumen.cortadas}`,
       `respuestas caídas: ${resumen.caidas} | repetibles (api): ${resumen.repetibles}`,
       `respaldo por plazo: ${resumen.respaldoPorMotivo.plazo ?? 0} | por sin_texto: ${resumen.respaldoPorMotivo.sin_texto ?? 0}`,

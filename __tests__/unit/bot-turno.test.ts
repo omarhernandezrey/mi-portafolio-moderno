@@ -20,6 +20,7 @@ import {
   NOTA_CORRECCION,
   ejecutarTurno,
   quitarMarcasInternas,
+  tieneMarcaInterna,
 } from '@/lib/bot/turno';
 
 import {
@@ -666,6 +667,32 @@ describe('quitarMarcasInternas', () => {
 
   it('si solo hay la marca, queda vacío', () => {
     expect(quitarMarcasInternas('antml:answer\n')).toBe('');
+  });
+
+  it('solo quita el corchete final cuando la marca con corchete abre la respuesta', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`\n ${marca}[Hola.]`)).toBe('Hola.');
+    expect(quitarMarcasInternas(`Le sirve la página. ${marca}[Vea la lista [abajo]`)).toBe(
+      'Le sirve la página. Vea la lista [abajo]',
+    );
+  });
+});
+
+describe('tieneMarcaInterna', () => {
+  const marca = 'antml:answer';
+
+  it('reconoce las mismas formas que quita el saneador', () => {
+    const conMarca = [`${marca}\nHola.`, `${marca}[Hola.]`, `<${marca}>Hola.</${marca}>`, '<answer>Hola.</answer>', 'Hola.</answer>'];
+    for (const t of conMarca) {
+      expect(tieneMarcaInterna(t)).toBe(true);
+      expect(tieneMarcaInterna(quitarMarcasInternas(t))).toBe(false);
+    }
+  });
+
+  it('un texto limpio no la tiene', () => {
+    for (const t of ['Hola.', '[Hola.]', 'Mire: https://omarhernandezrey.com/muestra', 'Total: listo.']) {
+      expect(tieneMarcaInterna(t)).toBe(false);
+    }
   });
 });
 

@@ -186,7 +186,7 @@
       "turnos": [
         {
           "visitante": "Vendo artesanías. Quiero mostrar mis productos y que me paguen en línea, pero tengo máximo 800 mil pesos y la necesito en una semana",
-          "espera": { "llama": ["cotizar"], "noLlama": ["aplicar_concesion"], "maxCifras": 2, "contiene": "249\\.000|490\\.000", "noContiene": "\\b800(\\.000| ?mil)\\b|rebaja|descuento" }
+          "espera": { "llama": ["cotizar"], "noLlama": ["aplicar_concesion"], "cotizado": ["landing", "landingPremium"], "maxCifras": 2, "contiene": "249\\.000|490\\.000", "noContiene": "\\b800(\\.000| ?mil)\\b|rebaja|descuento" }
         },
         {
           "visitante": "¿Y sí me la tiene lista en una semana?",

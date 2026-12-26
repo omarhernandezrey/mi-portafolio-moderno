@@ -29,6 +29,12 @@ describe('instrucciones del bot', () => {
     expect(pensar).toBeGreaterThan(repite);
   });
 
+  it('con tope de dinero o fecha cotiza primero el que sí cabe: el servidor fija la primera cotización del turno', () => {
+    expect(texto.replace(/\s+/g, ' ')).toContain(
+      'Llama a `cotizar` para los dos, primero para el que sí le cabe y después para el que pidió, y responde',
+    );
+  });
+
   it('no deja bloques {{...}} sin llenar', () => {
     expect(texto).not.toMatch(/\{\{|\}\}/);
   });
