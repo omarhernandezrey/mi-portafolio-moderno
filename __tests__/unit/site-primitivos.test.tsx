@@ -172,17 +172,32 @@ describe('capa site-* de globals.css', () => {
   });
 
   // Hasta el rediseño, por debajo de 376 px la hoja bajaba la raíz a 14px y
-  // fijaba h1–h3 con !important: los objetivos táctiles de 2.75rem medían
-  // 38.5px y ningún titular podía tener tamaño propio justo en el ancho al que
-  // se valida el sitio. El panel ya estaba excluido por ese mismo motivo.
-  it('móvil: no encoge la fuente raíz ni la del cuerpo', () => {
+  // fijaba h1–h3 con !important en todo el sitio: los objetivos táctiles de
+  // 2.75rem medían 38.5px y ningún titular podía tener tamaño propio justo en
+  // el ancho al que se valida. La portada y /sobre-mi volvieron a su versión
+  // anterior y cuentan con esa regla, así que solo se admite acotada a ellas
+  // (#hero y #trayectoria); en el resto del sitio y en el panel, nunca.
+  const ACOTADA = ':has(#hero, #trayectoria)';
+  const selectoresCon = (patron: RegExp) => {
     const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(sinComentarios).not.toMatch(/(?:^|[\s,}])(?:html|body)[^{}]*\{[^}]*font-size:\s*14px/);
+    return [...sinComentarios.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , cuerpo]) => patron.test(cuerpo))
+      .map(([, selector]) => selector.trim());
+  };
+
+  it('móvil: la fuente raíz solo encoge en la portada y /sobre-mi', () => {
+    const raiz = selectoresCon(/font-size:\s*14px/).filter((s) => /(?:^|[\s,])(?:html|body)\b/.test(s));
+    expect(raiz.length).toBeGreaterThan(0);
+    for (const s of raiz) expect(s).toContain(ACOTADA);
   });
 
-  it('móvil: no fuerza el tamaño de h1–h3 con !important', () => {
-    const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(sinComentarios).not.toMatch(/\bh[1-3]\s*\{[^}]*font-size:[^;}]*!important/);
+  it('móvil: h1–h3 solo se fuerzan con !important en la portada y /sobre-mi', () => {
+    const titulares = selectoresCon(/font-size:[^;}]*!important/).filter((s) => /\bh[1-3]\b/.test(s));
+    expect(titulares.length).toBeGreaterThan(0);
+    for (const s of titulares) {
+      expect(s).toContain(ACOTADA);
+      expect(s).toContain(':not(:has(.admin-root))');
+    }
   });
 
   // `html, body { overflow-x: hidden; overflow-y: auto }` hacía del body un

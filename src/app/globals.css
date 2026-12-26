@@ -1491,12 +1491,30 @@ input, select, textarea {
   }
 }
 
-/* Aquí hubo un parche que, por debajo de 376 px, bajaba la raíz a 14px y
-   fijaba h1–h3 con !important. Se retiró en el rediseño del sitio público:
-   dejaba en 38.5px los objetivos táctiles de 2.75rem y quitaba a cada titular
-   su tamaño propio justo en el ancho al que se valida (375 px). El panel ya
-   estaba excluido por el mismo motivo. Los tamaños móviles salen ahora de
-   cada componente (`clamp()` en los primitivos `site-*`). */
+/* Por debajo de 376 px la raíz baja a 14px y h1–h3 quedan fijos. El rediseño
+   del sitio público retiró esta regla (dejaba en 38.5px los objetivos táctiles
+   de 2.75rem), pero la portada y /sobre-mi volvieron a su versión anterior a
+   petición de Omar y se componen contando con ella. Por eso solo vale donde
+   está alguna de esas dos páginas: #hero (HeroSection, solo en la portada) y
+   #trayectoria (solo en /sobre-mi). El resto del sitio y todo /admin
+   (`.admin-root`) quedan fuera. */
+@media (max-width: 375px) {
+  html:not(:has(.admin-root)):has(#hero, #trayectoria) {
+    font-size: 14px;
+  }
+
+  html:not(:has(.admin-root)):has(#hero, #trayectoria) h1 {
+    font-size: 1.75rem !important;
+  }
+
+  html:not(:has(.admin-root)):has(#hero, #trayectoria) h2 {
+    font-size: 1.5rem !important;
+  }
+
+  html:not(:has(.admin-root)):has(#hero, #trayectoria) h3 {
+    font-size: 1.25rem !important;
+  }
+}
 
 /* Optimización para iPhone X, 11, 12, 13 (notch devices) */
 @supports (padding: max(0px)) {
