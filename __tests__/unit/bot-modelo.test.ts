@@ -95,8 +95,8 @@ describe('perfiles de modelo', () => {
     });
   });
 
-  it('producción usa opus-razona-low: el más capaz que pasó la medición del 25 dic 2026', () => {
-    expect(PERFIL_BOT).toBe(PERFILES['opus-razona-low']);
+  it('producción usa opus-razona-high: el nivel más alto que cumplió la regla en la medición del 26 dic 2026', () => {
+    expect(PERFIL_BOT).toBe(PERFILES['opus-razona-high']);
   });
 
   it('haiku: parámetros idénticos a los de hoy, sin output_config', () => {
