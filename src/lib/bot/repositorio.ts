@@ -24,6 +24,7 @@ import {
   type Temperatura,
 } from '@/lib/bot/estado';
 import type { IdiomaBot } from '@/lib/bot/cifras';
+import type { Tarjeta } from '@/lib/bot/tarjetas';
 
 export interface ConversacionBot {
   id: string;
@@ -83,6 +84,8 @@ export interface MensajeAGuardar {
   tokensIn?: number;
   tokensOut?: number;
   costUsd?: number;
+  /** Tarjetas que el bot mostró con este mensaje (`messages.attachments`). */
+  tarjetas?: readonly Tarjeta[];
 }
 
 export interface MensajeHistorial {
@@ -148,6 +151,9 @@ export type Fila = Record<string, unknown>;
 /** Páginas de 1000 filas al sumar el gasto; 10 páginas (10 000 respuestas) cubren de sobra un mes bajo el tope; si se llega al límite falla cerrado. */
 const PAGINA_GASTO = 1000;
 const MAX_PAGINAS_GASTO = 10;
+
+/** Postgres (`42703`) y PostgREST (`PGRST204`): la columna que se nombró no existe todavía. */
+export const COLUMNA_AUSENTE: ReadonlySet<string> = new Set(['42703', 'PGRST204']);
 
 function lanzar(operacion: string, error: { code?: string } | null): void {
   // Nunca se propaga el mensaje de la base: la ruta responde 500 genérico.
@@ -328,7 +334,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
     },
 
     async guardarMensaje(m) {
-      const { error } = await db.from('messages').insert({
+      const fila = {
         conversation_id: m.conversacionId,
         role: m.role,
         content: m.content,
@@ -336,7 +342,22 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
         tokens_in: m.tokensIn ?? null,
         tokens_out: m.tokensOut ?? null,
         cost_usd: m.costUsd ?? null,
-      });
+      };
+      // `attachments` solo se nombra cuando hay tarjetas: un mensaje sin ellas no depende de la migración.
+      if (!m.tarjetas || m.tarjetas.length === 0) {
+        const { error } = await db.from('messages').insert(fila);
+        lanzar('guardarMensaje', error);
+        return;
+      }
+      const { error } = await db.from('messages').insert({ ...fila, attachments: m.tarjetas });
+      if (error && COLUMNA_AUSENTE.has(error.code ?? '')) {
+        // La columna puede no existir aún (vista previa y merge corren contra la misma base sin la migración):
+        // el mensaje se guarda igual, sin tarjetas.
+        console.warn('[bot] messages.attachments no existe: mensaje guardado sin tarjetas');
+        const reintento = await db.from('messages').insert(fila);
+        lanzar('guardarMensaje', reintento.error);
+        return;
+      }
       lanzar('guardarMensaje', error);
     },
 

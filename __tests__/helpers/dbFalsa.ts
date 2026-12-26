@@ -9,7 +9,21 @@ export type TablasFalsas = Record<string, FilaFalsa[]>;
 
 type Filtro = (f: FilaFalsa) => boolean;
 
-class Consulta implements PromiseLike<{ data: unknown; error: null }> {
+interface Resultado {
+  data: unknown;
+  error: { code: string } | null;
+}
+
+export interface OpcionesDbFalsa {
+  /**
+   * Columnas que la «base» todavía no tiene: un `insert` que las nombra responde `PGRST204`, como PostgREST.
+   * Cada intento, con o sin error, queda en `intentos`.
+   */
+  columnasAusentes?: readonly string[];
+  intentos?: { tabla: string; columnas: string[]; ok: boolean }[];
+}
+
+class Consulta implements PromiseLike<Resultado> {
   private filtros: Filtro[] = [];
   private modo: 'select' | 'insert' | 'update' = 'select';
   private carga: FilaFalsa = {};
@@ -22,6 +36,7 @@ class Consulta implements PromiseLike<{ data: unknown; error: null }> {
     private readonly tablas: TablasFalsas,
     private readonly nombre: string,
     private readonly contador: { n: number },
+    private readonly opciones: OpcionesDbFalsa = {},
   ) {}
 
   select(_cols?: string) {
@@ -84,19 +99,22 @@ class Consulta implements PromiseLike<{ data: unknown; error: null }> {
     return this.then((r) => {
       const filas = r.data as FilaFalsa[];
       return { data: filas[0] ?? null, error: null };
-    }) as Promise<{ data: unknown; error: null }>;
+    }) as Promise<Resultado>;
   }
 
   then<A, B>(
-    ok?: ((v: { data: unknown; error: null }) => A | PromiseLike<A>) | null,
+    ok?: ((v: Resultado) => A | PromiseLike<A>) | null,
     ko?: ((e: unknown) => B | PromiseLike<B>) | null,
   ): Promise<A | B> {
     return Promise.resolve(this.ejecutar()).then(ok, ko);
   }
 
-  private ejecutar(): { data: unknown; error: null } {
+  private ejecutar(): Resultado {
     const tabla = (this.tablas[this.nombre] ??= []);
     if (this.modo === 'insert') {
+      const ausente = (this.opciones.columnasAusentes ?? []).some((c) => c in this.carga);
+      this.opciones.intentos?.push({ tabla: this.nombre, columnas: Object.keys(this.carga), ok: !ausente });
+      if (ausente) return { data: null, error: { code: 'PGRST204' } };
       const n = ++this.contador.n;
       const fila = { id: `${this.nombre}-${n}`, created_at: new Date(1_800_000_000_000 + n).toISOString(), ...this.carga };
       tabla.push(fila);
@@ -117,7 +135,7 @@ class Consulta implements PromiseLike<{ data: unknown; error: null }> {
   }
 }
 
-export function crearDbFalsa(tablas: TablasFalsas): SupabaseClient {
+export function crearDbFalsa(tablas: TablasFalsas, opciones: OpcionesDbFalsa = {}): SupabaseClient {
   const contador = { n: 0 };
-  return { from: (nombre: string) => new Consulta(tablas, nombre, contador) } as unknown as SupabaseClient;
+  return { from: (nombre: string) => new Consulta(tablas, nombre, contador, opciones) } as unknown as SupabaseClient;
 }

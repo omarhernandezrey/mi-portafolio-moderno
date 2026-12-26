@@ -283,8 +283,8 @@ describe('detalleConversacion', () => {
     });
     expect(d!.conversacion).not.toHaveProperty('updatedAt');
     expect(d!.mensajes).toEqual([
-      { role: 'user', content: 'primero', createdAt: '2026-03-01T10:01:00.000Z' },
-      { role: 'assistant', content: 'segundo', createdAt: '2026-03-01T10:02:00.000Z' },
+      { role: 'user', content: 'primero', createdAt: '2026-03-01T10:01:00.000Z', tarjetas: [] },
+      { role: 'assistant', content: 'segundo', createdAt: '2026-03-01T10:02:00.000Z', tarjetas: [] },
     ]);
     expect(d!.lead).toEqual({ id: 'L1', status: 'contacted' });
   });

@@ -20,7 +20,8 @@ import {
   type Temperatura,
 } from '@/lib/bot/estado';
 import { TOPE_MENSUAL_USD, inicioMesBogota } from '@/lib/bot/limites';
-import { aConversacion, crearRepositorioSupabase, type ConversacionBot, type Fila } from '@/lib/bot/repositorio';
+import { COLUMNA_AUSENTE, aConversacion, crearRepositorioSupabase, type ConversacionBot, type Fila } from '@/lib/bot/repositorio';
+import { leerTarjetas, type Tarjeta } from '@/lib/bot/tarjetas';
 
 type Db = SupabaseClient;
 
@@ -228,6 +229,8 @@ export interface MensajeDetalle {
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
+  /** Tarjetas que el bot mostró con el mensaje (`messages.attachments`); vacío si no hay o la columna no existe. */
+  tarjetas: Tarjeta[];
 }
 
 export interface LeadEnlazado {
@@ -255,8 +258,16 @@ export async function detalleConversacion(db: Db, id: string): Promise<DetalleCo
   if (!data) return null;
   const fila = data as Fila;
 
+  /** Si `attachments` aún no existe (migración sin aplicar), se repite la lectura sin la columna. */
+  const leerMensajes = async () => {
+    const pedir = (columnas: string) =>
+      db.from('messages').select(columnas).eq('conversation_id', id).order('created_at', { ascending: true });
+    const con = await pedir('role, content, created_at, attachments');
+    if (con.error && COLUMNA_AUSENTE.has(con.error.code ?? '')) return pedir('role, content, created_at');
+    return con;
+  };
   const [mensajes, lead] = await Promise.all([
-    db.from('messages').select('role, content, created_at').eq('conversation_id', id).order('created_at', { ascending: true }),
+    leerMensajes(),
     db.from('leads').select('id, status').eq('conversation_id', id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   lanzar('detalleConversacion', mensajes.error);
@@ -282,6 +293,7 @@ export async function detalleConversacion(db: Db, id: string): Promise<DetalleCo
         role: m.role === 'assistant' ? 'assistant' : 'user',
         content: String(m.content ?? ''),
         createdAt: texto(m.created_at) ?? '',
+        tarjetas: leerTarjetas(m.attachments),
       }),
     ),
     lead: l ? { id: String(l.id), status: String(l.status ?? '') } : null,

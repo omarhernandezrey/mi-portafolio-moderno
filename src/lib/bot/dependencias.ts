@@ -52,6 +52,11 @@ export interface DependenciasBot {
    * `config().habilitado` están encendidos. Si lanza, la ruta lo trata como apagado.
    */
   interruptorAdmin: () => Promise<boolean>;
+  /**
+   * Mantiene viva la función hasta que la tarea termine, aunque el cliente cierre la conexión (en la ruta,
+   * `after`). Sin ella (pruebas, arnés) el trabajo corre igual, sin esa garantía.
+   */
+  mantenerVivo?: (tarea: Promise<unknown>) => void;
   /** Solo para pruebas: plazo del turno. */
   plazoMs?: number;
 }
@@ -105,6 +110,7 @@ export function obtenerDependencias(): DependenciasBot {
     ),
     ultimosPrecios: () => leerUltimosPrecios(),
     proyectos: () => getProjects(),
+    mantenerVivo: (tarea) => after(tarea),
     ahora: () => new Date(),
     interruptorAdmin: () => interruptorCacheado.leer(),
     config: () => ({
