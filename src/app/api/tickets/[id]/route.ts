@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin/auth';
+import { leadEmbebidoParaRol } from '@/lib/admin/leadsVisibles';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { dispatchEvent } from '@/lib/events/dispatcher';
 
@@ -31,7 +32,8 @@ export async function GET(
       return NextResponse.json({ error: 'Ticket no encontrado' }, { status: 404 });
     }
 
-    return NextResponse.json(ticket);
+    // Falla cerrado: rol ausente = viewer. El ticket se ve; el lead del robot, no.
+    return NextResponse.json({ ...ticket, lead: leadEmbebidoParaRol(ticket.lead, auth.role ?? 'viewer') });
   } catch (error) {
     console.error('Ticket detail API error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

@@ -1,12 +1,12 @@
 /**
  * Repositorio en memoria del bot de ventas. Lo usan las pruebas (nunca tocan
  * Supabase) y `scripts/bot-grabar.ts`. Respeta las mismas reglas que la base:
- * regalo y último precio condicionales, `session_id` único y deduplicación de
- * leads por correo (sin mayúsculas) o celular.
+ * regalo y último precio condicionales, `session_id` único y un lead por
+ * conversación (los de otras conversaciones con el mismo correo o celular solo se cuentan).
  */
 import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
 import { VARIANTE_BOT } from '@/lib/bot/estado';
-import { normalizarHistorial, unirNotas } from '@/lib/bot/repositorio';
+import { normalizarHistorial, notasConContactoRecurrente, unirNotas } from '@/lib/bot/repositorio';
 import type {
   CambiosConversacion,
   ConversacionBot,
@@ -24,6 +24,7 @@ export interface MensajeEnMemoria extends MensajeAGuardar {
 
 export interface LeadEnMemoria extends DatosLead {
   id: string;
+  creadoEn: number;
 }
 
 export interface ConversacionEnMemoria extends ConversacionBot {
@@ -176,22 +177,29 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
     },
 
     async guardarLead(d) {
+      // Misma regla que en Supabase: un lead por conversación; los de otras conversaciones solo se cuentan.
+      const propio = leads.find((l) => l.conversacionId === d.conversacionId);
+      if (propio) {
+        if (d.nombre) propio.nombre = d.nombre;
+        if (d.correo) propio.correo = d.correo;
+        if (d.telefono) propio.telefono = d.telefono;
+        if (d.servicio) propio.servicio = d.servicio;
+        if (d.presupuesto) propio.presupuesto = d.presupuesto;
+        propio.notas = unirNotas(propio.notas, d.notas);
+        propio.consentAt ||= d.consentAt;
+        return { id: propio.id, creado: false };
+      }
       const correo = d.correo?.toLowerCase() ?? null;
-      const existente = leads.find(
+      const previos = leads.filter(
         (l) => (correo && l.correo?.toLowerCase() === correo) || (d.telefono && l.telefono === d.telefono),
       );
-      if (existente) {
-        existente.notas = unirNotas(existente.notas, d.notas);
-        existente.nombre ||= d.nombre;
-        existente.correo ||= d.correo;
-        existente.telefono ||= d.telefono;
-        existente.conversacionId ||= d.conversacionId;
-        existente.consentAt ||= d.consentAt;
-        existente.servicio ||= d.servicio;
-        existente.presupuesto ||= d.presupuesto;
-        return { id: existente.id, creado: false };
-      }
-      const lead: LeadEnMemoria = { ...d, id: nuevoId('lead') };
+      const masReciente = previos.length ? Math.max(...previos.map((l) => l.creadoEn)) : null;
+      const lead: LeadEnMemoria = {
+        ...d,
+        notas: notasConContactoRecurrente(d.notas, previos.length, false, masReciente),
+        id: nuevoId('lead'),
+        creadoEn: reloj(),
+      };
       leads.push(lead);
       return { id: lead.id, creado: true };
     },

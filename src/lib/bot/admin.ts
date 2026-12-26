@@ -97,7 +97,7 @@ const enLista = <T extends string>(lista: readonly T[], v: unknown): v is T =>
  * 20261213) ya compara `read_at` con el último mensaje del cliente, así que es
  * un conteo exacto, sin topes.
  */
-async function contarNoLeidas(db: Db): Promise<number> {
+export async function contarNoLeidas(db: Db): Promise<number> {
   const { count, error } = await db
     .from('conversations')
     .select('id', { count: 'exact', head: true })
@@ -105,6 +105,39 @@ async function contarNoLeidas(db: Db): Promise<number> {
     .eq('no_leida', true);
   lanzar('contarNoLeidas', error);
   return count ?? 0;
+}
+
+export interface ConversacionNoLeida {
+  id: string;
+  botStatus: EstadoConversacion;
+  visitorName: string | null;
+  ultimaActividad: string | null;
+}
+
+/** Las no leídas más recientes de la bandeja, con tope: es lo que enumera la campana del panel. */
+export async function listarNoLeidasRecientes(db: Db, tope: number): Promise<ConversacionNoLeida[]> {
+  const n = Number.isFinite(tope) ? Math.min(POR_PAGINA_MAXIMO, Math.max(1, Math.floor(tope))) : 1;
+  // Sin `nullsFirst`: `last_activity_at` es NOT NULL en la base (migración 20261213).
+  const { data, error } = await db
+    .from('conversations')
+    .select('id, bot_status, visitor_name, last_activity_at')
+    .eq('variant', VARIANTE_BOT)
+    .eq('no_leida', true)
+    .order('last_activity_at', { ascending: false })
+    .limit(n);
+  lanzar('listarNoLeidasRecientes', error);
+  return ((data as Fila[] | null) ?? []).flatMap((c): ConversacionNoLeida[] => {
+    const id = texto(c.id);
+    if (id === null) return [];
+    return [
+      {
+        id,
+        botStatus: (texto(c.bot_status) ?? 'open') as EstadoConversacion,
+        visitorName: texto(c.visitor_name),
+        ultimaActividad: texto(c.last_activity_at),
+      },
+    ];
+  });
 }
 
 export async function listarConversaciones(db: Db, opciones: OpcionesLista): Promise<ListaConversaciones> {

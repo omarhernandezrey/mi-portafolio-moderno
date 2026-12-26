@@ -6,17 +6,19 @@
 const mockInsert = jest.fn();
 const mockDeleteEq1 = jest.fn();
 const mockDeleteEq2 = jest.fn();
+const mockDeleteIn = jest.fn();
+const mockDeleteLike = jest.fn();
 
 jest.mock('@/lib/supabaseServer', () => ({
   supabaseServer: {
     from: jest.fn(() => ({
       insert: mockInsert,
-      delete: () => ({ eq: mockDeleteEq1 }),
+      delete: () => ({ eq: mockDeleteEq1, in: mockDeleteIn }),
     })),
   },
 }));
 
-import { liberarAviso, reclamarAviso } from '@/lib/notifications/dedupe';
+import { liberarAviso, liberarAvisosPorPrefijo, reclamarAviso } from '@/lib/notifications/dedupe';
 
 beforeEach(() => {
   mockInsert.mockReset();
@@ -24,6 +26,10 @@ beforeEach(() => {
   mockDeleteEq2.mockReset();
   mockDeleteEq1.mockReturnValue({ eq: mockDeleteEq2 });
   mockDeleteEq2.mockResolvedValue({ error: null });
+  mockDeleteIn.mockReset();
+  mockDeleteLike.mockReset();
+  mockDeleteIn.mockReturnValue({ like: mockDeleteLike });
+  mockDeleteLike.mockResolvedValue({ error: null });
 });
 
 describe('reclamarAviso', () => {
@@ -53,5 +59,29 @@ describe('liberarAviso', () => {
   it('un error al borrar se propaga', async () => {
     mockDeleteEq2.mockResolvedValueOnce({ error: { message: 'boom' } });
     await expect(liberarAviso('vitals_regression', 'LCP:mobile')).rejects.toThrow('boom');
+  });
+});
+
+describe('liberarAvisosPorPrefijo', () => {
+  it('borra las filas de esos eventos cuya clave empieza por el prefijo', async () => {
+    await liberarAvisosPorPrefijo(['a', 'b'], 'conv-1:');
+    expect(mockDeleteIn).toHaveBeenCalledWith('event', ['a', 'b']);
+    expect(mockDeleteLike).toHaveBeenCalledWith('dedupe_key', 'conv-1:%');
+  });
+
+  it('escapa % _ y \\ del prefijo para que no actúen como comodines', async () => {
+    await liberarAvisosPorPrefijo(['a'], 'x%y_z\\:');
+    expect(mockDeleteLike).toHaveBeenCalledWith('dedupe_key', 'x\\%y\\_z\\\\:%');
+  });
+
+  it('sin eventos o con prefijo vacío no borra nada (nunca «todo»)', async () => {
+    await liberarAvisosPorPrefijo([], 'conv-1:');
+    await liberarAvisosPorPrefijo(['a'], '');
+    expect(mockDeleteIn).not.toHaveBeenCalled();
+  });
+
+  it('un error al borrar se propaga', async () => {
+    mockDeleteLike.mockResolvedValueOnce({ error: { message: 'boom' } });
+    await expect(liberarAvisosPorPrefijo(['a'], 'conv-1:')).rejects.toThrow('boom');
   });
 });

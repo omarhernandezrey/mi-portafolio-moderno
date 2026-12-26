@@ -17,6 +17,7 @@ import {
   RowActionsMenu,
   Select,
   StatusBadge,
+  CountBadge,
   Switch,
   TabPanel,
   Tabs,
@@ -194,6 +195,14 @@ export function Muestrario() {
               {['urgent', 'high', 'medium', 'low'].map((p) => (
                 <PriorityBadge key={p} priority={p} />
               ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-2xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                Contador de prueba
+              </span>
+              <CountBadge count={3} label="3 de prueba" />
+              <CountBadge count={12} label="12 de prueba" />
+              <CountBadge count={128} label="128 de prueba" />
             </div>
           </Seccion>
         </div>
