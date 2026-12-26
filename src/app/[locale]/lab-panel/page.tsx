@@ -11,6 +11,7 @@ import { AccesosPortafolio, TableroPortafolio } from '@/components/admin/portfol
 import { Muestrario } from './Muestrario';
 import { FormaDetalle, FormaFormulario, FormaLista } from './Formas';
 import { sumarCommits } from '@/lib/metrics/series';
+import { componerAvisosPanel } from '@/lib/admin/avisosPanel';
 import type { LenguajeAgregado, ResumenDePortafolio, SerieDiaria } from '@/lib/metrics/github-summary';
 
 // Laboratorio SOLO de desarrollo: muestra las gráficas del panel con datos de
@@ -42,6 +43,30 @@ function esForma(valor: unknown): valor is keyof typeof FORMAS {
   return typeof valor === 'string' && Object.prototype.hasOwnProperty.call(FORMAS, valor);
 }
 
+// Avisos de PRUEBA para la campana del laboratorio: más de 8 pendientes para que se vea el recorte.
+// Fechas fijas (nunca `Date.now()`) para que la página sea estable entre cargas.
+const AVISOS_DE_PRUEBA = componerAvisosPanel({
+  bot: {
+    sinLeer: 7,
+    recientes: Array.from({ length: 6 }, (_, i) => ({
+      id: `prueba-${i + 1}`,
+      botStatus: i % 3 === 0 ? 'with_contact' : i % 3 === 1 ? 'escalated' : 'open',
+      visitorName: i === 4 ? null : `Cliente de prueba ${i + 1}`,
+      ultimaActividad: `2026-03-10T${String(14 - i).padStart(2, '0')}:30:00.000Z`,
+    })),
+  },
+  leads: {
+    nuevosOtrasFuentes: 4,
+    nuevosVisibles: 4,
+    recientes: Array.from({ length: 4 }, (_, i) => ({
+      id: `prueba-${i + 7}`,
+      name: `Lead de prueba ${i + 1}`,
+      source: null,
+      createdAt: `2026-03-10T${String(15 - i * 2).padStart(2, '0')}:00:00.000Z`,
+    })),
+  },
+});
+
 const AVISO_DE_PRUEBA = (
   <p className="rounded-field border border-dashed border-admin-line px-3 py-2 text-xs font-semibold text-admin-ink">
     Laboratorio de desarrollo: todos los datos de esta página son de PRUEBA, no son métricas reales.
@@ -63,7 +88,7 @@ export default async function AdminLabPage({
     return (
       <div className="admin-root contents">
         <AdminClientWrapper>
-          <AdminFrame role="owner" email="prueba@ejemplo.test">
+          <AdminFrame role="owner" email="prueba@ejemplo.test" avisosDeEjemplo={AVISOS_DE_PRUEBA}>
             <div className="space-y-4 lg:space-y-5">
               {AVISO_DE_PRUEBA}
               <Forma />
@@ -113,7 +138,7 @@ export default async function AdminLabPage({
   return (
     <div className="admin-root contents">
       <AdminClientWrapper>
-        <AdminFrame role="owner" email="prueba@ejemplo.test">
+        <AdminFrame role="owner" email="prueba@ejemplo.test" avisosDeEjemplo={AVISOS_DE_PRUEBA}>
           <div className="space-y-4 lg:space-y-5">
             {AVISO_DE_PRUEBA}
             <PageHeader

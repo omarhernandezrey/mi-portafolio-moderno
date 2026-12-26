@@ -15,11 +15,12 @@ import {
 import ChatBubble from '@/components/admin/ui/ChatBubble';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { getAdminRole } from '@/lib/admin/auth';
-import { hasMinRole } from '@/lib/admin/roles';
+import { hasMinRole, type AdminRole } from '@/lib/admin/roles';
+import { leadVisibleParaRol } from '@/lib/admin/leadsVisibles';
 
 export const dynamic = 'force-dynamic';
 
-async function getLeadDetail(id: string) {
+async function getLeadDetail(id: string, role: AdminRole) {
   const { data: lead, error: leadErr } = await supabaseServer
     .from('leads')
     .select('*')
@@ -27,6 +28,8 @@ async function getLeadDetail(id: string) {
     .single();
 
   if (leadErr || !lead) return null;
+  // Antes de pedir `messages`: lo que no se puede ver no se lee.
+  if (!leadVisibleParaRol(lead, role)) return null;
 
   let messages: ChatMessage[] = [];
   if (lead.conversation_id) {
@@ -64,13 +67,14 @@ function fechaHora(value: string) {
 
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getLeadDetail(id);
+  // El rol va antes de consultar y falla cerrado: sin rol se trata como viewer.
+  const role = (await getAdminRole()) ?? 'viewer';
+  const data = await getLeadDetail(id, role);
 
   if (!data) notFound();
 
   const { lead, messages } = data;
-  const role = await getAdminRole();
-  const canWrite = hasMinRole(role ?? 'viewer', 'assistant');
+  const canWrite = hasMinRole(role, 'assistant');
 
   return (
     <div className="space-y-4 lg:space-y-5">

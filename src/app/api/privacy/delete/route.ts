@@ -4,6 +4,8 @@ import { notifyTelegram } from '@/lib/chatbot/telegram';
 import { requireAdmin } from '@/lib/admin/auth';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { z } from 'zod';
+import { EVENTOS_MARCA_CORREO } from '@/lib/bot/avisosCorreo';
+import { liberarAvisosPorPrefijo } from '@/lib/notifications/dedupe';
 
 const deleteSchema = z.object({
   email: z.string().email(),
@@ -91,6 +93,12 @@ export async function POST(req: NextRequest) {
 
     // 3. Mensajes y conversaciones
     if (convIds.length > 0) {
+      // Marcas de «ya avisé por correo» de esas conversaciones (sus claves empiezan por el id). Van ANTES de
+      // borrar las conversaciones: si esto fallara, un reintento aún las encuentra por el correo del titular.
+      for (const convId of convIds) {
+        await liberarAvisosPorPrefijo(EVENTOS_MARCA_CORREO, `${convId}:`);
+      }
+
       const { error: messagesError } = await supabaseServer
         .from('messages')
         .delete()

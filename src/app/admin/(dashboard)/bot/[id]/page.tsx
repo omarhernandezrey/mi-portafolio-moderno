@@ -4,6 +4,7 @@ import { MessagesSquare } from 'lucide-react';
 import { DetailList, EmptyState, PageHeader, Panel } from '@/components/admin/ui';
 import ChatBubble from '@/components/admin/ui/ChatBubble';
 import LeadActions from '@/components/admin/LeadActions';
+import SincronizarAvisos from '@/components/admin/SincronizarAvisos';
 import AccionesConversacion from '@/components/admin/bot/AccionesConversacion';
 import BandejaEnVivo from '@/components/admin/bot/BandejaEnVivo';
 import { EtiquetaEstado, EtiquetaTemperatura, fechaHora } from '@/components/admin/bot/etiquetas';
@@ -45,6 +46,8 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
 
   return (
     <div className="space-y-4 lg:space-y-5">
+      {/* Se monta cuando `marcarLeida` ya corrió; el sello cambia si llega un mensaje nuevo del cliente. */}
+      <SincronizarAvisos sello={`${c.id}:${c.ultimoMensajeClienteAt ?? ''}`} />
       <PageHeader
         back={{ href: '/admin/bot', label: 'la bandeja' }}
         title={c.visitorName ?? 'Cliente sin nombre'}

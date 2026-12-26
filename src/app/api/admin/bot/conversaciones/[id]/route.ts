@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { requireAdmin } from '@/lib/admin/auth';
 import { borrarConversacion, esUuid } from '@/lib/bot/admin';
+import { EVENTOS_MARCA_CORREO } from '@/lib/bot/avisosCorreo';
+import { liberarAvisosPorPrefijo } from '@/lib/notifications/dedupe';
 import { supabaseServer } from '@/lib/supabaseServer';
 
 export const runtime = 'nodejs';
@@ -27,6 +29,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'No se pudo borrar la conversación' }, { status: 500 });
   }
   if (!resultado.existia) return NextResponse.json({ error: 'Conversación no encontrada' }, { status: 404 });
+
+  // Mejor esfuerzo: la conversación ya no existe; un fallo aquí no cambia la respuesta.
+  try {
+    await liberarAvisosPorPrefijo(EVENTOS_MARCA_CORREO, `${id}:`);
+  } catch (error) {
+    console.error('[admin/bot/conversaciones] no se liberaron las marcas de correo:', error instanceof Error ? error.name : 'error');
+  }
 
   await writeAuditLog(auth.actor, {
     action: 'bot.conversation_deleted',

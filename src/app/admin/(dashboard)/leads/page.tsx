@@ -22,11 +22,14 @@ import {
 } from '@/lib/admin/types';
 import { pageRange, parsePage, sanitizeSearchTerm } from '@/lib/admin/query';
 import { getAdminRole } from '@/lib/admin/auth';
-import { hasMinRole } from '@/lib/admin/roles';
+import { hasMinRole, type AdminRole } from '@/lib/admin/roles';
+import { filtroLeadsVisibles } from '@/lib/admin/leadsVisibles';
+import { etiquetaOrigenLead } from '@/lib/admin/origenLead';
 
 export const dynamic = 'force-dynamic';
 
 async function getLeads(
+  role: AdminRole,
   search?: string,
   status?: string,
   page = 1,
@@ -46,6 +49,10 @@ async function getLeads(
       `name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,company.ilike.%${safeSearch}%`
     );
   }
+
+  // Un segundo .or() se combina con AND con el de la búsqueda; el total sale ya filtrado.
+  const filtroRol = filtroLeadsVisibles(role);
+  if (filtroRol) query = query.or(filtroRol);
 
   if (status && isLeadStatus(status)) {
     query = query.eq('status', status);
@@ -86,10 +93,11 @@ export default async function AdminLeadsPage({
   const search = params.q || '';
   const statusFilter = params.status || '';
   const page = parsePage(params.page);
-  const result = await getLeads(search, statusFilter, page);
+  // El rol va antes de consultar y falla cerrado: sin rol se trata como viewer.
+  const role = (await getAdminRole()) ?? 'viewer';
+  const result = await getLeads(role, search, statusFilter, page);
   const { data: leads, total, totalPages, pageSize, error: cargaFallida } = result;
-  const role = await getAdminRole();
-  const canWrite = hasMinRole(role ?? 'viewer', 'assistant');
+  const canWrite = hasMinRole(role, 'assistant');
 
   const queryPreserved = {
     q: search || undefined,
@@ -106,6 +114,7 @@ export default async function AdminLeadsPage({
     budget: lead.budget ?? null,
     status: lead.status ?? null,
     fecha: formatDate(lead.created_at),
+    origen: etiquetaOrigenLead(lead.source),
   }));
 
   return (

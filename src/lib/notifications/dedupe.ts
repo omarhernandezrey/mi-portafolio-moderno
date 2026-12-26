@@ -25,3 +25,19 @@ export async function liberarAviso(event: string, dedupeKey: string): Promise<vo
   const { error } = await supabaseServer.from('notification_log').delete().eq('event', event).eq('dedupe_key', dedupeKey);
   if (error) throw new Error(`[notifications/dedupe] liberar ${event}:${dedupeKey}: ${error.message}`);
 }
+
+/**
+ * Borra las marcas de esos eventos cuya clave empieza por `prefijo` (derecho al olvido: las del bot llevan
+ * el id de la conversación al principio). Un prefijo vacío o sin eventos no borra nada: nunca «todo el log».
+ * `%`, `_` y `\` del prefijo se escapan para que no actúen como comodines de LIKE.
+ */
+export async function liberarAvisosPorPrefijo(eventos: readonly string[], prefijo: string): Promise<void> {
+  if (eventos.length === 0 || prefijo === '') return;
+  const literal = prefijo.replace(/[\\%_]/g, '\\$&');
+  const { error } = await supabaseServer
+    .from('notification_log')
+    .delete()
+    .in('event', [...eventos])
+    .like('dedupe_key', `${literal}%`);
+  if (error) throw new Error(`[notifications/dedupe] liberar prefijo ${prefijo}: ${error.message}`);
+}
