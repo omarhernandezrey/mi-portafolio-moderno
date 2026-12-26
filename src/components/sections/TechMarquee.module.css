@@ -39,8 +39,3 @@
     transform: translate3d(0, 0, 0);
   }
 }
-
-.track:focus-within,
-.trackReverse:focus-within {
-  animation-play-state: paused;
-}
