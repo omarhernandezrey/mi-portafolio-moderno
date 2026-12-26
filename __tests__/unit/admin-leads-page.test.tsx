@@ -10,7 +10,7 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { ToastProvider } from '@/components/ui/Toast';
 
 let errorLeads: { message: string } | null = null;
@@ -119,14 +119,16 @@ describe('AdminLeadsPage — quién ve los leads del robot', () => {
   });
 });
 
-describe('AdminLeadsPage — columna Origen', () => {
+describe('AdminLeadsPage — origen del lead', () => {
   beforeEach(() => {
     errorLeads = null;
     rolActual = 'owner';
     llamadasOr = [];
   });
 
-  it('muestra «Robot de ventas» y «Sin dato» según la fuente de cada lead', async () => {
+  // Medido en navegador: como columna propia añadía 105 px y, con datos corrientes, la tabla
+  // dejaba de caber a 1152 px (donde antes cabía) y recortaba el botón de abrir el lead.
+  it('muestra el origen de cada lead en la celda «Recibido», sin columna propia', async () => {
     filasLeads = [
       { id: 'a', name: 'Ana', created_at: '2026-12-01T10:00:00Z', source: 'sales_bot' },
       { id: 'b', name: 'Beto', created_at: '2026-12-02T10:00:00Z', source: null },
@@ -134,8 +136,23 @@ describe('AdminLeadsPage — columna Origen', () => {
     const jsx = await AdminLeadsPage({ searchParams: searchParams() });
     render(<ToastProvider>{jsx}</ToastProvider>);
 
-    expect(screen.getAllByText('Origen').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Robot de ventas').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Sin dato').length).toBeGreaterThan(0);
+    const tabla = screen.getByRole('table');
+    const cabeceras = within(tabla)
+      .getAllByRole('columnheader')
+      .map((c) => c.textContent?.trim());
+    expect(cabeceras).not.toContain('Origen');
+    const iRecibido = cabeceras.indexOf('Recibido');
+    expect(iRecibido).toBeGreaterThan(-1);
+
+    const celdaRecibido = (nombre: string) => within(tabla).getByText(nombre).closest('tr')?.children[iRecibido];
+    expect(celdaRecibido('Ana')).toHaveTextContent('Origen: Robot de ventas');
+    expect(celdaRecibido('Beto')).toHaveTextContent('Origen: Sin dato');
+
+    // Una vez en la tarjeta de móvil y otra en la tabla de escritorio. Se busca con su etiqueta
+    // porque «Sin dato» también lo pintan otras celdas vacías.
+    const conOrigen = (etiqueta: string) =>
+      screen.getAllByText((_texto, el) => el?.textContent === `Origen: ${etiqueta}`);
+    expect(conOrigen('Robot de ventas')).toHaveLength(2);
+    expect(conOrigen('Sin dato')).toHaveLength(2);
   });
 });
