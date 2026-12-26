@@ -24,6 +24,7 @@ const FILTRADAS_POR_ROL = [
   'src/app/api/admin/leads/list/route.ts',
   'src/app/api/tickets/route.ts',
   'src/app/api/tickets/[id]/route.ts',
+  'src/lib/admin/avisosPanelLectura.ts',
 ];
 
 /** Rol mínimo `assistant` u `owner`: ya ven todo, no hay nada que filtrar. */
@@ -38,7 +39,10 @@ const ROL_MINIMO_ASSISTANT = [
   'src/app/api/payment/confirm/route.ts',
   'src/app/api/privacy/delete/route.ts',
   'src/app/admin/(dashboard)/invoices/page.tsx',
-  // Solo lo usan /admin/bot y /api/admin/bot, ambos de rol mínimo `assistant`.
+  // Las lecturas de `leads` de este módulo se usan solo desde /admin/bot y /api/admin/bot, ambos de rol
+  // mínimo `assistant`. La lectura de avisos (la alcanza un `viewer`) toma de aquí únicamente
+  // `contarNoLeidas` y `listarNoLeidasRecientes`, que leen `conversations` (no `leads`) y solo se llaman
+  // si `veLeadsDelRobot(role)`.
   'src/lib/bot/admin.ts',
 ];
 

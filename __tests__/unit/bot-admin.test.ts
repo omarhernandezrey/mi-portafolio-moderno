@@ -1,9 +1,12 @@
 /** Bandeja del admin: listado, detalle, lectura y borrado, sobre un Supabase falso en memoria. */
 import {
   borrarConversacion,
+  contarNoLeidas,
   detalleConversacion,
   listarConversaciones,
+  listarNoLeidasRecientes,
   marcarLeida,
+  POR_PAGINA_MAXIMO,
   RECORTE_ULTIMO_MENSAJE,
 } from '@/lib/bot/admin';
 import { VARIANTE_BOT } from '@/lib/bot/estado';
@@ -451,5 +454,72 @@ describe('borrarConversacion', () => {
     const t = tablas();
     await expect(borrarConversacion(crearDbAdminFalsa(t, { fallar: ['leads'] }), ID_1)).rejects.toThrow(/bot-db/);
     expect(t.conversations.map((c) => c.id)).toContain(ID_1);
+  });
+});
+
+describe('listarNoLeidasRecientes', () => {
+  const LEIDA = '2026-03-10T00:00:00.000Z';
+  const base = (): Tablas => ({
+    conversations: [
+      conv(ID_1, { last_activity_at: '2026-03-03T10:00:00.000Z', bot_status: 'with_contact', visitor_name: 'Ana' }),
+      conv(ID_2, { last_activity_at: '2026-03-02T10:00:00.000Z', read_at: LEIDA }),
+      conv(ID_3, { last_activity_at: '2026-03-05T10:00:00.000Z', bot_status: 'escalated' }),
+      conv(ID_VIEJA, { variant: 'A', last_activity_at: '2026-03-09T10:00:00.000Z' }),
+    ],
+  });
+
+  it('solo devuelve las del bot y sin leer: una leída y una de otra variante quedan fuera', async () => {
+    const r = await listarNoLeidasRecientes(crearDbAdminFalsa(base()), 10);
+    expect(r.map((c) => c.id).sort()).toEqual([ID_1, ID_3].sort());
+  });
+
+  it('ordena por última actividad descendente y respeta el tope', async () => {
+    const db = crearDbAdminFalsa(base());
+    expect((await listarNoLeidasRecientes(db, 10)).map((c) => c.id)).toEqual([ID_3, ID_1]);
+    expect((await listarNoLeidasRecientes(db, 1)).map((c) => c.id)).toEqual([ID_3]);
+  });
+
+  it('acota un tope raro: 0 y NaN dan al menos una, 9999 no pasa del máximo', async () => {
+    const muchas: Tablas = {
+      conversations: Array.from({ length: POR_PAGINA_MAXIMO + 5 }, (_, i) =>
+        conv(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, {
+          last_activity_at: new Date(Date.UTC(2026, 2, 1, 0, i)).toISOString(),
+        }),
+      ),
+    };
+    const db = crearDbAdminFalsa(muchas);
+    expect(await listarNoLeidasRecientes(db, 0)).toHaveLength(1);
+    expect(await listarNoLeidasRecientes(db, Number.NaN)).toHaveLength(1);
+    expect(await listarNoLeidasRecientes(db, 9999)).toHaveLength(POR_PAGINA_MAXIMO);
+  });
+
+  it('mapea los cuatro campos; bot_status ausente es open', async () => {
+    const t: Tablas = {
+      conversations: [
+        conv(ID_1, { bot_status: 'with_contact', visitor_name: 'Cliente Uno', last_activity_at: '2026-03-03T10:00:00.000Z' }),
+        conv(ID_2, { bot_status: undefined, last_activity_at: '2026-03-02T10:00:00.000Z' }),
+      ],
+    };
+    expect(await listarNoLeidasRecientes(crearDbAdminFalsa(t), 5)).toEqual([
+      { id: ID_1, botStatus: 'with_contact', visitorName: 'Cliente Uno', ultimaActividad: '2026-03-03T10:00:00.000Z' },
+      { id: ID_2, botStatus: 'open', visitorName: null, ultimaActividad: '2026-03-02T10:00:00.000Z' },
+    ]);
+  });
+
+  it('descarta filas sin id de tipo texto', async () => {
+    const t: Tablas = { conversations: [conv(ID_1), { ...conv(ID_2), id: 7 }] };
+    expect((await listarNoLeidasRecientes(crearDbAdminFalsa(t), 5)).map((c) => c.id)).toEqual([ID_1]);
+  });
+
+  it('un error de la base rechaza solo con el código', async () => {
+    await expect(listarNoLeidasRecientes(crearDbAdminFalsa(base(), { fallar: ['conversations'] }), 5)).rejects.toThrow(
+      /^bot-db listarNoLeidasRecientes: XX000$/,
+    );
+  });
+
+  it('contarNoLeidas exportada coincide con listarConversaciones().noLeidas', async () => {
+    const db = crearDbAdminFalsa(base());
+    expect(await contarNoLeidas(db)).toBe(2);
+    expect(await contarNoLeidas(db)).toBe((await listarConversaciones(db, { pagina: 1, porPagina: 25 })).noLeidas);
   });
 });
