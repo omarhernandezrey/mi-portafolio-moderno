@@ -20,6 +20,8 @@ export interface FilaLead {
   status: string | null;
   /** Fecha ya formateada en el servidor («17 nov 2026»). */
   fecha: string;
+  /** Etiqueta de origen ya resuelta en el servidor («Robot de ventas»). */
+  origen: string;
 }
 
 const COLUMNAS: readonly Column<FilaLead>[] = [
@@ -44,7 +46,19 @@ const COLUMNAS: readonly Column<FilaLead>[] = [
     id: 'fecha',
     header: 'Recibido',
     mobile: 'meta',
-    cell: (l) => <span className="admin-num text-xs text-text-muted">{l.fecha}</span>,
+    // El origen va bajo la fecha y no en columna propia: medido en navegador, la columna
+    // añadía 105 px y la tabla dejaba de caber a 1152 px, donde antes cabía. En la tabla
+    // (`lg`) `w-0 min-w-full` hace que el origen no cuente para el ancho de la columna:
+    // ocupa el que fijan la fecha y la cabecera y, si no cabe, parte línea.
+    cell: (l) => (
+      <span className="inline-flex flex-wrap items-baseline gap-x-2 text-xs text-text-muted lg:flex lg:flex-col">
+        <span className="admin-num">{l.fecha}</span>
+        <span className="lg:w-0 lg:min-w-full">
+          <span className="sr-only">Origen: </span>
+          {l.origen}
+        </span>
+      </span>
+    ),
   },
   {
     id: 'empresa',

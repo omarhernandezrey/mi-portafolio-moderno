@@ -1,10 +1,13 @@
 import React from 'react';
 import AdminNav from '@/components/admin/AdminNav';
 import type { AdminRole } from '@/lib/admin/roles';
+import type { AvisosPanel } from '@/lib/admin/avisosPanel';
 
 interface AdminFrameProps {
   role: AdminRole;
   email: string;
+  /** Solo el laboratorio: el panel real nunca pinta avisos de ejemplo. */
+  avisosDeEjemplo?: AvisosPanel;
   children: React.ReactNode;
 }
 
@@ -16,7 +19,7 @@ interface AdminFrameProps {
  * Las medidas van emparejadas con `AdminNav`: riel de 15rem (`w-60`),
  * barra superior de 3rem en escritorio y cabecera de 3.5rem en móvil.
  */
-export default function AdminFrame({ role, email, children }: AdminFrameProps) {
+export default function AdminFrame({ role, email, avisosDeEjemplo, children }: AdminFrameProps) {
   return (
     <div className="admin-shell min-h-dvh overflow-x-hidden text-admin-ink">
       <a
@@ -25,7 +28,7 @@ export default function AdminFrame({ role, email, children }: AdminFrameProps) {
       >
         Saltar al contenido
       </a>
-      <AdminNav role={role} userEmail={email} />
+      <AdminNav role={role} userEmail={email} avisosDeEjemplo={avisosDeEjemplo} />
       <div className="min-h-dvh pt-14 lg:pl-60 lg:pt-12">
         <main
           id="admin-content"

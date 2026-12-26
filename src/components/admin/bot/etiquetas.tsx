@@ -43,14 +43,5 @@ export function EtiquetaNoLeida() {
   return <span className={`${BASE} border-primary/30 bg-primary/10 text-primary`}>Sin leer</span>;
 }
 
-/** Fecha y hora en Bogotá, corta: «13 dic., 4:05 p. m.». */
-export function fechaHora(valor: string | null): string {
-  if (!valor) return 'Sin fecha';
-  return new Date(valor).toLocaleString('es-CO', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'America/Bogota',
-  });
-}
+// Vive en un módulo puro para que la campana (presente en todo el panel) no cargue los datos de precios de este archivo.
+export { fechaHora } from '@/lib/admin/fechaHora';

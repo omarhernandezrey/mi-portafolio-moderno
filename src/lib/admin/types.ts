@@ -40,6 +40,8 @@ export interface Lead {
   industry: string | null;
   notes: string | null;
   conversation_id: string | null;
+  /** De dónde llegó el lead; opcional porque hay lecturas que piden columnas sueltas. */
+  source?: string | null;
   created_at: string;
   updated_at?: string | null;
 }
@@ -82,6 +84,7 @@ export interface Ticket {
     email?: string | null;
     company?: string | null;
     service_requested?: string | null;
+    source?: string | null;
   } | null;
 }
 
