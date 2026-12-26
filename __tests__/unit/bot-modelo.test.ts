@@ -82,7 +82,7 @@ describe('sumarUso', () => {
 describe('perfiles de modelo', () => {
   const adaptativo = { type: 'adaptive', display: 'omitted' } as const;
 
-  it('exactamente los seis perfiles', () => {
+  it('exactamente los ocho perfiles', () => {
     expect(PERFILES).toEqual({
       haiku: { nombre: 'haiku', id: 'claude-haiku-5-5', thinking: { type: 'disabled' }, esfuerzo: null, maxTokens: 350 },
       'haiku-razona-low': { nombre: 'haiku-razona-low', id: 'claude-haiku-5-5', thinking: adaptativo, esfuerzo: 'low', maxTokens: 2048 },
@@ -90,6 +90,8 @@ describe('perfiles de modelo', () => {
       'haiku-razona-high': { nombre: 'haiku-razona-high', id: 'claude-haiku-5-5', thinking: adaptativo, esfuerzo: 'high', maxTokens: 2048 },
       'sonnet-razona-low': { nombre: 'sonnet-razona-low', id: 'claude-sonnet-5-5', thinking: adaptativo, esfuerzo: 'low', maxTokens: 2048 },
       'opus-razona-low': { nombre: 'opus-razona-low', id: 'claude-opus-5-5', thinking: adaptativo, esfuerzo: 'low', maxTokens: 2048 },
+      'opus-razona-medium': { nombre: 'opus-razona-medium', id: 'claude-opus-5-5', thinking: adaptativo, esfuerzo: 'medium', maxTokens: 4096 },
+      'opus-razona-high': { nombre: 'opus-razona-high', id: 'claude-opus-5-5', thinking: adaptativo, esfuerzo: 'high', maxTokens: 4096 },
     });
   });
 
@@ -109,6 +111,15 @@ describe('perfiles de modelo', () => {
       max_tokens: 2048,
       thinking: { type: 'adaptive', display: 'omitted' },
       output_config: { effort: 'low' },
+    });
+  });
+
+  it.each(['medium', 'high'] as const)('opus-razona-%s: más margen de max_tokens y su esfuerzo', (esfuerzo) => {
+    expect(parametrosDePerfil(PERFILES[`opus-razona-${esfuerzo}`])).toEqual({
+      model: 'claude-opus-5-5',
+      max_tokens: 4096,
+      thinking: { type: 'adaptive', display: 'omitted' },
+      output_config: { effort: esfuerzo },
     });
   });
 

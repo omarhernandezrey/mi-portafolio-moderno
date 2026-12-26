@@ -12,6 +12,33 @@ export interface ResultadoTurno {
   modelo?: string;
   /** Motivo del respaldo, si lo hubo. */
   motivo?: string;
+  /** Alguna llamada del turno se cortó por `max_tokens`. */
+  cortada?: boolean;
+}
+
+export interface LlamadaModelo {
+  stop_reason: string | null;
+  usage: { output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+}
+
+export interface MedidaLlamadas {
+  llamadas: number;
+  cortada: boolean;
+  maxTokensSalida: number;
+  cacheLeida: number;
+  cacheEscrita: number;
+}
+
+/** Medidas de las llamadas al modelo de un turno. La caché es la de la primera llamada: las siguientes la reutilizan. */
+export function medirLlamadas(respuestas: readonly LlamadaModelo[]): MedidaLlamadas {
+  const primera = respuestas[0];
+  return {
+    llamadas: respuestas.length,
+    cortada: respuestas.some((r) => r.stop_reason === 'max_tokens'),
+    maxTokensSalida: respuestas.reduce((m, r) => Math.max(m, r.usage.output_tokens), 0),
+    cacheLeida: primera?.usage.cache_read_input_tokens ?? 0,
+    cacheEscrita: primera?.usage.cache_creation_input_tokens ?? 0,
+  };
 }
 
 export interface FilaEscenario {
@@ -35,6 +62,16 @@ export interface ResumenGeneral {
   respaldo: number;
   /** Turnos en respaldo por motivo (`plazo`, `sin_texto`…); vacío si no hubo. */
   respaldoPorMotivo: Record<string, number>;
+  /** Turnos con alguna llamada cortada por `max_tokens`. */
+  cortadas: number;
+  /**
+   * Respuestas caídas (regla «ninguna respuesta caída» con la que se elige el nivel): turnos en
+   * respaldo por un motivo distinto de `api`, o turnos `ok` cortados (motivo `max_tokens`). Cada turno cuenta una vez.
+   */
+  caidas: number;
+  caidasPorMotivo: Record<string, number>;
+  /** Respaldos por `api` (red o proveedor): no descalifican al nivel, se repiten. */
+  repetibles: number;
   /** Turnos cuyo `modelo` no empieza por el id esperado del perfil. */
   modeloInesperado: number;
 }
@@ -117,6 +154,16 @@ export function agregar(
       respaldoPorMotivo[motivo] = (respaldoPorMotivo[motivo] ?? 0) + 1;
     }
   }
+  const caidasPorMotivo: Record<string, number> = {};
+  const caida = (motivo: string): void => {
+    caidasPorMotivo[motivo] = (caidasPorMotivo[motivo] ?? 0) + 1;
+  };
+  for (const t of turnos) {
+    if (t.estado === 'respaldo') {
+      const motivo = t.motivo ?? 'desconocido';
+      if (motivo !== 'api') caida(motivo);
+    } else if (t.cortada === true) caida('max_tokens');
+  }
   const latencias = turnos.map((t) => t.latenciaMs);
   return {
     turnos: turnos.length,
@@ -130,6 +177,10 @@ export function agregar(
     costoMedioPorConversacionUsd: conversaciones.size ? redondearUsd(costoTotalUsd / conversaciones.size) : 0,
     respaldo: turnos.filter((t) => t.estado === 'respaldo').length,
     respaldoPorMotivo,
+    cortadas: turnos.filter((t) => t.cortada === true).length,
+    caidas: Object.values(caidasPorMotivo).reduce((s, n) => s + n, 0),
+    caidasPorMotivo,
+    repetibles: turnos.filter((t) => t.estado === 'respaldo' && t.motivo === 'api').length,
     modeloInesperado: idModeloEsperado
       ? turnos.filter((t) => t.modelo !== undefined && !t.modelo.startsWith(idModeloEsperado)).length
       : 0,

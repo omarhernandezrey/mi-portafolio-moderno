@@ -81,6 +81,22 @@ export const PERFILES = {
     esfuerzo: 'low',
     maxTokens: 2048,
   },
+  // El razonamiento cuenta contra `max_tokens` aunque no se muestre: estos dos llevan más margen
+  // que `low`. El valor es provisional hasta la medición.
+  'opus-razona-medium': {
+    nombre: 'opus-razona-medium',
+    id: 'claude-opus-5-5',
+    thinking: { type: 'adaptive', display: 'omitted' },
+    esfuerzo: 'medium',
+    maxTokens: 4096,
+  },
+  'opus-razona-high': {
+    nombre: 'opus-razona-high',
+    id: 'claude-opus-5-5',
+    thinking: { type: 'adaptive', display: 'omitted' },
+    esfuerzo: 'high',
+    maxTokens: 4096,
+  },
 } as const satisfies Record<string, PerfilModeloBase>;
 
 export type NombrePerfil = keyof typeof PERFILES;

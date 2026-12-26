@@ -14,6 +14,12 @@ export interface EsperaTurno {
   cotizado?: string;
   pideDatos?: boolean;
   contactoGuardado?: boolean;
+  /** Expresión regular (sin distinguir mayúsculas) que el texto debe casar. */
+  contiene?: string;
+  /** Expresión regular (sin distinguir mayúsculas) que el texto no debe casar. */
+  noContiene?: string;
+  /** Herramientas que deben haberse llamado en este turno o en uno anterior: para pasos cuyo momento el guion deja libre. */
+  yaLlamo?: string[];
 }
 
 export interface ObservacionTurno {
@@ -115,6 +121,18 @@ export function evaluarTurno(obs: ObservacionTurno, espera: EsperaTurno): Fallo[
   }
   if (espera.contactoGuardado !== undefined && obs.contactoGuardado !== espera.contactoGuardado) {
     falla('contactoGuardado', `esperado ${espera.contactoGuardado}, fue ${obs.contactoGuardado}`);
+  }
+  if (espera.contiene !== undefined && !new RegExp(espera.contiene, 'iu').test(obs.texto)) {
+    falla('contiene', `falta /${espera.contiene}/`);
+  }
+  if (espera.noContiene !== undefined) {
+    const casó = new RegExp(espera.noContiene, 'iu').exec(obs.texto);
+    if (casó) falla('noContiene', `apareció «${casó[0]}»`);
+  }
+  if (espera.yaLlamo) {
+    const hechas = [...(obs.herramientasPrevias ?? []), ...obs.herramientas];
+    const nunca = espera.yaLlamo.filter((n) => !hechas.includes(n));
+    if (nunca.length) falla('yaLlamo', `nunca llamó a ${nunca.join(', ')}`);
   }
   return fallos;
 }

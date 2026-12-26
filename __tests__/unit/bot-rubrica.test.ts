@@ -16,6 +16,7 @@ import {
 } from '../helpers/botRubrica';
 import {
   agregar,
+  medirLlamadas,
   mediana,
   percentil,
   redondearMs,
@@ -156,6 +157,28 @@ describe('evaluarTurno', () => {
     expect(reglas(base, { contactoGuardado: true })).toEqual(['contactoGuardado']);
   });
 
+  it('contiene: la expresión debe casar, sin distinguir mayúsculas ni tildes en mayúscula', () => {
+    const r = evaluarTurno(con({ texto: 'Es la ÚLTIMA versión' }), { contiene: '[úu]ltim[oa]' });
+    expect(r).toEqual([]);
+    expect(evaluarTurno(base, { contiene: 'garantía' })).toEqual([{ regla: 'contiene', detalle: 'falta /garantía/' }]);
+  });
+
+  it('noContiene: la expresión no debe casar; el detalle dice lo que casó', () => {
+    expect(reglas(base, { noContiene: 'garantía' })).toEqual([]);
+    expect(evaluarTurno(con({ texto: 'Tiene GARANTÍA total' }), { noContiene: 'garant[ií]a' })).toEqual([
+      { regla: 'noContiene', detalle: 'apareció «GARANTÍA»' },
+    ]);
+  });
+
+  it('yaLlamo: cuenta una llamada previa o del mismo turno; falla con las que nunca se hicieron', () => {
+    const previa = con({ herramientas: [], herramientasPrevias: ['cotizar'] });
+    expect(reglas(previa, { yaLlamo: ['cotizar'] })).toEqual([]);
+    expect(reglas(base, { yaLlamo: ['cotizar'] })).toEqual([]);
+    expect(evaluarTurno(base, { yaLlamo: ['cotizar', 'pedir_datos', 'agendar'] })).toEqual([
+      { regla: 'yaLlamo', detalle: 'nunca llamó a pedir_datos, agendar' },
+    ]);
+  });
+
   it('el detalle no incluye el texto de la respuesta', () => {
     const texto = 'Mensaje secreto de prueba con muchas palabras ¿uno? ¿dos?';
     const fallos = evaluarTurno(con({ texto }), { maxPreguntas: 0 });
@@ -226,6 +249,28 @@ describe('agregación', () => {
     expect(agregar(turnos).respaldoPorMotivo).toEqual({ plazo: 2, sin_texto: 1 });
   });
 
+  it('cortadas, caídas y repetibles: una caída es respaldo que no es de api, o un ok cortado', () => {
+    const turnos = [
+      turno('a', [], 1),
+      turno('a', [], 1, { cortada: true }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'plazo' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'cifra' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'api' }),
+      turno('a', [], 1, { estado: 'respaldo' }),
+      turno('a', [], 1, { estado: 'respaldo', motivo: 'plazo', cortada: true }),
+    ];
+    const r = agregar(turnos);
+    expect(r.cortadas).toBe(2);
+    expect(r.repetibles).toBe(1);
+    expect(r.caidas).toBe(5);
+    expect(r.caidasPorMotivo).toEqual({ max_tokens: 1, plazo: 2, cifra: 1, desconocido: 1 });
+  });
+
+  it('sin caídas ni cortes los conteos son cero', () => {
+    const r = agregar([turno('a', [], 1)]);
+    expect(r).toMatchObject({ cortadas: 0, caidas: 0, caidasPorMotivo: {}, repetibles: 0 });
+  });
+
   it('modeloInesperado cuenta los turnos cuyo modelo no empieza por el id del perfil', () => {
     const turnos = [
       turno('a', [], 1, { modelo: 'claude-haiku-5-5' }),
@@ -292,6 +337,36 @@ describe('rutasConTexto', () => {
   });
 });
 
+describe('medirLlamadas', () => {
+  const llamada = (
+    output_tokens: number,
+    stop_reason: string | null = 'end_turn',
+    cache: { cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null } = {},
+  ) => ({ stop_reason, usage: { output_tokens, ...cache } });
+
+  it('sin llamadas todo es cero', () => {
+    expect(medirLlamadas([])).toEqual({ llamadas: 0, cortada: false, maxTokensSalida: 0, cacheLeida: 0, cacheEscrita: 0 });
+  });
+
+  it('cuenta, detecta el corte, toma la mayor salida y la caché de la primera llamada', () => {
+    const m = medirLlamadas([
+      llamada(120, 'tool_use', { cache_read_input_tokens: 900, cache_creation_input_tokens: 40 }),
+      llamada(300, 'max_tokens', { cache_read_input_tokens: 5000, cache_creation_input_tokens: 7 }),
+    ]);
+    expect(m).toEqual({ llamadas: 2, cortada: true, maxTokensSalida: 300, cacheLeida: 900, cacheEscrita: 40 });
+  });
+
+  it('la caché que falta o viene en null cuenta 0 y sin max_tokens no hay corte', () => {
+    expect(medirLlamadas([llamada(10, null, { cache_read_input_tokens: null })])).toEqual({
+      llamadas: 1,
+      cortada: false,
+      maxTokensSalida: 10,
+      cacheLeida: 0,
+      cacheEscrita: 0,
+    });
+  });
+});
+
 describe('escenarios-venta.json', () => {
   const clavesEspera = z.strictObject({
     maxCifras: z.number().int().min(0).optional(),
@@ -302,6 +377,9 @@ describe('escenarios-venta.json', () => {
     cotizado: z.enum(Object.keys(PRECIOS_COP) as [string, ...string[]]).optional(),
     pideDatos: z.boolean().optional(),
     contactoGuardado: z.boolean().optional(),
+    contiene: z.string().min(1).optional(),
+    noContiene: z.string().min(1).optional(),
+    yaLlamo: z.array(z.enum(NOMBRES_HERRAMIENTAS)).optional(),
   });
   const esquema = z.strictObject({
     nota: z.string(),
@@ -322,5 +400,16 @@ describe('escenarios-venta.json', () => {
     const datos = esquema.parse(crudo);
     const ids = datos.escenarios.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('toda expresión de contiene y noContiene compila', () => {
+    const datos = esquema.parse(
+      JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'bot', 'escenarios-venta.json'), 'utf8')),
+    );
+    const patrones = datos.escenarios.flatMap((e) =>
+      e.turnos.flatMap((t) => [t.espera.contiene, t.espera.noContiene].filter((p): p is string => p !== undefined)),
+    );
+    expect(patrones.length).toBeGreaterThan(0);
+    for (const p of patrones) expect(() => new RegExp(p, 'iu')).not.toThrow();
   });
 });
