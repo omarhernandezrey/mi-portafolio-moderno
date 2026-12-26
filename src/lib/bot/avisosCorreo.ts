@@ -67,7 +67,12 @@ function escaparHtml(texto: string): string {
 
 /** Aplana espacios y saltos (y caracteres de control), desactiva URL y recorta. Todavía sin escapar. */
 function limpiar(texto: string, max: number): string {
-  const plano = desactivarUrls(texto.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ').trim());
+  const plano = desactivarUrls(
+    texto
+      .replace(/\p{Cf}/gu, '')
+      .replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ')
+      .trim(),
+  );
   return plano.length > max ? `${plano.slice(0, max).replace(/\s+\S*$/, '')}…` : plano;
 }
 

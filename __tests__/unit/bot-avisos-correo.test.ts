@@ -315,6 +315,23 @@ describe('formato del correo', () => {
     expect(e.asunto).toBe('Robot de ventas: Ana Pérez pide hablar con usted');
   });
 
+  it('quita los caracteres de formato invisibles: la inversión U+202E no altera el asunto', () => {
+    const nombre = `Ana\u202EPerez`;
+    const c = formatearAvisoCorreo('contacto_guardado', datos, conversacion({ visitorName: nombre }), [], op());
+    expect(c.asunto).not.toContain('\u202E');
+    expect(c.asunto).toBe('Robot de ventas: datos de contacto de AnaPerez');
+  });
+
+  it('una URL partida con U+200B se desactiva igual que sin el carácter y no queda rastro en el HTML', () => {
+    const msg = (m: string): MensajeHistorial[] => [{ role: 'user', content: `visite ${m} ya` }];
+    const limpia = formatearAvisoCorreo('contacto_guardado', datos, conversacion(), msg('https://ejemplo.test/x'), op());
+    const partida = formatearAvisoCorreo('contacto_guardado', datos, conversacion(), msg('ht\u200Btps://ejemplo.test/x'), op());
+    expect(partida.html).not.toContain('\u200B');
+    expect(partida.html).not.toMatch(/https?:\/\/ejemplo/);
+    expect(partida.html).toBe(limpia.html);
+    expect(partida.texto).toBe(limpia.texto);
+  });
+
   it('sin nombre: «un visitante»', () => {
     const c = formatearAvisoCorreo('contacto_guardado', datos, conversacion({ visitorName: null }), [], op());
     expect(c.asunto).toBe('Robot de ventas: datos de contacto de un visitante');

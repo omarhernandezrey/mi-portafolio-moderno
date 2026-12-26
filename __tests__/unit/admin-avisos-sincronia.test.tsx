@@ -204,6 +204,64 @@ describe('BandejaEnVivo', () => {
     expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
     expect(contador.oyente).not.toHaveBeenCalled();
   });
+
+  describe('desmontaje con Realtime: ningún respaldo sobrevive', () => {
+    /** Captura el callback de estado del canal para entregarlo a mano, como hace la librería. */
+    function capturarEstado() {
+      let alEstado: ((s: string) => void) | null = null;
+      mockCanal.subscribe.mockImplementationOnce(((fn: (s: string) => void) => {
+        alEstado = fn;
+        return mockCanal;
+      }) as never);
+      return (s: string) => {
+        if (!alEstado) throw new Error('subscribe no se llamó');
+        alEstado(s);
+      };
+    }
+
+    it('bandeja: SUBSCRIBED, desmontar y luego CLOSED no deja intervalo (ni refresco ni evento)', () => {
+      const entregar = capturarEstado();
+      const { unmount } = render(<BandejaEnVivo enVivo />);
+      act(() => entregar('SUBSCRIBED'));
+      unmount();
+      act(() => entregar('CLOSED'));
+
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
+      expect(contador.oyente).not.toHaveBeenCalled();
+    });
+
+    it('detalle: SUBSCRIBED, desmontar y luego CLOSED no deja intervalo', () => {
+      const entregar = capturarEstado();
+      const { unmount } = render(<BandejaEnVivo conversacionId="prueba-1" enVivo />);
+      act(() => entregar('SUBSCRIBED'));
+      unmount();
+      act(() => entregar('CLOSED'));
+
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
+    });
+
+    it('desmontar estando ya en respaldo: CLOSED posterior no lo reactiva', () => {
+      const entregar = capturarEstado();
+      const { unmount } = render(<BandejaEnVivo enVivo />);
+      act(() => entregar('CHANNEL_ERROR'));
+      unmount();
+      act(() => entregar('CLOSED'));
+
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('página de detalle de la conversación', () => {

@@ -51,6 +51,7 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
     }
 
     const supabase = createClient();
+    let activo = true;
     let intervalo: ReturnType<typeof setInterval> | null = null;
 
     const refrescar = () => {
@@ -76,6 +77,7 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
     }
 
     canal.subscribe((status) => {
+        if (!activo) return;
         if (status === 'SUBSCRIBED') {
           setEstado('en_vivo');
           if (intervalo) {
@@ -88,8 +90,10 @@ export default function BandejaEnVivo({ conversacionId, enVivo }: BandejaEnVivoP
       });
 
     return () => {
+      activo = false;
       if (temporizador.current) clearTimeout(temporizador.current);
       if (intervalo) clearInterval(intervalo);
+      intervalo = null;
       void supabase.removeChannel(canal);
     };
   }, [conversacionId, enVivo, router]);
