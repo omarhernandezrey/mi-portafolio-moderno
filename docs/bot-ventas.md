@@ -132,16 +132,27 @@ vigilan.
 5. **Medición del vendedor:** `npm run bot:medir -- --pasadas 3 --salida <ruta fuera del repo>`.
    - Mide el modelo de producción. Para comparar otro, `--perfil <nombre>`: los
      nombres son las claves de `PERFILES` en `src/lib/bot/modelo.ts`
-     (`haiku`, `haiku-razona-low`, `sonnet-razona-low`, `opus-razona-low`…).
+     (`haiku`, `haiku-razona-low`, `sonnet-razona-low`, `opus-razona-low`,
+     `opus-razona-medium`, `opus-razona-high`…).
    - Conversa con el modelo real siguiendo `__tests__/fixtures/bot/escenarios-venta.json`
-     (escenarios **sintéticos**, nunca texto de visitantes) y califica cada turno con
-     la rúbrica de `__tests__/helpers/botRubrica.ts`: herramienta correcta, servicio
-     cotizado, tope de 60 palabras, una sola pregunta, cifras y enlaces por mensaje.
+     (13 escenarios **sintéticos**, 47 turnos; nunca texto de visitantes) y califica
+     cada turno con la rúbrica de `__tests__/helpers/botRubrica.ts`: herramienta
+     correcta, servicio cotizado, tope de 60 palabras, una sola pregunta, cifras y
+     enlaces por mensaje, y ningún artefacto (una marca interna del modelo, algo con
+     forma de etiqueta o un texto que empieza por corchete).
    - Imprime turnos correctos, conversaciones perfectas, latencia mediana y p95,
      coste y turnos en respaldo. Mismas reglas que `bot:grabar` (precios sintéticos).
    - Se detiene sola al pasar `--tope-usd` (0,5 por defecto). Una corrida cortada por
      el tope o por un error queda marcada en el resultado (`detenido`, `error`) y sus
      conversaciones a medias no cuentan como perfectas.
+   - `--escenario <id>` (repetible) mide solo esos escenarios. `--calentar` hace antes
+     un turno desechable para escribir la caché de las instrucciones: no entra en los
+     resultados, pero su coste sí cuenta para el tope.
+   - Cada turno guarda cuántas llamadas trajeron una marca interna del modelo
+     (`marcasInternas`) y, solo si fue anómalo (respaldo, respuesta cortada o marca
+     interna), la respuesta en crudo (`crudo`).
+   - **La salida se escribe una sola vez, al final.** Si un `timeout` externo mata la
+     corrida, no queda nada (fila 30 de §4).
    - **Lo que la rúbrica no ve:** en una comparación no comprueba cuál de los dos
      productos queda como servicio de la conversación; y cuenta como llamada toda
      herramienta pedida en el turno, también las de un borrador que el guardarraíl
@@ -206,17 +217,32 @@ nombres con números) y correos `@example.com`. **No toques
 | 23 | El borrado de privacidad no alcanza todo | `/api/privacy/delete` distingue mayúsculas en el correo, y no encuentra un lead del robot que solo dejó celular si su conversación ya se borró | `src/app/api/privacy/delete/route.ts` |
 | 24 | Dos conversaciones anteriores al arreglo quedaron sin lead | Son del 13 y del 25 dic 2026: están «con contacto», pero su lead nunca se creó. No se crearon a mano: es escribir en producción y solo Omar sabe si eran pruebas suyas | Lo decide Omar |
 | 25 | El bot no se puede probar en las vistas previas | Preview lo tiene apagado (26 dic 2026). La prueba de extremo a extremo de los avisos se hizo en local | `BOT_VENTAS_ENABLED` en Preview (lo decide Omar) |
+| 26 | El nivel alto de razonamiento no vende mejor según la rúbrica | Medido el 26 dic 2026: 90, 89 y 88 turnos sin fallos de 94 con `low`, `medium` y `high`. `high` quedó por la regla (el nivel más alto con mediana de 6 s o menos y sin caídas), pero tarda casi un segundo más y cuesta un 18 % más por conversación. Comparar las conversaciones reales en `/admin/bot`; si no compensa, volver a `opus-razona-low` | `PERFIL_BOT` en `src/lib/bot/modelo.ts` (lo decide Omar) |
+| 27 | Mensajes de más de 60 palabras en los tres niveles | 4, 4 y 6 de 94 turnos (26 dic 2026), con máximos de 67, 64 y 66 palabras. Casi siempre en los mismos escenarios: datos antes del aviso (las 6 corridas), dos restricciones a la vez y precio directo. La fila 13 es la medida del 25 dic | `src/lib/bot/instrucciones.ts` |
+| 28 | Una respuesta de `low` llegó sin texto en un piloto | Un turno acabó en respaldo por `sin_texto` (26 dic 2026). No se reprodujo y no tiene causa raíz confirmada; no se añadió reintento ni se subió `max_tokens` de ese perfil. En las rondas no volvió a pasar: 0 caídas en 282 turnos | `src/lib/bot/turno.ts` |
+| 29 | El guion y el servidor no dicen lo mismo sobre el último precio | El guion manda pedir `ultimo_precio` cuando el visitante trae un precio menor de otro proveedor; el servidor lo rechaza si todavía no hubo regalo. Es latente: en las 6 conversaciones medidas de ese escenario el bot dio el regalo y no falló nada | Bloque NEGOCIACIÓN de `src/lib/bot/instrucciones.ts` y `aplicar_concesion` en `src/lib/bot/herramientas.ts` |
+| 30 | `bot:medir` solo guarda la salida al final | Un `timeout` externo o un corte pierde toda la corrida, también lo ya gastado. Y el tope se comprueba antes de cada turno: la corrida se detiene cuando ya lo pasó, no antes | `scripts/bot-medir.ts` |
+| 31 | Un turno no deja rastro de un corte ni de por qué cayó | Una respuesta cortada por `max_tokens` se recorta a la última oración y se entrega como buena: el resultado no dice que hubo corte. Y el motivo de un respaldo (plazo, sin texto, cifra…) no se guarda en la base: en el log del servidor queda, como mucho, el nombre del error, y Vercel lo conserva 1 hora | `src/lib/bot/turno.ts`, `src/lib/bot/manejador.ts` |
+| 32 | El nivel alto deja menos margen frente al plazo | El turno más lento medido fue de 11,21 s, con el plazo en 15 s, y la espera de extremo a extremo es mayor (fila 15). No se midió en producción | `PLAZO_TURNO_MS` en `src/lib/bot/turno.ts` |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
 
-## 5. Qué modelo responde y cuánto cuesta (medido el 25 dic 2026)
+## 5. Qué modelo responde y cuánto cuesta (medido el 25 y el 26 dic 2026)
 
-Producción usa **Opus 5.5 con razonamiento adaptativo y esfuerzo bajo**
-(`PERFIL_BOT = opus-razona-low`, en `src/lib/bot/modelo.ts`). La regla la fijó
-Omar: el modelo más capaz que responda con mediana de 6 s o menos y sin ningún
-turno en respaldo por plazo.
+Producción usa **Opus 5.5 con razonamiento adaptativo y esfuerzo alto**
+(`PERFIL_BOT = opus-razona-high`, en `src/lib/bot/modelo.ts`). Las dos reglas las
+fijó Omar:
 
+- **El modelo (25 dic):** el más capaz que responda con mediana de 6 s o menos y
+  sin ningún turno en respaldo por plazo.
+- **El nivel de razonamiento (26 dic):** el más alto que responda con mediana de
+  6 s o menos y sin ninguna respuesta caída. Se midieron `low`, `medium` y `high`;
+  `xhigh` y `max`, no.
+
+### El modelo (25 dic 2026)
+
+Los candidatos se midieron con esfuerzo bajo, el nivel de entonces.
 Cada candidato conversó una vez los 7 escenarios (24 turnos) con precios sintéticos.
 **Los tiempos son del turno del modelo** (llamadas a la API y herramientas, con la
 base simulada en memoria): no incluyen Supabase ni la red del visitante.
@@ -245,7 +271,56 @@ Cómo leerla:
   autorización ya no se repite con el contacto guardado, y el estado dice lo mismo
   que `pedir_datos` cuando el visitante da sus datos antes de que se los pidan.
 
-Coste en USD, con la tarifa de cada modelo (`PRECIOS_USD_POR_MTOK`):
+### El nivel de razonamiento (26 dic 2026)
+
+Con el modelo ya elegido se midieron tres niveles de esfuerzo: `low` (el que estaba
+en producción), `medium` y `high`. Cada nivel conversó dos veces los 13 escenarios:
+47 turnos por ronda, 94 turnos y 26 conversaciones por nivel, con precios
+sintéticos. La primera ronda fue `low` → `medium` → `high` y la segunda al revés,
+para que la hora no favoreciera a ninguno. Los tiempos son, otra vez, los del turno
+del modelo:
+
+| Nivel | Mediana | p95 | Turno más lento | Respuestas caídas | Marcas internas | Turnos sin fallos | Conversaciones perfectas | Palabras: mediana y máximo |
+|---|---|---|---|---|---|---|---|---|
+| `opus-razona-low` | 4,07 s | 5,94 s | 7,30 s | 0 | 1 | 90 de 94 | 22 de 26 | 45 y 67 |
+| `opus-razona-medium` | 4,48 s | 7,16 s | 9,15 s | 0 | 0 | 89 de 94 | 21 de 26 | 46,5 y 64 |
+| `opus-razona-high` | 4,96 s | 7,89 s | 11,21 s | 0 | 0 | 88 de 94 | 20 de 26 | 48 y 66 |
+
+- **Respuesta caída** es un turno que acabó en respaldo por plazo, sin texto, por
+  vueltas, por una cifra no permitida o por negativa del modelo, o una respuesta
+  cortada por `max_tokens`. Un fallo de red o del proveedor no cuenta, porque se
+  repite; no hubo ninguno.
+- **Marca interna** es un resto del formato del modelo que a veces aparece en el
+  texto de la respuesta. El visitante no debe verla.
+
+Cómo leerla:
+
+- **Gana `high` por la regla, no por la rúbrica.** Es el nivel más alto con mediana
+  de 6 s o menos y sin caídas. La rúbrica no muestra que venda mejor: 90, 89 y 88
+  turnos sin fallos de 94 es un empate dentro del ruido.
+- **Lo que cuesta subir:** casi un segundo más de mediana que `low` (4,96 s frente a
+  4,07 s), un p95 de 7,89 s frente a 5,94 s y un turno más lento de 11,21 s, con el
+  plazo en 15 s. Y un 18 % más por conversación (tabla de coste, abajo).
+- **Lo que aportó en lo medido:** ninguna marca interna y ninguna caída. Con `low`,
+  el modelo soltó su marca interna en 5 de 56 turnos de los pilotos y en 1 de 94 de
+  las rondas, y un turno de un piloto llegó sin texto (fila 28 de §4). El turno ya
+  limpia esa marca (`quitarMarcasInternas`, en `src/lib/bot/turno.ts`) y la rúbrica
+  la vigila con la regla `artefacto`.
+- Casi todos los fallos son de largo: mensajes de más de 60 palabras (4, 4 y 6 de 94;
+  fila 27 de §4). El otro es de `medium`: nombró la muestra al despedirse, en un
+  turno cuya expectativa no la admite.
+- El cambio de nivel no invalidó la caché de las instrucciones: tras la primera
+  escritura, cada bloque arrancó leyendo los 14.476 tokens ya guardados.
+- Después de las rondas, el ganador repitió cuatro veces el escenario del visitante
+  desconfiado (16 turnos): ninguna caída, ninguna marca y 16 de 16 sin fallos.
+- **Volver atrás es una línea:** si las conversaciones reales de `/admin/bot` no
+  mejoran, `PERFIL_BOT` vuelve a `opus-razona-low` o a `opus-razona-medium`
+  (fila 26 de §4).
+
+### Cuánto cuesta
+
+Coste en USD, con la tarifa de cada modelo (`PRECIOS_USD_POR_MTOK`). Por modelo,
+medido el 25 dic con esfuerzo bajo:
 
 | Perfil | Por turno | Conversación, caché caliente | Conversación, caché fría | Peor caso por IP y día |
 |---|---|---|---|---|
@@ -253,8 +328,20 @@ Coste en USD, con la tarifa de cada modelo (`PRECIOS_USD_POR_MTOK`):
 | `sonnet-razona-low` | 0,007 | 0,023 | 0,057 | 0,7 a 1,0 |
 | `opus-razona-low` | 0,014 | 0,047 | 0,114 | 1,4 a 2,0 |
 
-- Una conversación de los escenarios tiene 3,4 turnos de media. La segunda corrida
-  de Opus costó lo mismo: 0,116 por conversación con caché fría.
+Por nivel de razonamiento, medido el 26 dic con Opus 5.5:
+
+| Nivel | Por turno | Turno más caro | Conversación, caché caliente | Conversación, caché fría | Peor caso por IP y día |
+|---|---|---|---|---|---|
+| `opus-razona-low` | 0,0141 | 0,0231 | 0,051 | 0,120 | 1,3 a 2,1 |
+| `opus-razona-medium` | 0,0151 | 0,0270 | 0,055 | 0,124 | 1,4 a 2,4 |
+| `opus-razona-high` | 0,0166 | 0,0301 | 0,060 | 0,129 | 1,5 a 2,7 |
+
+- Una conversación de los escenarios tenía 3,4 turnos de media el 25 dic (7
+  escenarios) y 3,6 el 26 (13 escenarios). La segunda corrida de Opus del 25 dic
+  costó lo mismo: 0,116 por conversación con caché fría.
+- **En la tabla por nivel, la caché fría está calculada, no medida:** es la caché
+  caliente más 0,0695, la diferencia entre escribir y leer una vez los 14.476
+  tokens de las instrucciones.
 - **La cifra que vale para producción es la de caché fría.** Las instrucciones
   (unos 14.000 tokens) se guardan en caché 5 minutos; con pocas visitas, cada
   conversación paga escribirlas de nuevo. La medición corre seguida y solo paga
@@ -263,15 +350,18 @@ Coste en USD, con la tarifa de cada modelo (`PRECIOS_USD_POR_MTOK`):
   mensajes. Es una estimación: el rango va del coste medio por turno al del turno
   más caro medido, y una conversación tan larga arrastra más historial que las
   medidas, así que el techo real puede ser algo mayor.
-- Frente a los topes, con Opus: 5 USD al día son unas 43 conversaciones y 90 USD al
-  mes, unas 780 (a 0,114–0,116 cada una). Tres o cuatro visitantes que agoten sus límites el mismo día
-  alcanzan el tope diario, y el bot responde con el respaldo hasta el día
-  siguiente. Desde el 12 dic 2026 hubo 2 conversaciones reales.
+- Frente a los topes, con el nivel alto: 5 USD al día son unas 39 conversaciones y
+  90 USD al mes, unas 696 (a 0,129 cada una). Con el nivel bajo serían unas 42 y
+  748. Dos o tres visitantes que agoten sus límites el mismo día alcanzan el tope
+  diario, y el bot responde con el respaldo hasta el día siguiente. Desde el
+  12 dic 2026 hubo 2 conversaciones reales.
 
-**Cambiar de modelo es una línea:** `PERFIL_BOT` en `src/lib/bot/modelo.ts` (y la
-prueba que lo fija en `__tests__/unit/bot-modelo.test.ts`). El coste y los topes
-siguen solos al modelo que respondió. Después se regraba (`npm run bot:grabar`).
+**Cambiar de modelo o de nivel es una línea:** `PERFIL_BOT` en
+`src/lib/bot/modelo.ts` (y la prueba que lo fija en
+`__tests__/unit/bot-modelo.test.ts`). El coste y los topes siguen solos al modelo
+que respondió. Después se regraba (`npm run bot:grabar`).
 
 Reglas de la API que el código ya respeta: Sonnet 5.5 y Opus 5.5 no aceptan apagar
 el razonamiento ni forzar una herramienta; el razonamiento se descuenta de
-`max_tokens` (por eso los perfiles que razonan llevan 2048) y se cobra como salida.
+`max_tokens` (por eso los perfiles que razonan llevan 2048, y los dos de Opus con
+esfuerzo medio y alto, 4096) y se cobra como salida.
