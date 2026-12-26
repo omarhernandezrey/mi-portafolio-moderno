@@ -4,20 +4,20 @@
  "turnos": [
   {
    "visitante": "Quiero una app para Android",
-   "respuesta": "Para lo que busca le sirve una aplicación web: se instala en el celular Android como cualquier app. Cuesta desde $1.500.000, pago único. Omar le confirma la cifra exacta y el plazo cuando conozca el detalle. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?",
+   "respuesta": "Para eso le sirve una aplicación que se instala en Android desde el navegador. Vale desde $1.500.000, pago único. Omar le confirma la cifra exacta y el plazo cuando conozca el detalle. El dominio va aparte. Omar le escribirá por WhatsApp y le mostrará cómo queda, sin costo. ¿Me comparte su nombre, celular y correo?\n\nAl enviarlos autoriza a Omar Hernández a contactarlo sobre esta cotización. Política de privacidad: /privacidad",
    "estado": "ok"
   }
  ],
  "mensajes": [
   {
    "model": "claude-opus-5-5",
-   "id": "msg_011CiNKpf5jS1Z6aRh8tbayY",
+   "id": "msg_011CiQnzSPv8cULgvqLxJgJN",
    "type": "message",
    "role": "assistant",
    "content": [
     {
      "type": "tool_use",
-     "id": "toolu_01TQxPgjuraLayQGNQLHgXmS",
+     "id": "toolu_01VUwkSrdpuj6mDeJnvJvXhf",
      "name": "cotizar",
      "input": {
       "servicio": "pwa",
@@ -35,14 +35,14 @@
    "usage": {
     "input_tokens": 331,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 14080,
+    "cache_read_input_tokens": 14476,
     "cache_creation": {
      "ephemeral_5m_input_tokens": 0,
      "ephemeral_1h_input_tokens": 0
     },
-    "output_tokens": 114,
+    "output_tokens": 187,
     "output_tokens_details": {
-     "thinking_tokens": 37
+     "thinking_tokens": 110
     },
     "service_tier": "standard",
     "inference_geo": "global",
@@ -52,13 +52,91 @@
   },
   {
    "model": "claude-opus-5-5",
-   "id": "msg_011CiNKpnbftmbFJr94W4oPZ",
+   "id": "msg_011CiQnzfSjcP7zc3ZvyoqB7",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_01TbgXrLu5cQG4kN7G3z9mqv",
+     "name": "escalar_a_omar",
+     "input": {
+      "motivo": "Quiere una app para Android (aplicación web progresiva, precio «desde»)"
+     },
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 824,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14476,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 298,
+    "output_tokens_details": {
+     "thinking_tokens": 217
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-opus-5-5",
+   "id": "msg_011CiQnzyuF5ufnJAM3LtgpS",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "toolu_01XQYyrEbcU3f51Q4fcwojta",
+     "name": "pedir_datos",
+     "input": {},
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ],
+   "container": null,
+   "stop_reason": "tool_use",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 1206,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14476,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 29,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  },
+  {
+   "model": "claude-opus-5-5",
+   "id": "msg_011CiQo17477tkkDutH8hRmq",
    "type": "message",
    "role": "assistant",
    "content": [
     {
      "type": "text",
-     "text": "Para lo que busca le sirve una aplicación web: se instala en el celular Android como cualquier app. Cuesta desde $1.500.000, pago único. Omar le confirma la cifra exacta y el plazo cuando conozca el detalle. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?"
+     "text": "Para eso le sirve una aplicación que se instala en Android desde el navegador. Vale desde $1.500.000, pago único. Omar le confirma la cifra exacta y el plazo cuando conozca el detalle. El dominio va aparte. Omar le escribirá por WhatsApp y le mostrará cómo queda, sin costo. ¿Me comparte su nombre, celular y correo?"
     }
    ],
    "container": null,
@@ -66,14 +144,14 @@
    "stop_sequence": null,
    "stop_details": null,
    "usage": {
-    "input_tokens": 751,
+    "input_tokens": 1382,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 14080,
+    "cache_read_input_tokens": 14476,
     "cache_creation": {
      "ephemeral_5m_input_tokens": 0,
      "ephemeral_1h_input_tokens": 0
     },
-    "output_tokens": 120,
+    "output_tokens": 135,
     "output_tokens_details": {
      "thinking_tokens": 0
     },
