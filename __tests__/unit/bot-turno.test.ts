@@ -14,7 +14,13 @@ import {
   type RespuestaModelo,
 } from '@/lib/bot/modelo';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
-import { MAX_LLAMADAS_MODELO, MAX_VUELTAS_HERRAMIENTAS, NOTA_CORRECCION, ejecutarTurno } from '@/lib/bot/turno';
+import {
+  MAX_LLAMADAS_MODELO,
+  MAX_VUELTAS_HERRAMIENTAS,
+  NOTA_CORRECCION,
+  ejecutarTurno,
+  quitarMarcasInternas,
+} from '@/lib/bot/turno';
 
 import {
   USO_BASE,
@@ -618,5 +624,38 @@ describe('ejecutarTurno: conversación de varios turnos', () => {
     const dosDatos = 'Si quiere cambiar el celular o el correo, dígame cuál.';
     const cambio = await turno(ctx, [texto(dosDatos)], '¿Puedo cambiar un dato?');
     expect(cambio.r.texto).toBe(dosDatos);
+  });
+});
+
+describe('quitarMarcasInternas', () => {
+  it('quita la marca suelta con su salto de línea', () => {
+    expect(quitarMarcasInternas('antml:answer\nHola.')).toBe('Hola.');
+  });
+
+  it('quita la marca con forma de etiqueta', () => {
+    expect(quitarMarcasInternas('<answer>Hola.</answer>')).toBe('Hola.');
+  });
+
+  it('quita la marca con su prefijo dentro de una etiqueta', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`<${marca}>Hola.</${marca}>\nAdiós.`)).toBe('Hola.\nAdiós.');
+  });
+
+  it('no toca dos puntos, enlaces ni correos', () => {
+    const t = 'Mire: https://omarhernandezrey.com/muestra o escriba a a@example.com. Total: listo.';
+    expect(quitarMarcasInternas(t)).toBe(t);
+  });
+
+  it('si solo hay la marca, queda vacío', () => {
+    expect(quitarMarcasInternas('antml:answer\n')).toBe('');
+  });
+});
+
+describe('ejecutarTurno con marca interna', () => {
+  it('el texto devuelto no contiene la marca', async () => {
+    const { correr } = await preparar([texto('antml:answer\nHola, ¿qué negocio tiene?')]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
+    expect(r.texto).not.toContain('antml:');
   });
 });

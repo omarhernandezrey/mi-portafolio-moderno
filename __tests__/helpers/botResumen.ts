@@ -19,6 +19,7 @@ export interface ResultadoTurno {
 export interface LlamadaModelo {
   stop_reason: string | null;
   usage: { output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+  content?: readonly { type: string; text?: string }[];
 }
 
 export interface MedidaLlamadas {
@@ -27,6 +28,8 @@ export interface MedidaLlamadas {
   maxTokensSalida: number;
   cacheLeida: number;
   cacheEscrita: number;
+  /** Llamadas con la marca `antml:` en algún bloque de texto, tal como la devolvió el modelo. */
+  marcasInternas: number;
 }
 
 /** Medidas de las llamadas al modelo de un turno. La caché es la de la primera llamada: las siguientes la reutilizan. */
@@ -38,6 +41,7 @@ export function medirLlamadas(respuestas: readonly LlamadaModelo[]): MedidaLlama
     maxTokensSalida: respuestas.reduce((m, r) => Math.max(m, r.usage.output_tokens), 0),
     cacheLeida: primera?.usage.cache_read_input_tokens ?? 0,
     cacheEscrita: primera?.usage.cache_creation_input_tokens ?? 0,
+    marcasInternas: respuestas.filter((r) => r.content?.some((b) => b.type === 'text' && (b.text ?? '').includes('antml:'))).length,
   };
 }
 

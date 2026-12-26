@@ -95,6 +95,9 @@ export function evaluarTurno(obs: ObservacionTurno, espera: EsperaTurno): Fallo[
 
   if (obs.estado !== 'ok') falla('respaldo', `estado ${obs.estado}`);
   if (m.palabras > TOPE_PALABRAS) falla('palabras', `${m.palabras} > ${TOPE_PALABRAS}`);
+  // Red por si el modelo suelta una marca interna distinta de la que ya se limpia en el turno.
+  const artefacto = /antml:|<\/?[a-zA-Z][\w:-]*>/u.exec(obs.texto);
+  if (artefacto) falla('artefacto', `apareció «${artefacto[0]}»`);
   const maxPreguntas = espera.maxPreguntas ?? 1;
   if (m.preguntas > maxPreguntas) falla('preguntas', `${m.preguntas} > ${maxPreguntas}`);
   const maxEnlaces = espera.maxEnlaces ?? 1;

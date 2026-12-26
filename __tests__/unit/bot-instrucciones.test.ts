@@ -20,6 +20,15 @@ import { ULTIMOS_SINTETICOS } from '../helpers/bot';
 const texto = construirInstrucciones();
 
 describe('instrucciones del bot', () => {
+  it('los casos de tope de dinero o fecha y de pregunta repetida van antes de «lo va a pensar»', () => {
+    const tope = texto.indexOf('tope de dinero o una fecha');
+    const repite = texto.indexOf('no repitas esa');
+    const pensar = texto.indexOf('Dice que lo va a pensar');
+    expect(tope).toBeGreaterThan(-1);
+    expect(repite).toBeGreaterThan(tope);
+    expect(pensar).toBeGreaterThan(repite);
+  });
+
   it('no deja bloques {{...}} sin llenar', () => {
     expect(texto).not.toMatch(/\{\{|\}\}/);
   });

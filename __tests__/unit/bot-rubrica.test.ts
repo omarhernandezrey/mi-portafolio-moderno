@@ -94,6 +94,14 @@ describe('evaluarTurno', () => {
     expect(reglas(con({ texto: `${largo} b` }))).toEqual(['palabras']);
   });
 
+  it('artefacto: marca interna o etiqueta en el texto', () => {
+    expect(reglas(con({ texto: 'Mire https://omarhernandezrey.com/muestra, sin costo.' }))).toEqual([]);
+    expect(evaluarTurno(con({ texto: 'antml:answer\nHola' }), {})).toEqual([
+      { regla: 'artefacto', detalle: 'apareció «antml:»' },
+    ]);
+    expect(reglas(con({ texto: '<answer>Hola</answer>' }))).toEqual(['artefacto']);
+  });
+
   it('preguntas: tope 1 por defecto y maxPreguntas lo cambia', () => {
     const dos = con({ texto: '¿Uno? ¿Dos?' });
     expect(reglas(dos)).toEqual(['preguntas']);
@@ -345,7 +353,14 @@ describe('medirLlamadas', () => {
   ) => ({ stop_reason, usage: { output_tokens, ...cache } });
 
   it('sin llamadas todo es cero', () => {
-    expect(medirLlamadas([])).toEqual({ llamadas: 0, cortada: false, maxTokensSalida: 0, cacheLeida: 0, cacheEscrita: 0 });
+    expect(medirLlamadas([])).toEqual({
+      llamadas: 0,
+      cortada: false,
+      maxTokensSalida: 0,
+      cacheLeida: 0,
+      cacheEscrita: 0,
+      marcasInternas: 0,
+    });
   });
 
   it('cuenta, detecta el corte, toma la mayor salida y la caché de la primera llamada', () => {
@@ -353,7 +368,14 @@ describe('medirLlamadas', () => {
       llamada(120, 'tool_use', { cache_read_input_tokens: 900, cache_creation_input_tokens: 40 }),
       llamada(300, 'max_tokens', { cache_read_input_tokens: 5000, cache_creation_input_tokens: 7 }),
     ]);
-    expect(m).toEqual({ llamadas: 2, cortada: true, maxTokensSalida: 300, cacheLeida: 900, cacheEscrita: 40 });
+    expect(m).toEqual({
+      llamadas: 2,
+      cortada: true,
+      maxTokensSalida: 300,
+      cacheLeida: 900,
+      cacheEscrita: 40,
+      marcasInternas: 0,
+    });
   });
 
   it('la caché que falta o viene en null cuenta 0 y sin max_tokens no hay corte', () => {
@@ -363,7 +385,20 @@ describe('medirLlamadas', () => {
       maxTokensSalida: 10,
       cacheLeida: 0,
       cacheEscrita: 0,
+      marcasInternas: 0,
     });
+  });
+
+  it('marcasInternas cuenta las llamadas con antml: en un bloque de texto', () => {
+    const con = (content: { type: string; text?: string }[]) => ({ ...llamada(10), content });
+    const m = medirLlamadas([
+      con([{ type: 'text', text: 'antml:answer\nHola' }]),
+      con([{ type: 'text', text: 'Hola limpio' }]),
+      con([{ type: 'thinking' }, { type: 'text', text: 'ok antml:x' }]),
+      con([{ type: 'tool_use', text: 'antml:no cuenta' }]),
+      llamada(10),
+    ]);
+    expect(m.marcasInternas).toBe(2);
   });
 });
 

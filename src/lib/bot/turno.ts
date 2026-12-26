@@ -88,6 +88,15 @@ function esToolUse(b: { type: string }): b is BloqueToolUse {
   return b.type === 'tool_use';
 }
 
+/**
+ * Quita las marcas internas del modelo, sueltas o con forma de etiqueta, y los espacios que las siguen; el
+ * `trim` final se lleva el salto de línea cuando la marca abría el texto. Medido en el piloto: 2 de 51 turnos,
+ * los dos con esfuerzo `low`, empezaron con la línea `antml:answer`, que le habría llegado tal cual al visitante.
+ */
+export function quitarMarcasInternas(texto: string): string {
+  return texto.replace(/(?:<?\/?antml:[\w-]+>?|<\/?answer>)[ \t]*/gu, '').trim();
+}
+
 /** Tope GLOBAL de llamadas al modelo en un turno, regeneración incluida. */
 export const MAX_LLAMADAS_MODELO = 5;
 
@@ -165,11 +174,12 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         continue;
       }
 
-      let texto = r.content
-        .filter(esTexto)
-        .map((b) => b.text)
-        .join('')
-        .trim();
+      let texto = quitarMarcasInternas(
+        r.content
+          .filter(esTexto)
+          .map((b) => b.text)
+          .join(''),
+      );
       // Cortado por el límite de salida: solo se dice lo que terminó en una oración completa.
       if (r.stop_reason === 'max_tokens') texto = recortarAUltimaOracion(texto);
       if (!texto) throw new FalloDelTurno('sin_texto');
