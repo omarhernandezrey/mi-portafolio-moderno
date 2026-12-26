@@ -20,6 +20,8 @@ export interface FilaLead {
   status: string | null;
   /** Fecha ya formateada en el servidor («17 nov 2026»). */
   fecha: string;
+  /** Etiqueta de origen ya resuelta en el servidor («Robot de ventas»). */
+  origen: string;
 }
 
 const COLUMNAS: readonly Column<FilaLead>[] = [
@@ -45,6 +47,11 @@ const COLUMNAS: readonly Column<FilaLead>[] = [
     header: 'Recibido',
     mobile: 'meta',
     cell: (l) => <span className="admin-num text-xs text-text-muted">{l.fecha}</span>,
+  },
+  {
+    id: 'origen',
+    header: 'Origen',
+    cell: (l) => <span className="break-words">{l.origen}</span>,
   },
   {
     id: 'empresa',

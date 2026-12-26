@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { requireAdmin } from '@/lib/admin/auth';
+import { filtroLeadsVisibles } from '@/lib/admin/leadsVisibles';
 
 /**
  * Lista ligera de leads para los desplegables de "nuevo ticket", "nueva
@@ -21,11 +22,15 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   try {
-    const { data, error, count } = await supabaseServer
+    // Falla cerrado: un rol ausente se trata como `viewer`. El filtro va antes
+    // del límite, así el total de la cabecera sale ya filtrado.
+    const filtro = filtroLeadsVisibles(auth.role ?? 'viewer');
+    let consulta = supabaseServer
       .from('leads')
       .select('id, name, company', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .limit(LIMITE);
+      .order('created_at', { ascending: false });
+    if (filtro) consulta = consulta.or(filtro);
+    const { data, error, count } = await consulta.limit(LIMITE);
 
     if (error) throw error;
 
