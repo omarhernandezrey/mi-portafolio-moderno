@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, AlertCircle, Database, Activity, ShieldCheck, RefreshCw, Radio, BarChart3 } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Database, Activity, RefreshCw, Radio, BarChart3 } from 'lucide-react';
 import Footer from '@/components/shared/Footer';
 import type { ResumenDeUptime, DiaDeUptime } from '@/lib/uptime/aggregate';
 
@@ -57,7 +57,7 @@ function BarraDeDia({ dia }: { dia: DiaDeUptime }) {
       // desbordaban; bajándolo, el reparto manda y siempre cabe.
       className={`h-full flex-1 min-w-px sm:min-w-[2px] rounded-full transition-colors ${
         sinDatos
-          ? 'border border-dashed border-text-muted/25 bg-transparent'
+          ? 'border border-dashed border-[color:var(--site-line-strong)] bg-transparent'
           : perfecto
             ? 'bg-primary/30 hover:bg-primary'
             : 'bg-accent/50 hover:bg-accent'
@@ -84,13 +84,13 @@ function HistorialDeUptime({ resumen }: { resumen: ResumenDeUptime }) {
   // y el hueco a 1px la tira cabe de sobra (lo comprobé midiendo
   // `scrollWidth` en el navegador: 285px con huecos de 1px, 358px con 2px).
   return (
-    <div className="bg-card-bg rounded-[48px] border border-text-muted/10 p-6 sm:p-10 md:p-12 shadow-2xl">
+    <div className="site-card site-card--flat p-6 sm:p-10 md:p-12">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-10">
-        <h3 className="font-mono-label text-[0.6rem] text-text-main flex items-center gap-3">
+        <h3 className="font-mono-label text-xs text-text-main flex items-center gap-3">
           <BarChart3 size={14} className="text-primary" />
           Historial de disponibilidad
         </h3>
-        <p className="text-4xs font-black uppercase tracking-widest text-text-muted/40 italic">
+        <p className="text-xs text-[color:var(--site-ink-faint)]">
           {resumen.dias.length} días · {resumen.diasConDatos} con datos ·{' '}
           {resumen.totalComprobaciones}{' '}
           {resumen.totalComprobaciones === 1 ? 'comprobación' : 'comprobaciones'}
@@ -112,7 +112,7 @@ function HistorialDeUptime({ resumen }: { resumen: ResumenDeUptime }) {
           <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
             {/* Leyenda explícita: el color por sí solo no informa, y un
                 lector de pantalla no lo ve. */}
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-4xs font-black uppercase tracking-[0.2em] text-text-muted/50">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[color:var(--site-ink-soft)]">
               <li className="flex items-center gap-2">
                 <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-primary/40" />
                 100% operativo
@@ -124,21 +124,21 @@ function HistorialDeUptime({ resumen }: { resumen: ResumenDeUptime }) {
               <li className="flex items-center gap-2">
                 <span
                   aria-hidden
-                  className="h-2.5 w-2.5 rounded-full border border-dashed border-text-muted/40"
+                  className="h-2.5 w-2.5 rounded-full border border-dashed border-[color:var(--site-line-strong)]"
                 />
                 Sin datos
               </li>
             </ul>
 
             {resumen.porcentajeGlobal !== null && (
-              <p className="text-3xs font-black uppercase tracking-widest text-text-muted/60">
+              <p className="text-xs font-semibold text-[color:var(--site-ink-soft)]">
                 {resumen.porcentajeGlobal}% sobre los días con datos
               </p>
             )}
           </div>
 
           {resumen.registrandoDesde && (
-            <p className="mt-6 text-xs text-text-muted/50 italic">
+            <p className="mt-6 text-sm text-[color:var(--site-ink-soft)]">
               Registrando desde el{' '}
               {fechaLegible(resumen.registrandoDesde.slice(0, 10))}. Los días
               anteriores aparecen vacíos porque no hay medición, no porque el
@@ -147,7 +147,7 @@ function HistorialDeUptime({ resumen }: { resumen: ResumenDeUptime }) {
           )}
         </>
       ) : (
-        <p className="text-sm text-text-muted/60 italic leading-relaxed">
+        <p className="text-sm text-[color:var(--site-ink-soft)] leading-relaxed">
           Todavía no hay comprobaciones registradas. La primera llegará en la
           próxima ejecución del registro horario, y la gráfica se irá llenando
           desde ahí. No se dibuja nada hasta entonces: una gráfica inventada es
@@ -205,14 +205,14 @@ export default function StatusPage() {
   return (
     <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30 font-main">
       
-      <main className="flex-1 w-full min-w-0 max-w-[70rem] mx-auto px-[var(--grid-margin)] pt-32 pb-32 space-y-16">
+      <main className="site-wrap flex-1 w-full min-w-0 pt-32 pb-32 space-y-16">
         
         {/* Monitoring Header */}
-        <header className="text-center space-y-6">
+        <header className="space-y-6">
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="font-mono-label inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[0.65rem]"
+            className="site-kicker inline-flex items-center gap-2"
           >
             <Radio size={12} className="animate-pulse" />
             Live Infrastructure Monitor
@@ -221,14 +221,14 @@ export default function StatusPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display italic text-5xl md:text-7xl font-medium text-text-main tracking-tight leading-none"
+            className="site-title site-title--page"
           >
-            System <span className="text-primary">Status</span>
+            System Status
           </motion.h1>
           {/* El texto describe lo que la página MUESTRA. El anterior hablaba
               de «protocolos de redundancia» y «disponibilidad», dos cosas que
               aquí no se miden: prometía un cuadro de mando que no existe. */}
-          <p className="text-text-muted text-sm font-medium max-w-xl mx-auto opacity-60 leading-relaxed italic">
+          <p className="site-lead">
             Comprobación en vivo de la base de datos, con su latencia. Se
             actualiza cada 30 segundos.
           </p>
@@ -237,25 +237,25 @@ export default function StatusPage() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-40 space-y-6">
             <div className="relative">
-              <div className="h-16 w-16 animate-spin rounded-[20px] border-2 border-primary/20 border-t-primary shadow-lg shadow-primary/20"></div>
+              <div className="h-16 w-16 animate-spin rounded-card border-2 border-[color:var(--site-line-strong)] border-t-primary"></div>
               <Activity size={24} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-primary animate-pulse" />
             </div>
-            <p className="text-3xs font-black uppercase tracking-[0.4em] text-text-muted/40 animate-pulse">Initializing Protocols...</p>
+            <p className="text-xs uppercase tracking-widest text-[color:var(--site-ink-faint)] animate-pulse">Initializing Protocols...</p>
           </div>
         ) : error ? (
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-red-500/5 border border-red-500/20 rounded-[40px] p-12 text-center space-y-6 shadow-2xl backdrop-blur-sm"
+            className="site-card site-card--flat p-8 sm:p-12 space-y-6"
           >
-            <AlertCircle className="mx-auto text-red-500 opacity-40" size={60} strokeWidth={1} />
+            <AlertCircle className="text-accent" size={48} strokeWidth={1.5} aria-hidden />
             <div className="space-y-2">
-              <h2 className="font-display italic text-2xl font-medium text-text-main tracking-tight">Protocol Break Detected</h2>
-              <p className="text-text-muted text-sm font-medium italic opacity-60">No se ha podido establecer una conexión segura con el nodo de monitoreo.</p>
+              <h2 className="site-title site-title--sm">Protocol Break Detected</h2>
+              <p className="text-sm text-[color:var(--site-ink-soft)]">No se ha podido establecer una conexión segura con el nodo de monitoreo.</p>
             </div>
             <button 
               onClick={() => { setLoading(true); fetchStatus(); }}
-              className="px-10 py-4 rounded-[20px] bg-card-bg border border-text-muted/15 text-3xs font-black uppercase tracking-widest text-text-main hover:bg-text-muted/10 transition-all"
+              className="site-btn site-btn--ghost"
             >
               Reintentar Sincronización
             </button>
@@ -266,30 +266,22 @@ export default function StatusPage() {
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`p-10 rounded-[48px] border shadow-2xl relative overflow-hidden group backdrop-blur-xl transition-all duration-700 ${
-                data?.status === 'operational' 
-                  ? 'bg-primary/[0.03] border-primary/20' 
-                  : 'bg-accent/[0.03] border-accent/20'
-              }`}
+              className="site-card site-card--flat relative overflow-hidden p-6 sm:p-10"
             >
-              <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.06] transition-opacity">
-                <ShieldCheck size={160} className="-rotate-12" />
-              </div>
-
               {/* Aquí vivía además un «Network Health 99.98%» escrito a mano:
                   no salía de `/api/health` ni de ninguna medición. Se quitó
                   junto con el resto de los datos inventados de esta página.
                   La latencia que queda abajo sí la mide el endpoint. */}
-              <div className="flex flex-col md:flex-row items-center justify-between gap-10 relative z-10">
-                <div className="flex items-center gap-8 text-center md:text-left flex-col md:flex-row">
-                  <div className={`p-6 rounded-canvas shadow-inner ${data?.status === 'operational' ? 'bg-primary/10 text-primary border border-primary/20' : 'bg-accent/10 text-accent border border-accent/20'}`}>
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-10 relative z-10">
+                <div className="flex items-start md:items-center gap-6 md:gap-8 flex-col md:flex-row">
+                  <div className={`p-4 rounded-card border ${data?.status === 'operational' ? 'text-primary border-primary/30' : 'text-accent border-accent/30'}`}>
                     {data?.status === 'operational' ? <CheckCircle2 size={48} strokeWidth={1.5} /> : <AlertCircle size={48} strokeWidth={1.5} />}
                   </div>
                   <div className="space-y-2">
-                    <h2 className="font-display italic text-3xl font-medium text-text-main tracking-tight leading-none">
+                    <h2 className="site-title site-title--sm">
                       {data?.status === 'operational' ? 'Operational Protocol' : 'Performance Alert'}
                     </h2>
-                    <p className="text-3xs font-black uppercase tracking-[0.2em] text-text-muted italic opacity-40">
+                    <p className="text-sm text-[color:var(--site-ink-soft)]">
                       {/* «Global Latency» antes: `latency_ms` es el tiempo del
                           propio handler de /api/health en el servidor que
                           atendió la petición, no una medición desde varias
@@ -332,16 +324,16 @@ export default function StatusPage() {
             {historial ? (
               <HistorialDeUptime resumen={historial} />
             ) : historialFallo ? (
-              <p className="text-xs text-text-muted/50 italic">
+              <p className="text-sm text-[color:var(--site-ink-soft)]">
                 No se pudo cargar el historial de disponibilidad. El estado de
                 arriba es el de ahora mismo y no depende de esto.
               </p>
             ) : null}
 
-            <div className="flex justify-center pt-8">
+            <div className="pt-4">
               <button 
                 onClick={() => { setLoading(true); fetchStatus(); }}
-                className="group flex items-center gap-3 text-3xs font-black uppercase tracking-[0.4em] text-text-muted hover:text-primary transition-all"
+                className="group site-btn site-btn--ghost"
               >
                 <RefreshCw size={14} className="group-hover:rotate-180 transition-transform duration-700" />
                 Refresh Protocols
@@ -366,24 +358,24 @@ function ServiceMonitor({ name, status, description, latency, icon }: { name: st
   const isOperational = status === 'operational' || status === 'active';
   
   return (
-    <div className="bg-card-bg/40 rounded-canvas border border-text-muted/10 p-8 shadow-xl hover:border-primary/20 transition-all duration-500 group relative overflow-hidden">
+    <div className="site-card site-card--flat p-6 sm:p-8">
       <div className="flex flex-wrap justify-between items-start gap-x-4 gap-y-3 mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-card-bg border border-text-muted/15 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+          <div className="w-10 h-10 rounded-field border border-[color:var(--site-line-strong)] flex items-center justify-center text-primary">
             {icon}
           </div>
-          <h4 className="font-black text-text-main italic tracking-tight">{name}</h4>
+          <h4 className="font-semibold text-text-main">{name}</h4>
         </div>
-        <div className={`flex items-center gap-2 text-4xs font-black uppercase px-3 py-1.5 rounded-full border transition-all shrink-0 ${
-          isOperational ? 'bg-primary/5 text-primary border-primary/20' : 'bg-accent/5 text-accent border-accent/20'
+        <div className={`site-chip flex items-center gap-2 shrink-0 ${
+          isOperational ? 'text-primary border-primary/30' : 'text-accent border-accent/30'
         }`}>
-          <div className={`h-1.5 w-1.5 rounded-full ${isOperational ? 'bg-primary animate-pulse' : 'bg-accent shadow-lg shadow-accent/50'}`} />
+          <div className={`h-1.5 w-1.5 rounded-full ${isOperational ? 'bg-primary animate-pulse' : 'bg-accent'}`} />
           {status}
         </div>
       </div>
-      <p className="text-xs text-text-muted font-medium italic opacity-60 leading-relaxed mb-6">{description}</p>
+      <p className="text-sm text-[color:var(--site-ink-soft)] leading-relaxed mb-6">{description}</p>
       {latency && (
-        <div className="text-3xs font-black text-primary/40 uppercase tracking-widest bg-background/50 px-3 py-1.5 rounded-lg border border-text-muted/10 w-fit">
+        <div className="site-chip w-fit">
           Protocol Delay: {latency}
         </div>
       )}

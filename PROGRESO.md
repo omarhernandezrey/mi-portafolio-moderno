@@ -10,10 +10,48 @@
 **Última actualización:** 2026-12-25
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
-**Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. Queda `feat/rediseno-sitio-publico`, en local y sin subir: cuando entre le toca traer `main` y resolver los conflictos a mano. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
+**Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. `feat/rediseno-sitio-publico` ya trajo `main` con el panel dentro (`d022089`): solo chocaron este archivo y el plan maestro. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
+**Rediseño del sitio público:** rama `feat/rediseno-sitio-publico`, subida el 25 dic con **PR abierto, sin mergear**. El PR solo genera una vista previa en Vercel; el merge despliega a producción y espera el sí de Omar. Qué se hizo y qué queda por decidir, en el bloque «▶ Rediseño del sitio público», abajo.
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
+
+### ▶ Rediseño del sitio público (24–25 dic) — PR abierto, sin mergear: el merge espera el sí de Omar
+
+Omar pidió el 24 dic un diseño moderno en **todas** las páginas públicas. Está hecho en la rama `feat/rediseno-sitio-publico` (14 commits de código, de `b4e4d91` a `fdb8d81`, más el merge de `main` —`d022089`, hasta `dd400e3`, con el panel nuevo dentro— y estos registros). **Está subida y con PR abierto, sin mergear:** el 25 dic Omar dijo «continua» y se tomó como push y PR, que solo generan una vista previa en Vercel. **El merge despliega a producción y necesita su sí expreso.** La evidencia completa está en `PLAN_MAESTRO_DASHBOARD.md` §6 (fila del 25 dic).
+
+**Qué es.** Refinamiento del sistema «El Taller del Ingeniero», no un mundo visual nuevo: una capa de primitivos `site-*` en `src/app/globals.css` (bloque «SITIO PÚBLICO — primitivos `site-*`») y dos encabezados compartidos, `PageHeader` y `SectionHeading` (`src/components/shared/`). Toda página pública nueva se compone con eso. El texto principal usa `text-text-main`; `text-main` y `text-text-color` no existen.
+
+**Qué cubre.** Barra, menú móvil y pie; portada completa; `/sobre-mi`; `/servicios` y ficha de servicio; `/faq`; `/privacidad`; `/comunidad` y publicación; `/recursos`; `/calculadora`; `/blog` y artículo; 404, `/status` y visor de certificados.
+
+**Qué no se tocó, a propósito.** `Card.tsx`; las diez paletas; títulos, descripciones, h1 y JSON-LD; `DESIGN.md` y `PRODUCT.md`; el panel `/admin`; las 270 landings `[ciudad]`, que solo heredan la capa global (la raíz ya no baja a 14px en móvil, el `body` ya no es contenedor de desplazamiento y `PricingReviewedNote` cambia de tinta).
+
+**Suite en la rama:** 2707 tests en 211 suites · typecheck 0 · 0 errores de lint · `npm run verify` en verde, con `main` (`dd400e3`) ya dentro · `next build` con salida 0 (408/408 páginas). Cypress, que en el CI solo corre en `main` tras el merge, se corrió en local contra esa compilación: `smoke` 8/8, `visual-regression` 6/6 y `bot` 10/10 ejecutadas (1 se salta sola según haya WebGL). El CI del PR (Jest, build, auditoría, Vercel) está en verde.
+
+**Revisión independiente del diff (25 dic, tres pasadas acotadas).** Metadatos, h1 y JSON-LD iguales que en `main`, sin contenido perdido, las 105 claves de traducción nuevas existen en los dos idiomas, sin colores literales nuevos. **Un fallo real, corregido con prueba primero (`fdb8d81`):** en `/comunidad` el botón «Añadir imagen» recibía el foco del teclado sin mostrar anillo; ahora lo pinta el label (2px del primario, medido a 375 y 1440 px). Un aviso descartado midiendo: el desplegable de idioma queda dentro de la ventana en escritorio y en el menú móvil. **Menores que ya estaban en `main` y no se tocaron:** la sección activa de la barra no se recalcula al volver a la portada hasta el primer scroll (`NavbarDesktop`: falta `pathname` en las dependencias del efecto), el h1 de la 404 es solo «404» (cambiar un h1 lo decide Omar), la hora relativa del feed se calcula en el render y el pie repite el encabezado del boletín.
+
+**Hasta dónde llegan los cambios globales.** Con el `body` arreglado vuelven a pegar el resumen de la calculadora, el índice de la FAQ, el lateral del blog, el índice y el lateral del artículo y el lateral de `/recursos`: esos se midieron o se vieron. También pegan ahora, **sin haberlos visto**, el banner de vista previa de la portada (`PreviewBanner`) y la columna de `robot-lab`. El panel: `.admin-shell` es su propio contenedor, define sus familias y el panel nuevo no usa `sticky`. Al cruzar las dos ramas se vio que el lienzo del `body` y `accent-color`, `caret-color` y `scrollbar-color` de la raíz sí entraban en `/admin`; quedaron acotados al sitio con `:not(:has(.admin-root))` (`0616c61`, con prueba). Medido en `/admin/login` y en `/lab-panel` a 375 y 1440 px: familias, raíz a 16px, 0 px de desborde y los colores del panel. **El interior con sesión iniciada no se abrió:** se mira en la vista previa. La landing de Bogotá se vio a 375 y a 1440 px y sigue entera, con su diseño anterior. `/proposal/[id]` y `/onboarding/[token]` no se pudieron abrir (piden un token real): heredan la raíz a 16px en móvil y están **sin verificar**.
+
+**Siguiente:** Omar mira la vista previa del PR a 375 px (portada, `/calculadora`, un artículo y `/admin`). **Cuando diga que sí:** merge y `gh run watch`; después, la misma mirada en producción.
+
+**Para decidir con Omar (no se cambió nada de esto: es contenido o producto):**
+- Cifras que no coinciden entre páginas y no tienen fuente en el repo: hero y `/sobre-mi` dicen «3+ años», «6+ destacados» y «< 24h»; `/servicios` dice «+30 proyectos», «5+ años» y «24h»; la FAQ, «más de 3 años» y «30-50% menos que una agencia»; `/recursos`, «15 puntos críticos»; la calculadora cita «Next.js 15+» y el proyecto usa Next 16. También los porcentajes de la sección de habilidades.
+- El pie presenta a Omar como «Desarrollador Web Full Stack apasionado…» y la portada como «Ingeniero de Software».
+- El robot acompañante flota sobre el contenido y, según por dónde ande, tapa texto o botones (a 375 px se vio encima del botón principal de la landing). En reposo, a 1440 px, no tapa el nombre del hero. Es previo al rediseño.
+- Las 270 landings de ciudad conservan el diseño anterior (fotos, cursivas, otra voz visual): ahora contrastan con el resto del sitio. Pasarlas al sistema nuevo es una decisión de Omar, porque están esperando datos de Search Console.
+- Elementos decorativos retirados: las fotos de stock de las cabeceras y la barra «Concepto / Ejecución / Finalización». Etiquetas nuevas visibles en formularios («Correo electrónico», «Proyecto / Funciones / Plazo»).
+- `/recursos` pide el correo sin casilla de consentimiento; en la calculadora, «Finalizar Auditoría» sale deshabilitado sin decir qué falta.
+- La página 404 no lleva pie y solo está en español (previo).
+- El lateral del índice del blog es pegajoso y mide más que la ventana: su parte baja se ve al llegar al final de la lista.
+
+**Pendiente menor, con arreglo conocido:**
+- Las anclas «#» de los títulos del artículo miden menos de 44 px.
+- `useTypewriterLoop` no escucha cambios en vivo de `prefers-reduced-motion`.
+- En el formulario de contacto, el presupuesto elegido queda fuera de las opciones si se cambia de idioma después de elegirlo.
+- Textos fijos sin traducir: `aria-label` del `LanguageSelector`, «Newsletter», «FAQ» y «STATUS» en el pie, y `alt="Logo"`.
+- Archivos que quedaron sin uso y se pueden borrar con el visto bueno de Omar: `src/components/ParticlesComponent.tsx` (con sus dependencias `tsparticles` y su cita en `eslint.config.mjs`), `src/components/ui/ModernInterestCard.tsx`, el export `pageHeroImages` de `src/data/heroImages.ts` y, en `public/images/`, `hero-background.jpg`, `wave-top.svg` y `wave-bottom.svg`. `HeroParallax`, `TiltImageCard`, `ParticleFieldLoader` y `StatCounter` **no** son huérfanos: los usa la landing de ciudad.
+
+**No repetir:** `position: sticky` no pegaba en ninguna página por la regla antigua `html, body { overflow-x: hidden; overflow-y: auto }`; se arregló con `overflow-x: clip` en el `body` y lo cubre `__tests__/unit/site-primitivos.test.tsx`. No se vuelve a `hidden`.
 
 ### ▶ SEO + GEO (22 dic) — PR 1 y PR 2 en producción. Empieza aquí
 
@@ -222,7 +260,7 @@ Rama `feat/panel-terminal-trading`, 62 commits, mergeada a `main` el 25 dic con 
   - Negocio, Seguridad y comentarios distinguen un fallo de lectura de un vacío; un fallo al leer facturas deja todo el resumen de Negocio en error;
   - las gráficas aparecen al medirse, no antes; las velas dicen que su escala es de commits diarios;
   - `error.tsx` del panel muestra solo la referencia (`digest`), no el mensaje crudo.
-- **Al entrar `feat/rediseno-sitio-publico`** (en local, sin subir; el panel ya está en `main`): trae `main` y tendrá conflicto en `src/app/globals.css`, `tailwind.config.js`, `DESIGN.md`, este archivo y el plan maestro. Se resuelve a mano; el bloque `.admin-shell` es del panel y se conserva tal cual.
+- **`feat/rediseno-sitio-publico` ya trajo `main`** (25 dic, `d022089`): solo chocaron este archivo y el plan maestro; `globals.css`, `tailwind.config.js` y `DESIGN.md` se fusionaron solos y el bloque `.admin-shell` quedó tal cual. Lo único que se cruzaba —el lienzo y el acento de la raíz dentro del panel— se acotó en `0616c61`.
 - **Visto y dejado como estaba (para decidir):** `Tooltip.tsx` sin usos y con manejadores pisados; `InfoItem.tsx` huérfano; `AdminNav.handleLogout` no mira el error; tope de 1000 filas de PostgREST en Negocio; `err.message` crudo en auditoría y en páginas de portafolio; `senderName` fijo en tickets.
 - **Decisión abierta para Omar:** reescribir `velasSemanales` como OHLC de la suma móvil de 7 días para que las velas sean semanales de verdad. Cambia también el tablero de la tablet.
 - **Limpieza pendiente:** las ramas `wip/panel-g4` a `wip/panel-g9` y sus worktrees temporales ya están integrados; no se borraron.

@@ -126,6 +126,9 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Este Escape cierra solo el desplegable: sin esto llegaba también al
+        // menú móvil (que escucha en `window`) y lo cerraba a la vez.
+        event.stopPropagation();
         setIsOpen(false);
       }
     };
@@ -157,15 +160,10 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
       window.addEventListener('scroll', handleScroll, { passive: true });
       document.addEventListener('scroll', handleScroll, { passive: true });
       window.addEventListener('resize', handleResize);
-      
-      // Para móvil, también prevenir scroll del fondo cuando el dropdown está abierto
-      if (isMobile) {
-        document.body.style.overflowY = 'hidden';
-      }
-    } else if (isMobile) {
-      // Restaurar scroll cuando se cierra
-      document.body.style.overflowY = 'unset';
     }
+    // El selector móvil solo vive dentro del menú móvil, que ya bloquea el
+    // scroll del fondo mientras está abierto. Aquí no se toca `body.overflow`:
+    // hacerlo desbloqueaba el fondo al cerrar el desplegable con el menú abierto.
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
@@ -173,9 +171,6 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
-      if (isMobile) {
-        document.body.style.overflowY = 'unset';
-      }
     };
   }, [isOpen, isMobile, updateDropdownPosition]);
 
@@ -217,18 +212,12 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
       <button
         ref={buttonRef}
         type="button"
-        className="group relative flex items-center gap-1 px-2 py-1.5 rounded-lg border backdrop-blur-xl transition-all duration-300"
+        className="site-btn site-btn--ghost group relative !min-w-11 gap-1.5 !px-2.5 disabled:opacity-60"
         style={{
-          backgroundColor: isOpen 
-            ? 'var(--card-bg-color)'
-            : `color-mix(in srgb, var(--secondary-background-color) 60%, transparent)`,
-          borderColor: isOpen 
-            ? 'var(--primary-color)'
-            : `color-mix(in srgb, var(--muted-color) 30%, transparent)`,
-          color: 'var(--text-color)',
-          boxShadow: isOpen 
-            ? `0 10px 30px color-mix(in srgb, var(--primary-color) 20%, transparent)`
-            : 'none',
+          backgroundColor: isOpen
+            ? 'color-mix(in srgb, var(--primary-color) 9%, transparent)'
+            : undefined,
+          borderColor: isOpen ? 'var(--primary-color)' : undefined,
         }}
         onClick={toggleDropdown}
         onKeyDown={(e) => {
@@ -254,7 +243,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
             <span className="text-sm" role="img" aria-label={currentLanguage.name}>
               {currentLanguage.flag}
             </span>
-            <span className="hidden lg:block text-xs font-medium">
+            <span className="hidden lg:block text-sm font-medium">
               {currentLanguage.nativeName}
             </span>
           </div>
@@ -266,7 +255,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
         >
           <FaChevronDown 
             size={10} 
-            style={{ color: 'var(--muted-color)' }}
+            style={{ color: 'var(--site-ink-soft)' }}
           />
         </div>
       </button>
@@ -279,12 +268,11 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
             <div
               role="listbox"
               aria-label="Language selection"
-              className="absolute top-full left-0 mt-2 py-2 rounded-lg border backdrop-blur-xl overflow-hidden shadow-2xl"
+              className="absolute bottom-full right-0 mb-2 py-1 rounded-card border overflow-hidden shadow-e3"
               style={{
-                width: Math.max(dropdownPosition.width, 140),
+                width: Math.max(dropdownPosition.width, 160),
                 backgroundColor: 'var(--card-bg-color)',
-                borderColor: `color-mix(in srgb, var(--primary-color) 30%, transparent)`,
-                boxShadow: `0 20px 40px color-mix(in srgb, var(--primary-color) 15%, transparent)`,
+                borderColor: 'var(--site-line-strong)',
                 zIndex: 2147483647, // Máximo z-index posible
                 animation: 'fadeIn 0.2s ease-out'
               }}
@@ -295,18 +283,18 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
                   type="button"
                   role="option"
                   aria-selected={lang.code === language}
-                  className="w-full flex items-center gap-2 px-3 py-2 transition-all duration-200"
+                  className="w-full min-h-11 flex items-center gap-2 px-3 py-2 transition-colors duration-fast"
                   style={{
                     backgroundColor: lang.code === language 
                       ? `color-mix(in srgb, var(--primary-color) 10%, transparent)`
                       : 'transparent',
                     color: lang.code === language 
-                      ? 'var(--primary-color)'
+                      ? 'var(--site-accent-ink)'
                       : 'var(--text-color)',
                   }}
                   onMouseEnter={(e) => {
                     if (lang.code !== language) {
-                      e.currentTarget.style.backgroundColor = `color-mix(in srgb, var(--muted-color) 10%, transparent)`;
+                      e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--primary-color) 9%, transparent)';
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -332,8 +320,8 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
                       {lang.nativeName}
                     </span>
                     <span 
-                      className="text-xs opacity-60"
-                      style={{ color: 'var(--muted-color)' }}
+                      className="text-xs"
+                      style={{ color: 'var(--site-ink-faint)' }}
                     >
                       {lang.name}
                     </span>
@@ -361,14 +349,13 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
               <div
                 role="listbox"
                 aria-label="Language selection"
-                className="fixed py-2 rounded-lg border backdrop-blur-xl overflow-hidden shadow-2xl"
+                className="fixed py-1 rounded-card border overflow-hidden shadow-e3"
                 style={{
                   top: dropdownPosition.top,
                   left: dropdownPosition.left,
                   width: dropdownPosition.width,
                   backgroundColor: 'var(--card-bg-color)',
-                  borderColor: `color-mix(in srgb, var(--primary-color) 30%, transparent)`,
-                  boxShadow: `0 20px 40px color-mix(in srgb, var(--primary-color) 15%, transparent)`,
+                  borderColor: 'var(--site-line-strong)',
                   zIndex: 2147483647, // Máximo z-index posible
                   animation: 'fadeIn 0.2s ease-out',
                   pointerEvents: 'auto' // Asegurar que reciba eventos
@@ -384,18 +371,18 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
                     type="button"
                     role="option"
                     aria-selected={lang.code === language}
-                    className="w-full flex items-center gap-2 px-3 py-2 transition-all duration-200"
+                    className="w-full min-h-11 flex items-center gap-2 px-3 py-2 transition-colors duration-fast"
                     style={{
                       backgroundColor: lang.code === language 
                         ? `color-mix(in srgb, var(--primary-color) 10%, transparent)`
                         : 'transparent',
                       color: lang.code === language 
-                        ? 'var(--primary-color)'
+                        ? 'var(--site-accent-ink)'
                         : 'var(--text-color)',
                     }}
                     onMouseEnter={(e) => {
                       if (lang.code !== language) {
-                        e.currentTarget.style.backgroundColor = `color-mix(in srgb, var(--muted-color) 10%, transparent)`;
+                        e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--primary-color) 9%, transparent)';
                       }
                     }}
                     onMouseLeave={(e) => {
@@ -429,8 +416,8 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
                         {lang.nativeName}
                       </span>
                       <span 
-                        className="text-xs opacity-60"
-                        style={{ color: 'var(--muted-color)' }}
+                        className="text-xs"
+                        style={{ color: 'var(--site-ink-faint)' }}
                       >
                         {lang.name}
                       </span>
@@ -457,9 +444,9 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({ isMobile = false })
       {/* Loading overlay */}
       {isAnimating && (
         <div
-          className="absolute inset-0 flex items-center justify-center rounded-lg backdrop-blur-sm"
+          className="absolute inset-0 flex items-center justify-center rounded-field"
           style={{
-            backgroundColor: `color-mix(in srgb, var(--background-color) 80%, transparent)`,
+            backgroundColor: 'color-mix(in srgb, var(--background-color) 80%, transparent)',
           }}
         >
           <div

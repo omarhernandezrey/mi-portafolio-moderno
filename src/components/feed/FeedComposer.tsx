@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { Image as ImageIcon, Link2, Send, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { FeedPost } from "@/lib/feed";
@@ -167,103 +166,107 @@ export default function FeedComposer({
     }
   };
 
+  const limitImages = imageDataUrls.length >= MAX_IMAGES;
+  const submitDisabled =
+    status === "submitting" || isProcessingImages || !name.trim() || !email.trim() || !body.trim();
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border p-5 sm:p-6 mb-6"
-      style={{
-        backgroundColor: "var(--card-bg-color)",
-        borderColor: "color-mix(in srgb, var(--muted-color) 15%, transparent)",
-      }}
+      aria-busy={status === "submitting"}
+      className="site-card relative mb-4 p-5 sm:p-6"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t("feed.namePlaceholder")}
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="feed-composer-name" className="site-label">
+            {t("feed.namePlaceholder")}
+          </label>
+          <input
+            id="feed-composer-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={80}
+            autoComplete="name"
+            className="site-field text-base"
+          />
+        </div>
+        <div>
+          <label htmlFor="feed-composer-email" className="site-label">
+            {t("feed.emailPlaceholder")}
+          </label>
+          <input
+            id="feed-composer-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            maxLength={254}
+            autoComplete="email"
+            className="site-field text-base"
+          />
+        </div>
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="feed-composer-body" className="site-label">
+          {t("feed.composerPlaceholder")}
+        </label>
+        <textarea
+          id="feed-composer-body"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
           required
-          maxLength={80}
-          className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-2"
-          style={{
-            backgroundColor: "var(--background-color)",
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--text-color)",
-          }}
-        />
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("feed.emailPlaceholder")}
-          required
-          maxLength={254}
-          className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-2"
-          style={{
-            backgroundColor: "var(--background-color)",
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--text-color)",
-          }}
+          minLength={1}
+          maxLength={5000}
+          rows={4}
+          className="site-field resize-y text-base"
         />
       </div>
 
-      <textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder={t("feed.composerPlaceholder")}
-        required
-        minLength={1}
-        maxLength={5000}
-        rows={3}
-        className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-2 resize-none mb-3"
-        style={{
-          backgroundColor: "var(--background-color)",
-          borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-          color: "var(--text-color)",
-        }}
-      />
-
       {showLink && (
-        <input
-          type="url"
-          value={linkUrl}
-          onChange={(e) => setLinkUrl(e.target.value)}
-          placeholder={t("feed.linkPlaceholder")}
-          maxLength={500}
-          className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-2 mb-3"
-          style={{
-            backgroundColor: "var(--background-color)",
-            borderColor: "color-mix(in srgb, var(--muted-color) 25%, transparent)",
-            color: "var(--text-color)",
-          }}
-        />
+        <div className="mb-4">
+          <label htmlFor="feed-composer-link" className="site-label">
+            {t("feed.linkPlaceholder")}
+          </label>
+          <input
+            id="feed-composer-link"
+            type="url"
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            maxLength={500}
+            className="site-field text-base"
+          />
+        </div>
       )}
 
       {imageDataUrls.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-3">
+        <ul className="mb-4 flex flex-wrap gap-3">
           {imageDataUrls.map((src, i) => (
-            <div key={i} className="relative inline-block">
+            <li key={i} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="h-24 w-24 object-cover rounded-xl border" style={{ borderColor: "color-mix(in srgb, var(--muted-color) 20%, transparent)" }} />
+              <img
+                src={src}
+                alt=""
+                className="h-28 w-28 rounded-card border border-[color:var(--site-line)] object-cover"
+              />
               <button
                 type="button"
                 onClick={() => removeImage(i)}
                 aria-label={t("feed.removeImage")}
-                className="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: "var(--primary-color)", color: "#fff" }}
+                className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-field border border-[color:var(--site-line-strong)] bg-card-bg text-[color:var(--text-color)]"
               >
-                <X size={14} />
+                <X size={16} aria-hidden="true" />
               </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      {imageError && (
-        <p className="mb-3 text-xs font-medium" style={{ color: "#e5484d" }}>
-          {imageError}
-        </p>
-      )}
+      <div role="alert" aria-live="assertive">
+        {imageError && <p className="site-field-error mb-4">{imageError}</p>}
+      </div>
 
       {/* Honeypot anti-spam: campo oculto, invisible para humanos */}
       <input
@@ -278,64 +281,57 @@ export default function FeedComposer({
         aria-hidden="true"
       />
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        {/* El campo va DENTRO del label: el foco cae en un campo de 1 px y solo
+            así el botón puede pintar el anillo (`has-[:focus-visible]`). */}
+        <label
+          htmlFor="feed-composer-image"
+          className={`site-btn site-btn--ghost relative has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${limitImages ? "cursor-not-allowed opacity-55" : ""}`}
+        >
           <input
             ref={fileInputRef}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={handleImageChange}
-            className="hidden"
+            className="sr-only"
             id="feed-composer-image"
-            disabled={imageDataUrls.length >= MAX_IMAGES}
+            disabled={limitImages}
           />
-          <label
-            htmlFor="feed-composer-image"
-            aria-label={t("feed.addImage")}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors hover:opacity-80 ${imageDataUrls.length >= MAX_IMAGES ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
-            style={{ color: "var(--muted-color)" }}
-          >
-            <ImageIcon size={18} />
-          </label>
-          <button
-            type="button"
-            onClick={() => setShowLink((v) => !v)}
-            aria-label={t("feed.linkPlaceholder")}
-            className="w-9 h-9 rounded-full flex items-center justify-center transition-colors hover:opacity-80"
-            style={{ color: showLink ? "var(--primary-color)" : "var(--muted-color)" }}
-          >
-            <Link2 size={18} />
-          </button>
-        </div>
-
-        <motion.button
-          type="submit"
-          disabled={status === "submitting" || isProcessingImages || !name.trim() || !email.trim() || !body.trim()}
-          whileTap={{ scale: 0.96 }}
-          className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-opacity disabled:opacity-40"
-          style={{ backgroundColor: "var(--primary-color)", color: "#fff" }}
+          <ImageIcon size={18} aria-hidden="true" />
+          {t("feed.addImage")}
+        </label>
+        <button
+          type="button"
+          onClick={() => setShowLink((v) => !v)}
+          aria-label={t("feed.linkPlaceholder")}
+          aria-expanded={showLink}
+          aria-controls={showLink ? "feed-composer-link" : undefined}
+          title={t("feed.linkPlaceholder")}
+          className={`site-btn site-btn--ghost w-11 !px-0 ${showLink ? "!border-[color:var(--site-accent-ink)]" : ""}`}
         >
-          <Send size={15} />
+          <Link2 size={18} aria-hidden="true" />
+        </button>
+
+        <button
+          type="submit"
+          disabled={submitDisabled}
+          className="site-btn site-btn--primary ml-auto"
+        >
+          <Send size={16} aria-hidden="true" />
           {status === "submitting" ? t("feed.submitting") : t("feed.submit")}
-        </motion.button>
+        </button>
       </div>
 
-      {status === "success" && (
-        <p className="text-xs font-medium mt-3" style={{ color: "var(--primary-color)" }}>
-          {t("feed.postSuccess")}
-        </p>
-      )}
-      {status === "error" && (
-        <p className="text-xs font-medium mt-3" style={{ color: "#e5484d" }}>
-          {t("feed.postError")}
-        </p>
-      )}
-      {status === "rateLimited" && (
-        <p className="text-xs font-medium mt-3" style={{ color: "#e5484d" }}>
-          {t("feed.rateLimited")}
-        </p>
-      )}
+      <div role="status" aria-live="polite">
+        {status === "success" && (
+          <p className="mt-4 text-sm font-medium text-[color:var(--text-color)]">{t("feed.postSuccess")}</p>
+        )}
+      </div>
+      <div role="alert">
+        {status === "error" && <p className="site-field-error mt-4">{t("feed.postError")}</p>}
+        {status === "rateLimited" && <p className="site-field-error mt-4">{t("feed.rateLimited")}</p>}
+      </div>
     </form>
   );
 }

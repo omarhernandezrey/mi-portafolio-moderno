@@ -30,58 +30,64 @@ export default function BlogNewsletterCTA() {
   };
 
   return (
-    <section className="bg-background rounded-canvas md:rounded-[60px] border border-text-muted/10 p-8 md:p-12 lg:p-24 shadow-2xl relative overflow-hidden text-center group hover:border-primary transition-all duration-500">
-      <div className="absolute inset-0 bg-primary-7 opacity-0 group-hover:opacity-100 transition-opacity blur-[100px]" />
-
-      <div className="max-w-2xl mx-auto space-y-12 relative z-10">
+    <section className="site-card relative overflow-hidden p-6 text-center sm:p-10 lg:p-20">
+      <div className="mx-auto max-w-2xl space-y-8">
         <div className="space-y-4">
-          <div className="font-mono-label inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-10 border border-primary-25 text-primary text-[0.65rem] mb-6">
+          <p className="site-kicker">
             {isEn ? 'Editorial subscription' : 'Suscripción editorial'}
-          </div>
-          <h2 className="font-display italic text-4xl md:text-5xl font-medium text-text-main tracking-tight">
+          </p>
+          <h2 className="text-balance font-display text-4xl font-medium italic tracking-tight text-text-main md:text-5xl">
             {isEn ? (
-              <>Get the next <span className="text-primary">essay</span> in your inbox.</>
+              <>Get the next <span className="text-[color:var(--site-accent-ink)]">essay</span> in your inbox.</>
             ) : (
-              <>Recibe el próximo <span className="text-primary">ensayo</span> en tu correo.</>
+              <>Recibe el próximo <span className="text-[color:var(--site-accent-ink)]">ensayo</span> en tu correo.</>
             )}
           </h2>
-          <p className="text-lg text-text-muted font-medium italic opacity-70 leading-relaxed max-w-lg mx-auto">
+          <p className="mx-auto max-w-lg text-base leading-relaxed text-[color:var(--site-ink-soft)] sm:text-lg">
             {isEn
               ? 'One note a month on web development, SEO, and digital business. Real prices, technical decisions, and zero filler.'
               : 'Una nota al mes sobre desarrollo web, SEO y negocio digital. Precios reales, decisiones técnicas y cero relleno.'}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="relative group/form max-w-md mx-auto">
-          <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[24px] blur-lg opacity-10 group-focus-within/form:opacity-30 transition duration-500" />
-          <div className="relative flex bg-card-40 rounded-[24px] p-2 border border-text-muted/10 backdrop-blur-xl shadow-2xl overflow-hidden group-focus-within/form:border-primary transition-all">
+        <form onSubmit={handleSubmit} className="mx-auto max-w-md space-y-3 text-left">
+          <label htmlFor="blog-newsletter-email" className="site-label">
+            {isEn ? 'Email' : 'Correo electrónico'}
+          </label>
+          <div className="flex flex-col gap-3 sm:flex-row">
             <input
+              id="blog-newsletter-email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={isEn ? 'you@company.com' : 'tu@email.com'}
-              className="w-full bg-transparent border-none focus:ring-0 px-6 py-4 text-xs font-bold text-text-main placeholder:text-text-muted/40 placeholder:italic"
+              aria-invalid={status === 'error'}
+              className="site-field text-base"
             />
             <button
               type="submit"
-              disabled={status === "loading"}
-              className="bg-primary text-background px-8 py-3 rounded-[18px] font-black text-4xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg disabled:opacity-50 disabled:hover:scale-100 shrink-0"
+              disabled={status === 'loading'}
+              className="site-btn site-btn--primary shrink-0"
             >
-              {status === "loading" ? (isEn ? "Sending..." : "Enviando...") : (isEn ? "Subscribe" : "Suscribirme")}
+              {status === 'loading' ? (isEn ? 'Sending...' : 'Enviando...') : (isEn ? 'Subscribe' : 'Suscribirme')}
             </button>
           </div>
         </form>
-        {status === "success" && (
-          <p className="text-primary text-sm font-bold -mt-8">
-            {isEn ? "You're in. Check your inbox to confirm." : 'Listo. Revisa tu correo para confirmar.'}
-          </p>
-        )}
-        {status === "error" && (
-          <p className="text-red-400 text-sm font-bold -mt-8">
-            {isEn ? "We couldn't subscribe you. Please try again." : 'No pudimos suscribirte. Inténtalo de nuevo.'}
-          </p>
-        )}
+
+        <div aria-live="polite" role="status" className="min-h-[1.5rem]">
+          {status === 'success' && (
+            <p className="text-sm font-semibold text-[color:var(--site-accent-ink)]">
+              {isEn ? "You're in. Check your inbox to confirm." : 'Listo. Revisa tu correo para confirmar.'}
+            </p>
+          )}
+          {status === 'error' && (
+            <p className="site-field-error">
+              {isEn ? "We couldn't subscribe you. Please try again." : 'No pudimos suscribirte. Inténtalo de nuevo.'}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -51,19 +51,20 @@ export default function ArticleToc({ items, locale }: ArticleTocProps) {
           <li key={item.id}>
             <a
               href={`#${item.id}`}
+              aria-current={active ? 'location' : undefined}
               onClick={() => {
                 setActiveId(item.id);
                 if (mobile) detailsRef.current?.removeAttribute('open');
               }}
               className={clsx(
-                'group flex gap-3 border-l py-2 pl-3 pr-2 text-[12px] leading-snug transition-colors',
+                'group flex min-h-11 items-center gap-3 border-l py-2 pl-3 pr-2 text-sm leading-snug transition-colors duration-base ease-out-expo',
                 item.level === 3 && 'pl-6',
                 active
-                  ? 'border-primary text-primary'
-                  : 'border-text-muted/15 text-muted-45 hover:border-primary/30 hover:text-text-main',
+                  ? 'border-primary text-[color:var(--site-accent-ink)]'
+                  : 'border-[color:var(--site-line)] text-[color:var(--site-ink-soft)] hover:border-[color:var(--site-line-strong)] hover:text-text-main',
               )}
             >
-              <span className="mt-0.5 font-mono-label text-[7px] opacity-50">
+              <span className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
                 {String(index + 1).padStart(2, '0')}
               </span>
               <span>{item.text}</span>
@@ -77,28 +78,28 @@ export default function ArticleToc({ items, locale }: ArticleTocProps) {
   return (
     <>
       <nav aria-label={label} className="hidden lg:sticky lg:top-28 lg:block">
-        <div className="flex items-center justify-between border-b border-text-muted/15 pb-3">
-          <p className="font-mono-label text-[8px] text-primary-60">{label}</p>
-          <span className="font-mono-label text-[7px] text-muted-30">{countLabel}</span>
+        <div className="flex items-center justify-between border-b border-[color:var(--site-line)] pb-3">
+          <p className="site-kicker">{label}</p>
+          <span className="font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">{countLabel}</span>
         </div>
         <div className="max-h-[calc(100vh-12rem)] overflow-y-auto scrollbar-hide">{renderList()}</div>
       </nav>
 
       <details
         ref={detailsRef}
-        className="group rounded-2xl border border-text-muted/15 bg-card-25 lg:hidden"
+        className="site-card site-card--flat group lg:hidden"
       >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex items-center gap-2 font-mono-label text-[8px] text-primary-60">
-            <List size={13} />
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 min-h-11 px-5 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="site-kicker inline-flex items-center gap-2">
+            <List size={14} aria-hidden="true" />
             {label}
           </span>
-          <span className="inline-flex items-center gap-2 font-mono-label text-[7px] text-muted-30">
+          <span className="inline-flex items-center gap-2 font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]">
             {countLabel}
-            <ChevronDown size={13} className="transition-transform group-open:rotate-180" />
+            <ChevronDown size={14} aria-hidden="true" className="transition-transform group-open:rotate-180" />
           </span>
         </summary>
-        <div className="border-t border-text-muted/15 px-3 pb-3">{renderList(true)}</div>
+        <div className="border-t border-[color:var(--site-line)] px-3 pb-3">{renderList(true)}</div>
       </details>
     </>
   );

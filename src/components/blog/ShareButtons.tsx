@@ -53,13 +53,13 @@ export default function ShareButtons({
   ];
 
   const buttonClass = clsx(
-    'inline-flex items-center gap-2 rounded-xl border border-text-muted/15 bg-card-bg font-mono-label text-[7px] text-muted-45 transition-colors hover:border-primary hover:text-primary',
-    vertical ? 'w-full justify-start px-3 py-2.5' : 'px-3 py-2',
+    'inline-flex min-h-11 min-w-11 items-center gap-2 rounded-field border border-[color:var(--site-line-strong)] bg-card-bg font-mono-label text-xs tracking-[0.12em] text-[color:var(--site-ink-soft)] transition-colors duration-base ease-out-expo hover:border-primary hover:text-text-main',
+    vertical ? 'w-full justify-start px-3' : 'justify-center px-3',
   );
 
   return (
     <div className={clsx('flex gap-2', vertical ? 'flex-col' : 'flex-wrap items-center', className)}>
-      <span className={clsx('font-mono-label text-[7px] text-muted-35', vertical && 'mb-1')}>
+      <span className={clsx('font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]', vertical && 'mb-1')}>
         {shareLabel}
       </span>
 
@@ -72,13 +72,18 @@ export default function ShareButtons({
           aria-label={`${shareLabel} ${label}`}
           className={buttonClass}
         >
-          <Icon size={13} />
+          <Icon size={16} aria-hidden="true" />
           <span className={vertical ? 'inline' : 'hidden sm:inline'}>{label}</span>
         </a>
       ))}
 
-      <button type="button" onClick={handleCopy} className={buttonClass}>
-        {copied ? <Check size={13} /> : <Link2 size={13} />}
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? copiedLabel : copyLabel}
+        className={buttonClass}
+      >
+        {copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
         <span className={vertical ? 'inline' : 'hidden sm:inline'}>
           {copied ? copiedLabel : copyLabel}
         </span>

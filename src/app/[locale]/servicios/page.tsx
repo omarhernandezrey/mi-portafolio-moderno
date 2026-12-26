@@ -2,7 +2,7 @@ import React from 'react';
 import { buildMetadata } from '@/lib/seo';
 import { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
-import { ArrowRight, Code2, Zap, ShoppingCart, LineChart, Target, Smartphone, Search, Link2, Wrench, MapPin, CheckCircle } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Footer from '@/components/shared/Footer';
 import PricingReviewedNote from '@/components/shared/PricingReviewedNote';
 import JsonLd from '@/components/seo/JsonLd';
@@ -18,13 +18,11 @@ import {
 } from '@/data/precios';
 import { ciudades, CIUDADES_INDEXABLES } from '@/data/ciudades';
 import WhatsAppCTA from '@/components/whatsapp/WhatsAppCTA';
-import TiltImageCard from '@/components/shared/TiltImageCard';
-import HeroParallax from '@/components/shared/HeroParallax';
-import ParticleField from '@/components/shared/ParticleFieldLoader';
 import ScrollReveal from '@/components/shared/ScrollReveal';
-import StatCounter from '@/components/shared/StatCounter';
 import SmoothScrollProvider from '@/components/shared/SmoothScrollProvider';
-import { pageHeroImages, unsplashUrl } from '@/data/heroImages';
+import PageHeader from '@/components/shared/PageHeader';
+import SectionHeading from '@/components/shared/SectionHeading';
+import CiudadesLista from '@/components/servicios/CiudadesLista';
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -72,18 +70,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         }
   );
 }
-
-const SERVICE_ICONS: Record<string, React.ReactNode> = {
-  'desarrollo-web': <Code2 size={28} />,
-  'automatizacion': <Zap size={28} />,
-  'e-commerce': <ShoppingCart size={28} />,
-  'consultoria-tech': <LineChart size={28} />,
-  'landing-page': <Target size={28} />,
-  'aplicacion-movil': <Smartphone size={28} />,
-  'seo-tecnico': <Search size={28} />,
-  'integracion-apis': <Link2 size={28} />,
-  'mantenimiento-web': <Wrench size={28} />,
-};
 
 export default async function ServiciosPage({ params }: Props) {
   const { locale } = await params;
@@ -167,287 +153,224 @@ export default async function ServiciosPage({ params }: Props) {
     },
   };
 
+  const pasos = isEn
+    ? [
+        { n: '01', title: 'Free consultation', desc: "We talk via video call or WhatsApp. You tell me about your project and I explain how I'd approach it." },
+        { n: '02', title: 'Clear proposal', desc: 'You receive a detailed proposal with scope, timeline, and price. No surprises.' },
+        { n: '03', title: 'Agile development', desc: 'I work in short sprints. You see progress every week and can give constant feedback.' },
+        { n: '04', title: 'Delivery & support', desc: 'I deliver the project production-ready with documentation and post-launch support.' },
+      ]
+    : [
+        { n: '01', title: 'Consulta gratis', desc: 'Hablamos por videollamada o WhatsApp. Me cuentas tu proyecto y yo te explico cómo lo haría.' },
+        { n: '02', title: 'Propuesta clara', desc: 'Recibes una propuesta detallada con alcance, tiempos y precio. Sin sorpresas.' },
+        { n: '03', title: 'Desarrollo ágil', desc: 'Trabajo por sprints cortos. Ves el avance cada semana y puedes dar feedback constante.' },
+        { n: '04', title: 'Entrega y soporte', desc: 'Entrego el proyecto listo para producción con documentación y soporte post-lanzamiento.' },
+      ];
+
+  const cifras = [
+    { label: isEn ? 'Projects delivered' : 'Proyectos entregados', value: '+30' },
+    { label: isEn ? 'Years of experience' : 'Años de experiencia', value: '5+' },
+    {
+      label: isEn ? 'Starting price (USD)' : 'Desde por proyecto (COP)',
+      value: isEn ? formatoUsd(PRECIOS_USD.landing.min) : formatoCop(PRECIOS_COP.landing.min),
+    },
+    { label: isEn ? 'Response time' : 'Tiempo de respuesta', value: '24h' },
+  ];
+
   return (
     <SmoothScrollProvider>
-    <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30">
-      <JsonLd data={itemListSchema} />
-      <JsonLd data={breadcrumbSchema} />
-      <JsonLd data={professionalServiceSchema} />
+      <div className="min-h-screen bg-background text-text-main flex flex-col selection:bg-primary/30">
+        <JsonLd data={itemListSchema} />
+        <JsonLd data={breadcrumbSchema} />
+        <JsonLd data={professionalServiceSchema} />
 
-      {/* Hero */}
-      <section className="relative pt-32 pb-24 md:pt-48 md:pb-32 overflow-hidden border-b border-text-muted/10 bg-card-bg/20">
-        <HeroParallax className="absolute inset-0 -z-10">
-          <div data-parallax-speed="0.25" className="absolute inset-0">
-            <div className="absolute top-[15%] left-[5%] w-80 h-80 bg-primary/8 rounded-full blur-[120px]" />
-            <div className="absolute bottom-[10%] right-[5%] w-80 h-80 bg-accent/8 rounded-full blur-[120px]" />
-          </div>
-          <div data-parallax-speed="0.4" className="absolute inset-0">
-            <ParticleField className="w-full h-full opacity-60" />
-          </div>
-          <div data-parallax-speed="0.12" className="bg-tech-grid absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,black,transparent)]" />
-        </HeroParallax>
-        <div className="max-w-[90rem] mx-auto px-[var(--grid-margin)]">
-          <div className="max-w-4xl space-y-8">
-            <ScrollReveal immediate y={16}>
-              <div className="font-mono-label inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[0.65rem]">
-                {isEn ? 'Full Stack Web Developer · Colombia & Remote' : 'Desarrollador Web Full Stack · Colombia & Remoto'}
+        <PageHeader
+          kicker={isEn ? 'Full Stack Web Developer · Colombia & Remote' : 'Desarrollador Web Full Stack · Colombia & Remoto'}
+          title={isEn ? 'Web Development & Software Services' : 'Servicios de Desarrollo Web y Software'}
+          lead={
+            isEn
+              ? "I'm Omar Hernández, a full stack web developer in Colombia. I build custom websites and applications for companies and entrepreneurs looking to grow digitally. Available for projects in Colombia and remote for the US and LATAM."
+              : 'Soy Omar Hernández, desarrollador web full stack en Colombia. Creo webs y aplicaciones a medida para empresas y emprendedores que quieren crecer digitalmente. Disponible para proyectos en Colombia y remoto para USA y LATAM.'
+          }
+        >
+          <ul className="mb-3 flex w-full flex-wrap gap-2" aria-label={isEn ? 'Main technologies' : 'Tecnologías principales'}>
+            {['React & Next.js', 'Node.js', 'PostgreSQL', isEn ? 'Technical SEO' : 'SEO Técnico', 'E-commerce'].map((tech) => (
+              <li key={tech} className="site-chip">{tech}</li>
+            ))}
+          </ul>
+          <WhatsAppCTA
+            message={isEn ? "Hi Omar, I'm coming from the services page. I want to know more about what you offer." : 'Hola Omar, vengo de la página de servicios. Quiero saber más sobre lo que ofreces.'}
+            className="site-btn site-btn--primary site-btn--lg w-full sm:w-auto"
+          >
+            {isEn ? 'Free Consultation' : 'Consulta Gratis'}
+            <ArrowRight size={16} aria-hidden="true" />
+          </WhatsAppCTA>
+          <Link href="#servicios" className="site-btn site-btn--ghost site-btn--lg w-full sm:w-auto">
+            {isEn ? 'View all services' : 'Ver todos los servicios'}
+          </Link>
+
+          <dl className="mt-8 grid w-full grid-cols-2 gap-x-6 md:grid-cols-4 md:gap-x-8">
+            {cifras.map((c) => (
+              <div key={c.label} className="border-t border-[color:var(--site-line)] py-3">
+                <dt className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[color:var(--site-ink-faint)]">
+                  {c.label}
+                </dt>
+                <dd className="mt-1 text-base font-semibold tabular-nums text-text-main">{c.value}</dd>
               </div>
+            ))}
+          </dl>
+        </PageHeader>
+
+        {/* Catálogo */}
+        <section id="servicios" className="site-section site-section--rule">
+          <div className="site-wrap">
+            <ScrollReveal y={24}>
+              <SectionHeading
+                kicker={isEn ? 'Service catalog' : 'Catálogo de servicios'}
+                title={isEn ? 'What can I do for your business?' : '¿Qué puedo hacer por tu negocio?'}
+                lead={
+                  isEn
+                    ? 'From websites to AI-powered automation systems. Every service is available for clients in Colombia and remote for the US and LATAM.'
+                    : 'Desde sitios web hasta sistemas de automatización con IA. Cada servicio está disponible para clientes en Colombia y remoto para USA y LATAM.'
+                }
+              />
             </ScrollReveal>
-            <ScrollReveal immediate delay={0.1}>
-              <h1 className="font-display italic text-5xl md:text-7xl font-medium text-text-main tracking-tight leading-[0.9]">
-                {isEn ? (
-                  <>Web Development<br /><span className="text-primary">& Software</span><br />Services</>
-                ) : (
-                  <>Servicios de<br /><span className="text-primary">Desarrollo Web</span><br />y Software</>
-                )}
-              </h1>
-            </ScrollReveal>
-            <ScrollReveal immediate delay={0.15}>
-              <p className="text-lg md:text-xl text-text-muted font-medium max-w-2xl leading-relaxed opacity-80">
-                {isEn
-                  ? "I'm Omar Hernández, a full stack web developer in Colombia. I build custom websites and applications for companies and entrepreneurs looking to grow digitally. Available for projects in Colombia and remote for the US and LATAM."
-                  : 'Soy Omar Hernández, desarrollador web full stack en Colombia. Creo webs y aplicaciones a medida para empresas y emprendedores que quieren crecer digitalmente. Disponible para proyectos en Colombia y remoto para USA y LATAM.'}
-              </p>
-            </ScrollReveal>
-            <ScrollReveal immediate delay={0.2}>
-              <div className="flex flex-wrap gap-3 pt-2">
-                {['React & Next.js', 'Node.js', 'PostgreSQL', isEn ? 'Technical SEO' : 'SEO Técnico', 'E-commerce'].map(tech => (
-                  <span key={tech} className="px-3 py-1 bg-card-bg border border-text-muted/15 rounded-full text-xs font-bold text-text-muted">
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </ScrollReveal>
-            <ScrollReveal immediate delay={0.3}>
-              <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                <WhatsAppCTA
-                  message={isEn ? "Hi Omar, I'm coming from the services page. I want to know more about what you offer." : "Hola Omar, vengo de la página de servicios. Quiero saber más sobre lo que ofreces."}
-                  className="inline-flex items-center gap-3 bg-primary text-background px-8 py-4 rounded-[24px] font-black text-2xs uppercase tracking-[0.3em] hover:scale-105 transition-all shadow-xl shadow-primary/20"
-                >
-                  {isEn ? 'Free Consultation' : 'Consulta Gratis'}
-                  <ArrowRight size={16} />
-                </WhatsAppCTA>
-                <Link
-                  href="#servicios"
-                  className="inline-flex items-center gap-3 px-8 py-4 rounded-[24px] border border-text-muted/15 text-sm font-bold text-text-muted hover:text-text-main hover:border-primary/30 transition-all"
-                >
-                  {isEn ? 'View all services' : 'Ver todos los servicios'}
-                </Link>
-              </div>
-            </ScrollReveal>
-          </div>
 
-          {/* Hero Image */}
-          <ScrollReveal immediate delay={0.4} y={32}>
-            <TiltImageCard
-              src={unsplashUrl(pageHeroImages.servicios.photoId)}
-              alt={isEn ? pageHeroImages.servicios.alt.en : pageHeroImages.servicios.alt.es}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1440px"
-              priority
-              className="w-full aspect-[3/2] sm:aspect-[16/9] rounded-canvas border border-text-muted/10 mt-12 shadow-2xl"
-            />
-          </ScrollReveal>
-
-          {/* Stats Row */}
-          <ScrollReveal immediate delay={0.5}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16 pt-16 border-t border-text-muted/10">
-              <StatCounter immediate value={30} prefix="+" label={isEn ? 'Projects delivered' : 'Proyectos entregados'} />
-              <StatCounter immediate value={5} suffix="+" label={isEn ? 'Years of experience' : 'Años de experiencia'} />
-              <div className="text-center">
-                <div className="text-3xl md:text-4xl font-black text-primary italic">{isEn ? formatoUsd(PRECIOS_USD.landing.min) : formatoCop(PRECIOS_COP.landing.min)}</div>
-                <div className="text-xs text-text-muted/60 font-medium mt-1">{isEn ? 'Starting price (USD)' : 'Desde por proyecto (COP)'}</div>
-              </div>
-              <StatCounter immediate value={24} suffix="h" label={isEn ? 'Response time' : 'Tiempo de respuesta'} />
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* Services Grid */}
-      <section id="servicios" className="py-24 md:py-32 bg-background">
-        <div className="max-w-[90rem] mx-auto px-[var(--grid-margin)] space-y-16">
-          <ScrollReveal>
-            <div className="text-center space-y-4">
-              <p className="font-mono-label text-[0.65rem] text-primary/60">{isEn ? 'Service catalog' : 'Catálogo de servicios'}</p>
-              <h2 className="font-display italic text-3xl md:text-5xl font-medium text-text-main tracking-tight">
-                {isEn ? 'What can I do for your business?' : '¿Qué puedo hacer por tu negocio?'}
-              </h2>
-              <p className="text-text-muted max-w-2xl mx-auto leading-relaxed opacity-70">
-                {isEn
-                  ? 'From websites to AI-powered automation systems. Every service is available for clients in Colombia and remote for the US and LATAM.'
-                  : 'Desde sitios web hasta sistemas de automatización con IA. Cada servicio está disponible para clientes en Colombia y remoto para USA y LATAM.'}
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {serviciosProgramaticos.map((servicio, idx) => (
-              <ScrollReveal key={servicio.id} delay={(idx % 3) * 0.1}>
-              <article className="group bg-card-bg rounded-[28px] border border-text-muted/10 p-7 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 flex flex-col">
-                <div className="flex items-start justify-between mb-6">
-                  <div className="p-3 rounded-2xl bg-primary/10 text-primary group-hover:bg-primary/20 transition-colors">
-                    {SERVICE_ICONS[servicio.id] ?? <Code2 size={28} />}
-                  </div>
-                  <span className="text-3xs font-black text-text-muted/40 uppercase tracking-wider">
-                    {svcDeliveryTime(servicio)}
-                  </span>
-                </div>
-
-                <h3 className="text-xl font-black text-text-main italic mb-3 group-hover:text-primary transition-colors">
-                  {svcName(servicio)}
-                </h3>
-                <p className="text-sm text-text-muted/70 leading-relaxed flex-1 mb-5">
-                  {svcDescription(servicio)}
-                </p>
-
-                <div className="space-y-2 mb-6">
-                  {svcBenefits(servicio).slice(0, 3).map((benefit, i) => (
-                    <div key={i} className="flex items-start gap-2 text-xs text-text-muted/60">
-                      <CheckCircle size={13} className="text-primary shrink-0 mt-0.5" />
-                      <span>{benefit}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-5 border-t border-text-muted/10 flex items-center justify-between">
-                  <span className="text-xs font-black text-primary/80 italic">{isEn ? `From ${formatoUsd(servicio.priceFromUsd)} USD` : `Desde ${formatoCop(servicio.priceFromCop)} COP`}</span>
-                  <Link
-                    href={`/servicios/${servicio.id}`}
-                    className="flex items-center gap-1.5 text-3xs font-black uppercase tracking-widest text-text-muted hover:text-text-main transition-colors"
+            <ScrollReveal y={24}>
+              <ul className="border-b border-[color:var(--site-line)]">
+                {serviciosProgramaticos.map((servicio) => (
+                  <li
+                    key={servicio.id}
+                    className="group relative grid gap-4 border-t border-[color:var(--site-line)] py-6 md:grid-cols-12 md:gap-x-[var(--grid-gutter)] md:py-8"
                   >
-                    {isEn ? 'View service' : 'Ver servicio'}
-                    <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </div>
-              </article>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
+                    <div className="md:col-span-4">
+                      <h3 className="font-display text-2xl leading-tight tracking-tight">
+                        <Link
+                          href={`/servicios/${servicio.id}`}
+                          className="text-text-main underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-base hover:decoration-[color:var(--primary-color)] group-hover:decoration-[color:var(--primary-color)] after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[color:var(--primary-color)]"
+                        >
+                          {svcName(servicio)}
+                        </Link>
+                      </h3>
+                      <p className="mt-2 font-mono text-xs font-semibold text-[color:var(--site-ink-faint)]">
+                        {svcDeliveryTime(servicio)}
+                      </p>
+                    </div>
 
-      {/* Cities Section */}
-      <section className="py-24 border-t border-text-muted/10 bg-card-bg/20">
-        <div className="max-w-[90rem] mx-auto px-[var(--grid-margin)] space-y-12">
-          <ScrollReveal>
-            <div className="text-center space-y-4">
-              <p className="font-mono-label text-[0.65rem] text-primary/60">{isEn ? 'Coverage' : 'Cobertura'}</p>
-              <h2 className="font-display italic text-3xl md:text-4xl font-medium text-text-main tracking-tight">
-                {isEn ? (
-                  <>I work with clients across Colombia<br /><span className="text-primary">and remote for the US and LATAM</span></>
-                ) : (
-                  <>Trabajo con clientes en toda Colombia<br /><span className="text-primary">y en remoto para USA y LATAM</span></>
-                )}
-              </h2>
-              <p className="text-text-muted max-w-xl mx-auto opacity-70 text-sm leading-relaxed">
+                    <div className="md:col-span-5">
+                      <p className="max-w-[60ch] text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
+                        {svcDescription(servicio)}
+                      </p>
+                      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-snug text-[color:var(--site-ink-soft)] marker:text-[color:var(--site-line-strong)]">
+                        {svcBenefits(servicio).slice(0, 3).map((benefit) => (
+                          <li key={benefit}>{benefit}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 md:col-span-3 md:flex-col md:items-end md:justify-between">
+                      <p className="text-base font-semibold tabular-nums text-text-main">
+                        {isEn ? `From ${formatoUsd(servicio.priceFromUsd)} USD` : `Desde ${formatoCop(servicio.priceFromCop)} COP`}
+                      </p>
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold text-text-main underline decoration-[color:var(--site-line-strong)] decoration-1 underline-offset-4 transition-colors duration-base group-hover:decoration-[color:var(--primary-color)]"
+                      >
+                        {isEn ? 'View service' : 'Ver servicio'}
+                        <ArrowRight size={14} />
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* Cobertura */}
+        <section className="site-section site-section--rule">
+          <div className="site-wrap">
+            <ScrollReveal y={24}>
+              <SectionHeading
+                kicker={isEn ? 'Coverage' : 'Cobertura'}
+                title={isEn ? 'I work with clients across Colombia and remote for the US and LATAM' : 'Trabajo con clientes en toda Colombia y en remoto para USA y LATAM'}
+                lead={
+                  isEn
+                    ? 'You can hire my services from anywhere in Colombia. I work 100% remote, with video calls and WhatsApp communication.'
+                    : 'Puedes contratar mis servicios desde cualquier ciudad de Colombia. Trabajo 100% remoto, con videollamadas y comunicación por WhatsApp.'
+                }
+              />
+            </ScrollReveal>
+            <ScrollReveal y={24}>
+              <CiudadesLista
+                ciudades={ciudadesPrincipales}
+                servicioId="desarrollo-web"
+                etiqueta={isEn ? 'Cities with a local page' : 'Ciudades con página propia'}
+              />
+              <p className="mt-6 max-w-[60ch] text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
                 {isEn
-                  ? 'You can hire my services from anywhere in Colombia. I work 100% remote, with video calls and WhatsApp communication.'
-                  : 'Puedes contratar mis servicios desde cualquier ciudad de Colombia. Trabajo 100% remoto, con videollamadas y comunicación por WhatsApp.'}
+                  ? 'Also serving all of Colombia (Cartagena, Pereira, Manizales, and more) and remote for Mexico City, Buenos Aires, Lima, and Santiago.'
+                  : 'También atiendo toda Colombia (Cartagena, Pereira, Manizales y más) y en remoto para Ciudad de México, Buenos Aires, Lima y Santiago.'}
               </p>
-            </div>
-          </ScrollReveal>
+            </ScrollReveal>
+          </div>
+        </section>
 
-          <ScrollReveal delay={0.1}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {ciudadesPrincipales.map(ciudad => (
-                <Link
-                  key={ciudad.id}
-                  href={`/servicios/desarrollo-web/${ciudad.id}`}
-                  className="group flex items-center gap-2 p-4 bg-card-bg rounded-2xl border border-text-muted/10 hover:border-primary/30 hover:bg-primary/5 transition-all"
+        {/* Proceso */}
+        <section className="site-section site-section--rule">
+          <div className="site-wrap">
+            <ScrollReveal y={24}>
+              <SectionHeading
+                kicker={isEn ? 'How I work' : 'Cómo trabajo'}
+                title={isEn ? 'Clear process, real results' : 'Proceso claro, resultados reales'}
+              />
+            </ScrollReveal>
+            <ScrollReveal y={24}>
+              <ol className="grid gap-x-[var(--grid-gutter)] md:grid-cols-4">
+                {pasos.map((paso) => (
+                  <li key={paso.n} className="border-t border-[color:var(--site-line)] py-5 md:pb-0">
+                    <p className="font-mono text-xs font-semibold tabular-nums text-[color:var(--site-accent-ink)]">{paso.n}</p>
+                    <h3 className="mt-3 font-display text-xl leading-tight tracking-tight text-text-main">{paso.title}</h3>
+                    <p className="mt-2 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">{paso.desc}</p>
+                  </li>
+                ))}
+              </ol>
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* CTA final */}
+        <section className="site-section site-section--band">
+          <div className="site-wrap">
+            <ScrollReveal y={24}>
+              <SectionHeading
+                title={isEn ? 'Ready to start your project?' : '¿Listo para arrancar tu proyecto?'}
+                lead={
+                  isEn
+                    ? "The initial consultation is free with no obligation. Tell me your idea and I'll tell you within 24 hours how I can help."
+                    : 'La consulta inicial es gratis y sin compromiso. Cuéntame tu idea y te digo en menos de 24 horas cómo puedo ayudarte.'
+                }
+                className="!mb-8"
+              />
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <WhatsAppCTA
+                  message={isEn ? "Hi Omar, I want to hire your web development services. I'd like to schedule a consultation." : 'Hola Omar, quiero contratar tus servicios de desarrollo web. Me gustaría agendar una consulta.'}
+                  className="site-btn site-btn--primary site-btn--lg"
                 >
-                  <MapPin size={14} className="text-primary shrink-0" />
-                  <span className="text-sm font-bold text-text-muted group-hover:text-text-main transition-colors">{ciudad.name}</span>
+                  {isEn ? 'Schedule Free Consultation' : 'Agendar Consulta Gratis'}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </WhatsAppCTA>
+                <Link href="/blog" className="site-btn site-btn--ghost site-btn--lg">
+                  {isEn ? 'Read the technical blog' : 'Leer el blog técnico'}
                 </Link>
-              ))}
-            </div>
-          </ScrollReveal>
-
-          <div className="text-center">
-            <p className="text-xs text-text-muted/40">
-              {isEn
-                ? 'Also serving all of Colombia (Cartagena, Pereira, Manizales, and more) and remote for Mexico City, Buenos Aires, Lima, and Santiago.'
-                : 'También atiendo toda Colombia (Cartagena, Pereira, Manizales y más) y en remoto para Ciudad de México, Buenos Aires, Lima y Santiago.'}
-            </p>
+              </div>
+            </ScrollReveal>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Process */}
-      <section className="py-24 bg-background">
-        <div className="max-w-[90rem] mx-auto px-[var(--grid-margin)] space-y-16">
-          <ScrollReveal>
-            <div className="text-center space-y-4">
-              <p className="font-mono-label text-[0.65rem] text-primary/60">{isEn ? 'How I work' : 'Cómo trabajo'}</p>
-              <h2 className="font-display italic text-3xl md:text-4xl font-medium text-text-main tracking-tight">
-                {isEn ? 'Clear process, real results' : 'Proceso claro, resultados reales'}
-              </h2>
-            </div>
-          </ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {(isEn
-              ? [
-                  { n: '01', title: 'Free consultation', desc: "We talk via video call or WhatsApp. You tell me about your project and I explain how I'd approach it." },
-                  { n: '02', title: 'Clear proposal', desc: 'You receive a detailed proposal with scope, timeline, and price. No surprises.' },
-                  { n: '03', title: 'Agile development', desc: 'I work in short sprints. You see progress every week and can give constant feedback.' },
-                  { n: '04', title: 'Delivery & support', desc: 'I deliver the project production-ready with documentation and post-launch support.' },
-                ]
-              : [
-                  { n: '01', title: 'Consulta gratis', desc: 'Hablamos por videollamada o WhatsApp. Me cuentas tu proyecto y yo te explico cómo lo haría.' },
-                  { n: '02', title: 'Propuesta clara', desc: 'Recibes una propuesta detallada con alcance, tiempos y precio. Sin sorpresas.' },
-                  { n: '03', title: 'Desarrollo ágil', desc: 'Trabajo por sprints cortos. Ves el avance cada semana y puedes dar feedback constante.' },
-                  { n: '04', title: 'Entrega y soporte', desc: 'Entrego el proyecto listo para producción con documentación y soporte post-lanzamiento.' },
-                ]
-            ).map((step, idx) => (
-              <ScrollReveal key={step.n} delay={idx * 0.1}>
-                <div className="bg-card-bg rounded-2xl p-7 border border-text-muted/10">
-                  <div className="text-5xl font-black text-primary/15 mb-5">{step.n}</div>
-                  <h3 className="text-lg font-black text-text-main italic mb-3">{step.title}</h3>
-                  <p className="text-sm text-text-muted/70 leading-relaxed">{step.desc}</p>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-24 border-t border-text-muted/10 bg-card-bg/30">
-        <ScrollReveal>
-          <div className="max-w-3xl mx-auto px-4 md:px-8 text-center space-y-8">
-            <h2 className="font-display italic text-3xl md:text-5xl font-medium text-text-main tracking-tight">
-              {isEn ? (
-                <>Ready to start<br /><span className="text-primary">your project?</span></>
-              ) : (
-                <>¿Listo para arrancar<br /><span className="text-primary">tu proyecto?</span></>
-              )}
-            </h2>
-            <p className="text-lg text-text-muted opacity-70 leading-relaxed">
-              {isEn
-                ? "The initial consultation is free with no obligation. Tell me your idea and I'll tell you within 24 hours how I can help."
-                : 'La consulta inicial es gratis y sin compromiso. Cuéntame tu idea y te digo en menos de 24 horas cómo puedo ayudarte.'}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <WhatsAppCTA
-                message={isEn ? "Hi Omar, I want to hire your web development services. I'd like to schedule a consultation." : "Hola Omar, quiero contratar tus servicios de desarrollo web. Me gustaría agendar una consulta."}
-                className="inline-flex items-center gap-3 bg-primary text-background px-10 py-5 rounded-[28px] font-black text-2xs uppercase tracking-[0.3em] hover:scale-105 transition-all shadow-xl shadow-primary/20"
-              >
-                {isEn ? 'Schedule Free Consultation' : 'Agendar Consulta Gratis'}
-                <ArrowRight size={16} />
-              </WhatsAppCTA>
-              <Link
-                href="/blog"
-                className="inline-flex items-center gap-3 px-10 py-5 rounded-[28px] border border-text-muted/15 text-sm font-bold text-text-muted hover:text-text-main hover:border-primary/30 transition-all"
-              >
-                {isEn ? 'Read the technical blog' : 'Leer el blog técnico'}
-              </Link>
-            </div>
-          </div>
-        </ScrollReveal>
-      </section>
-
-      <PricingReviewedNote isEn={isEn} />
-      <Footer />
-    </div>
+        <PricingReviewedNote isEn={isEn} />
+        <Footer />
+      </div>
     </SmoothScrollProvider>
   );
 }

@@ -49,6 +49,9 @@ function sortPosts(posts: PostMetadata[], sort: SortOption): PostMetadata[] {
   });
 }
 
+/** Metadato en mono: 0.75rem, tinta tenue (≥4.5:1 en las diez paletas). */
+const META = 'font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-ink-faint)]';
+
 function TopicChip({
   active,
   count,
@@ -66,14 +69,14 @@ function TopicChip({
       aria-pressed={active}
       onClick={onClick}
       className={clsx(
-        'inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-mono-label text-[8px] transition-colors duration-300',
+        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-chip border px-4 font-mono-label text-xs tracking-[0.12em] transition-colors duration-base ease-out-expo',
         active
-          ? 'border-primary bg-primary text-background'
-          : 'border-text-muted/15 bg-card-bg text-muted-60 hover:border-primary/30 hover:text-text-main',
+          ? 'border-primary bg-primary text-[color:var(--site-on-primary)]'
+          : 'border-[color:var(--site-line-strong)] bg-card-bg text-[color:var(--site-ink-soft)] hover:border-primary hover:text-text-main',
       )}
     >
       {label}
-      <span className={active ? 'text-background-60' : 'text-muted-30'}>{count}</span>
+      <span className={active ? 'opacity-80' : 'text-[color:var(--site-ink-faint)]'}>{count}</span>
     </button>
   );
 }
@@ -93,65 +96,60 @@ function FeaturedEssay({
     <ScrollReveal y={20}>
       <Link
         href={`/blog/${post.slug}`}
-        className="group relative block overflow-hidden rounded-canvas border border-text-muted/15 bg-card-50 shadow-2xl transition-colors duration-500 hover:border-primary"
+        className="site-card site-card--interactive group relative block overflow-hidden"
       >
         <div className="grid lg:grid-cols-12">
-          <div className="order-2 flex flex-col justify-between p-7 sm:p-10 lg:order-1 lg:col-span-7 lg:p-12">
+          <div className="order-2 flex flex-col justify-between p-6 sm:p-10 lg:order-1 lg:col-span-7 lg:p-12">
             <div>
-              <div className="flex flex-wrap items-center gap-3 font-mono-label text-[8px] text-muted-40">
-                <span className="inline-flex items-center gap-2 text-primary">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <div className={clsx('flex flex-wrap items-center gap-3', META)}>
+                <span className="site-kicker">
                   {locale === 'en' ? 'Cover story' : 'Ensayo de portada'}
                 </span>
-                <span className="h-px w-6 bg-text-muted/20" />
+                <span className="h-px w-6 bg-[color:var(--site-line-strong)]" aria-hidden="true" />
                 <span>{topic?.label ?? (locale === 'en' ? 'Essay' : 'Ensayo')}</span>
               </div>
 
-              <h2 className="mt-6 font-display text-3xl font-medium italic leading-[1.04] text-text-main transition-colors duration-500 group-hover:text-primary sm:text-4xl xl:text-5xl">
+              <h2 className="mt-6 font-display text-3xl font-medium italic leading-[1.04] text-text-main sm:text-4xl xl:text-5xl">
                 {post.title}
               </h2>
 
-              <p className="mt-5 line-clamp-3 text-sm leading-relaxed text-muted-70 sm:text-base">
+              <p className="mt-5 line-clamp-3 text-base leading-relaxed text-[color:var(--site-ink-soft)]">
                 {post.description}
               </p>
             </div>
 
             <div className="mt-9">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-label text-[8px] text-muted-40">
+              <div className={clsx('flex flex-wrap items-center gap-x-5 gap-y-2', META)}>
                 <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays size={11} />
-                  {formatDate(post.date, locale, { day: '2-digit', month: 'long', year: 'numeric' })}
+                  <CalendarDays size={12} aria-hidden="true" />
+                  <time dateTime={post.date}>
+                    {formatDate(post.date, locale, { day: '2-digit', month: 'long', year: 'numeric' })}
+                  </time>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock3 size={11} />
+                  <Clock3 size={12} aria-hidden="true" />
                   {post.readingTime ?? 5} min
                 </span>
                 <span>{post.author}</span>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-text-muted/15 pt-5">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[color:var(--site-line)] pt-5">
                 <div className="flex flex-wrap gap-1.5">
                   {post.tags.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-text-muted/15 px-2.5 py-1 font-mono-label text-[7px] text-muted-40"
-                    >
+                    <span key={tag} className="site-chip">
                       #{tag}
                     </span>
                   ))}
                 </div>
-                <span className="inline-flex items-center gap-2 font-mono-label text-[8px] text-muted-60 transition-colors group-hover:text-primary">
+                <span className="inline-flex items-center gap-2 font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-accent-ink)]">
                   {locale === 'en' ? 'Read the essay' : 'Leer el ensayo'}
-                  <ArrowUpRight
-                    size={14}
-                    className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  />
+                  <ArrowUpRight size={14} aria-hidden="true" />
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="order-1 min-h-[260px] overflow-hidden border-b border-text-muted/15 sm:min-h-[320px] lg:order-2 lg:col-span-5 lg:min-h-full lg:border-b-0 lg:border-l">
+          <div className="order-1 min-h-[260px] overflow-hidden border-b border-[color:var(--site-line)] sm:min-h-[320px] lg:order-2 lg:col-span-5 lg:min-h-full lg:border-b-0 lg:border-l">
             <PostCover
               post={post}
               locale={locale}
@@ -180,40 +178,41 @@ function EssayCard({
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-[26px] border border-text-muted/15 bg-card-40 transition-all duration-500 hover:-translate-y-1 hover:border-primary hover:bg-text-muted/10"
+      className="site-card site-card--interactive group flex h-full flex-col overflow-hidden"
     >
-      <div className="relative aspect-[16/10] overflow-hidden border-b border-text-muted/15">
+      <div className="relative aspect-[16/10] overflow-hidden border-b border-[color:var(--site-line)]">
         <PostCover post={post} locale={locale} index={index} className="h-full w-full" />
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-3 font-mono-label text-[8px] text-muted-40">
-          <span className="text-primary-70">{topic?.label ?? (locale === 'en' ? 'Essay' : 'Ensayo')}</span>
+        <div className={clsx('flex items-center justify-between gap-3', META)}>
+          <span className="text-[color:var(--site-accent-ink)]">
+            {topic?.label ?? (locale === 'en' ? 'Essay' : 'Ensayo')}
+          </span>
           <span className="inline-flex items-center gap-1.5">
-            <CalendarDays size={10} />
-            {formatDate(post.date, locale, { day: '2-digit', month: 'short' })}
+            <CalendarDays size={12} aria-hidden="true" />
+            <time dateTime={post.date}>
+              {formatDate(post.date, locale, { day: '2-digit', month: 'short' })}
+            </time>
           </span>
         </div>
 
-        <h3 className="mt-3 font-display text-xl font-medium italic leading-snug text-text-main transition-colors duration-300 group-hover:text-primary sm:text-2xl">
+        <h3 className="mt-3 font-display text-xl font-medium italic leading-snug text-text-main sm:text-2xl">
           {post.title}
         </h3>
 
-        <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-muted-60">
+        <p className="mb-5 mt-2.5 line-clamp-2 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
           {post.description}
         </p>
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-text-muted/15 pt-4">
-          <span className="inline-flex items-center gap-1.5 font-mono-label text-[8px] text-muted-40">
-            <Clock3 size={11} />
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[color:var(--site-line)] pt-4">
+          <span className={clsx('inline-flex items-center gap-1.5', META)}>
+            <Clock3 size={12} aria-hidden="true" />
             {post.readingTime ?? 5} min
           </span>
-          <span className="inline-flex items-center gap-1.5 font-mono-label text-[8px] text-muted-50 transition-colors group-hover:text-primary">
+          <span className="inline-flex items-center gap-1.5 font-mono-label text-xs tracking-[0.14em] text-[color:var(--site-accent-ink)]">
             {locale === 'en' ? 'Read' : 'Leer'}
-            <ArrowUpRight
-              size={12}
-              className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
+            <ArrowUpRight size={12} aria-hidden="true" />
           </span>
         </div>
       </div>
@@ -361,28 +360,27 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
 
   return (
     <section id="archive" className="min-w-0 scroll-mt-24 space-y-8">
-      <div className="flex flex-col gap-4 border-t border-text-muted/15 pt-10 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono-label text-[8px] text-primary-60">
-            {locale === 'en' ? 'The Archive' : 'El Archivo'}
-          </p>
+          <p className="site-kicker">{locale === 'en' ? 'The Archive' : 'El Archivo'}</p>
           <h2 className="mt-2 font-display text-3xl font-medium italic tracking-tight text-text-main sm:text-4xl">
             {locale === 'en' ? 'Every essay, indexed' : 'Todos los ensayos, indexados'}
           </h2>
         </div>
-        <p className="font-mono-label text-[8px] text-muted-40">
+        <p className={META}>
           {locale === 'en'
             ? 'Filter by topic, search, or sort the archive'
             : 'Filtra por tema, busca o reordena el archivo'}
         </p>
       </div>
 
-      <div className="space-y-5 border-y border-text-muted/15 py-5">
+      <div className="space-y-5 border-y border-[color:var(--site-line)] py-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-md">
             <Search
               size={16}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-40"
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[color:var(--site-ink-faint)]"
             />
             <input
               ref={searchRef}
@@ -393,26 +391,26 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
                 locale === 'en' ? 'Search title or topic…' : 'Buscar título o tema…'
               }
               aria-label={locale === 'en' ? 'Search the archive' : 'Buscar en el archivo'}
-              className="h-12 w-full rounded-2xl border border-text-muted/15 bg-card-bg pl-11 pr-20 text-sm text-text-main outline-none transition-colors placeholder:text-muted-35 focus:border-primary focus:bg-card-bg"
+              className="site-field w-full !pl-11 !pr-14 text-base"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={locale === 'en' ? 'Clear search' : 'Limpiar búsqueda'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-50 transition-colors hover:bg-text-muted/10 hover:text-text-main"
+                className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-field text-[color:var(--site-ink-soft)] transition-colors hover:text-text-main"
               >
-                <X size={14} />
+                <X size={16} aria-hidden="true" />
               </button>
             ) : (
-              <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-md border border-text-muted/15 bg-card-bg px-2 py-1 font-mono-label text-[7px] text-muted-35 sm:flex">
-                <Command size={9} /> K
+              <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-chip border border-[color:var(--site-line-strong)] px-2 py-1 font-mono-label text-xs tracking-normal text-[color:var(--site-ink-faint)] sm:flex">
+                <Command size={10} aria-hidden="true" /> K
               </kbd>
             )}
           </div>
 
           <div className="flex items-center justify-between gap-4 lg:justify-end">
-            <span aria-live="polite" className="font-mono-label text-[8px] text-muted-40">
+            <span aria-live="polite" className={META}>
               {resultsLabel}
             </span>
             <div className="relative">
@@ -423,15 +421,16 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
                 id="blog-sort"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as SortOption)}
-                className="h-10 appearance-none rounded-xl border border-text-muted/15 bg-card-bg pl-3 pr-9 text-2xs font-bold text-text-muted outline-none transition-colors focus:border-primary [color-scheme:dark]"
+                className="site-field appearance-none !pr-10 text-base"
               >
                 <option value="newest">{locale === 'en' ? 'Newest first' : 'Más recientes'}</option>
                 <option value="oldest">{locale === 'en' ? 'Oldest first' : 'Más antiguos'}</option>
                 <option value="longest">{locale === 'en' ? 'Longest read' : 'Lectura más larga'}</option>
               </select>
               <ChevronDown
-                size={13}
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-40"
+                size={14}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--site-ink-faint)]"
               />
             </div>
           </div>
@@ -479,12 +478,12 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
               ))}
             </div>
           ) : (
-            <div className="rounded-[28px] border border-dashed border-text-muted/20 px-6 py-20 text-center">
-              <Search size={32} strokeWidth={1} className="mx-auto text-muted-25" />
+            <div className="rounded-card border border-dashed border-[color:var(--site-line-strong)] px-6 py-16 text-center">
+              <Search size={32} strokeWidth={1} aria-hidden="true" className="mx-auto text-[color:var(--site-ink-faint)]" />
               <p className="mt-5 font-display text-2xl font-medium italic text-text-main">
                 {locale === 'en' ? 'No essays found' : 'Sin resultados'}
               </p>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-55">
+              <p className="mx-auto mt-2 max-w-sm text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
                 {locale === 'en'
                   ? `Nothing matched “${query}”. Try another term or clear the filters.`
                   : `No encontramos coincidencias para “${query}”. Prueba con otro término o limpia los filtros.`}
@@ -492,10 +491,10 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-mono-label text-[8px] text-background transition-transform hover:scale-105"
+                className="site-btn site-btn--primary mt-6"
               >
                 {locale === 'en' ? 'Clear filters' : 'Limpiar filtros'}
-                <X size={12} />
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -507,10 +506,10 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
                 onClick={() =>
                   setVentana({ cantidad: visible + VENTANA_INICIAL, firma: firmaDeFiltros })
                 }
-                className="inline-flex items-center gap-2 rounded-full border border-text-muted/15 px-6 py-3 font-mono-label text-[8px] text-muted-60 transition-colors hover:border-primary hover:text-text-main"
+                className="site-btn site-btn--ghost"
               >
                 {locale === 'en' ? 'Load more essays' : 'Cargar más ensayos'}
-                <ArrowDown size={13} />
+                <ArrowDown size={14} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -518,118 +517,91 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
 
         <aside className="min-w-0 lg:col-span-4">
           <div className="space-y-5 lg:sticky lg:top-28">
-            <div className="rounded-[26px] border border-text-muted/15 bg-card-40 p-6">
+            <div className="site-card site-card--flat p-6">
               <div className="flex items-center justify-between">
-                <p className="font-mono-label text-[8px] text-primary-60">
-                  {locale === 'en' ? 'Topic index' : 'Índice de temas'}
-                </p>
-                <span className="font-mono-label text-[7px] text-muted-30">
-                  {topics.length.toString().padStart(2, '0')}
-                </span>
+                <p className="site-kicker">{locale === 'en' ? 'Topic index' : 'Índice de temas'}</p>
+                <span className={META}>{topics.length.toString().padStart(2, '0')}</span>
               </div>
               <div className="mt-4 space-y-1">
-                <button
-                  type="button"
-                  onClick={() => handleTopicChange(null)}
-                  aria-pressed={activeTopic === null}
-                  className={clsx(
-                    'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
-                    activeTopic === null
-                      ? 'bg-primary-10 text-primary'
-                      : 'text-muted-60 hover:bg-card-bg hover:text-text-main',
-                  )}
-                >
-                  <span>{locale === 'en' ? 'All essays' : 'Todos los ensayos'}</span>
-                  <span className="font-mono-label text-[8px] opacity-50">{posts.length}</span>
-                </button>
-                {topics.map((topic) => (
+                {[{ id: null, label: locale === 'en' ? 'All essays' : 'Todos los ensayos', count: posts.length }, ...topics.map((topic) => ({ id: topic.id as string | null, label: topic.label, count: topicCounts[topic.id] ?? 0 }))].map((item) => (
                   <button
-                    key={topic.id}
+                    key={item.id ?? 'all'}
                     type="button"
-                    onClick={() => handleTopicChange(topic.id)}
-                    aria-pressed={activeTopic === topic.id}
+                    onClick={() => handleTopicChange(item.id)}
+                    aria-pressed={activeTopic === item.id}
                     className={clsx(
-                      'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
-                      activeTopic === topic.id
-                        ? 'bg-primary-10 text-primary'
-                        : 'text-muted-60 hover:bg-card-bg hover:text-text-main',
+                      'flex min-h-11 w-full items-center justify-between gap-3 rounded-field border px-3 text-left text-[0.9375rem] transition-colors duration-base ease-out-expo',
+                      activeTopic === item.id
+                        ? 'border-[color:var(--site-line-strong)] text-[color:var(--site-accent-ink)]'
+                        : 'border-transparent text-[color:var(--site-ink-soft)] hover:text-text-main',
                     )}
                   >
-                    <span>{topic.label}</span>
-                    <span className="font-mono-label text-[8px] opacity-50">{topicCounts[topic.id] ?? 0}</span>
+                    <span>{item.label}</span>
+                    <span className={META}>{item.count}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-[26px] border border-text-muted/15 bg-card-40 p-6">
-              <p className="font-mono-label text-[8px] text-primary-60">
-                {locale === 'en' ? 'About the author' : 'Sobre el autor'}
-              </p>
+            <div className="site-card site-card--flat p-6">
+              <p className="site-kicker">{locale === 'en' ? 'About the author' : 'Sobre el autor'}</p>
               <div className="mt-5 flex items-center gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary-25 bg-primary-10 font-display text-xl font-medium italic text-primary">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card border border-[color:var(--site-line-strong)] font-display text-xl font-medium italic text-[color:var(--site-accent-ink)]">
                   OH
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="font-display text-lg font-medium italic text-text-main">Omar Hernández Rey</p>
-                  <p className="mt-0.5 text-2xs text-muted-55">Full Stack Developer · Bogotá</p>
+                  <p className="mt-0.5 text-sm text-[color:var(--site-ink-faint)]">Full Stack Developer · Bogotá</p>
                 </div>
               </div>
-              <p className="mt-5 text-sm leading-relaxed text-muted-60">
+              <p className="mt-5 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
                 {locale === 'en'
                   ? 'Field notes from building web products for companies and founders in Colombia and abroad. Code, pricing, SEO, and the decisions behind them.'
                   : 'Notas de campo construyendo productos web para empresas y fundadores en Colombia y el exterior. Código, precios, SEO y las decisiones detrás.'}
               </p>
-              <div className="mt-5 grid grid-cols-3 gap-3 border-t border-text-muted/15 pt-4">
+              <dl className="site-spec mt-5">
                 <div>
-                  <p className="font-display text-xl font-medium italic text-text-main">3+</p>
-                  <p className="font-mono-label text-[7px] text-muted-35">
-                    {locale === 'en' ? 'Years' : 'Años'}
-                  </p>
+                  <dt>{locale === 'en' ? 'Years' : 'Años'}</dt>
+                  <dd>3+</dd>
                 </div>
                 <div>
-                  <p className="font-display text-xl font-medium italic text-text-main">16+</p>
-                  <p className="font-mono-label text-[7px] text-muted-35">
-                    {locale === 'en' ? 'Projects' : 'Proyectos'}
-                  </p>
+                  <dt>{locale === 'en' ? 'Projects' : 'Proyectos'}</dt>
+                  <dd>16+</dd>
                 </div>
                 <div>
-                  <p className="font-display text-xl font-medium italic text-text-main">24h</p>
-                  <p className="font-mono-label text-[7px] text-muted-35">
-                    {locale === 'en' ? 'Response' : 'Respuesta'}
-                  </p>
+                  <dt>{locale === 'en' ? 'Response' : 'Respuesta'}</dt>
+                  <dd>24h</dd>
                 </div>
-              </div>
+              </dl>
               <Link
                 href="/sobre-mi"
-                className="mt-5 inline-flex items-center gap-1.5 font-mono-label text-[8px] text-muted-50 transition-colors hover:text-primary"
+                className="site-link mt-3 inline-flex min-h-11 items-center gap-1.5 font-mono-label text-xs tracking-[0.14em]"
               >
                 {locale === 'en' ? 'Meet the author' : 'Conocer al autor'}
-                <ArrowUpRight size={12} />
+                <ArrowUpRight size={12} aria-hidden="true" />
               </Link>
             </div>
 
             {startHere.length > 0 && (
-              <div className="rounded-[26px] border border-text-muted/15 bg-card-40 p-6">
-                <p className="font-mono-label text-[8px] text-primary-60">
-                  {locale === 'en' ? 'Start here' : 'Por dónde empezar'}
-                </p>
-                <div className="mt-3 divide-y divide-text-muted/10">
+              <div className="site-card site-card--flat p-6">
+                <p className="site-kicker">{locale === 'en' ? 'Start here' : 'Por dónde empezar'}</p>
+                <div className="mt-3 divide-y divide-[color:var(--site-line)]">
                   {startHere.map((post, index) => (
                     <Link
                       key={post.slug}
                       href={`/blog/${post.slug}`}
-                      className="group flex items-start gap-3 py-3.5 first:pt-2 last:pb-1"
+                      className="group flex min-h-11 items-start gap-3 py-3.5 first:pt-2 last:pb-2"
                     >
-                      <span className="mt-0.5 font-mono-label text-[8px] text-primary-50">
+                      <span className={clsx('mt-0.5', META)}>
                         {String(index + 1).padStart(2, '0')}
                       </span>
-                      <span className="flex-1 text-sm font-bold leading-snug text-muted-65 transition-colors group-hover:text-text-main">
+                      <span className="flex-1 text-[0.9375rem] font-semibold leading-snug text-[color:var(--site-ink-soft)] transition-colors group-hover:text-text-main">
                         {post.title}
                       </span>
                       <ArrowUpRight
                         size={12}
-                        className="mt-0.5 shrink-0 text-muted-25 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                        className="mt-1 shrink-0 text-[color:var(--site-ink-faint)] transition-colors group-hover:text-[color:var(--site-accent-ink)]"
                       />
                     </Link>
                   ))}
@@ -637,7 +609,7 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
               </div>
             )}
 
-            <p className="px-2 font-mono-label text-[7px] leading-relaxed text-muted-25">
+            <p className={clsx('px-2 leading-relaxed', META)}>
               {locale === 'en'
                 ? 'Written in MDX · Built with Next.js · No tracking pixels'
                 : 'Escrito en MDX · Construido con Next.js · Sin píxeles de seguimiento'}
