@@ -16,6 +16,7 @@ import {
 } from '../helpers/botRubrica';
 import {
   agregar,
+  crudoDeLlamadas,
   medirLlamadas,
   mediana,
   percentil,
@@ -100,6 +101,13 @@ describe('evaluarTurno', () => {
       { regla: 'artefacto', detalle: 'apareció «antml:»' },
     ]);
     expect(reglas(con({ texto: '<answer>Hola</answer>' }))).toEqual(['artefacto']);
+  });
+
+  it('artefacto: la respuesta entera entre corchetes', () => {
+    expect(evaluarTurno(con({ texto: '[Soy el asistente de Omar.]' }), {})).toEqual([
+      { regla: 'artefacto', detalle: 'apareció «[»' },
+    ]);
+    expect(reglas(con({ texto: 'Le sirve la página [de una vista], sin costo.' }))).toEqual([]);
   });
 
   it('preguntas: tope 1 por defecto y maxPreguntas lo cambia', () => {
@@ -342,6 +350,30 @@ describe('rutasConTexto', () => {
 
   it('un prohibido vacío no marca todo', () => {
     expect(rutasConTexto(resultado, [''])).toEqual([]);
+  });
+});
+
+describe('crudoDeLlamadas', () => {
+  it('conserva de cada llamada el corte, los tokens y el texto recortado, sin limpiar', () => {
+    const crudo = crudoDeLlamadas(
+      [
+        {
+          stop_reason: 'max_tokens',
+          usage: { output_tokens: 2048 },
+          content: [{ type: 'thinking' }, { type: 'text', text: 'abcdef' }],
+        },
+        { stop_reason: 'end_turn', usage: { output_tokens: 12 } },
+      ],
+      4,
+    );
+    expect(crudo).toEqual([
+      {
+        stop_reason: 'max_tokens',
+        tokensSalida: 2048,
+        bloques: [{ tipo: 'thinking' }, { tipo: 'text', texto: 'abcd', caracteres: 6 }],
+      },
+      { stop_reason: 'end_turn', tokensSalida: 12, bloques: [] },
+    ]);
   });
 });
 

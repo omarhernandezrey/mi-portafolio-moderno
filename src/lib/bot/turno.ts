@@ -88,13 +88,20 @@ function esToolUse(b: { type: string }): b is BloqueToolUse {
   return b.type === 'tool_use';
 }
 
+const MARCA_INTERNA = String.raw`(?:<?\/?antml:[\w-]+>?|<\/?answer>)`;
+const MARCA_Y_RELLENO = new RegExp(`${MARCA_INTERNA}\\[?[ \\t]*`, 'gu');
+const MARCA_ABRE_CORCHETE = new RegExp(`${MARCA_INTERNA}\\[`, 'u');
+
 /**
  * Quita las marcas internas del modelo, sueltas o con forma de etiqueta, y los espacios que las siguen; el
  * `trim` final se lleva el salto de línea cuando la marca abría el texto. Medido en el piloto: 2 de 51 turnos,
  * los dos con esfuerzo `low`, empezaron con la línea `antml:answer`, que le habría llegado tal cual al visitante.
+ * Otra variante medida después (1 de 16 turnos): la marca seguida de la respuesta entera entre corchetes; se
+ * quita el corchete pegado a la marca y, si la respuesta termina en `]`, también ese cierre.
  */
 export function quitarMarcasInternas(texto: string): string {
-  return texto.replace(/(?:<?\/?antml:[\w-]+>?|<\/?answer>)[ \t]*/gu, '').trim();
+  const limpio = texto.replace(MARCA_Y_RELLENO, '').trim();
+  return MARCA_ABRE_CORCHETE.test(texto) && limpio.endsWith(']') ? limpio.slice(0, -1).trimEnd() : limpio;
 }
 
 /** Tope GLOBAL de llamadas al modelo en un turno, regeneración incluida. */

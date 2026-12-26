@@ -641,6 +641,24 @@ describe('quitarMarcasInternas', () => {
     expect(quitarMarcasInternas(`<${marca}>Hola.</${marca}>\nAdiós.`)).toBe('Hola.\nAdiós.');
   });
 
+  it('quita los corchetes cuando la marca envuelve toda la respuesta', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`${marca}[Soy el asistente de Omar. ¿A qué se dedica su negocio?]`)).toBe(
+      'Soy el asistente de Omar. ¿A qué se dedica su negocio?',
+    );
+  });
+
+  it('quita el corchete pegado a la marca aunque la respuesta venga cortada', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`${marca}[Soy el asistente de Omar.`)).toBe('Soy el asistente de Omar.');
+  });
+
+  it('no toca los corchetes que no vienen de la marca', () => {
+    const t = 'Para su negocio [una panadería] le sirve la página.';
+    expect(quitarMarcasInternas(t)).toBe(t);
+    expect(quitarMarcasInternas('[Hola.]')).toBe('[Hola.]');
+  });
+
   it('no toca dos puntos, enlaces ni correos', () => {
     const t = 'Mire: https://omarhernandezrey.com/muestra o escriba a a@example.com. Total: listo.';
     expect(quitarMarcasInternas(t)).toBe(t);
@@ -657,5 +675,12 @@ describe('ejecutarTurno con marca interna', () => {
     const r = await correr();
     expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
     expect(r.texto).not.toContain('antml:');
+  });
+
+  it('la variante con corchetes llega limpia', async () => {
+    const marca = 'antml:answer';
+    const { correr } = await preparar([texto(`${marca}[Hola, ¿qué negocio tiene?]`)]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
   });
 });

@@ -23,11 +23,13 @@ import { z } from 'zod';
 
 import {
   agregar,
+  crudoDeLlamadas,
   medirLlamadas,
   redondearMs,
   redondearUsd,
   rutasConTexto,
   tablaPorEscenario,
+  type LlamadaCruda,
   type MedidaLlamadas,
   type ResultadoTurno,
 } from '../__tests__/helpers/botResumen';
@@ -114,6 +116,8 @@ interface DetalleTurno extends Omit<ResultadoTurno, 'cortada'>, MedidaLlamadas {
   motivo?: string;
   metricas: MedidasTexto;
   uso: UsoModelo;
+  /** Solo en turnos anómalos (respaldo, corte o marca interna): las llamadas sin limpiar. */
+  crudo?: LlamadaCruda[];
 }
 
 interface Calentamiento {
@@ -132,6 +136,7 @@ interface TurnoEjecutado {
   costoUsd: number;
   herramientas: string[];
   llamadas: MedidaLlamadas;
+  crudo: LlamadaCruda[];
   actual: ConversacionBot;
 }
 
@@ -159,6 +164,7 @@ async function ejecutarMedido(
     costoUsd: redondearUsd(medido.costo - costoAntes),
     herramientas: medido.herramientas(),
     llamadas: medirLlamadas(medido.respuestas),
+    crudo: crudoDeLlamadas(medido.respuestas),
     actual: (await repo.buscarPorId(conv.id)) ?? conv,
   };
 }
@@ -224,7 +230,7 @@ async function main(): Promise<void> {
             detenido = true;
             break pasadas;
           }
-          const { res, modelo, motivo, latenciaMs, costoUsd, herramientas, llamadas, actual } = await ejecutarMedido(
+          const { res, modelo, motivo, latenciaMs, costoUsd, herramientas, llamadas, crudo, actual } = await ejecutarMedido(
             medido,
             repo,
             conv,
@@ -260,6 +266,8 @@ async function main(): Promise<void> {
             costoUsd,
             uso: res.uso,
             ...llamadas,
+            // Solo en turnos anómalos: lo que devolvió el modelo antes de limpiarlo, para diagnosticar.
+            ...(res.estado !== 'ok' || llamadas.cortada || llamadas.marcasInternas > 0 ? { crudo } : {}),
           });
           await pausa(ESPERA_MS_ENTRE_TURNOS);
         }

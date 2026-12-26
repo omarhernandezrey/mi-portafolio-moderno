@@ -33,6 +33,25 @@ export interface MedidaLlamadas {
 }
 
 /** Medidas de las llamadas al modelo de un turno. La caché es la de la primera llamada: las siguientes la reutilizan. */
+/** Una llamada tal como la devolvió el modelo, sin limpiar: para diagnosticar un turno caído o con marcas internas. */
+export interface LlamadaCruda {
+  stop_reason: string | null;
+  tokensSalida: number;
+  bloques: { tipo: string; texto?: string; caracteres?: number }[];
+}
+
+export function crudoDeLlamadas(respuestas: readonly LlamadaModelo[], maxCaracteres = 600): LlamadaCruda[] {
+  return respuestas.map((r) => ({
+    stop_reason: r.stop_reason,
+    tokensSalida: r.usage.output_tokens,
+    bloques: (r.content ?? []).map((b) =>
+      b.type === 'text'
+        ? { tipo: b.type, texto: (b.text ?? '').slice(0, maxCaracteres), caracteres: (b.text ?? '').length }
+        : { tipo: b.type },
+    ),
+  }));
+}
+
 export function medirLlamadas(respuestas: readonly LlamadaModelo[]): MedidaLlamadas {
   const primera = respuestas[0];
   return {
