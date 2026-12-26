@@ -38,20 +38,13 @@ export default function CampanaAvisos({ avisos, fallo = false, denso = false }: 
       <PopoverButton
         aria-label={etiquetaCampana(avisos)}
         className={cn(
-          'relative flex shrink-0 items-center justify-center rounded-field text-text-muted transition-colors hover:bg-admin-raised/60 hover:text-admin-ink data-[open]:bg-admin-raised data-[open]:text-admin-ink',
-          denso ? 'h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11' : 'h-11 w-11',
+          'flex shrink-0 items-center justify-center gap-1.5 rounded-field px-2 text-text-muted transition-colors hover:bg-admin-raised/60 hover:text-admin-ink data-[open]:bg-admin-raised data-[open]:text-admin-ink',
+          denso ? 'h-9 min-w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11' : 'h-11 min-w-11',
         )}
       >
         <Bell size={denso ? 18 : 20} aria-hidden="true" />
-        {/* Fondo opaco igual al de la barra: el distintivo es translúcido y dejaría ver el icono. */}
-        <span
-          className={cn(
-            'pointer-events-none absolute right-0.5 top-0.5 rounded-chip',
-            denso ? 'bg-admin-bg' : 'bg-admin-surface',
-          )}
-        >
-          <CountBadge count={avisos?.total ?? 0} label="avisos pendientes" />
-        </span>
+        {/* Al lado del icono y no encima: superpuesto tapaba la campana. Sin pendientes el botón queda cuadrado. */}
+        <CountBadge count={avisos?.total ?? 0} label="avisos pendientes" />
       </PopoverButton>
 
       <PopoverPanel

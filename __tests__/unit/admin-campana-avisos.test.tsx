@@ -103,12 +103,19 @@ describe('CampanaAvisos — botón y distintivo', () => {
     expect(within(boton(null)).queryByText(/\d/)).not.toBeInTheDocument();
   });
 
-  it('el distintivo lleva fondo opaco según la barra (denso o no)', () => {
+  // Medido en navegador: superpuesto y con fondo opaco, el contador tapaba el 53 % del icono a
+  // 375 px y el 94 % a 1280 px. La campana dejaba de reconocerse.
+  it.each([
+    ['barra móvil', false],
+    ['barra densa', true],
+  ])('el contador va al lado del icono, en el flujo del botón, y no encima (%s)', (_nombre, denso) => {
     const avisos = conAvisos();
-    const { container, rerender } = render(<CampanaAvisos avisos={avisos} />);
-    expect(container.querySelector('.pointer-events-none.absolute')).toHaveClass('bg-admin-surface');
-    rerender(<CampanaAvisos avisos={avisos} denso />);
-    expect(container.querySelector('.pointer-events-none.absolute')).toHaveClass('bg-admin-bg');
+    render(<CampanaAvisos avisos={avisos} denso={denso} />);
+    const elBoton = boton(avisos);
+    const contador = within(elBoton).getByText('avisos pendientes').parentElement;
+    expect(contador?.parentElement).toBe(elBoton);
+    expect(elBoton.querySelector('svg')?.nextElementSibling).toBe(contador);
+    expect(elBoton.querySelector('.absolute')).toBeNull();
   });
 });
 
