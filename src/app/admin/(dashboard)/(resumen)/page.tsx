@@ -7,6 +7,9 @@ import { supabaseServer } from '@/lib/supabaseServer';
 import { hoyEnBogota } from '@/lib/github';
 import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
 import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-query';
+import { getAdminRole } from '@/lib/admin/auth';
+import type { AdminRole } from '@/lib/admin/roles';
+import { filtroLeadsVisibles } from '@/lib/admin/leadsVisibles';
 import { FUENTES_DEL_SITIO, bogotaStartOfMonth, calcularVariacionMensual } from '@/lib/admin/alcanceDelSitio';
 import {
   AccesosPortafolio,
@@ -71,14 +74,17 @@ async function obtenerAlcanceDelSitio(): Promise<AlcanceDelSitio | null> {
  * de portafolio solo necesita decir «hay algo pendiente», no reconstruir el
  * resumen completo de `negocio/page.tsx` (eso sigue siendo su propia vista).
  */
-async function obtenerSenalesDeNegocio(): Promise<SenalesDeNegocio | null> {
+async function obtenerSenalesDeNegocio(role: AdminRole): Promise<SenalesDeNegocio | null> {
   const inicioMes = bogotaStartOfMonth(0);
+  let consultaLeads = supabaseServer
+    .from('leads')
+    .select('*', { count: 'exact', head: true })
+    .gte('created_at', inicioMes.toISOString());
+  const filtroLeads = filtroLeadsVisibles(role);
+  if (filtroLeads) consultaLeads = consultaLeads.or(filtroLeads);
   const [{ count: leadsNuevos, error: errorLeads }, { count: ticketsUrgentes, error: errorTickets }] =
     await Promise.all([
-      supabaseServer
-        .from('leads')
-        .select('*', { count: 'exact', head: true })
-        .gte('created_at', inicioMes.toISOString()),
+      consultaLeads,
       supabaseServer
         .from('tickets')
         .select('*', { count: 'exact', head: true })
@@ -141,11 +147,13 @@ export default async function PortafolioDashboardPage() {
     day: 'numeric',
     timeZone: 'America/Bogota',
   });
+  // El rol va antes de consultar y falla cerrado: sin rol se trata como viewer.
+  const role = (await getAdminRole()) ?? 'viewer';
   const [conteos, filasMetricas, alcanceDelSitio, senalesDeNegocio] = await Promise.all([
     Promise.all(MODULOS_CON_CONTEO.map((m) => contarFilas(m.tabla, m.soloPublicados))),
     obtenerUltimasMetricasPorRepo(supabaseServer),
     obtenerAlcanceDelSitio(),
-    obtenerSenalesDeNegocio(),
+    obtenerSenalesDeNegocio(role),
   ]);
 
   const errorMetricas = filasMetricas === null;

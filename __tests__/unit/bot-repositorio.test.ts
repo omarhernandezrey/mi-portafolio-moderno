@@ -18,58 +18,187 @@ function lead(parcial: Partial<DatosLead> = {}): DatosLead {
   };
 }
 
-describe('guardarLead sobre un lead existente (Supabase)', () => {
-  function armar() {
-    const tablas: TablasFalsas = {
-      leads: [
-        {
-          id: 'L1',
-          name: 'Ana Real',
-          email: 'ana@example.com',
-          phone: null,
-          conversation_id: 'conv-vieja',
-          consent_at: '2026-01-01T00:00:00.000Z',
-          notes: 'nota previa',
-        },
-      ],
-    };
+describe('guardarLead: un lead del robot por conversación (Supabase)', () => {
+  const VIEJO = {
+    id: 'L1',
+    name: 'Ana Vieja',
+    email: 'ana@example.com',
+    phone: '3000000000',
+    conversation_id: 'conv-vieja',
+    consent_at: '2026-01-01T00:00:00.000Z',
+    notes: 'nota previa',
+    source: 'contact_form',
+    status: 'contacted',
+    // 02:00 UTC del día 3 es todavía el día 2 en Bogotá.
+    created_at: '2026-02-03T02:00:00.000Z',
+  };
+
+  function armar(leads: Array<Record<string, unknown>> = [{ ...VIEJO }]) {
+    const tablas: TablasFalsas = { leads };
     return { tablas, repo: crearRepositorioSupabase(crearDbFalsa(tablas)) };
   }
+  const nuevos = (tablas: TablasFalsas) => tablas.leads.filter((l) => l.source === 'sales_bot');
 
-  it('no sobrescribe nombre, consentimiento ni conversación; rellena el vacío y añade la nota', async () => {
+  it('con un lead viejo de otra fuente y el mismo celular nace un lead sales_bot/new y el viejo queda idéntico', async () => {
     const { tablas, repo } = armar();
-    const r = await repo.guardarLead(lead());
-    expect(r).toEqual({ id: 'L1', creado: false });
-    const f = tablas.leads[0];
-    expect(f.name).toBe('Ana Real');
-    expect(f.consent_at).toBe('2026-01-01T00:00:00.000Z');
-    expect(f.conversation_id).toBe('conv-vieja');
-    expect(f.phone).toBe('3001234567');
-    expect(f.notes).toBe('nota previa\nnota nueva');
+    const copia = structuredClone(tablas.leads[0]);
+    const r = await repo.guardarLead(lead({ correo: null, telefono: '3000000000' }));
+    expect(r.creado).toBe(true);
+    expect(r.id).not.toBe('L1');
+    expect(tablas.leads[0]).toEqual(copia);
+    const [nuevo] = nuevos(tablas);
+    expect(nuevo).toMatchObject({
+      id: r.id,
+      source: 'sales_bot',
+      status: 'new',
+      conversation_id: 'conv-nueva',
+      phone: '3000000000',
+    });
+    expect(nuevo.notes).toBe('nota nueva\nContacto recurrente: ya había 1 lead(s) con este correo o celular (el más reciente, del 2026-02-02).');
   });
 
-  it('pone consent_at y conversation_id solo si estaban vacíos', async () => {
+  // La nota es un adorno: una fecha que no se entiende no puede impedir que el contacto se guarde.
+  it('si la fecha del lead previo no se puede interpretar, el lead nace igual y la nota va sin fecha', async () => {
+    const { tablas, repo } = armar([{ ...VIEJO, created_at: 'no-es-una-fecha' }]);
+    const r = await repo.guardarLead(lead({ correo: null, telefono: '3000000000' }));
+    expect(r.creado).toBe(true);
+    expect(nuevos(tablas)[0].notes).toBe('nota nueva\nContacto recurrente: ya había 1 lead(s) con este correo o celular.');
+  });
+
+  it('sin coincidencias previas: lead nuevo sin la línea de contacto recurrente', async () => {
+    const { tablas, repo } = armar([]);
+    const r = await repo.guardarLead(lead());
+    expect(r.creado).toBe(true);
+    expect(nuevos(tablas)[0].notes).toBe('nota nueva');
+  });
+
+  it('el correo coincide aunque cambie la capitalización', async () => {
     const { tablas, repo } = armar();
-    Object.assign(tablas.leads[0], { consent_at: null, conversation_id: null, name: null });
-    await repo.guardarLead(lead());
+    await repo.guardarLead(lead({ correo: 'ANA@Example.COM', telefono: null }));
+    expect(nuevos(tablas)[0].notes).toContain('ya había 1 lead(s)');
+  });
+
+  it('un lead que coincide por correo y por celular cuenta una sola vez', async () => {
+    const { tablas, repo } = armar();
+    await repo.guardarLead(lead({ correo: 'ana@example.com', telefono: '3000000000' }));
+    expect(nuevos(tablas)[0].notes).toContain('ya había 1 lead(s)');
+  });
+
+  it('cuenta leads distintos y toma la fecha del más reciente', async () => {
+    const { tablas, repo } = armar([
+      { ...VIEJO },
+      { ...VIEJO, id: 'L2', email: 'otro@example.com', created_at: '2026-03-01T15:00:00.000Z' },
+    ]);
+    await repo.guardarLead(lead({ correo: 'ana@example.com', telefono: '3000000000' }));
+    expect(nuevos(tablas)[0].notes).toContain('ya había 2 lead(s) con este correo o celular (el más reciente, del 2026-03-01).');
+  });
+
+  it('los comodines del correo no coinciden con otros leads', async () => {
+    const { tablas, repo } = armar();
+    await repo.guardarLead(lead({ correo: '%@example.com', telefono: null }));
+    expect(nuevos(tablas)[0].notes).toBe('nota nueva');
+  });
+
+  it('si algún criterio llega al tope de 50 escribe «al menos N»', async () => {
+    const muchos = Array.from({ length: 60 }, (_, i) => ({
+      ...VIEJO,
+      id: `M${i}`,
+      email: null,
+      created_at: new Date(Date.parse('2026-02-03T12:00:00.000Z') + i * 1000).toISOString(),
+    }));
+    const { tablas, repo } = armar(muchos);
+    await repo.guardarLead(lead({ correo: null, telefono: '3000000000' }));
+    expect(nuevos(tablas)[0].notes).toContain('ya había al menos 50 lead(s)');
+  });
+
+  it('una segunda llamada en la misma conversación actualiza el mismo lead y no lo duplica', async () => {
+    const { tablas, repo } = armar([]);
+    const primero = await repo.guardarLead(lead({ telefono: '3000000001', servicio: 'Web', presupuesto: '$1' }));
+    // Omar ya lo gestionó: ni el estado ni el consentimiento cambian.
+    tablas.leads[0].status = 'contacted';
+    const antes = { created_at: tablas.leads[0].created_at, consent_at: tablas.leads[0].consent_at };
+    const segundo = await repo.guardarLead(
+      lead({ telefono: '3000000002', correo: null, nombre: null, servicio: null, consentAt: '2030-01-01T00:00:00.000Z', notas: 'nota nueva\notra' }),
+    );
+    expect(segundo).toEqual({ id: primero.id, creado: false });
+    expect(nuevos(tablas)).toHaveLength(1);
     const f = tablas.leads[0];
-    expect(f.consent_at).toBe(AHORA);
-    expect(f.conversation_id).toBe('conv-nueva');
+    expect(f.phone).toBe('3000000002');
+    expect(f.email).toBe('ana@example.com');
     expect(f.name).toBe('Nombre Nuevo');
+    expect(f.service_requested).toBe('Web');
+    expect(f.status).toBe('contacted');
+    expect(f.source).toBe('sales_bot');
+    expect(f.created_at).toBe(antes.created_at);
+    expect(f.consent_at).toBe(antes.consent_at);
+    expect(f.notes).toBe('nota nueva\nnota nueva\notra');
+  });
+
+  it('no repite la nota idéntica y rellena consent_at solo si estaba vacío', async () => {
+    const { tablas, repo } = armar([]);
+    await repo.guardarLead(lead({ consentAt: null }));
+    await repo.guardarLead(lead({ consentAt: AHORA }));
+    expect(tablas.leads).toHaveLength(1);
+    expect(tablas.leads[0].consent_at).toBe(AHORA);
+    expect(tablas.leads[0].notes).toBe('nota nueva');
+  });
+
+  it('un lead viejo de otra fuente con la misma conversación no cuenta como el de la conversación', async () => {
+    const { tablas, repo } = armar([{ ...VIEJO, conversation_id: 'conv-nueva', email: null, phone: null }]);
+    const r = await repo.guardarLead(lead({ correo: null, telefono: null }));
+    expect(r.creado).toBe(true);
+    expect(nuevos(tablas)).toHaveLength(1);
+  });
+
+  it('con más de un lead de la conversación, actualiza el más antiguo', async () => {
+    const base = { ...VIEJO, source: 'sales_bot', conversation_id: 'conv-nueva', email: null, phone: null };
+    const { repo } = armar([
+      { ...base, id: 'B2', created_at: '2026-02-05T00:00:00.000Z' },
+      { ...base, id: 'B1', created_at: '2026-02-04T00:00:00.000Z' },
+    ]);
+    const r = await repo.guardarLead(lead({ correo: null, telefono: null }));
+    expect(r).toEqual({ id: 'B1', creado: false });
   });
 });
 
-describe('guardarLead sobre un lead existente (memoria)', () => {
-  it('no sobrescribe nombre ni consentimiento y añade la nota', async () => {
+describe('guardarLead: un lead del robot por conversación (memoria)', () => {
+  it('una conversación nueva con el mismo celular crea otro lead y marca el contacto recurrente', async () => {
     const repo = crearRepositorioMemoria();
-    await repo.guardarLead(lead({ conversacionId: 'c0', nombre: 'Ana Real', consentAt: '2026-01-01T00:00:00.000Z', notas: 'previa', telefono: null }));
-    await repo.guardarLead(lead());
+    await repo.guardarLead(lead({ conversacionId: 'c0', telefono: '3000000000', correo: null, notas: 'previa' }));
+    const copia = structuredClone(repo.leads[0]);
+    const r = await repo.guardarLead(lead({ conversacionId: 'c1', telefono: '3000000000', correo: null }));
+    expect(r.creado).toBe(true);
+    expect(repo.leads).toHaveLength(2);
+    expect(repo.leads[0]).toEqual(copia);
+    expect(repo.leads[1].notas).toMatch(/^nota nueva\nContacto recurrente: ya había 1 lead\(s\) con este correo o celular \(el más reciente, del \d{4}-\d{2}-\d{2}\)\.$/);
+  });
+
+  it('el correo coincide sin distinguir mayúsculas y cuenta una sola vez aunque coincida también el celular', async () => {
+    const repo = crearRepositorioMemoria();
+    await repo.guardarLead(lead({ conversacionId: 'c0', correo: 'Ana@Example.com', telefono: '3000000000' }));
+    await repo.guardarLead(lead({ conversacionId: 'c1', correo: 'ana@example.com', telefono: '3000000000' }));
+    expect(repo.leads[1].notas).toContain('ya había 1 lead(s)');
+  });
+
+  it('sin coincidencias, sin la línea de recurrente', async () => {
+    const repo = crearRepositorioMemoria();
+    await repo.guardarLead(lead({ conversacionId: 'c0', correo: 'otra@example.com', telefono: '3000000009' }));
+    await repo.guardarLead(lead({ conversacionId: 'c1', telefono: '3000000001' }));
+    expect(repo.leads[1].notas).toBe('nota nueva');
+  });
+
+  it('una segunda llamada de la misma conversación actualiza el lead y no lo duplica', async () => {
+    const repo = crearRepositorioMemoria();
+    const a = await repo.guardarLead(lead({ telefono: '3000000001', servicio: 'Web' }));
+    const b = await repo.guardarLead(lead({ telefono: '3000000002', nombre: null, consentAt: '2030-01-01T00:00:00.000Z', notas: 'otra', servicio: null }));
+    expect(b).toEqual({ id: a.id, creado: false });
+    expect(repo.leads).toHaveLength(1);
     const f = repo.leads[0];
-    expect(f.nombre).toBe('Ana Real');
-    expect(f.consentAt).toBe('2026-01-01T00:00:00.000Z');
-    expect(f.conversacionId).toBe('c0');
-    expect(f.telefono).toBe('3001234567');
-    expect(f.notas).toBe('previa\nnota nueva');
+    expect(f.telefono).toBe('3000000002');
+    expect(f.nombre).toBe('Nombre Nuevo');
+    expect(f.servicio).toBe('Web');
+    expect(f.consentAt).toBe(AHORA);
+    expect(f.notas).toBe('nota nueva\notra');
   });
 });
 

@@ -3,6 +3,7 @@
  * la respuesta, texto del visitante escapado, enlace de WhatsApp al cliente,
  * resumen determinista y alertas de gasto al 70 % y al 90 %.
  */
+import { combinarAvisos, type AvisarOmar } from '@/lib/bot/avisos';
 import {
   crearAvisarOmarTelegram,
   enlaceWhatsAppCliente,
@@ -316,5 +317,74 @@ describe('avisos desde la ruta', () => {
     expect(r.status).toBe(200);
     expect(await r.text()).toBe('Hola.');
     error.mockRestore();
+  });
+});
+
+describe('marca de entorno en el aviso de Telegram', () => {
+  const datos = { conversacionId: 'conv-1' };
+  const base = formatearAviso('contacto_guardado', datos, conversacion(), { urlAdmin: URL_ADMIN });
+
+  it('en producción el texto es el mismo, con o sin entorno explícito', () => {
+    expect(formatearAviso('contacto_guardado', datos, conversacion(), { urlAdmin: URL_ADMIN, entorno: 'produccion' })).toBe(base);
+    expect(base.startsWith('*Datos capturados*')).toBe(true);
+  });
+
+  it('en vista previa y en desarrollo antepone la marca con el corchete escapado para Markdown', () => {
+    expect(formatearAviso('contacto_guardado', datos, conversacion(), { urlAdmin: URL_ADMIN, entorno: 'vista-previa' })).toBe(
+      `\\[vista previa] ${base}`,
+    );
+    expect(formatearAviso('contacto_guardado', datos, conversacion(), { urlAdmin: URL_ADMIN, entorno: 'desarrollo' })).toBe(
+      `\\[desarrollo] ${base}`,
+    );
+  });
+
+  it('la cadena exacta que sale hacia Telegram lleva la marca', async () => {
+    const enviados: string[] = [];
+    const avisar = crearAvisarOmarTelegram({
+      repo: { buscarPorId: async () => conversacion() },
+      enviar: async (t) => {
+        enviados.push(t);
+        return { sent: true };
+      },
+      programar: (tarea) => void tarea(),
+      urlAdmin: URL_ADMIN,
+      entorno: 'vista-previa',
+    });
+    await avisar('escalado', { conversacionId: 'conv-1', motivo: 'quiere hablar' });
+    await new Promise((r) => setImmediate(r));
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0].startsWith('\\[vista previa] *Conversación pasada a usted*')).toBe(true);
+  });
+});
+
+describe('combinarAvisos', () => {
+  const datos = { conversacionId: 'conv-1' };
+
+  it('llama a todos los canales con el mismo evento y datos', async () => {
+    const a = jest.fn();
+    const b = jest.fn();
+    await combinarAvisos(a, b)('escalado', datos);
+    expect(a).toHaveBeenCalledWith('escalado', datos);
+    expect(b).toHaveBeenCalledWith('escalado', datos);
+  });
+
+  it('un canal que lanza de forma síncrona no impide el siguiente ni se propaga', async () => {
+    const roto: AvisarOmar = () => {
+      throw new Error('boom');
+    };
+    const otro = jest.fn();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(Promise.resolve(combinarAvisos(roto, otro)('escalado', datos))).resolves.toBeUndefined();
+    expect(otro).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
+  });
+
+  it('un canal que rechaza su promesa tampoco impide al otro', async () => {
+    const roto: AvisarOmar = () => Promise.reject(new Error('boom'));
+    const otro = jest.fn();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await combinarAvisos(roto, otro)('escalado', datos);
+    expect(otro).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
   });
 });

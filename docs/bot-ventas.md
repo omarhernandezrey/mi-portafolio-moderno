@@ -11,10 +11,10 @@
 Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► turno (Claude Haiku + herramientas)
                                                          │                 │
                                                          ▼                 ▼
-                                                    Supabase        Telegram (avisos)
+                                                    Supabase        Telegram y correo (avisos)
                                                          │
                                                          ▼
-                                              /admin/bot (bandeja en vivo)
+                                  /admin/bot (bandeja en vivo) y campana de /admin
 ```
 
 | Pieza | Archivo |
@@ -31,10 +31,12 @@ Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► t
 | **Datos de venta**: inclusiones, extras, regalos, condiciones, objeciones, casos, textos fijos | `src/data/bot-ventas.ts` (las cifras salen de `src/data/precios.ts`) |
 | Límites y topes de gasto | `src/lib/bot/limites.ts` |
 | Persistencia | `src/lib/bot/repositorio.ts` (Supabase) y `repositorioMemoria.ts` (tests) |
-| Avisos | `src/lib/bot/avisos.ts`, `avisosTelegram.ts` |
+| Avisos a Omar (Telegram y correo) | `src/lib/bot/avisos.ts`, `avisosTelegram.ts`, `avisosCorreo.ts`. El correo sale por `sendInternalNotification` (`src/lib/chatbot/email.ts`); las marcas que evitan repetirlo, en `src/lib/notifications/dedupe.ts` |
 | Respuesta de respaldo con WhatsApp | `src/lib/bot/respaldo.ts` |
 | Interruptor del admin | `src/lib/bot/interruptor.ts`, `ajustes.ts`, `src/app/api/admin/bot/ajustes/route.ts` |
 | Bandeja del admin | `src/app/admin/(dashboard)/bot/`, `src/components/admin/bot/` |
+| Campana de avisos del panel | `src/lib/admin/avisosPanel.ts`, `avisosPanelLectura.ts`, `avisosActualizar.ts`; `src/app/api/admin/notifications/route.ts`; `src/hooks/useAvisosPanel.ts`; `src/components/admin/CampanaAvisos.tsx` |
+| Quién ve los leads del robot y de dónde viene cada lead | `src/lib/admin/leadsVisibles.ts`, `origenLead.ts` |
 | Esquema de la base | `supabase/migrations/20261212_bot_ventas.sql`, `20261213_bot_admin.sql` |
 
 **Regla de oro:** ninguna cifra ni promesa la inventa el modelo. Si el bot tiene
@@ -54,10 +56,37 @@ vigilan.
   - Hoy está en `true` en Production.
   - En Preview queda una sola entrada, la general (valor sin comprobar). La
     de la rama `feat/bot-produccion` se borró el 13 dic 2026.
+  - **En las vistas previas el bot responde hoy con el respaldo** (comprobado
+    el 26 dic 2026): en Preview está apagado, por esta variable o porque la
+    clave del modelo está vacía. No se distingue sin leer los valores, y no se
+    leen.
 - **Con el bot apagado,** el visitante recibe el respaldo («Escríbale a Omar por
   WhatsApp…») y el mensaje se guarda igual.
 - **Topes de gasto** (`limites.ts`): `TOPE_DIARIO_USD = 5`, `TOPE_MENSUAL_USD = 90`.
   Hay avisos a Telegram al cruzar los umbrales.
+- **Un lead por conversación:** cuando el visitante deja sus datos, esa
+  conversación crea su propio lead (`sales_bot` / `new`).
+  - Si el correo o el celular ya estaban en otro lead, el nuevo lo dice en las
+    notas («Contacto recurrente») y el anterior no se toca.
+  - El rol `viewer` no ve los leads del robot (lista y detalle de leads,
+    Negocio y tickets): no puede abrir `/admin/bot`, así que tampoco sus datos
+    por otra puerta.
+- **Avisos a Omar** (solo a él; al visitante no se le envía nada):
+  - **Telegram:** conversación nueva, contacto guardado, escalado, cifra
+    bloqueada y umbrales de gasto.
+  - **Correo:** solo en «contacto guardado» y «escalado», con la conversación
+    y el enlace al panel.
+    - Tope de 3 correos por conversación.
+    - Si el envío falla, la marca se libera y el siguiente evento lo intenta
+      otra vez. Una marca en `notification_log` significa que Resend aceptó el
+      envío.
+  - **Campana de `/admin`:** conversaciones sin leer y leads nuevos.
+    - Sondea cada 60 s (`GET /api/admin/notifications`).
+    - Se actualiza al instante al abrir una conversación o mover un lead.
+    - El lead que crea el robot no suma aparte: su conversación ya está
+      contada.
+  - Telegram y correo van aislados: si uno falla, el otro sale.
+  - Fuera de producción los avisos llevan «[vista previa]» o «[desarrollo]».
 - **Límites por visitante:**
   - 3 s entre mensajes;
   - 30 mensajes por conversación;
@@ -70,6 +99,7 @@ vigilan.
   - `BOT_IP_HASH_SECRET`
   - `BOT_ULTIMOS_PRECIOS`
   - las de Telegram
+  - `RESEND_API_KEY` (el correo) y `NEXT_PUBLIC_SITE_URL` (su enlace al panel)
 - **Auditar el entorno:** `npm run env:check` (solo imprime nombres).
 
 ## 3. Probar un cambio (en este orden)
@@ -110,12 +140,20 @@ vigilan.
    - Necesita WebGL; con WebGL por software la tablet tarda unos 2,5 min.
 7. **Vista previa de Vercel:** el bot acepta su propio host solo cuando
    `VERCEL_ENV=preview` (`serverEnv.IS_VERCEL_PREVIEW`).
+   - Hoy allí responde con el respaldo (bot apagado en Preview, ver §2). Sirve
+     para comprobar la ruta, la base y el Telegram de conversación nueva, no un
+     turno real.
+   - Para probar de extremo a extremo en la vista previa, Omar tiene que
+     encenderlo en Preview y volver a desplegar. Mientras tanto, el flujo
+     completo se prueba en local (paso 3), que escribe en la misma base y marca
+     sus avisos con «[desarrollo]».
 8. **Producción:**
    - una conversación corta en omarhernandezrey.com;
    - revisarla en Supabase, Telegram (`vercel logs … | grep "[bot] aviso"`) y
      `/admin/bot`;
    - **borrar los datos de prueba:**
-     - `DELETE /api/admin/bot/conversaciones/:id`;
+     - `DELETE /api/admin/bot/conversaciones/:id` (borra también sus marcas
+       de aviso en `notification_log`);
      - el lead queda con `conversation_id = null` y se borra aparte por SQL.
 
 Los datos de prueba se reconocen por usar nombres sin dígitos (el bot rechaza los
@@ -138,6 +176,15 @@ nombres con números) y correos `@example.com`. **No toques
 | 10 | No guarda el contacto con el nombre y un solo medio | Mismo origen: con nombre y correo, o con los datos dados antes del aviso, a veces pide el dato que falta en vez de llamar a `guardar_contacto` (2 y 4 conversaciones de 21 en dos corridas) | Igual que la 9 |
 | 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
 | 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
+| 13 | El destinatario del correo está escrito en el código | Los avisos por correo van a una dirección fija. Cambiarla exige un despliegue | Pasarla a una variable de entorno (`src/lib/chatbot/email.ts`, `src/config/env.ts`) |
+| 14 | Dos correos en el mismo turno | Si «contacto guardado» y «escalado» ocurren en el mismo turno, sale un correo por cada uno | `avisosCorreo.ts` |
+| 15 | Dos leads por llamadas simultáneas | No hay índice único por conversación: dos llamadas a la vez de la misma conversación podrían crear dos leads. Riesgo bajo, el robot atiende un turno a la vez | Índice único parcial en `leads (conversation_id)` (migración, con el sí de Omar) |
+| 16 | Coste del sondeo de la campana | Hasta 5 consultas cada 60 s por panel abierto, tres con conteo exacto y sin índice dedicado. Con 42 leads no pesa | Índice parcial si `leads` crece |
+| 17 | Sin `BOT_IP_HASH_SECRET`, la clave del correo pierde fuerza | La clave que evita correos repetidos queda derivada solo del identificador de la conversación | Exigir la variable en producción (`src/config/env.ts`) |
+| 18 | El aviso emergente del panel no se anuncia | El `Toast` actual no tiene región viva: un lector de pantalla no lo lee. La campana sí tiene nombre accesible con el conteo | `src/components/ui/Toast.tsx` |
+| 19 | El borrado de privacidad no alcanza todo | `/api/privacy/delete` distingue mayúsculas en el correo, y no encuentra un lead del robot que solo dejó celular si su conversación ya se borró | `src/app/api/privacy/delete/route.ts` |
+| 20 | Dos conversaciones anteriores al arreglo quedaron sin lead | Son del 13 y del 25 dic 2026: están «con contacto», pero su lead nunca se creó. No se crearon a mano: es escribir en producción y solo Omar sabe si eran pruebas suyas | Lo decide Omar |
+| 21 | El bot no se puede probar en las vistas previas | Preview lo tiene apagado (26 dic 2026). La prueba de extremo a extremo de los avisos se hizo en local | `BOT_VENTAS_ENABLED` en Preview (lo decide Omar) |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.

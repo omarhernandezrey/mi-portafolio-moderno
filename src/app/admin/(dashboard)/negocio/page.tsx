@@ -28,6 +28,8 @@ import {
   StatusBadge,
 } from '@/components/admin/ui';
 import { getAdminRole } from '@/lib/admin/auth';
+import type { AdminRole } from '@/lib/admin/roles';
+import { filtroLeadsVisibles } from '@/lib/admin/leadsVisibles';
 import { canAccessAdminPath } from '@/lib/admin/permissions';
 import { SerieTemporalChart, type VistaDeSerie } from '@/components/admin/metrics/SerieTemporalChart';
 import { diaCubiertoDesde, serieCubierta, serieDiaria, serieMensual, serieSemanal } from '@/lib/metrics/agrupar';
@@ -125,6 +127,16 @@ function addTotals(
   }, {});
 }
 
+/** Lectura de leads del resumen; un `viewer` no recibe los del robot. */
+function consultaLeads(role: AdminRole) {
+  const consulta = supabaseServer
+    .from('leads')
+    .select('id, name, email, service_requested, status, created_at, paid_at')
+    .order('created_at', { ascending: false });
+  const filtro = filtroLeadsVisibles(role);
+  return filtro ? consulta.or(filtro) : consulta;
+}
+
 /**
  * T-31: antes ~20 viajes a Supabase — un `count` por etapa del pipeline
  * (6) y otro por día de actividad (7), más los 7 de este bloque. Leads y
@@ -133,7 +145,7 @@ function addTotals(
  * 20 round-trips de red, y es la opción que la propia ficha ofrece como
  * alternativa a una vista preagregada.
  */
-async function getStats(includeRevenue: boolean) {
+async function getStats(includeRevenue: boolean, role: AdminRole) {
   const firstDayOfMonth = bogotaStartOfMonth(0);
   const firstDayOfPrevMonth = bogotaStartOfMonth(1);
   const firstDayOfMonthIso = firstDayOfMonth.toISOString();
@@ -143,10 +155,7 @@ async function getStats(includeRevenue: boolean) {
     { data: leadsRows, error: leadsError },
     { data: ticketsRows, error: ticketsError },
   ] = await Promise.all([
-    supabaseServer
-      .from('leads')
-      .select('id, name, email, service_requested, status, created_at, paid_at')
-      .order('created_at', { ascending: false }),
+    consultaLeads(role),
     supabaseServer
       .from('tickets')
       .select('id, title, status, priority, created_at')
@@ -295,7 +304,7 @@ export default async function NegocioDashboardPage() {
   const role = (await getAdminRole()) ?? 'viewer';
   const canSeeRevenue = role === 'owner';
   const canSeeReports = canAccessAdminPath('/admin/reports/time', role);
-  const stats = await getStats(canSeeRevenue);
+  const stats = await getStats(canSeeRevenue, role);
 
   const currentDate = new Date().toLocaleDateString('es-CO', {
     weekday: 'long',
