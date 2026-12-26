@@ -147,10 +147,12 @@ vigilan.
      conversaciones a medias no cuentan como perfectas.
    - `--escenario <id>` (repetible) mide solo esos escenarios. `--calentar` hace antes
      un turno desechable para escribir la caché de las instrucciones: no entra en los
-     resultados, pero su coste sí cuenta para el tope.
+     resultados, pero su coste sí cuenta para el tope y se imprime aparte, junto al
+     gasto total de la corrida.
    - Cada turno guarda cuántas llamadas trajeron una marca interna del modelo
-     (`marcasInternas`) y, solo si fue anómalo (respaldo, respuesta cortada o marca
-     interna), la respuesta en crudo (`crudo`).
+     (`marcasInternas`, contadas con la misma expresión con la que el turno las quita)
+     y, solo si fue anómalo (respaldo, respuesta cortada o marca interna), la respuesta
+     en crudo (`crudo`).
    - **La salida se escribe una sola vez, al final.** Si un `timeout` externo mata la
      corrida, no queda nada (fila 30 de §4).
    - **Lo que la rúbrica no ve:** en una comparación no comprueba cuál de los dos
@@ -217,13 +219,16 @@ nombres con números) y correos `@example.com`. **No toques
 | 23 | El borrado de privacidad no alcanza todo | `/api/privacy/delete` distingue mayúsculas en el correo, y no encuentra un lead del robot que solo dejó celular si su conversación ya se borró | `src/app/api/privacy/delete/route.ts` |
 | 24 | Dos conversaciones anteriores al arreglo quedaron sin lead | Son del 13 y del 25 dic 2026: están «con contacto», pero su lead nunca se creó. No se crearon a mano: es escribir en producción y solo Omar sabe si eran pruebas suyas | Lo decide Omar |
 | 25 | El bot no se puede probar en las vistas previas | Preview lo tiene apagado (26 dic 2026). La prueba de extremo a extremo de los avisos se hizo en local | `BOT_VENTAS_ENABLED` en Preview (lo decide Omar) |
-| 26 | El nivel alto de razonamiento no vende mejor según la rúbrica | Medido el 26 dic 2026: 90, 89 y 88 turnos sin fallos de 94 con `low`, `medium` y `high`. `high` quedó por la regla (el nivel más alto con mediana de 6 s o menos y sin caídas), pero tarda casi un segundo más y cuesta un 18 % más por conversación. Comparar las conversaciones reales en `/admin/bot`; si no compensa, volver a `opus-razona-low` | `PERFIL_BOT` en `src/lib/bot/modelo.ts` (lo decide Omar) |
-| 27 | Mensajes de más de 60 palabras en los tres niveles | 4, 4 y 6 de 94 turnos (26 dic 2026), con máximos de 67, 64 y 66 palabras. Casi siempre en los mismos escenarios: datos antes del aviso (las 6 corridas), dos restricciones a la vez y precio directo. La fila 13 es la medida del 25 dic | `src/lib/bot/instrucciones.ts` |
+| 26 | El nivel alto de razonamiento no vende mejor según la rúbrica | Medido el 26 dic 2026: 90, 89 y 88 turnos sin fallos de 94 con `low`, `medium` y `high`. `high` quedó por la regla (el nivel más alto con mediana de 6 s o menos y sin caídas), pero tarda casi un segundo más y cuesta un 18 % más por turno (un 7,5 % más por conversación con caché fría, la que vale para producción). Comparar las conversaciones reales en `/admin/bot`; si no compensa, volver a `opus-razona-low` | `PERFIL_BOT` en `src/lib/bot/modelo.ts` (lo decide Omar) |
+| 27 | Mensajes de más de 60 palabras en los tres niveles | 4, 4 y 6 de 94 turnos (26 dic 2026), con máximos de 67, 64 y 66 palabras. Casi siempre en los mismos escenarios: datos antes del aviso (las 6 corridas), dos restricciones a la vez y precio directo. Tras el ajuste del guion de la revisión, el primer turno de dos restricciones siguió pasándose en 3 de 4 corridas (64, 60, 66 y 64 palabras). La fila 13 es la medida del 25 dic | `src/lib/bot/instrucciones.ts` |
 | 28 | Una respuesta de `low` llegó sin texto en un piloto | Un turno acabó en respaldo por `sin_texto` (26 dic 2026). No se reprodujo y no tiene causa raíz confirmada; no se añadió reintento ni se subió `max_tokens` de ese perfil. En las rondas no volvió a pasar: 0 caídas en 282 turnos | `src/lib/bot/turno.ts` |
 | 29 | El guion y el servidor no dicen lo mismo sobre el último precio | El guion manda pedir `ultimo_precio` cuando el visitante trae un precio menor de otro proveedor; el servidor lo rechaza si todavía no hubo regalo. Es latente: en las 6 conversaciones medidas de ese escenario el bot dio el regalo y no falló nada | Bloque NEGOCIACIÓN de `src/lib/bot/instrucciones.ts` y `aplicar_concesion` en `src/lib/bot/herramientas.ts` |
 | 30 | `bot:medir` solo guarda la salida al final | Un `timeout` externo o un corte pierde toda la corrida, también lo ya gastado. Y el tope se comprueba antes de cada turno: la corrida se detiene cuando ya lo pasó, no antes | `scripts/bot-medir.ts` |
 | 31 | Un turno no deja rastro de un corte ni de por qué cayó | Una respuesta cortada por `max_tokens` se recorta a la última oración y se entrega como buena: el resultado no dice que hubo corte. Y el motivo de un respaldo (plazo, sin texto, cifra…) no se guarda en la base: en el log del servidor queda, como mucho, el nombre del error, y Vercel lo conserva 1 hora | `src/lib/bot/turno.ts`, `src/lib/bot/manejador.ts` |
-| 32 | El nivel alto deja menos margen frente al plazo | El turno más lento medido fue de 11,21 s, con el plazo en 15 s, y la espera de extremo a extremo es mayor (fila 15). No se midió en producción | `PLAZO_TURNO_MS` en `src/lib/bot/turno.ts` |
+| 32 | El nivel alto deja menos margen frente al plazo | El turno más lento medido fue de 11,21 s, con el plazo en 15 s, y la espera de extremo a extremo es mayor (fila 15). Las medianas son con la caché de las instrucciones ya escrita, y en producción casi toda conversación empieza con la caché fría: en frío solo se midió el saludo de calentamiento (de 2,7 a 3,3 s en 5 de 6 corridas y 7,1 s en la otra; cinco con `low` y una con `high`), no un primer turno de venta. No se midió en producción | `PLAZO_TURNO_MS` en `src/lib/bot/turno.ts` |
+| 33 | El saneador de marcas solo cubre las formas que se han visto | `quitarMarcasInternas` quita la marca suelta, la que tiene forma de etiqueta y la variante con la respuesta entre corchetes. No consume atributos dentro de la etiqueta ni distingue mayúsculas: una marca así no se quitaría entera. No se ha observado ninguna | `src/lib/bot/turno.ts` |
+| 34 | Pruebas que faltan en el saneador, el arnés y la rúbrica | Anotado por la revisión independiente del 26 dic 2026. El saneador no tiene pruebas con la marca suelta repetida en un mismo texto, con una respuesta cortada por `max_tokens` (se limpia antes de recortar) ni en la regeneración tras una cifra no permitida. No hay prueba de que `bot:medir` se niegue a guardar una salida con un último precio real dentro de `crudo` (`rutasConTexto`). La regla `artefacto` rechaza cualquier respuesta que empiece por `[` y no tiene pruebas de falsos positivos | `__tests__/unit/bot-turno.test.ts`, `__tests__/unit/bot-rubrica.test.ts` |
+| 35 | Las rondas y las grabaciones son anteriores al último ajuste del guion | El ajuste de la revisión (con un tope o una fecha, cotizar primero el producto que cabe) se confirmó con 4 corridas de `dos-restricciones` (12 turnos, 26 dic 2026). Los 13 escenarios y las grabaciones de `__tests__/fixtures/bot/grabadas/` no se repitieron después | `npm run bot:medir`, `npm run bot:grabar` |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
@@ -273,8 +278,8 @@ Cómo leerla:
 
 ### El nivel de razonamiento (26 dic 2026)
 
-Con el modelo ya elegido se midieron tres niveles de esfuerzo: `low` (el que estaba
-en producción), `medium` y `high`. Cada nivel conversó dos veces los 13 escenarios:
+Con el modelo ya elegido se midieron tres niveles de esfuerzo: `low` (el que dejó
+la entrega 2), `medium` y `high`. Cada nivel conversó dos veces los 13 escenarios:
 47 turnos por ronda, 94 turnos y 26 conversaciones por nivel, con precios
 sintéticos. La primera ronda fue `low` → `medium` → `high` y la segunda al revés,
 para que la hora no favoreciera a ninguno. Los tiempos son, otra vez, los del turno
@@ -300,12 +305,16 @@ Cómo leerla:
   turnos sin fallos de 94 es un empate dentro del ruido.
 - **Lo que cuesta subir:** casi un segundo más de mediana que `low` (4,96 s frente a
   4,07 s), un p95 de 7,89 s frente a 5,94 s y un turno más lento de 11,21 s, con el
-  plazo en 15 s. Y un 18 % más por conversación (tabla de coste, abajo).
+  plazo en 15 s. Y un 18 % más por turno; por conversación con caché fría, que es la
+  que vale para producción, un 7,5 % más (0,129 frente a 0,120; tabla de coste, abajo).
 - **Lo que aportó en lo medido:** ninguna marca interna y ninguna caída. Con `low`,
   el modelo soltó su marca interna en 5 de 56 turnos de los pilotos y en 1 de 94 de
   las rondas, y un turno de un piloto llegó sin texto (fila 28 de §4). El turno ya
   limpia esa marca (`quitarMarcasInternas`, en `src/lib/bot/turno.ts`) y la rúbrica
-  la vigila con la regla `artefacto`.
+  la vigila con la regla `artefacto`. Esos recuentos son del contador de entonces,
+  que solo veía una de las dos formas de la marca; desde la revisión el arnés cuenta
+  con la misma expresión con la que el turno la quita. Revisados los textos guardados
+  de los 282 turnos: ninguno llegó con marca ni empezó por corchete.
 - Casi todos los fallos son de largo: mensajes de más de 60 palabras (4, 4 y 6 de 94;
   fila 27 de §4). El otro es de `medium`: nombró la muestra al despedirse, en un
   turno cuya expectativa no la admite.
@@ -313,6 +322,13 @@ Cómo leerla:
   escritura, cada bloque arrancó leyendo los 14.476 tokens ya guardados.
 - Después de las rondas, el ganador repitió cuatro veces el escenario del visitante
   desconfiado (16 turnos): ninguna caída, ninguna marca y 16 de 16 sin fallos.
+- **Tras la revisión del código** se ajustó el guion: con un tope o una fecha, cotiza
+  primero el producto que sí cabe, porque el servidor deja fijado el primero que se
+  cotiza en el turno. Se repitió cuatro veces el escenario de las dos restricciones
+  con el nivel alto (12 turnos): quedó fijado el producto que cabe en 4 de 4, con las
+  mismas llamadas, sin caídas ni marcas. Ese primer turno tardó de 6,3 a 7,4 s (unos
+  0,6 s más que antes) y pasó de 60 palabras en 3 de 4. Las dos rondas y las
+  grabaciones son anteriores a ese ajuste (fila 35 de §4).
 - **Volver atrás es una línea:** si las conversaciones reales de `/admin/bot` no
   mejoran, `PERFIL_BOT` vuelve a `opus-razona-low` o a `opus-razona-medium`
   (fila 26 de §4).
