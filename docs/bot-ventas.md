@@ -6,7 +6,9 @@
 > documento privado de precios de Omar. Ese documento **no** va al repo.
 >
 > Actualizado el 25 dic 2026: guion y estado del vendedor (§4) y modelo de
-> producción elegido por medición (§5).
+> producción elegido por medición (§5). Y el 26 dic 2026: tarjetas de proyectos
+> y de cotización en el chat, con su visor de demos (§1 y §2; rama
+> `feat/bot-tarjetas-proyectos`, con una migración pendiente de aplicar).
 
 ## 1. Cómo funciona (una línea por pieza)
 
@@ -23,31 +25,36 @@ Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► t
 | Pieza | Archivo |
 |---|---|
 | Interfaz del chat (la tablet del robot) | `src/components/robot/chat/ChatTablet.tsx`, `useRobotChat.ts`; sus colores y tamaños de texto, fijos con cualquier paleta, en el ámbito `.tablet-pantalla` de `src/app/globals.css` |
-| Cliente HTTP del chat (sesión e idioma) | `src/lib/robot/chat/transporteBot.ts` |
+| Tarjetas del chat y visor de demos | `src/components/robot/chat/TarjetaProyecto.tsx`, `TarjetaCotizacion.tsx`, `VisorProyecto.tsx` (un solo `<iframe>`, que existe solo mientras el visor está abierto) y `estilos.ts` |
+| Cliente HTTP del chat (sesión, idioma y respuesta por partes) | `src/lib/robot/chat/transporteBot.ts`: pide NDJSON por `Accept` y sigue aceptando texto plano. El historial de la pestaña, en `persistencia.ts` (`sessionStorage`, clave `robot-chat:v2`; la `v1` se migra al leer) |
 | Ruta | `src/app/api/bot/chat/route.ts` |
-| Orquestación: origen, límites, interruptor, respaldo | `src/lib/bot/manejador.ts` |
+| Orquestación: origen, límites, interruptor, respaldo | `src/lib/bot/manejador.ts`. Con `Accept: application/x-ndjson` responde por partes; sin él (pestañas viejas, `curl`), texto plano con `X-Bot-Estado` |
+| Contrato de la respuesta por partes: eventos `estado`, `texto`, `tarjetas` y `fin`, y la forma de cada tarjeta | `src/lib/bot/tarjetas.ts` (lo usan el servidor, el chat y la bandeja) |
 | Llamada al modelo y uso de las herramientas | `src/lib/bot/turno.ts`, `modelo.ts` (`PERFIL_BOT`: qué modelo responde, cómo razona y su tope de salida; `PRECIOS_USD_POR_MTOK`: la tarifa de cada modelo) |
 | Ajustes del servidor al texto final: aviso de autorización único (con el contacto ya guardado no se repite) y regalo visible | `src/lib/bot/textoFinal.ts` |
 | Qué puede decir el bot (prompt) | `src/lib/bot/instrucciones.ts` |
-| Herramientas: `cotizar`, guardar el contacto, `negocio`… | `src/lib/bot/herramientas.ts` |
+| Herramientas: `cotizar`, `mostrar_proyectos`, guardar el contacto, `negocio`… | `src/lib/bot/herramientas.ts` |
 | Estado que el servidor le pasa al modelo en cada turno (qué se cotizó, qué datos hay, «Siguiente paso») | `src/lib/bot/mensajeEstado.ts` (el guion interpola sus etiquetas: no pueden desalinearse) |
 | Negociación y últimos precios | `src/lib/bot/negociacion.ts` (los últimos precios salen de la variable de entorno `BOT_ULTIMOS_PRECIOS`, nunca del repo) |
 | **Datos de venta**: inclusiones, extras, regalos, condiciones, objeciones, casos, textos fijos | `src/data/bot-ventas.ts` (las cifras salen de `src/data/precios.ts`) |
+| **Vitrina**: qué trabajos puede mostrar el bot como tarjeta | `src/data/bot-vitrina.ts` (la demo sale de `getProjects()`, la misma lista de proyectos del sitio) |
 | Límites y topes de gasto | `src/lib/bot/limites.ts` |
 | Persistencia | `src/lib/bot/repositorio.ts` (Supabase) y `repositorioMemoria.ts` (tests) |
 | Avisos a Omar (Telegram y correo) | `src/lib/bot/avisos.ts`, `avisosTelegram.ts`, `avisosCorreo.ts`. El correo sale por `sendInternalNotification` (`src/lib/chatbot/email.ts`); las marcas que evitan repetirlo, en `src/lib/notifications/dedupe.ts` |
 | Respuesta de respaldo con WhatsApp | `src/lib/bot/respaldo.ts` |
 | Interruptor del admin | `src/lib/bot/interruptor.ts`, `ajustes.ts`, `src/app/api/admin/bot/ajustes/route.ts` |
-| Bandeja del admin | `src/app/admin/(dashboard)/bot/`, `src/components/admin/bot/` |
+| Bandeja del admin | `src/app/admin/(dashboard)/bot/`, `src/components/admin/bot/` (`TarjetasMensaje.tsx` lista bajo cada mensaje, en «Tarjetas mostradas», las tarjetas que vio el visitante) |
 | Campana de avisos del panel | `src/lib/admin/avisosPanel.ts`, `avisosPanelLectura.ts`, `avisosActualizar.ts`; `src/app/api/admin/notifications/route.ts`; `src/hooks/useAvisosPanel.ts`; `src/components/admin/CampanaAvisos.tsx` |
 | Quién ve los leads del robot y de dónde viene cada lead | `src/lib/admin/leadsVisibles.ts`, `origenLead.ts` |
-| Esquema de la base | `supabase/migrations/20261212_bot_ventas.sql`, `20261213_bot_admin.sql` |
+| Esquema de la base | `supabase/migrations/20261212_bot_ventas.sql`, `20261213_bot_admin.sql`, `20261225_bot_mensajes_adjuntos.sql` (**pendiente de aplicar**, ver §2) |
 
 **Regla de oro:** ninguna cifra ni promesa la inventa el modelo. Si el bot tiene
 que decir algo nuevo (un plazo, lo que incluye un servicio, una condición), se
 agrega a `bot-ventas.ts` o a `precios.ts`, y el bot lo recibe por `cotizar` o por
 las instrucciones. `bot-ventas-datos.test.ts` y `bot-instrucciones.test.ts` lo
-vigilan.
+vigilan. Las tarjetas siguen la misma regla: la de cotización la arma el
+servidor con el resultado de `cotizar`, y la de proyecto con la vitrina y la
+demo publicada. El modelo solo elige qué trabajo mostrar.
 
 ## 2. Operar el bot
 
@@ -80,6 +87,30 @@ vigilan.
   - El rol `viewer` no ve los leads del robot (lista y detalle de leads,
     Negocio y tickets): no puede abrir `/admin/bot`, así que tampoco sus datos
     por otra puerta.
+- **Tarjetas en el chat** (rama `feat/bot-tarjetas-proyectos`):
+  - **La vitrina** es `src/data/bot-vitrina.ts`: los trabajos con demo que el
+    bot puede enseñar. Cada entrada lleva:
+    - `id`: lo único que elige el modelo;
+    - `repositorio`: el último tramo de la URL del repositorio del proyecto;
+    - `nombre`: hasta 24 caracteres;
+    - una línea por idioma: hasta 90 caracteres y sin dígitos;
+    - `casoReal`: con `false` es un proyecto propio de Omar y el bot no lo
+      presenta como cliente.
+  - Para añadir o quitar un trabajo se edita ese archivo.
+    `bot-vitrina.test.ts` exige que cada entrada case con un proyecto real.
+  - La demo es la del proyecto publicado. Si el proyecto no está publicado o
+    su demo no es `https:`, el bot no muestra la tarjeta y sigue con la
+    conversación.
+  - El visor carga la demo dentro de la tablet solo al pulsar «Ver en vivo».
+    La pista para abrirla en una pestaña nueva está siempre a la vista: desde
+    el navegador no se sabe si un sitio se deja incrustar.
+  - **Migración pendiente:** `supabase/migrations/20261225_bot_mensajes_adjuntos.sql`
+    añade `messages.attachments`. Se aplica a mano en el SQL Editor, con el sí
+    de Omar y junto al merge. Mientras no exista:
+    - el chat muestra las tarjetas igual;
+    - el mensaje se guarda sin ellas, y el registro del servidor dice
+      `[bot] messages.attachments no existe`;
+    - la bandeja no las enseña.
 - **Avisos a Omar** (solo a él; al visitante no se le envía nada):
   - **Telegram:** conversación nueva, contacto guardado, escalado, cifra
     bloqueada y umbrales de gasto.
@@ -167,7 +198,28 @@ vigilan.
      diferencia de pocos puntos no es evidencia.
 6. **Cypress:** `npx cypress run --spec cypress/e2e/bot.cy.ts`.
    - Intercepta la API, así que no gasta.
-   - Necesita WebGL; con WebGL por software la tablet tarda unos 2,5 min.
+   - **Nada debe llegar a la ruta real**, aunque el bot esté apagado: la ruta guarda
+     la conversación en la base de verdad y avisa a Omar por Telegram. Cada test pone
+     su stub y `cypress/support/e2e.ts` responde 503 a todo `POST /api/bot/chat` que
+     no lo tenga. Un caso nuevo que escriba en el chat envía con `escribirYEnviar`:
+     la escritura y el Enter van en comandos aparte, y si la escritura agota su
+     tiempo el Enter no sale (fila 42 de §4).
+   - Contra un servidor local, arráncalo sin claves de aviso y apunta Cypress a él:
+     ```
+     BOT_VENTAS_ENABLED=false TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= RESEND_API_KEY= npx next dev -p 3217
+     npx cypress run --spec cypress/e2e/bot.cy.ts --config baseUrl=http://localhost:3217
+     ```
+     Next no pisa con el `.env.local` una variable ya definida, aunque esté vacía:
+     si algo se escapa no sale ningún aviso. La base sigue siendo la real.
+   - Necesita WebGL. Con WebGL por software la tablet tarda unos 3 min en
+     abrirse (2,9–3,3 min medidos en local el 26 dic 2026) y cada fotograma, de
+     4 a 10 s con la máquina cargada. Por eso la spec teclea sin pausa
+     (`Cypress.Keyboard.defaults({ keystrokeDelay: 0 })`; fila 43 de §4). Sin
+     `--browser` usa Electron, como el CI. La corrida completa tardó 18 min
+     (32 casos, 26 dic 2026).
+   - Cubre también las tarjetas y el visor en las tres disposiciones (vertical,
+     horizontal y escritorio). Las demos también se interceptan: no carga
+     sitios reales.
 7. **Vista previa de Vercel:** el bot acepta su propio host solo cuando
    `VERCEL_ENV=preview` (`serverEnv.IS_VERCEL_PREVIEW`).
    - Hoy allí responde con el respaldo (bot apagado en Preview, ver §2). Sirve
@@ -207,8 +259,8 @@ nombres con números) y correos `@example.com`. **No toques
 | 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
 | 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
 | 13 | Opus se pasa de 60 palabras en algunos mensajes | 3 de 51 turnos medidos el 25 dic 2026 (67, 71 y 61 palabras). Dos, al responder si la página incluye el dominio: repite la respuesta completa de los datos y añade la pregunta de cierre. Uno, al dar el precio y confirmar el contacto en el mismo mensaje. Haiku y Sonnet no se pasaron en 27 turnos cada uno. En la conversación de prueba del 25 dic hubo un cuarto caso: 70 palabras al dar el precio y pedir los datos | Se ajusta con las tarjetas de cotización (`feat/bot-tarjetas-proyectos`): sacan el detalle del texto y obligan a medir otra vez |
-| 14 | Una llamada al modelo cortada por el plazo no suma coste | El uso de tokens solo llega cuando la API responde. Si el turno vence a los 15 s con una llamada en curso, esa llamada queda sin contar: el mensaje se guarda sin modelo y con coste 0, y los topes de gasto no la ven. Ya pasaba antes; con Opus cada llamada perdida vale hasta 40 veces más que con Haiku. No se ha visto: ningún turno en respaldo en los 131 conversados con la API el 25 dic 2026 (105 medidos y 26 grabados), y el más lento de Opus tardó 5,6 s. No se estima el coste a ojo porque esa cifra iría al panel como si fuera real | `turno.ts`. Se revisa en `feat/bot-tarjetas-proyectos`, que ya cambia cómo viaja la respuesta: pidiéndola en streaming, los tokens de entrada llegan al empezar |
-| 15 | La espera real del visitante es mayor que la medida, y en Vercel está sin medir | `npm run bot:medir` cronometra el turno del modelo con la base simulada en memoria. Una conversación de 4 turnos contra la base real (25 dic 2026, servidor local en modo desarrollo, Opus) tardó 10,0 / 8,3 / 4,1 / 6,5 s de extremo a extremo; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. El primer turno carga con la caché fría y 1,7 s de compilación; en los otros tres la diferencia es de 1,8 a 2,8 s. Causa probable, sin aislar: la ruta espera a Supabase unas once veces seguidas por turno, sin contar las herramientas. Telegram no cuenta: el aviso se envía después de responder. En producción la función corre en `iad1` y la base en `sa-east-1`. El coste de los turnos 2 a 4 coincide con el medido (USD 0,028 / 0,008 / 0,019 frente a 0,027 / 0,008 / 0,019): no hubo llamadas de más al modelo. Lo más probable es que sea de la ruta y no del modelo, y entonces ya pasa hoy; pasar a Sonnet no lo arregla (su mediana es de 0,3 a 0,45 s menor). Son dos corridas distintas: no separa la base de la variación de la API | `manejador.ts`, `turno.ts`, `limites.ts`. Se trabaja en `feat/bot-tarjetas-proyectos`, que reescribe la ruta: consultas en paralelo, estados inmediatos y tiempos por fase dentro de la misma petición (antes del turno, turno, después) |
+| 14 | Una llamada al modelo cortada por el plazo no suma coste | El uso de tokens solo llega cuando la API responde. Si el turno vence a los 15 s con una llamada en curso, esa llamada queda sin contar: el mensaje se guarda sin modelo y con coste 0, y los topes de gasto no la ven. Ya pasaba antes; con Opus cada llamada perdida vale hasta 40 veces más que con Haiku. No se ha visto: ningún turno en respaldo en los 131 conversados con la API el 25 dic 2026 (105 medidos y 26 grabados), y el más lento de Opus tardó 5,6 s. No se estima el coste a ojo porque esa cifra iría al panel como si fuera real | `turno.ts`. Sigue igual tras `feat/bot-tarjetas-proyectos`: lo que ahora viaja por partes es la respuesta al visitante (NDJSON), no la llamada al modelo. Pidiéndola en streaming, los tokens de entrada llegarían al empezar |
+| 15 | La espera real del visitante es mayor que la medida, y en Vercel está sin medir | `npm run bot:medir` cronometra el turno del modelo con la base simulada en memoria. Una conversación de 4 turnos contra la base real (25 dic 2026, servidor local en modo desarrollo, Opus) tardó 10,0 / 8,3 / 4,1 / 6,5 s de extremo a extremo; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. El primer turno carga con la caché fría y 1,7 s de compilación; en los otros tres la diferencia es de 1,8 a 2,8 s. Causa probable, sin aislar: la ruta espera a Supabase unas once veces seguidas por turno, sin contar las herramientas. Telegram no cuenta: el aviso se envía después de responder. En producción la función corre en `iad1` y la base en `sa-east-1`. El coste de los turnos 2 a 4 coincide con el medido (USD 0,028 / 0,008 / 0,019 frente a 0,027 / 0,008 / 0,019): no hubo llamadas de más al modelo. Lo más probable es que sea de la ruta y no del modelo, y entonces ya pasa hoy; pasar a Sonnet no lo arregla (su mediana es de 0,3 a 0,45 s menor). Son dos corridas distintas: no separa la base de la variación de la API | `manejador.ts`, `turno.ts`, `limites.ts`. En `feat/bot-tarjetas-proyectos`, sin medir: dos pares de consultas van en paralelo y el visitante ve desde el primer instante qué hace el servidor («Pensando…», «Consultando precios…»…). No se añadieron los tiempos por fase ni se repitió la medición de extremo a extremo |
 | 16 | La pantalla del chat: lo que dejó sin tocar la crítica de diseño | `impeccable critique` del 25 dic 2026 (29 de 40) sobre capturas de las tres disposiciones. El botón de WhatsApp no tiene rótulo visible y su pulso no se detiene; no hay sugerencias de arranque ni forma de reiniciar la conversación; al escribir el primer mensaje, el aviso de datos y el campo aprietan el saludo; en apaisado, con el campo en dos renglones, la conversación baja a 65 px. Nada de esto se ha visto en conversaciones reales | `ChatTablet.tsx` |
 | 17 | El destinatario del correo está escrito en el código | Los avisos por correo van a una dirección fija. Cambiarla exige un despliegue | Pasarla a una variable de entorno (`src/lib/chatbot/email.ts`, `src/config/env.ts`) |
 | 18 | Dos correos en el mismo turno | Si «contacto guardado» y «escalado» ocurren en el mismo turno, sale un correo por cada uno | `avisosCorreo.ts` |
@@ -229,6 +281,14 @@ nombres con números) y correos `@example.com`. **No toques
 | 33 | El saneador de marcas solo cubre las formas que se han visto | `quitarMarcasInternas` quita la marca suelta, la que tiene forma de etiqueta y la variante con la respuesta entre corchetes. No consume atributos dentro de la etiqueta ni distingue mayúsculas: una marca así no se quitaría entera. No se ha observado ninguna | `src/lib/bot/turno.ts` |
 | 34 | Pruebas que faltan en el saneador, el arnés y la rúbrica | Anotado por la revisión independiente del 26 dic 2026. El saneador no tiene pruebas con la marca suelta repetida en un mismo texto, con una respuesta cortada por `max_tokens` (se limpia antes de recortar) ni en la regeneración tras una cifra no permitida. No hay prueba de que `bot:medir` se niegue a guardar una salida con un último precio real dentro de `crudo` (`rutasConTexto`). La regla `artefacto` rechaza cualquier respuesta que empiece por `[` y no tiene pruebas de falsos positivos | `__tests__/unit/bot-turno.test.ts`, `__tests__/unit/bot-rubrica.test.ts` |
 | 35 | Las rondas y las grabaciones son anteriores al último ajuste del guion | El ajuste de la revisión (con un tope o una fecha, cotizar primero el producto que cabe) se confirmó con 4 corridas de `dos-restricciones` (12 turnos, 26 dic 2026). Los 13 escenarios y las grabaciones de `__tests__/fixtures/bot/grabadas/` no se repitieron después | `npm run bot:medir`, `npm run bot:grabar` |
+| 36 | No consta cuándo se comprobó que las demos de la vitrina se dejan incrustar | Los 6 proyectos de la vitrina tienen `demo_embeddable = true` y `demo_checked_at` nulo (leído el 26 dic 2026): ese `true` no salió de una comprobación. El panel solo comprueba al guardar una demo nueva. Ese día las seis demos respondieron 200 sin `X-Frame-Options` ni CSP. Si una cambia, el visor queda en blanco y solo sirve la pista de la pestaña nueva | `/admin/proyectos` |
+| 37 | La vitrina no mira `demo_embeddable` | `getProjects()` devuelve `Project`, que no trae ese campo: una demo marcada como no incrustable saldría igual en la tarjeta y el visor quedaría en blanco. Hoy no pasa: las seis están en `true` | `Project` (`src/lib/projectsData.ts`) y `mostrarProyectos` (`herramientas.ts`) |
+| 38 | La tarjeta de cotización solo sale en español y en pesos | Es a propósito: sus textos salen de `datosDeCotizacion` (servicio, precio, pago, qué incluye y qué no, plazo, dominio y muestra), que solo existen en español, y la tarjeta tiene que decir lo mismo que el bot. En inglés o en dólares el visitante lee solo el texto del bot; las tarjetas de proyecto sí salen en los dos idiomas. Para abrirla al inglés hay que traducir esos textos, no solo las etiquetas (que ya lo están) | `cotizar` en `src/lib/bot/herramientas.ts`, `src/data/bot-ventas.ts` |
+| 39 | Escape no cierra el visor con el foco dentro de la demo | La demo es de otro origen y la tecla no llega a la página. Se sale con «Volver al chat», que recibe el foco al abrir el visor | `VisorProyecto.tsx` |
+| 40 | Sin la migración, cada mensaje con tarjetas cuesta dos escrituras en la base | La primera falla porque la columna no existe; la segunda lo guarda sin tarjetas y deja un aviso en el registro. Desaparece al aplicar la migración | `guardarMensaje` en `src/lib/bot/repositorio.ts` |
+| 41 | La pantalla del chat mezcla tú y usted | El saludo y el bot tratan de usted. Los textos fijos de la tablet tutean: los de antes («Escribe tu mensaje») y los nuevos («Guardando tus datos…», «¿No carga? Ábrelo en una pestaña nueva») | `robotChat` en `src/locales/es/common.json` (lo decide Omar) |
+| 42 | Una corrida de Cypress escribió en la base real | El 26 dic 2026 la escritura de «Tengo una panadería» agotó su tiempo y Cypress siguió tecleando por detrás. El Enter, escrito en el mismo comando, llegó cuando el stub de ese test ya no existía, y la petición salió al servidor local con el bot apagado. La ruta guardó la conversación `08bf3485…` (22:27 UTC, dos mensajes: el del visitante y el respaldo) y mandó un Telegram «[desarrollo]» de conversación nueva; correo no, porque ese aviso no lo lleva. Desde entonces hay tres guardas: el stub global de `cypress/support/e2e.ts`, el Enter en un comando aparte y el servidor de pruebas sin claves de aviso (§3, paso 6). Con ellas, dos corridas completas de `bot.cy.ts` (32 casos cada una, 26 dic 2026) no dejaron ninguna petición a `/api/bot/chat` en el registro del servidor de pruebas. La conversación sigue en la base | `cypress/support/e2e.ts`, `cypress/e2e/bot.cy.ts`. La conversación se borra desde `/admin/bot` (lo decide Omar) |
+| 43 | Con WebGL por software, cada tecla de Cypress esperaba un fotograma | «Envía un mensaje y la respuesta aparece en el historial» falló 3 de 3 veces en local (Electron, 26 dic 2026): `type` agotaba sus 10 s. Con la pausa por defecto entre teclas (10 ms), Cypress suelta el hilo y la escena pinta un fotograma entero (de 4 a 10 s) antes de la tecla siguiente. En la misma página, «Tengo una panadería» tardó 102 s con la pausa y 4,7 s sin ella, con el texto completo. La rama de B tardó lo mismo (137 y 120 s, frente a 116 y 109 s de esta rama): no lo trajo la Entrega 4. Se arregla con `Cypress.Keyboard.defaults({ keystrokeDelay: 0 })` en la spec; `keystrokeDelay: 0` en la configuración no sirve, porque Cypress la lee con `||` y el 0 cae al valor por defecto. Con el arreglo la corrida completa pasa: 31 casos y 1 omitido porque hay WebGL. El margen es justo: sin pausa, escribir esa frase tardó 4,7 s con la máquina cargada, y el tope del comando es de 10 s. Sin explicar: por qué, en la corrida que falló, los casos siguientes tecleaban rápido | `cypress/e2e/bot.cy.ts` |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
