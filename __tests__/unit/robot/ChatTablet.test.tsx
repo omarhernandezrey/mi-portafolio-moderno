@@ -259,6 +259,20 @@ describe('ChatTablet', () => {
     expect(screen.getByText('ya sí')).toBeInTheDocument();
   });
 
+  it('el aviso de error lleva el color de error de la pantalla, no el primario', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar();
+    // Con el borde del primario el aviso se confundía con el campo enfocado, que lleva ese mismo borde.
+    // `--error-color` está fijado en `.tablet-pantalla` y su contraste lo prueba tablet-pantalla-tema.test.ts.
+    const clases = (await screen.findByRole('alert')).className.split(/\s+/);
+    expect(clases).toContain('border-[color:var(--error-color)]');
+    expect(clases).not.toContain('border-primary');
+  });
+
   it('una respuesta vacía se trata como error recuperable', async () => {
     const user = userEvent.setup();
     const c = controlable();

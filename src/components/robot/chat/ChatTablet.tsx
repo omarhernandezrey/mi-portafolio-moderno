@@ -142,7 +142,6 @@ function Burbuja({
   );
 }
 
-
 /**
  * Esquinas redondeadas con el mismo radio visual (~13 px) en ambas orientaciones: los porcentajes
  * son sobre cada lado, así que se invierte la proporción en retrato (ancho 0.288 m, alto 0.498 m).
@@ -375,7 +374,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
                 {chat.estado === 'pensando' ? (chat.actividad ? t(`status.${chat.actividad}`) : t('thinking')) : ''}
               </p>
               {chat.estado === 'error' && chat.error && (
-                <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-primary bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
+                <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-[color:var(--error-color)] bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
                   <span>{t(`errors.${chat.error}`)}</span>
                   <button type="button" className={`${BTN} self-start`} onClick={chat.reintentar}>
                     {t('retry')}
