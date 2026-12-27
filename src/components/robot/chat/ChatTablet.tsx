@@ -199,9 +199,9 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
     setVisor(tarjeta);
   }, []);
   const cerrarVisor = useCallback(() => setVisor(null), []);
-  useEffect(() => {
-    if (!hayVisor) setVisor(null);
-  }, [hayVisor]);
+  // Si el visor deja de poder verse (chat cerrado, conversación limpia), se descarta para que no reaparezca al
+  // volver. Es estado derivado: se ajusta durante el render, no en un efecto.
+  if (!hayVisor && visor !== null) setVisor(null);
 
   // Al cerrar el visor el historial vuelve a montarse: se recupera el desplazamiento y el foco va al botón
   // «Ver en vivo» de la tarjeta que lo abrió.
