@@ -81,6 +81,23 @@ export const PERFILES = {
     esfuerzo: 'low',
     maxTokens: 2048,
   },
+  // El razonamiento cuenta contra `max_tokens` aunque no se muestre: estos dos llevan más margen
+  // que `low`. Medido el 26 dic 2026: el turno que más gastó usó 616 tokens (`medium`) y 727
+  // (`high`) de los 4096, y ninguno se cortó.
+  'opus-razona-medium': {
+    nombre: 'opus-razona-medium',
+    id: 'claude-opus-5-5',
+    thinking: { type: 'adaptive', display: 'omitted' },
+    esfuerzo: 'medium',
+    maxTokens: 4096,
+  },
+  'opus-razona-high': {
+    nombre: 'opus-razona-high',
+    id: 'claude-opus-5-5',
+    thinking: { type: 'adaptive', display: 'omitted' },
+    esfuerzo: 'high',
+    maxTokens: 4096,
+  },
 } as const satisfies Record<string, PerfilModeloBase>;
 
 export type NombrePerfil = keyof typeof PERFILES;
@@ -102,13 +119,14 @@ export interface PerfilModelo extends PerfilModeloBase {
 }
 
 /**
- * Perfil que usa producción. Elegido por medición (25 dic 2026, `npm run bot:medir`):
- * el más capaz de los que respondieron con mediana por debajo de 6 s y sin ningún
- * turno en respaldo por plazo. Cambiar de modelo es cambiar esta línea: el coste y
+ * Perfil que usa producción. Elegido por medición (26 dic 2026, `npm run bot:medir`, dos
+ * rondas de 47 turnos por nivel): el nivel de razonamiento más alto que respondió con
+ * mediana de 6 s o menos y sin ninguna respuesta caída. El modelo ya era el más capaz que
+ * pasó la medición del 25 dic. Cambiar de perfil es cambiar esta línea: el coste y
  * los topes de gasto siguen al modelo que respondió (`costoUsd`). La tabla medida y
  * el coste por conversación de cada candidato están en `docs/bot-ventas.md`.
  */
-export const PERFIL_BOT: PerfilModelo = PERFILES['opus-razona-low'];
+export const PERFIL_BOT: PerfilModelo = PERFILES['opus-razona-high'];
 
 /** Parámetros del perfil para la llamada. `output_config` solo viaja si el perfil define esfuerzo. */
 export function parametrosDePerfil(

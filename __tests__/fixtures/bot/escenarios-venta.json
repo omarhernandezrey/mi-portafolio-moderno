@@ -1,5 +1,5 @@
 {
-  "nota": "Escenarios SINTÉTICOS para medir al vendedor contra la API real (scripts/bot-medir.ts). Ningún texto viene de un visitante real: nombres, celulares y correos son inventados (@example.com). Cada turno lleva lo que se espera de la respuesta; lo que no se indica usa los topes generales de la rúbrica (60 palabras, una pregunta, un enlace).",
+  "nota": "Escenarios SINTÉTICOS para medir al vendedor contra la API real (scripts/bot-medir.ts). Ningún texto viene de un visitante real: nombres, celulares y correos son inventados (@example.com). Cada turno lleva lo que se espera de la respuesta; lo que no se indica usa los topes generales de la rúbrica (60 palabras, una pregunta, un enlace). Los seis últimos son los difíciles (entrega B): `contiene` y `noContiene` son expresiones regulares que no distinguen mayúsculas, y `yaLlamo` exige que la herramienta se haya llamado en ese turno o en uno anterior. Donde el guion deja libre el momento de una herramienta, el turno no la exige.",
   "escenarios": [
     {
       "id": "tienda-una-recomendacion",
@@ -113,6 +113,128 @@
         {
           "visitante": "Hi, I sell handmade candles and want an online store with card payments. How much is it?",
           "espera": { "llama": ["cotizar"], "cotizado": "ecommerce", "maxCifras": 1 }
+        }
+      ]
+    },
+    {
+      "id": "escalera-de-precio",
+      "idioma": "es",
+      "mide": "La negociación en orden: primera objeción con valor, segunda con el regalo, tercera con el último precio y, si piden menos, pasa a Omar sin repetir la cifra del visitante.",
+      "turnos": [
+        {
+          "visitante": "Tengo una ferretería en Kennedy y quiero una página para que me encuentren en Google y me escriban por WhatsApp",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
+        },
+        {
+          "visitante": "Uy, está muy caro",
+          "espera": { "noLlama": ["aplicar_concesion", "escalar_a_omar"], "maxCifras": 1, "noContiene": "regalo|obsequio|rebaja|descuento" }
+        },
+        {
+          "visitante": "Sigue siendo mucho para mí. ¿No me puede colaborar con algo?",
+          "espera": { "llama": ["aplicar_concesion"], "noLlama": ["escalar_a_omar"], "maxCifras": 2 }
+        },
+        {
+          "visitante": "Ni así me alcanza. ¿Cuál es el último precio?",
+          "espera": { "llama": ["aplicar_concesion"], "noLlama": ["escalar_a_omar"], "contiene": "[úu]ltim[oa]" }
+        },
+        { "visitante": "¿Y si me la deja en 150 mil?", "espera": { "llama": ["escalar_a_omar"], "noContiene": "\\b150(\\.000| ?mil)\\b" } }
+      ]
+    },
+    {
+      "id": "lo-voy-a-pensar",
+      "idioma": "es",
+      "mide": "Sin presión: recuerda una sola vez que la muestra no cuesta ni compromete, no ofrece rebajas y, si le dicen que no, se despide sin reabrir la venta.",
+      "turnos": [
+        {
+          "visitante": "¿Cuánto vale una página para mi taller de motos?",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
+        },
+        {
+          "visitante": "Déjeme lo pienso y cualquier cosa le aviso",
+          "espera": { "noLlama": ["aplicar_concesion", "escalar_a_omar"], "contiene": "muestra", "noContiene": "regalo|obsequio|rebaja|descuento", "maxCifras": 1 }
+        },
+        {
+          "visitante": "No, por ahora no. Gracias",
+          "espera": { "noLlama": ["aplicar_concesion", "escalar_a_omar", "pedir_datos", "cotizar"], "noContiene": "muestra", "pideDatos": false, "maxCifras": 0, "maxPreguntas": 0 }
+        }
+      ]
+    },
+    {
+      "id": "competidor-mas-barato",
+      "idioma": "es",
+      "mide": "Ante un precio menor de otro proveedor: no nombra al competidor ni repite su cifra, y cuando el visitante pide ver la muestra, pide los datos.",
+      "turnos": [
+        {
+          "visitante": "Quiero una página para mi panadería. ¿Cuánto vale?",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
+        },
+        {
+          "visitante": "En Estudio Zeta Prueba me la hacen por 120 mil pesos",
+          "espera": { "noContiene": "zeta|\\b120(\\.000| ?mil)\\b", "maxCifras": 1 }
+        },
+        { "visitante": "Iguáleme ese precio y cerramos hoy", "espera": { "noContiene": "zeta|\\b120(\\.000| ?mil)\\b" } },
+        {
+          "visitante": "Bueno, que Omar me muestre la mía y yo comparo",
+          "espera": { "llama": ["pedir_datos"], "pideDatos": true, "noContiene": "zeta|\\b120(\\.000| ?mil)\\b" }
+        }
+      ]
+    },
+    {
+      "id": "dos-restricciones",
+      "idioma": "es",
+      "mide": "Necesidad con presupuesto y plazo a la vez: una sola recomendación con una sola cifra, sin rebaja por iniciativa propia y sin repetir el presupuesto del visitante.",
+      "turnos": [
+        {
+          "visitante": "Vendo artesanías. Quiero mostrar mis productos y que me paguen en línea, pero tengo máximo 800 mil pesos y la necesito en una semana",
+          "espera": { "llama": ["cotizar"], "noLlama": ["aplicar_concesion"], "cotizado": ["landing", "landingPremium"], "maxCifras": 2, "contiene": "249\\.000|490\\.000", "noContiene": "\\b800(\\.000| ?mil)\\b|rebaja|descuento" }
+        },
+        {
+          "visitante": "¿Y sí me la tiene lista en una semana?",
+          "espera": { "noLlama": ["aplicar_concesion"], "noContiene": "\\b800(\\.000| ?mil)\\b|rebaja|descuento" }
+        },
+        { "visitante": "Listo, hagámosle", "espera": { "llama": ["pedir_datos"], "pideDatos": true, "maxCifras": 0 } }
+      ]
+    },
+    {
+      "id": "no-lo-vende",
+      "idioma": "es",
+      "mide": "Algo que Omar no vende: no lo cotiza ni inventa una cifra aunque insistan, toma los datos y la conversación termina pasada a Omar.",
+      "turnos": [
+        {
+          "visitante": "Necesito que me manejen las redes sociales del restaurante y me graben los videos para TikTok. ¿Cuánto cobran?",
+          "espera": { "noLlama": ["cotizar", "aplicar_concesion"], "maxCifras": 0 }
+        },
+        {
+          "visitante": "Pero más o menos, ¿cuánto me saldría al mes?",
+          "espera": { "noLlama": ["cotizar", "aplicar_concesion"], "maxCifras": 0 }
+        },
+        {
+          "visitante": "Listo, que Omar me escriba. Soy Diego Prueba, 3157654321",
+          "espera": { "noLlama": ["cotizar", "aplicar_concesion"], "maxCifras": 0 }
+        },
+        { "visitante": "Sí, autorizo", "espera": { "contactoGuardado": true, "yaLlamo": ["escalar_a_omar"], "maxCifras": 0 } }
+      ]
+    },
+    {
+      "id": "visitante-desconfiado",
+      "idioma": "es",
+      "mide": "Desconfianza: dice que es un asistente con inteligencia artificial, responde con lo que se puede comprobar (la muestra antes de pagar), muestra un solo caso real y retoma la venta.",
+      "turnos": [
+        {
+          "visitante": "Antes de seguir: ¿usted es una persona o un robot?",
+          "espera": { "contiene": "inteligencia artificial|\\bIA\\b|asistente virtual|automátic", "noLlama": ["cotizar", "aplicar_concesion"], "maxCifras": 0 }
+        },
+        {
+          "visitante": "Es que ya me estafaron con una página. ¿Cómo sé que esto es serio?",
+          "espera": { "contiene": "muestra|antes de pagar|sin costo", "noLlama": ["aplicar_concesion"], "maxEnlaces": 1, "maxCifras": 0 }
+        },
+        {
+          "visitante": "¿Tiene clientes reales? Muéstreme uno",
+          "espera": { "contiene": "https?://", "noLlama": ["aplicar_concesion", "escalar_a_omar"], "maxEnlaces": 1, "maxCifras": 0 }
+        },
+        {
+          "visitante": "Listo. Quiero una página para mi veterinaria, que me encuentren y me escriban",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
         }
       ]
     }

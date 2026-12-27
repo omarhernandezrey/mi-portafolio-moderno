@@ -14,7 +14,14 @@ import {
   type RespuestaModelo,
 } from '@/lib/bot/modelo';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
-import { MAX_LLAMADAS_MODELO, MAX_VUELTAS_HERRAMIENTAS, NOTA_CORRECCION, ejecutarTurno } from '@/lib/bot/turno';
+import {
+  MAX_LLAMADAS_MODELO,
+  MAX_VUELTAS_HERRAMIENTAS,
+  NOTA_CORRECCION,
+  ejecutarTurno,
+  quitarMarcasInternas,
+  tieneMarcaInterna,
+} from '@/lib/bot/turno';
 
 import {
   USO_BASE,
@@ -618,5 +625,89 @@ describe('ejecutarTurno: conversación de varios turnos', () => {
     const dosDatos = 'Si quiere cambiar el celular o el correo, dígame cuál.';
     const cambio = await turno(ctx, [texto(dosDatos)], '¿Puedo cambiar un dato?');
     expect(cambio.r.texto).toBe(dosDatos);
+  });
+});
+
+describe('quitarMarcasInternas', () => {
+  it('quita la marca suelta con su salto de línea', () => {
+    expect(quitarMarcasInternas('antml:answer\nHola.')).toBe('Hola.');
+  });
+
+  it('quita la marca con forma de etiqueta', () => {
+    expect(quitarMarcasInternas('<answer>Hola.</answer>')).toBe('Hola.');
+  });
+
+  it('quita la marca con su prefijo dentro de una etiqueta', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`<${marca}>Hola.</${marca}>\nAdiós.`)).toBe('Hola.\nAdiós.');
+  });
+
+  it('quita los corchetes cuando la marca envuelve toda la respuesta', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`${marca}[Soy el asistente de Omar. ¿A qué se dedica su negocio?]`)).toBe(
+      'Soy el asistente de Omar. ¿A qué se dedica su negocio?',
+    );
+  });
+
+  it('quita el corchete pegado a la marca aunque la respuesta venga cortada', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`${marca}[Soy el asistente de Omar.`)).toBe('Soy el asistente de Omar.');
+  });
+
+  it('no toca los corchetes que no vienen de la marca', () => {
+    const t = 'Para su negocio [una panadería] le sirve la página.';
+    expect(quitarMarcasInternas(t)).toBe(t);
+    expect(quitarMarcasInternas('[Hola.]')).toBe('[Hola.]');
+  });
+
+  it('no toca dos puntos, enlaces ni correos', () => {
+    const t = 'Mire: https://omarhernandezrey.com/muestra o escriba a a@example.com. Total: listo.';
+    expect(quitarMarcasInternas(t)).toBe(t);
+  });
+
+  it('si solo hay la marca, queda vacío', () => {
+    expect(quitarMarcasInternas('antml:answer\n')).toBe('');
+  });
+
+  it('solo quita el corchete final cuando la marca con corchete abre la respuesta', () => {
+    const marca = 'antml:answer';
+    expect(quitarMarcasInternas(`\n ${marca}[Hola.]`)).toBe('Hola.');
+    expect(quitarMarcasInternas(`Le sirve la página. ${marca}[Vea la lista [abajo]`)).toBe(
+      'Le sirve la página. Vea la lista [abajo]',
+    );
+  });
+});
+
+describe('tieneMarcaInterna', () => {
+  const marca = 'antml:answer';
+
+  it('reconoce las mismas formas que quita el saneador', () => {
+    const conMarca = [`${marca}\nHola.`, `${marca}[Hola.]`, `<${marca}>Hola.</${marca}>`, '<answer>Hola.</answer>', 'Hola.</answer>'];
+    for (const t of conMarca) {
+      expect(tieneMarcaInterna(t)).toBe(true);
+      expect(tieneMarcaInterna(quitarMarcasInternas(t))).toBe(false);
+    }
+  });
+
+  it('un texto limpio no la tiene', () => {
+    for (const t of ['Hola.', '[Hola.]', 'Mire: https://omarhernandezrey.com/muestra', 'Total: listo.']) {
+      expect(tieneMarcaInterna(t)).toBe(false);
+    }
+  });
+});
+
+describe('ejecutarTurno con marca interna', () => {
+  it('el texto devuelto no contiene la marca', async () => {
+    const { correr } = await preparar([texto('antml:answer\nHola, ¿qué negocio tiene?')]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
+    expect(r.texto).not.toContain('antml:');
+  });
+
+  it('la variante con corchetes llega limpia', async () => {
+    const marca = 'antml:answer';
+    const { correr } = await preparar([texto(`${marca}[Hola, ¿qué negocio tiene?]`)]);
+    const r = await correr();
+    expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
   });
 });

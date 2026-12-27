@@ -11,9 +11,16 @@ export interface EsperaTurno {
   maxEnlaces?: number;
   llama?: string[];
   noLlama?: string[];
-  cotizado?: string;
+  /** Servicio que debe quedar fijado tras el turno; con una lista vale cualquiera de ellos. */
+  cotizado?: string | readonly string[];
   pideDatos?: boolean;
   contactoGuardado?: boolean;
+  /** Expresión regular (sin distinguir mayúsculas) que el texto debe casar. */
+  contiene?: string;
+  /** Expresión regular (sin distinguir mayúsculas) que el texto no debe casar. */
+  noContiene?: string;
+  /** Herramientas que deben haberse llamado en este turno o en uno anterior: para pasos cuyo momento el guion deja libre. */
+  yaLlamo?: string[];
 }
 
 export interface ObservacionTurno {
@@ -89,6 +96,9 @@ export function evaluarTurno(obs: ObservacionTurno, espera: EsperaTurno): Fallo[
 
   if (obs.estado !== 'ok') falla('respaldo', `estado ${obs.estado}`);
   if (m.palabras > TOPE_PALABRAS) falla('palabras', `${m.palabras} > ${TOPE_PALABRAS}`);
+  // Red por si el modelo suelta una marca interna distinta de la que ya se limpia en el turno.
+  const artefacto = /antml:|<\/?[a-zA-Z][\w:-]*>|^\s*\[/u.exec(obs.texto);
+  if (artefacto) falla('artefacto', `apareció «${artefacto[0]}»`);
   const maxPreguntas = espera.maxPreguntas ?? 1;
   if (m.preguntas > maxPreguntas) falla('preguntas', `${m.preguntas} > ${maxPreguntas}`);
   const maxEnlaces = espera.maxEnlaces ?? 1;
@@ -107,14 +117,29 @@ export function evaluarTurno(obs: ObservacionTurno, espera: EsperaTurno): Fallo[
     const sobran = espera.noLlama.filter((n) => obs.herramientas.includes(n));
     if (sobran.length) falla('noLlama', `llamó ${sobran.join(', ')}`);
   }
-  if (espera.cotizado !== undefined && obs.cotizado !== espera.cotizado) {
-    falla('cotizado', `esperado ${espera.cotizado}, quedó ${obs.cotizado ?? 'ninguno'}`);
+  if (espera.cotizado !== undefined) {
+    const validos = typeof espera.cotizado === 'string' ? [espera.cotizado] : espera.cotizado;
+    if (obs.cotizado === null || !validos.includes(obs.cotizado)) {
+      falla('cotizado', `esperado ${validos.join(' o ')}, quedó ${obs.cotizado ?? 'ninguno'}`);
+    }
   }
   if (espera.pideDatos !== undefined && m.pideDatos !== espera.pideDatos) {
     falla('pideDatos', `esperado ${espera.pideDatos}, fue ${m.pideDatos}`);
   }
   if (espera.contactoGuardado !== undefined && obs.contactoGuardado !== espera.contactoGuardado) {
     falla('contactoGuardado', `esperado ${espera.contactoGuardado}, fue ${obs.contactoGuardado}`);
+  }
+  if (espera.contiene !== undefined && !new RegExp(espera.contiene, 'iu').test(obs.texto)) {
+    falla('contiene', `falta /${espera.contiene}/`);
+  }
+  if (espera.noContiene !== undefined) {
+    const casó = new RegExp(espera.noContiene, 'iu').exec(obs.texto);
+    if (casó) falla('noContiene', `apareció «${casó[0]}»`);
+  }
+  if (espera.yaLlamo) {
+    const hechas = [...(obs.herramientasPrevias ?? []), ...obs.herramientas];
+    const nunca = espera.yaLlamo.filter((n) => !hechas.includes(n));
+    if (nunca.length) falla('yaLlamo', `nunca llamó a ${nunca.join(', ')}`);
   }
   return fallos;
 }

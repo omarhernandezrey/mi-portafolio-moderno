@@ -13,8 +13,8 @@
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. `feat/rediseno-sitio-publico` ya trajo `main` con el panel dentro (`d022089`): solo chocaron este archivo y el plan maestro. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Rediseño del sitio público:** `feat/rediseno-sitio-publico` **mergeada y en producción desde el 26 dic** (PR #18, `3a1eecc`), con CI de `main` en verde, Cypress incluido. Detalle en el bloque «▶ Rediseño del sitio público», abajo.
 **Portada y `/sobre-mi` devueltas a su versión anterior (26 dic):** a Omar no le gustó cómo quedaron con el rediseño («deja todo como estaba»). En `fix/restaurar-portada` (`d26329c`) vuelven tal cual estaban en `ab9520a` las nueve secciones de la portada y `/sobre-mi`; blog, servicios, calculadora, FAQ, comunidad, navbar y footer siguen con el diseño nuevo. La regla de 375 px (raíz a 14px, h1–h3 fijos) vuelve solo en esas dos páginas. `npm run verify` en verde; **el merge espera el sí de Omar**. No volver a rediseñar esas partes sin que él lo pida.
-**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**), la 2 (`feat/bot-modelo-razonamiento`, **PR #16**) y la 3 (`feat/tablet-tema-fijo`, **PR #17**), apiladas en ese orden, están abiertas y esperan su sí para el merge; sigue la 4 (tarjetas de proyectos), apilada igual. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
-**Avisos del robot (26 dic):** `feat/bot-avisos-panel-correo` (**PR #19**, abierto contra `main`): un lead por conversación, campana de avisos en `/admin` y correo a Omar. `npm run verify` y el CI del PR en verde. **El merge espera a Omar:** la prueba de extremo a extremo se hizo en local, porque en las vistas previas de Vercel el bot está apagado. Detalle en su sección, más abajo.
+**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**), la 2 (`feat/bot-modelo-razonamiento`, **PR #16**) y la 3 (`feat/tablet-tema-fijo`, **PR #17**), apiladas en ese orden, están abiertas y esperan su sí para el merge; la B (`feat/bot-razonamiento-nivel`, **PR #20**: nivel de razonamiento elegido por medición) va apilada sobre la 3 y espera lo mismo; sigue la 4 (tarjetas de proyectos), apilada igual. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
+**Avisos del robot (26 dic):** `feat/bot-avisos-panel-correo` (**PR #19**, mergeado a `main` el 26 dic: `ab9520a`): un lead por conversación, campana de avisos en `/admin` y correo a Omar. Omar dio el sí; producción quedó desplegada y el CI de `main`, en verde. **Falta que Omar lo vea:** la campana con su sesión y la llegada de los avisos de prueba. La prueba de extremo a extremo se hizo en local, porque en las vistas previas de Vercel el bot está apagado. Detalle en su sección, más abajo.
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
@@ -240,7 +240,7 @@ hecho: está documentado en §3 de este archivo.
 
 ---
 
-### Avisos del robot: lead, campana y correo (26 dic) — PR #19 abierto; el merge espera a Omar
+### Avisos del robot: lead, campana y correo (26 dic) — mergeada (PR #19, `ab9520a`)
 
 Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3`): 78 archivos (+5489/−157), 25 archivos de test nuevos. Sin migraciones ni variables de entorno nuevas. Cómo operarlo y probarlo: `docs/bot-ventas.md` §2 y §3.
 
@@ -277,14 +277,13 @@ Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3
   - que el lead se cree y el correo salga desde las funciones de Vercel (la vista previa tiene el bot apagado);
   - que el correo y los Telegram llegaron: lo confirma Omar. Salieron 2 correos «[desarrollo]» y 4 Telegram (1 «[vista previa]» y 3 «[desarrollo]»);
   - `/admin` con sesión y datos reales: solo puede verlo Omar. La campana se midió en `lab-panel`; el aviso emergente y los contadores del menú, solo con pruebas automáticas.
-- **Bloquea el merge:** Omar autorizó mergear esta entrega con una prueba real en su vista previa, y esa prueba no pudo correr allí. Decide él:
-  - o enciende el bot en Preview (`BOT_VENTAS_ENABLED`) y se repite la prueba en la vista previa;
-  - o acepta la evidencia local y da el sí.
-- **Tras el merge:** `/api/admin/notifications` sin sesión ya responde 401 hoy, porque el middleware cubre todo `/api/admin/*`. Ese 401 no prueba que la ruta exista: hay que mirar el despliegue (commit del merge, estado READY y la ruta en el build). Después, traer `main` a los PR #15, #16 y #17.
+- **Mergeada (26 dic):** la prueba real no pudo correr en la vista previa, porque allí el bot está apagado. Omar dio el sí con la evidencia local («mergea A») y el PR #19 entró a `main` como `ab9520a`.
+- **Comprobado tras el merge:** el despliegue de producción quedó READY, con `/api/admin/notifications` en el build. `/` responde 200, `/admin` 307 y la ruta de avisos 401 sin sesión. Ese 401 solo no prueba que la ruta exista, porque el middleware cubre todo `/api/admin/*`: la prueba es el build. El CI de `main` terminó en verde y no hubo errores de ejecución en la primera hora. `main` ya está traído a los PR #15, #16 y #17.
+- **Sin verificar todavía:** la campana con la sesión de Omar y datos reales, y la llegada real del correo y de los Telegram desde las funciones de Vercel. No se hicieron conversaciones de prueba en producción.
 
 ---
 
-### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1, 2 y 3 en PR #15, #16 y #17, sin mergear
+### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1, 2, 3 y B en PR #15, #16, #17 y #20; sin mergear
 
 - **Pedido de Omar (25 dic):** que el robot razone y venda mucho mejor, que la pantalla de la tablet se lea bien sin depender de las paletas, que los proyectos se vean bien dentro de la tablet y la mejor tecnología posible.
 - **Decisiones de Omar (25 dic), no se vuelven a preguntar:** la pantalla de la tablet lleva un **tema fijo propio** (aislado, como `.admin-shell`; las diez paletas no se tocan); el modelo es **el más capaz que responda rápido**, elegido por medición (mediana de 6 s o menos y ningún turno vencido por plazo).
@@ -295,7 +294,8 @@ Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3
   | 1 | `feat/bot-vendedor-guion` | Guion de venta consultiva, estado del turno, `cotizar` sin pisar el servicio, medición del vendedor | **PR #15 abierto** |
   | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | **PR #16 abierto** (base: la rama de la 1) |
   | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | **PR #17 abierto** (base: la rama de la 2) |
-  | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | pendiente |
+  | B | `feat/bot-razonamiento-nivel` | Nivel de razonamiento elegido por medición entre `low`, `medium` y `high` (tope de 10 USD): queda `opus-razona-high` | **PR #20 abierto** (base: la rama de la 3) |
+  | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | pendiente (irá sobre la rama de B) |
 
 - **Entrega 1, qué cambió:** «CÓMO VENDES» reescrito (`src/lib/bot/instrucciones.ts`); el estado que el servidor le pasa al modelo dice el negocio, qué datos ya están guardados y el siguiente paso (`src/lib/bot/mensajeEstado.ts`, nuevo); la primera cotización del turno fija el servicio y una consulta por un servicio complementario no lo reemplaza (`src/lib/bot/herramientas.ts`, `SERVICIOS_COMPLEMENTARIOS` en `src/data/bot-ventas.ts`); `npm run bot:medir` con 7 escenarios sintéticos y una rúbrica (`scripts/bot-medir.ts`, `__tests__/helpers/botRubrica.ts`).
 - **Medido** (Haiku 5.5 sin razonamiento, 3 pasadas, 72 turnos por corrida; la tabla completa está en el PR #15):
@@ -338,6 +338,18 @@ Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3
   - sin medir en navegador: un ratón real (`pointer: fine`), el teclado virtual del teléfono y Electron.
 - **Entrega 3, CI:** como en la 2: PR apilado, solo corre Vercel hasta que apunte a `main`.
 - **No repitas (Entrega 3):** los tamaños de cada disposición ya están medidos. `bot.cy.ts` tarda unos 24 min en esta máquina y no puede correr a la vez que `npm run verify`. Bajo 768 px de ancho la raíz del sitio mide 14 px: una medida táctil dentro de la pantalla va en píxeles, no en `rem`. Una variable CSS nueva se declara en la hoja, no en una clase de Tailwind (`[--x:valor]`): `css-variables-definidas.test.ts` la da por huérfana y la puerta de calidad queda en rojo.
+- **Entrega B, qué cambió (26 dic):** producción responde con **Opus 5.5, razonamiento adaptativo y esfuerzo alto** (`PERFIL_BOT = opus-razona-high`, en `src/lib/bot/modelo.ts`). Perfiles nuevos `opus-razona-medium` y `opus-razona-high`, con 4096 de `max_tokens`. La medición pasa de 7 a 13 escenarios sintéticos (47 turnos); los 6 nuevos son difíciles: `escalera-de-precio`, `lo-voy-a-pensar`, `competidor-mas-barato`, `dos-restricciones`, `no-lo-vende` y `visitante-desconfiado`. `bot:medir` gana `--calentar` (un turno desechable que escribe la caché antes de medir) y guarda la respuesta en crudo de los turnos anómalos. El turno limpia la marca interna del modelo antes de responder (`quitarMarcasInternas`, en `src/lib/bot/turno.ts`) y la rúbrica la vigila (regla `artefacto`). El guion gana dos reglas: con un tope de dinero o de fecha, ofrecer el producto que sí cabe; y no repetir una pregunta con las mismas palabras. Tras la revisión independiente (`8005bed`): con un tope o una fecha el guion manda cotizar primero el producto que cabe, porque el servidor deja fijado el primero que se cotiza en el turno; el `]` final solo se quita si la marca con corchete abre la respuesta; el arnés cuenta las marcas con la expresión del saneador; y `bot:medir` imprime también el coste del calentamiento.
+- **Entrega B, medido** (tres niveles, dos rondas: 94 turnos y 26 conversaciones por nivel; tabla y costes en `docs/bot-ventas.md` §5):
+  - `low`: mediana 4,07 s, p95 5,94 s, 90 de 94 turnos sin fallos, USD 0,051 por conversación con caché caliente;
+  - `medium`: 4,48 s, 7,16 s, 89 de 94, USD 0,055;
+  - `high`: 4,96 s, 7,89 s, 88 de 94, USD 0,060. Su turno más lento tardó 11,21 s, con el plazo en 15 s;
+  - ninguna respuesta caída en los 282 turnos. La marca interna del modelo solo salió con `low`: 1 de 94 turnos en las rondas y 5 de 56 en los pilotos, donde además un turno llegó sin texto;
+  - tras la revisión, 4 corridas de `dos-restricciones` con `high` (12 turnos): el producto que cabe quedó fijado en 4 de 4, sin caídas ni marcas; ese primer turno tardó de 6,3 a 7,4 s y pasó de 60 palabras en 3 de 4;
+  - gasto de API de toda la entrega: USD 7,116, de un tope de 10.
+- **Entrega B, lo que hay que saber:** `high` queda **por la regla de Omar** (el nivel más alto con mediana de 6 s o menos y sin respuestas caídas), **no porque la rúbrica muestre que vende mejor**: 90, 89 y 88 de 94 es un empate dentro del ruido. Sube casi un segundo la mediana y un 18 % el coste por turno (un 7,5 % por conversación con caché fría, la normal en producción: 0,129 frente a 0,120 USD). Si las conversaciones reales de `/admin/bot` no mejoran, volver a `opus-razona-low` es una línea (fila 26 de `docs/bot-ventas.md` §4).
+- **Entrega B, lo que no quedó resuelto** (filas 26 a 35 de `docs/bot-ventas.md` §4): mensajes de más de 60 palabras en los tres niveles; la respuesta sin texto de `low` no tiene causa raíz; el guion y el servidor no dicen lo mismo sobre el último precio; `bot:medir` solo guarda la salida al final; el motivo de un respaldo no se guarda en la base; el nivel alto no se midió de extremo a extremo, ni en producción, ni con la caché fría en un turno de venta; el saneador solo cubre las formas de la marca que se han visto; faltan pruebas del saneador, del arnés y de la regla `artefacto`; y las rondas y las grabaciones son anteriores al ajuste del guion de la revisión.
+- **Entrega B, el orden de merge importa:** hoy `main` (`ab9520a`) sigue con Haiku 5.5 y el guion anterior; `opus-razona-low` nunca llegó a producción. La entrega 2 (#16) no debe llegar a producción sin la B (#20): deja `low` sin la limpieza de la marca interna, y fue con `low` con el que el modelo la soltó.
+- **No repitas (Entrega B):** los tres niveles ya están medidos y las grabaciones de `__tests__/fixtures/bot/grabadas/` son del nivel alto. `xhigh` y `max` no se miden: lo decidió Omar. La confirmación tras la revisión también está hecha (12 turnos); la suite completa se vuelve a medir y a grabar en la Entrega 4, con su propio tope de 2 USD.
 - **Lo que no se tocó:** precios, paletas, `Card.tsx`, los textos de `OBJECIONES` y la regla de que ninguna cifra la inventa el modelo.
 
 ### Panel `/admin`: La Terminal de Mercado (25 dic) — mergeada (PR #14, `69666d5`)
