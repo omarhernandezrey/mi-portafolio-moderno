@@ -364,6 +364,8 @@
     "inputPlaceholder": "Escribe aquí…",
     "inputHint": "Enter envía, Shift+Enter hace un salto de línea",
     "counter": "{count}/{max}",
+    "counterAtLimit": "{count}/{max} · límite",
+    "limitReached": "Límite de {max} caracteres alcanzado.",
     "thinking": "Pensando…",
     "devLabel": "Sin conexión (eco de desarrollo)",
     "intro": "Soy el asistente de Omar Hernández, ingeniero de software en Bogotá. Funciono con inteligencia artificial y Omar lee cada conversación. Cuénteme qué negocio tiene y le digo qué le sirve y cuánto vale.",

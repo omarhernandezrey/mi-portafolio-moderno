@@ -339,7 +339,60 @@ describe('ChatTablet', () => {
     expect(within(d).queryByText(T.empty)).toBeNull();
     const enlace = within(d).getByRole('link', { name: T.privacyLink });
     expect(enlace.getAttribute('href')).toMatch(/\/privacidad$/);
-    expect(enlace.className).toMatch(/min-h-\[44px\]/);
+    // En línea con el aviso (una caja atómica lo mandaba a un renglón aparte y de 44 px de alto):
+    // el área táctil sale del relleno vertical, que no separa los renglones, y con ratón se quita.
+    const clasesEnlace = enlace.className.split(/\s+/);
+    expect(clasesEnlace).toContain('inline');
+    expect(clasesEnlace).toContain('py-[16px]');
+    expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
+    expect(enlace.className).not.toMatch(/inline-flex|min-h-\[44px\]/);
+  });
+
+  it('el anillo de foco del enlace de privacidad rodea el texto, no el relleno táctil', async () => {
+    // En el enlace, el anillo crecería con el relleno (unos 16 px por arriba y por abajo) y pisaría los renglones vecinos.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    const clasesEnlace = enlace.className.split(/\s+/);
+    expect(clasesEnlace).toContain('group/enlace');
+    expect(clasesEnlace).toContain('focus-visible:outline-none');
+    expect(clasesEnlace.filter((c) => /(^|:)ring-/.test(c))).toEqual([]);
+    const texto = within(enlace).getByText(T.privacyLink);
+    expect(texto).not.toBe(enlace);
+    const clasesTexto = texto.className.split(/\s+/);
+    expect(clasesTexto).toContain('group-focus-visible/enlace:ring-2');
+    expect(clasesTexto).toContain('group-focus-visible/enlace:ring-primary');
+    // Sin relleno propio: el anillo queda pegado a las letras.
+    expect(clasesTexto.filter((c) => /(^|:)p[xytblr]?-/.test(c))).toEqual([]);
+  });
+
+  it('en vertical el relleno táctil del enlace va hacia arriba, sobre el propio aviso', async () => {
+    // Medido en Chrome: el formulario tapa lo que el enlace asoma por debajo, y con el relleno repartido
+    // el área que de verdad recibe el toque se quedaba en unos 33 px.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} vertical />);
+    const d = await abrir(user);
+    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    expect(clasesEnlace).toContain('pt-[28px]');
+    expect(clasesEnlace).toContain('pb-[4px]');
+    expect(clasesEnlace).not.toContain('py-[16px]');
+    expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
+  });
+
+  it.each([
+    ['vertical', true],
+    ['apaisado y escritorio', false],
+  ])('el relleno táctil del enlace va en píxeles en %s: no depende del tamaño de la raíz', async (_nombre, vertical) => {
+    // Por debajo de 768 px de ancho la raíz del sitio mide 14 px: un relleno en `rem` (`pt-7`) se quedaba
+    // en 24,5 px y el área táctil medida en el teléfono bajaba a 42 px.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
+    const d = await abrir(user);
+    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    const rellenos = clasesEnlace.filter((c) => /^p[xytblr]?-/.test(c));
+    expect(rellenos.length).toBeGreaterThan(0);
+    for (const clase of rellenos) expect(clase).toMatch(/^p[xytblr]?-\[\d+px\]$/);
   });
 
   it('la presentación es fija: no se envía al servidor ni se cuenta como mensaje', async () => {
@@ -350,6 +403,40 @@ describe('ChatTablet', () => {
     await user.type(entrada(), 'Hola{Enter}');
     expect(c.llamadas[0]!.historial).toEqual([{ rol: 'usuario', texto: 'Hola' }]);
     expect(screen.getByText(T.intro)).toBeInTheDocument();
+  });
+
+  it('sin conversación el saludo se lee desde arriba; con mensajes el historial va al final', async () => {
+    // En apaisado el saludo no cabe entero: abierto por el final se veía sin su primer renglón.
+    const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    try {
+      const user = userEvent.setup();
+      const c = controlable(false);
+      render(<Arnes transporte={c.transporte} />);
+      const d = await abrir(user);
+      const historial = within(d).getByRole('region', { name: T.historyLabel });
+      historial.scrollTop = 120; // como si viniera desplazado
+      await user.type(entrada(), 'Hol');
+      expect(historial.scrollTop).toBe(120); // escribir no mueve lo que el visitante está leyendo
+      await user.type(entrada(), 'a{Enter}');
+      expect(historial.scrollTop).toBe(300);
+      await c.token('Buenos días');
+      await c.terminar();
+      expect(historial.scrollTop).toBe(300);
+    } finally {
+      alto.mockRestore();
+    }
+  });
+
+  it('al abrir sin conversación el historial queda arriba aunque el saludo sea más alto que la pantalla', async () => {
+    const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    try {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable(false).transporte} />);
+      const d = await abrir(user);
+      expect(within(d).getByRole('region', { name: T.historyLabel }).scrollTop).toBe(0);
+    } finally {
+      alto.mockRestore();
+    }
   });
 
   it('con transporte de desarrollo no hay presentación ni aviso: queda el texto actual y la etiqueta de eco', async () => {
@@ -512,5 +599,340 @@ describe('useRobotChat con robot', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} robot={null} />);
     expect(await abrir(user)).toBeInTheDocument();
+  });
+});
+
+describe('ChatTablet: pantalla aislada', () => {
+  const clases = (el: Element): string[] => (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
+  /** Un token exacto, no una subcadena: `max-w-full` no casa con `max-w-full-algo`. */
+  const tiene = (el: Element, token: string) => clases(el).includes(token);
+
+  it('el diálogo lleva el ámbito fijo de la pantalla y el fondo de la pantalla, no el de tarjeta', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    expect(tiene(d, 'tablet-pantalla')).toBe(true);
+    expect(tiene(d, 'bg-background')).toBe(true);
+    expect(tiene(d, 'bg-card-bg')).toBe(false);
+  });
+
+  it('«Enviar» deshabilitado no se atenúa con opacidad: cambia de superficie y de color de texto', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    const enviar = within(d).getByRole('button', { name: T.send });
+    expect(enviar).toBeDisabled();
+    expect(enviar.className).not.toContain('disabled:opacity-');
+    expect(tiene(enviar, 'disabled:bg-secondary-bg')).toBe(true);
+    expect(tiene(enviar, 'disabled:text-text-muted')).toBe(true);
+    // Con la superficie del campo se confundiría con él: lleva contorno propio, reservado siempre para no moverse.
+    expect(tiene(enviar, 'border')).toBe(true);
+    expect(tiene(enviar, 'border-transparent')).toBe(true);
+    expect(tiene(enviar, 'disabled:border-text-muted/40')).toBe(true);
+  });
+
+  it('el campo se distingue de la pantalla: superficie propia y contorno apagado al 60 %', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    await abrir(user);
+    const campo = entrada();
+    expect(tiene(campo, 'bg-secondary-bg')).toBe(true);
+    expect(tiene(campo, 'border-text-muted/60')).toBe(true);
+    expect(tiene(campo, 'bg-background')).toBe(false);
+    expect(tiene(campo, 'border-primary/20')).toBe(false);
+  });
+
+  describe('lo que se escribe se ve entero: el campo crece y el contador no lo tapa', () => {
+    it('el campo no reserva sitio para el contador y su alto sale de los renglones que pide el texto', async () => {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable().transporte} vertical />);
+      await abrir(user);
+      const campo = entrada();
+      expect(clases(campo).some((c) => c.includes('--pantalla-nota'))).toBe(false);
+      expect(clases(campo).some((c) => c.startsWith('h-[') && c.includes('var(--campo-lineas)'))).toBe(true);
+      expect(tiene(campo, 'min-h-[var(--campo-min)]')).toBe(true);
+      // Las medidas del campo las declara la hoja (`.tablet-pantalla`), no una clase del componente.
+      expect(clases(campo).filter((c) => c.includes('[--campo-'))).toEqual([]);
+    });
+
+    it('pide de uno a tres renglones con la pantalla en vertical y vuelve a uno al vaciarlo', async () => {
+      // jsdom no maqueta: se le da al campo el alto de renglón y el alto que pediría su texto.
+      const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+      try {
+        const user = userEvent.setup();
+        render(<Arnes transporte={controlable().transporte} vertical />);
+        await abrir(user);
+        const campo = entrada();
+        campo.style.lineHeight = '20px';
+        campo.style.padding = '0';
+        const renglones = () => campo.style.getPropertyValue('--campo-lineas');
+        alto.mockReturnValue(40);
+        await user.type(campo, 'a');
+        expect(renglones()).toBe('2');
+        alto.mockReturnValue(100);
+        await user.type(campo, 'b');
+        expect(renglones()).toBe('3');
+        alto.mockReturnValue(20);
+        await user.clear(campo);
+        expect(renglones()).toBe('1');
+      } finally {
+        alto.mockRestore();
+      }
+    });
+
+    it('con la pantalla apaisada, que es baja, no pasa de dos renglones', async () => {
+      const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+      try {
+        const user = userEvent.setup();
+        render(<Arnes transporte={controlable().transporte} />);
+        await abrir(user);
+        const campo = entrada();
+        campo.style.lineHeight = '20px';
+        campo.style.padding = '0';
+        alto.mockReturnValue(100);
+        await user.type(campo, 'a');
+        expect(campo.style.getPropertyValue('--campo-lineas')).toBe('2');
+      } finally {
+        alto.mockRestore();
+      }
+    });
+
+    it('vacío es un renglón aunque el marcador de posición pida más', async () => {
+      // Chrome cuenta el marcador de posición en `scrollHeight`: con «Cancelar» al lado el campo se estrecha,
+      // el marcador se parte en dos y el campo, ya vacío, se quedaba en dos renglones después de enviar.
+      const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+      try {
+        const user = userEvent.setup();
+        render(<Arnes transporte={controlable().transporte} vertical />);
+        await abrir(user);
+        const campo = entrada();
+        campo.style.lineHeight = '20px';
+        campo.style.padding = '0';
+        alto.mockReturnValue(40);
+        await user.type(campo, 'a');
+        expect(campo.style.getPropertyValue('--campo-lineas')).toBe('2');
+        await user.clear(campo); // el alto simulado sigue pidiendo dos renglones
+        expect(campo.style.getPropertyValue('--campo-lineas')).toBe('1');
+      } finally {
+        alto.mockRestore();
+      }
+    });
+
+    it('vuelve a medir cuando cambia el ancho del campo sin que cambie el texto', async () => {
+      // Pasa al aparecer o irse «Cancelar» y al cambiar el tamaño de la pantalla.
+      const avisos: ResizeObserverCallback[] = [];
+      let desconectados = 0;
+      const original = globalThis.ResizeObserver;
+      class ObservadorDePrueba {
+        constructor(aviso: ResizeObserverCallback) {
+          avisos.push(aviso);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {
+          desconectados += 1;
+        }
+      }
+      globalThis.ResizeObserver = ObservadorDePrueba as unknown as typeof ResizeObserver;
+      const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+      // Los cuadros de animación se guardan y se corren a mano.
+      const cuadros = new Map<number, FrameRequestCallback>();
+      let ultimoCuadro = 0;
+      const pedir = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        ultimoCuadro += 1;
+        cuadros.set(ultimoCuadro, cb);
+        return ultimoCuadro;
+      });
+      const cancelar = jest.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+        cuadros.delete(id);
+      });
+      const correrCuadros = () =>
+        act(() => {
+          const pendientes = [...cuadros.values()];
+          cuadros.clear();
+          for (const cuadro of pendientes) cuadro(0);
+        });
+      try {
+        const user = userEvent.setup();
+        const { unmount } = render(<Arnes transporte={controlable().transporte} vertical />);
+        await abrir(user);
+        const campo = entrada();
+        const renglones = () => campo.style.getPropertyValue('--campo-lineas');
+        const cambiaElAncho = (ancho: number) =>
+          act(() => {
+            // Solo el observador vivo: los de efectos ya limpiados no avisan en un navegador.
+            avisos.at(-1)?.([{ target: campo, contentRect: { width: ancho } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+          });
+        campo.style.lineHeight = '20px';
+        campo.style.padding = '0';
+        alto.mockReturnValue(60);
+        await user.type(campo, 'a');
+        expect(renglones()).toBe('3');
+        cuadros.clear();
+
+        // El campo se ensancha: el mismo texto cabe ahora en un renglón. No se mide dentro del aviso del
+        // observador (cambiar ahí el alto del campo observado es un error «ResizeObserver loop»), sino en el
+        // cuadro siguiente.
+        alto.mockReturnValue(20);
+        cambiaElAncho(180);
+        expect(renglones()).toBe('3');
+        expect(cuadros.size).toBe(1);
+        correrCuadros();
+        expect(renglones()).toBe('1');
+
+        // El mismo ancho otra vez (lo que avisa el observador cuando solo cambió el alto): no se mide.
+        cambiaElAncho(180);
+        expect(cuadros.size).toBe(0);
+
+        // Dos cambios de ancho antes de pintar: una sola medición, con el último.
+        alto.mockReturnValue(60);
+        cambiaElAncho(150);
+        cambiaElAncho(120);
+        expect(cuadros.size).toBe(1);
+        correrCuadros();
+        expect(renglones()).toBe('3');
+
+        // Al desmontar no queda ni observador ni medición pendiente.
+        cambiaElAncho(200);
+        expect(cuadros.size).toBe(1);
+        unmount();
+        expect(cuadros.size).toBe(0);
+        expect(desconectados).toBe(avisos.length);
+        expect(desconectados).toBeGreaterThan(0);
+      } finally {
+        alto.mockRestore();
+        pedir.mockRestore();
+        cancelar.mockRestore();
+        globalThis.ResizeObserver = original;
+      }
+    });
+
+    it('al escribir al final deja el último renglón a la vista', async () => {
+      const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(0);
+      try {
+        const user = userEvent.setup();
+        render(<Arnes transporte={controlable().transporte} vertical />);
+        await abrir(user);
+        const campo = entrada();
+        campo.style.lineHeight = '20px';
+        campo.style.padding = '0';
+        alto.mockReturnValue(200); // diez renglones: no caben en los tres del campo
+        await user.type(campo, 'a');
+        expect(campo.scrollTop).toBe(200);
+      } finally {
+        alto.mockRestore();
+      }
+    });
+
+    it('el contador solo se ve al acercarse al límite; antes queda para los lectores de pantalla', async () => {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable().transporte} vertical />);
+      await abrir(user);
+      const contador = () => document.getElementById(entrada().getAttribute('aria-describedby')!)!;
+      await user.type(entrada(), 'abc');
+      expect(contador()).toHaveTextContent('3/1000');
+      expect(tiene(contador(), 'sr-only')).toBe(true);
+      // Pegado de una vez: teclear 800 caracteres uno a uno alargaría la prueba sin aportar nada.
+      await user.clear(entrada());
+      await user.click(entrada());
+      await user.paste('a'.repeat(800));
+      expect(contador()).toHaveTextContent('800/1000');
+      expect(tiene(contador(), 'sr-only')).toBe(false);
+      expect(tiene(contador(), 'text-[length:var(--pantalla-nota)]')).toBe(true);
+      expect(tiene(contador(), 'absolute')).toBe(false);
+    });
+
+    it('cerca del tope el contador gana énfasis y al llegar dice que es el límite', async () => {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable().transporte} vertical />);
+      const d = await abrir(user);
+      const contador = () => document.getElementById(entrada().getAttribute('aria-describedby')!)!;
+      const aviso = T.limitReached.replace('{max}', '1000');
+      await user.click(entrada());
+      await user.paste('a'.repeat(949));
+      expect(tiene(contador(), 'text-text-muted')).toBe(true);
+      expect(tiene(contador(), 'text-text-main')).toBe(false);
+      await user.type(entrada(), 'a');
+      expect(contador()).toHaveTextContent('950/1000');
+      expect(tiene(contador(), 'text-text-main')).toBe(true);
+      expect(tiene(contador(), 'font-semibold')).toBe(true);
+      expect(tiene(contador(), 'text-text-muted')).toBe(false);
+      expect(within(d).queryByText(aviso)).toBeNull();
+      // A los 1000 el campo deja de aceptar: se dice con palabras, no solo con el número.
+      await user.paste('a'.repeat(50));
+      expect(contador()).toHaveTextContent(T.counterAtLimit.replace('{count}', '1000').replace('{max}', '1000'));
+      const anuncio = within(d).getByText(aviso);
+      expect(anuncio).toHaveAttribute('role', 'status');
+      expect(tiene(anuncio, 'sr-only')).toBe(true);
+    });
+  });
+
+  describe('todo el texto sale de las dos variables de tamaño', () => {
+    const TAMANO_SUELTO = /(^|:)!?text-(xs|sm|base|lg)$/;
+
+    const sinTamanosSueltos = (d: HTMLElement) => {
+      const sueltos: string[] = [];
+      for (const el of [d, ...Array.from(d.querySelectorAll('*'))]) {
+        for (const token of clases(el)) if (TAMANO_SUELTO.test(token)) sueltos.push(`${el.tagName.toLowerCase()}: ${token}`);
+      }
+      expect(sueltos).toEqual([]);
+    };
+
+    const titulo = (d: HTMLElement) => document.getElementById(d.getAttribute('aria-labelledby')!)!;
+
+    it('sin mensajes (presentación y aviso de datos)', async () => {
+      const user = userEvent.setup();
+      render(<Arnes transporte={controlable().transporte} />);
+      const d = await abrir(user);
+      sinTamanosSueltos(d);
+      expect(tiene(screen.getByText(T.intro), 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(titulo(d), 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(entrada(), '!text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+    });
+
+    it('el título va al tamaño de cuerpo en apaisado y al de nota en vertical, donde no cabría entero', async () => {
+      // Apaisada, la proyección dejaba el título de nota en ~11 px: era el texto más débil de la pantalla.
+      const user = userEvent.setup();
+      const { unmount } = render(<Arnes transporte={controlable().transporte} />);
+      const apaisado = titulo(await abrir(user));
+      expect(tiene(apaisado, 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(apaisado, 'text-[length:var(--pantalla-nota)]')).toBe(false);
+      expect(tiene(apaisado, 'truncate')).toBe(true);
+      unmount();
+      render(<Arnes transporte={controlable().transporte} vertical />);
+      const vertical = titulo(await abrir(user));
+      expect(tiene(vertical, 'text-[length:var(--pantalla-nota)]')).toBe(true);
+      expect(tiene(vertical, 'text-[length:var(--pantalla-cuerpo)]')).toBe(false);
+    });
+
+    it('tras un intercambio completo', async () => {
+      const user = userEvent.setup();
+      const c = controlable();
+      render(<Arnes transporte={c.transporte} />);
+      const d = await abrir(user);
+      await user.type(entrada(), 'Hola{Enter}');
+      await c.token('Buenos días');
+      await c.terminar();
+      sinTamanosSueltos(d);
+      expect(tiene(screen.getByText('Buenos días'), 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(titulo(d), 'text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+      expect(tiene(entrada(), '!text-[length:var(--pantalla-cuerpo)]')).toBe(true);
+    });
+  });
+
+  it('la burbuja del asistente usa todo el ancho siempre; la del visitante conserva el 85 %', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    const asistente = screen.getByText('Buenos días');
+    expect(tiene(asistente, 'max-w-full')).toBe(true);
+    expect(tiene(asistente, 'max-w-[85%]')).toBe(false);
+    const visitante = screen.getByText('Hola');
+    expect(tiene(visitante, 'max-w-[85%]')).toBe(true);
+    expect(tiene(visitante, 'max-w-full')).toBe(false);
   });
 });

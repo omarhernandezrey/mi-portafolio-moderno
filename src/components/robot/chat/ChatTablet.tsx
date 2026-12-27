@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, type RefObject, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, type RefObject, type SyntheticEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
@@ -13,16 +13,100 @@ import type { MensajeChat } from '@/lib/robot/chat/types';
 import { useFocusTrap } from './useFocusTrap';
 import type { RobotChat } from './useRobotChat';
 
+// Los dos tamaños de texto de la pantalla. Salen de variables del ámbito `.tablet-pantalla`
+// (globals.css), que suben con la disposición para que el cuerpo quede en ~16 px ya proyectado en 3D.
+// Ningún `text-xs`/`text-sm` suelto: se quedarían pequeños donde la pantalla encoge.
+const CUERPO = 'text-[length:var(--pantalla-cuerpo)] leading-[1.4]';
+const NOTA = 'text-[length:var(--pantalla-nota)] leading-[1.3]';
+
 // Con puntero fino (ratón) los controles se compactan a 36 px para dejar sitio a la conversación;
 // en táctil conservan los 44 px. `p-0`/`py-0` anulan el relleno global de botones en móvil
 // (globals.css, ≤768 px), que dejaba los iconos en 4 px.
 // Alturas táctiles en px, no en rem: globals.css baja `html` a 14 px en pantallas ≤375 px y `h-11` quedaría en 38,5 px.
+// Foco: los iconos tocan el borde de la pantalla, que recorta lo que sobresale, así que su anillo va por dentro.
 const BTN_ICONO =
-  'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
-const BTN =
-  'inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-primary/20 bg-secondary-bg px-3 py-0 text-xs text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50';
-const BTN_PRIMARIO =
-  'inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-3 py-0 text-xs font-semibold text-background hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
+// El contorno es el del campo (`text-muted/60`, 3,9:1 sobre la superficie): con `primary/20` no se distinguía.
+const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-text-muted/60 bg-secondary-bg px-3 py-0 ${NOTA} text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`;
+// Deshabilitado sin opacidad: superficie y tinta apagada (8,2:1), que se leen, y un contorno propio para
+// no confundirse con el campo, que usa la misma superficie (el borde se reserva siempre: así no se mueve).
+// El anillo de foco se separa del botón con el color de la pantalla; pegado a un botón del mismo color no se vería.
+const BTN_PRIMARIO = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg border border-transparent bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:border-text-muted/40 disabled:bg-secondary-bg disabled:text-text-muted`;
+// Campo de texto. Con un renglón mide el objetivo táctil (44 px; 36 con ratón): sus medidas (`--campo-min`,
+// `--campo-relleno`) las declara el ámbito `.tablet-pantalla` en globals.css. Crece con lo que se escribe
+// (`--campo-lineas`, que fija `useRenglonesDelCampo`) y, pasado el máximo, se desplaza por dentro.
+// Nada se pinta encima del texto: el contador va fuera del campo.
+const CAMPO = [
+  'block w-full resize-none rounded-lg border border-text-muted/60 bg-secondary-bg px-2 [scrollbar-width:none]',
+  // `!`: globals.css fuerza `textarea { font-size: 16px !important }` (evita el zoom de iOS).
+  '!text-[length:var(--pantalla-cuerpo)] leading-[1.3] text-text-main placeholder:text-text-muted',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+  'min-h-[var(--campo-min)] py-[var(--campo-relleno)]',
+  'h-[calc(var(--campo-lineas)*var(--pantalla-cuerpo)*1.3+var(--campo-relleno)*2+2px)]',
+].join(' ');
+
+/** Renglones que llega a mostrar el campo antes de desplazarse por dentro. La pantalla apaisada es baja. */
+const MAX_RENGLONES_CAMPO = { vertical: 3, horizontal: 2 } as const;
+/** El contador solo se enseña cuando ya queda poco: antes ocupaba sitio en un campo estrecho sin decir nada. */
+const CONTADOR_VISIBLE_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.8);
+/** Con el tope encima gana peso y tinta de cuerpo; en el tope lo dice con palabras, no solo con la cifra. */
+const CONTADOR_ENFASIS_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.95);
+
+/**
+ * Hace crecer el campo con lo que se escribe: mide cuántos renglones pide el texto y los deja en
+ * `--campo-lineas`, de uno al máximo. Se mide con el campo en un renglón, porque un `textarea` nunca
+ * informa de menos alto del que ya tiene.
+ *
+ * Se mide al cambiar el texto y también al cambiar el ancho del campo, que se estrecha mientras está
+ * «Cancelar» y vuelve a ensancharse después sin que el texto cambie.
+ */
+function ajustarRenglones(el: HTMLTextAreaElement, maximo: number) {
+  // Vacío es un renglón, sin medir: el navegador cuenta el marcador de posición en `scrollHeight` y,
+  // con el campo estrecho, el marcador se parte en dos y dejaba el campo vacío en dos renglones.
+  if (el.value === '') {
+    el.style.setProperty('--campo-lineas', '1');
+    return;
+  }
+  const estilo = getComputedStyle(el);
+  const renglon = parseFloat(estilo.lineHeight);
+  if (!(renglon > 0)) return; // sin maquetación no hay qué medir: se queda en un renglón
+  el.style.setProperty('--campo-lineas', '1');
+  const relleno = (parseFloat(estilo.paddingTop) || 0) + (parseFloat(estilo.paddingBottom) || 0);
+  const pedidos = Math.round((el.scrollHeight - relleno) / renglon);
+  el.style.setProperty('--campo-lineas', String(Math.min(maximo, Math.max(1, pedidos))));
+  // Pasado el máximo el campo se desplaza por dentro. Con el cursor al final, lo último escrito queda a
+  // la vista; si se está corrigiendo más arriba, no se mueve.
+  if (el.selectionStart === el.value.length) el.scrollTop = el.scrollHeight;
+}
+
+function useRenglonesDelCampo(campo: RefObject<HTMLTextAreaElement | null>, texto: string, maximo: number, visible: boolean) {
+  useLayoutEffect(() => {
+    if (campo.current) ajustarRenglones(campo.current, maximo);
+  }, [campo, texto, maximo, visible]);
+
+  useEffect(() => {
+    const el = campo.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // Solo el ancho: el alto lo cambia la propia medición. El primer aviso llega al empezar a observar y
+    // repasa la medida con la maquetación ya asentada.
+    let ancho: number | undefined;
+    let cuadro = 0;
+    const observador = new ResizeObserver((entradas) => {
+      const nuevo = entradas[0]?.contentRect.width;
+      if (nuevo === undefined || nuevo === ancho) return;
+      ancho = nuevo;
+      // Se mide en el cuadro siguiente: cambiar el alto del campo dentro de su propio aviso deja al
+      // observador con avisos sin entregar, y el navegador lo cuenta como un error de la página.
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(() => ajustarRenglones(el, maximo));
+    });
+    observador.observe(el);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      observador.disconnect();
+    };
+  }, [campo, maximo, visible]);
+}
 
 /** Quita el prefijo de idioma de la ruta (las reglas de contexto de WhatsApp no lo llevan). */
 export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/^\/(es|en)(?=\/|$)/, '') || '/';
@@ -30,21 +114,19 @@ export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/
 function Burbuja({ m, etiquetas }: { m: MensajeChat; etiquetas: { usuario: string; asistente: string; cancelado: string; error: string } }) {
   const esUsuario = m.rol === 'usuario';
   const nota = m.estado === 'cancelado' ? etiquetas.cancelado : m.estado === 'error' ? etiquetas.error : null;
-  // En táctil (móvil y tablet) la pantalla es estrecha: las respuestas del robot usan todo el ancho del
-  // historial en vez de dejar un 15 % libre a la derecha. Las del usuario siguen al 85 %, alineadas a la derecha.
+  // La pantalla es estrecha en todas las disposiciones y el texto va grande: las respuestas del robot usan
+  // todo el ancho del historial. Las del visitante siguen al 85 %, alineadas a la derecha.
   return (
     <li className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
-      <span className="mb-0.5 text-xs text-text-muted">{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
+      <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
       <p
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${
-          esUsuario
-            ? 'bg-primary text-background'
-            : 'border border-primary/20 bg-secondary-bg text-text-main [@media(pointer:coarse)]:max-w-full'
+        className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${CUERPO} ${
+          esUsuario ? 'max-w-[85%] bg-primary text-background' : 'max-w-full border border-primary/20 bg-secondary-bg text-text-main'
         }`}
       >
         {m.texto}
       </p>
-      {nota && <span className="mt-0.5 text-xs italic text-text-muted">{nota}</span>}
+      {nota && <span className={`mt-0.5 ${NOTA} italic text-text-muted`}>{nota}</span>}
     </li>
   );
 }
@@ -69,6 +151,9 @@ export interface ChatTabletProps {
  * Chat dentro de la pantalla de la tablet. Siempre montado: el contenedor lo coloca y deforma
  * el ancla de la escena (sin `style` propio para no pisar su escritura imperativa) y el diálogo
  * aparece con un fundido cuando el primer plano está asentado. Texto plano: nunca se inyecta HTML.
+ *
+ * El diálogo lleva el ámbito `.tablet-pantalla` (globals.css): dentro, los tokens de color y de fuente
+ * tienen valores fijos, así que la pantalla se ve igual con cualquiera de las diez paletas del sitio.
  */
 export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletProps) {
   const t = useTranslations('common.robotChat');
@@ -112,12 +197,18 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   const presentacion = !chat.desarrollo;
   const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
 
-  // Autoscroll al final (sin animación: respeta prefers-reduced-motion). También al quedar
-  // lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero.
+  // Autoscroll (sin animación: respeta prefers-reduced-motion). Con conversación va al final, también
+  // al quedar lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero. Sin
+  // conversación solo está el saludo, que en apaisado no cabe entero: se lee desde su primer renglón.
   useEffect(() => {
     const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) el.scrollTop = chat.mensajes.length === 0 ? 0 : el.scrollHeight;
   }, [chat.mensajes, chat.estado, lista]);
+
+  useRenglonesDelCampo(inputRef, chat.borrador, MAX_RENGLONES_CAMPO[vertical ? 'vertical' : 'horizontal'], lista);
+  const contadorVisible = chat.borrador.length >= CONTADOR_VISIBLE_DESDE;
+  const cercaDelTope = chat.borrador.length >= CONTADOR_ENFASIS_DESDE;
+  const enElTope = chat.borrador.length >= MAX_CARACTERES_MENSAJE;
 
   const etiquetas = {
     usuario: t('roleUser'),
@@ -159,12 +250,12 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         }}
         onPointerDown={detener}
         data-orientacion={vertical ? 'vertical' : 'horizontal'}
-        className={`flex h-full w-full flex-col overflow-hidden ${RADIO[vertical ? 'vertical' : 'horizontal']} bg-card-bg outline-none text-text-main ${estado}`}
+        className={`tablet-pantalla group/pantalla flex h-full w-full flex-col overflow-hidden ${RADIO[vertical ? 'vertical' : 'horizontal']} bg-background outline-none text-text-main ${estado}`}
       >
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
-          {/* `!text-xs`: globals.css fuerza `h2 { font-size: 1.5rem !important }` a ≤375 px y truncaba el título. */}
-          <h2 id={titleId} className="truncate !text-xs font-semibold text-primary">
+          {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título. */}
+          <h2 id={titleId} className={`truncate ${vertical ? NOTA : CUERPO} font-semibold text-primary`}>
             {t('dialogTitle')}
           </h2>
           <div className="flex items-center">
@@ -192,7 +283,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
           {t('dialogDescription')}
         </p>
 
-        {chat.desarrollo && <p className="shrink-0 bg-secondary-bg px-2 py-0.5 text-xs text-text-muted">{t('devLabel')}</p>}
+        {chat.desarrollo && <p className={`shrink-0 bg-secondary-bg px-2 py-0.5 ${NOTA} text-text-muted`}>{t('devLabel')}</p>}
 
         {/* Región desplazable enfocable: el historial se puede leer con el teclado. */}
         <div
@@ -214,18 +305,18 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               <Burbuja key={m.id} m={m} etiquetas={etiquetas} />
             ))}
           </ol>
-          {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className="text-xs text-text-muted">{t('empty')}</p>}
+          {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className={`${NOTA} text-text-muted`}>{t('empty')}</p>}
           {enCurso && (
             <ol aria-hidden="true" className="mt-1.5 flex flex-col gap-1.5">
               <Burbuja m={enCurso} etiquetas={etiquetas} />
             </ol>
           )}
           {/* Siempre montado: los lectores de pantalla anuncian el cambio de texto, no la inserción. */}
-          <p role="status" className={chat.estado === 'pensando' ? 'mt-1.5 text-xs text-text-muted motion-safe:animate-pulse' : 'sr-only'}>
+          <p role="status" className={chat.estado === 'pensando' ? `mt-1.5 ${NOTA} text-text-muted motion-safe:animate-pulse` : 'sr-only'}>
             {chat.estado === 'pensando' ? t('thinking') : ''}
           </p>
           {chat.estado === 'error' && chat.error && (
-            <div role="alert" className="mt-1.5 flex flex-col gap-1 rounded-lg border border-primary bg-secondary-bg p-2 text-xs text-text-main">
+            <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-primary bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
               <span>{t(`errors.${chat.error}`)}</span>
               <button type="button" className={`${BTN} self-start`} onClick={chat.reintentar}>
                 {t('retry')}
@@ -235,15 +326,22 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         </div>
 
         {avisoDatos && (
-          <p className="shrink-0 border-t border-primary/20 px-2 pt-1 text-xs text-text-muted">
+          <p className={`shrink-0 border-t border-primary/20 px-2 pt-1 ${NOTA} text-text-muted`}>
             {t('dataNotice')}{' '}
             <Link
               href={RUTA_POLITICA_PRIVACIDAD}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center py-0 font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
+              // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
+              // renglones; con ratón no hace falta. El formulario tapa lo que el enlace asoma por debajo: en
+              // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado la conversación es baja
+              // y cargarlo arriba le quitaría toques. Va en píxeles: bajo 768 px de ancho la raíz del sitio mide
+              // 14 px y un relleno en `rem` dejaba el área táctil del teléfono en 42 px.
+              className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
             >
-              {t('privacyLink')}
+              {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
+              <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
             </Link>
           </p>
         )}
@@ -258,7 +356,23 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
           <label htmlFor={`${titleId}-in`} className="sr-only">
             {t('inputLabel')}
           </label>
-          <div className="relative min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* Encima del campo y en el flujo: así no tapa lo escrito y «Enviar» sigue alineado con el campo. */}
+            <span
+              id={hintId}
+              className={
+                contadorVisible
+                  ? `self-end px-1 pb-0.5 ${NOTA} tabular-nums ${cercaDelTope ? 'font-semibold text-text-main' : 'text-text-muted'}`
+                  : 'sr-only'
+              }
+            >
+              <span className="sr-only">{t('inputHint')}. </span>
+              {t(enElTope ? 'counterAtLimit' : 'counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
+            </span>
+            {/* El campo deja de aceptar texto al llegar al tope: se anuncia una vez, al alcanzarlo. */}
+            <span role="status" className="sr-only">
+              {enElTope ? t('limitReached', { max: MAX_CARACTERES_MENSAJE }) : ''}
+            </span>
             <textarea
               id={`${titleId}-in`}
               ref={inputRef}
@@ -274,12 +388,8 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
                   if (!ocupado && !vacio) chat.enviar();
                 }
               }}
-              className="block h-[44px] w-full resize-none rounded-lg [scrollbar-width:none] border border-primary/20 bg-background px-2 py-1 pb-3 text-base [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:text-sm text-text-main placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className={CAMPO}
             />
-            <span id={hintId} className="pointer-events-none absolute bottom-0.5 right-1.5 text-xs leading-none text-text-muted">
-              <span className="sr-only">{t('inputHint')}. </span>
-              {t('counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
-            </span>
           </div>
           {ocupado && (
             <button type="button" className={BTN} onClick={chat.cancelar}>
