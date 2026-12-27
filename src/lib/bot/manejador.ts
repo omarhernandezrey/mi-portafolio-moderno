@@ -11,6 +11,13 @@
  * Los avisos a Omar (9.10) van uno por evento y nunca tumban la respuesta: un
  * aviso que lanza se registra y el turno sigue (en la ruta, Telegram va en `after`).
  *
+ * Dos modos según `Accept`. Sin `application/x-ndjson` (pestañas viejas, `curl`): texto plano con `X-Bot-Estado`, y
+ * al final una línea `titulo: demo` por proyecto mostrado. Con él: todo lo que puede responder con un código
+ * distinto de 200 se decide ANTES de abrir el flujo (mismo `text/plain`); después va un flujo NDJSON (estado,
+ * texto, tarjetas, fin) y el trabajo sigue dentro. Si el visitante cierra la pestaña a mitad, el turno termina y
+ * se guarda igual: `mantenerVivo` (en la ruta, `after`) sostiene la función y `emitir` ignora al cliente ausente.
+ * `request.signal` no se conecta a nada: que el cliente se vaya no aborta la llamada al modelo.
+ *
  * Límite por IP: solo en producción (en local `clientIp` da siempre la misma).
  * Sin `BOT_IP_HASH_SECRET` en producción no se puede limitar: va el respaldo
  * sin guardar nada.
@@ -19,7 +26,7 @@ import { z } from 'zod';
 
 import type { DatosAviso, EventoAviso, MotivoRespaldoAviso } from '@/lib/bot/avisos';
 import { VARIANTE_BOT } from '@/lib/bot/estado';
-import type { DependenciasBot } from '@/lib/bot/dependencias';
+import type { ConfiguracionBot, DependenciasBot } from '@/lib/bot/dependencias';
 import {
   alcanzaTope,
   extraerIp,
@@ -34,6 +41,7 @@ import { costoUsd } from '@/lib/bot/modelo';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
 import { TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import { ejecutarTurno } from '@/lib/bot/turno';
+import { lineaNdjson, TIPO_NDJSON, type ClaveEstado, type EventoBot, type Tarjeta } from '@/lib/bot/tarjetas';
 import { textoUsuarioSchema } from '@/lib/robot/chat/validation';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -82,6 +90,96 @@ function transmitir(t: string, estado: 'ok' | 'respaldo'): Response {
   return new Response(flujo, { status: 200, headers: { ...CABECERAS, 'X-Bot-Estado': estado } });
 }
 
+/** El cliente pide el flujo de eventos solo por `Accept`; el cuerpo y su `Content-Type` no cambian. */
+function pideNdjson(req: Request): boolean {
+  return (req.headers.get('accept') ?? '').toLowerCase().includes(TIPO_NDJSON);
+}
+
+interface ResultadoTrabajo {
+  texto: string;
+  estado: 'ok' | 'respaldo';
+  tarjetas: Tarjeta[];
+}
+
+/** Eventos del flujo de un resultado: el texto en los mismos trozos que el modo texto, las tarjetas y el fin. */
+function eventosDe(r: ResultadoTrabajo): EventoBot[] {
+  const eventos: EventoBot[] = trocear(r.texto)
+    .filter((trozo) => trozo.length > 0)
+    .map((v): EventoBot => ({ t: 'texto', v }));
+  if (r.tarjetas.length > 0) eventos.push({ t: 'tarjetas', v: r.tarjetas });
+  eventos.push({ t: 'fin', estado: r.estado });
+  return eventos;
+}
+
+/**
+ * Abre el flujo NDJSON y corre `trabajo` dentro. `emitir` nunca lanza: si el cliente se fue (`cancel()` del flujo o
+ * un `enqueue` que falla) deja de emitir y el trabajo sigue hasta guardarlo todo. `mantenerVivo` recibe la tarea,
+ * que nunca rechaza: un error se registra (solo el nombre) y rompe el flujo, que el cliente toma como fallo de red.
+ */
+function flujoNdjson(
+  dep: DependenciasBot,
+  trabajo: (alEstado: (clave: ClaveEstado) => void) => Promise<ResultadoTrabajo>,
+): Response {
+  const codificador = new TextEncoder();
+  let controlador: ReadableStreamDefaultController<Uint8Array> | null = null;
+  let cerrado = false;
+
+  const emitir = (evento: EventoBot): void => {
+    if (cerrado || !controlador) return;
+    try {
+      controlador.enqueue(codificador.encode(lineaNdjson(evento)));
+    } catch {
+      cerrado = true;
+    }
+  };
+  const terminar = (error?: Error): void => {
+    if (cerrado || !controlador) return;
+    cerrado = true;
+    try {
+      if (error) controlador.error(error);
+      else controlador.close();
+    } catch {
+      /* el cliente ya se fue */
+    }
+  };
+
+  const flujo = new ReadableStream<Uint8Array>({
+    start(c) {
+      controlador = c;
+    },
+    cancel() {
+      cerrado = true;
+    },
+  });
+
+  const tarea = (async () => {
+    try {
+      emitir({ t: 'estado', clave: 'pensando' });
+      const resultado = await trabajo((clave) => emitir({ t: 'estado', clave }));
+      for (const evento of eventosDe(resultado)) emitir(evento);
+      terminar();
+    } catch (error) {
+      console.error(`[bot] error en el flujo: ${error instanceof Error ? error.name : 'error'}`);
+      terminar(new Error('flujo interrumpido'));
+    }
+  })();
+  // Si la garantía no está disponible (`after` fuera del contexto de una petición), el turno ya corre:
+  // se responde igual. Lo contrario sería un 500 con el turno guardándose por detrás.
+  try {
+    dep.mantenerVivo?.(tarea);
+  } catch (error) {
+    console.warn(`[bot] mantenerVivo no disponible: ${error instanceof Error ? error.name : 'error'}`);
+  }
+
+  return new Response(flujo, { status: 200, headers: { ...CABECERAS, 'Content-Type': `${TIPO_NDJSON}; charset=utf-8` } });
+}
+
+/** Respaldo antes de guardar nada (producción sin secreto de IP), en el modo que pidió el cliente. */
+function respaldoSinGuardar(dep: DependenciasBot, ndjson: boolean): Response {
+  if (!ndjson) return transmitir(TEXTO_RESPALDO, 'respaldo');
+  return flujoNdjson(dep, async () => ({ texto: TEXTO_RESPALDO, estado: 'respaldo', tarjetas: [] }));
+}
+
 function origenValido(req: Request, dep: DependenciasBot): boolean {
   const origen = req.headers.get('origin');
   if (!origen) return false;
@@ -109,6 +207,92 @@ async function interruptorEncendido(dep: DependenciasBot): Promise<boolean> {
   }
 }
 
+interface EntradaTrabajo {
+  dep: DependenciasBot;
+  cfg: ConfiguracionBot;
+  ahora: Date;
+  conv: ConversacionBot;
+  esNueva: boolean;
+  mensaje: string;
+  /** Solo el cliente NDJSON pinta la tarjeta de cotización. */
+  conTarjetas: boolean;
+  alEstado?: (clave: ClaveEstado) => void;
+}
+
+/**
+ * Lo que sigue a la validación, común a los dos modos: guardar el mensaje del visitante, interruptor, gasto,
+ * turno, mensaje del asistente (con sus tarjetas), uso y avisos de gasto. El orden de lo que se guarda y avisa
+ * no cambia; en paralelo solo van el mensaje del visitante y la lectura del interruptor, que no dependen entre sí.
+ */
+async function trabajar(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
+  const { dep, cfg, ahora, conv, esNueva } = e;
+  const conversacionId = conv.id;
+  /** El aviso nunca bloquea ni tumba la respuesta. */
+  const avisar = (evento: EventoAviso, datos: Omit<DatosAviso, 'conversacionId'>): void => {
+    const fallo = (error: unknown) =>
+      console.error(`[bot] aviso a Omar falló: ${error instanceof Error ? error.name : 'error'}`);
+    try {
+      const r = dep.avisarOmar(evento, { conversacionId, ...datos });
+      if (r instanceof Promise) r.catch(fallo);
+    } catch (error) {
+      fallo(error);
+    }
+  };
+
+  // Doble llave: la variable de entorno (maestra) y el interruptor del admin. Con la variable apagada
+  // ni se consulta el ajuste; si leerlo falla, el bot cuenta como apagado.
+  const [, interruptor] = await Promise.all([
+    dep.repo.guardarMensaje({ conversacionId, role: 'user', content: e.mensaje }),
+    cfg.habilitado ? interruptorEncendido(dep) : Promise.resolve(false),
+  ]);
+  const cliente = cfg.habilitado && interruptor ? dep.cliente() : null;
+  const gasto = cliente ? await gastoActual(dep.repo, ahora) : null;
+  const motivoRespaldo: MotivoRespaldoAviso | null = !cliente || !gasto ? 'apagado' : alcanzaTope(gasto) ? 'tope' : null;
+  // Un aviso por conversación nueva, con su primer mensaje, responda el bot o el respaldo.
+  if (esNueva) avisar('conversacion_nueva', { primerMensaje: e.mensaje, ...(motivoRespaldo ? { respaldo: motivoRespaldo } : {}) });
+  if (motivoRespaldo || !cliente || !gasto) {
+    await dep.repo.guardarMensaje({ conversacionId, role: 'assistant', content: TEXTO_RESPALDO });
+    return { texto: TEXTO_RESPALDO, estado: 'respaldo', tarjetas: [] };
+  }
+
+  const res = await ejecutarTurno(
+    {
+      repo: dep.repo,
+      cliente,
+      avisarOmar: dep.avisarOmar,
+      ultimosPrecios: dep.ultimosPrecios,
+      proyectos: dep.proyectos,
+      ahora: dep.ahora,
+      plazoMs: dep.plazoMs,
+      conTarjetas: e.conTarjetas,
+      alEstado: e.alEstado,
+    },
+    conv,
+  );
+  const costo = costoUsd(res.uso, res.modelo);
+  const tokensIn = res.uso.input_tokens + res.uso.cache_creation_input_tokens + res.uso.cache_read_input_tokens;
+  await dep.repo.guardarMensaje({
+    conversacionId,
+    role: 'assistant',
+    content: res.texto,
+    model: res.uso.input_tokens + res.uso.output_tokens > 0 ? res.modelo : null,
+    tokensIn,
+    tokensOut: res.uso.output_tokens,
+    costUsd: costo,
+    ...(res.tarjetas.length > 0 ? { tarjetas: res.tarjetas } : {}),
+  });
+  // `sumarUso` recalcula sumando los mensajes ya guardados: va después de guardar el del asistente.
+  await dep.repo.sumarUso(conversacionId, { tokensIn, tokensOut: res.uso.output_tokens, costUsd: costo });
+  // El cruce se decide sobre el total ya guardado (incluye lo que gastaron otras conversaciones
+  // mientras este turno esperaba al modelo), no sobre la foto previa: así no se pierde el aviso.
+  if (costo > 0) {
+    const despues = await gastoActual(dep.repo, ahora);
+    const antes = { dia: despues.dia - costo, mes: despues.mes - costo };
+    for (const cruce of umbralesCruzados(antes, costo)) avisar(cruce.evento, { gasto: cruce.gasto });
+  }
+  return { texto: res.texto, estado: res.estado, tarjetas: res.tarjetas };
+}
+
 export async function manejarChat(req: Request, dep: DependenciasBot): Promise<Response> {
   try {
     if (!origenValido(req, dep)) return texto(403, 'Origen no permitido.');
@@ -128,6 +312,7 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
     if (!r.success) return texto(400, 'Solicitud no válida.');
     const entrada = r.data;
 
+    const ndjson = pideNdjson(req);
     const ip = extraerIp(req.headers);
     if (!checkRateLimit(`bot:${ip ?? 'anonymous'}`, LIMITE_MEMORIA.max, LIMITE_MEMORIA.ventanaMs).allowed) {
       return texto(429, 'Un momento: escriba un mensaje a la vez.');
@@ -137,9 +322,9 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
     const ahora = dep.ahora();
 
     // En producción sin secreto no se puede limitar por IP: respaldo sin guardar.
-    if (!cfg.esDev && !cfg.ipSecret) return transmitir(TEXTO_RESPALDO, 'respaldo');
+    if (!cfg.esDev && !cfg.ipSecret) return respaldoSinGuardar(dep, ndjson);
     const ipHash = ip && cfg.ipSecret ? hashIp(ip, cfg.ipSecret) : null;
-    if (!cfg.esDev && !ipHash) return transmitir(TEXTO_RESPALDO, 'respaldo');
+    if (!cfg.esDev && !ipHash) return respaldoSinGuardar(dep, ndjson);
 
     let conv: ConversacionBot | null = await dep.repo.buscarPorSession(entrada.sessionId);
     if (conv && conv.variante !== VARIANTE_BOT) return texto(409, 'Conversación no válida.');
@@ -166,68 +351,15 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
       if (!lim.ok) return texto(429, lim.texto);
     }
 
-    await dep.repo.guardarMensaje({ conversacionId: conv.id, role: 'user', content: entrada.mensaje });
+    const conversacion = conv;
+    const trabajo = (alEstado?: (clave: ClaveEstado) => void) =>
+      trabajar({ dep, cfg, ahora, conv: conversacion, esNueva, mensaje: entrada.mensaje, conTarjetas: ndjson, alEstado });
+    if (ndjson) return flujoNdjson(dep, (alEstado) => trabajo(alEstado));
 
-    const conversacionId = conv.id;
-    /** El aviso nunca bloquea ni tumba la respuesta. */
-    const avisar = (evento: EventoAviso, datos: Omit<DatosAviso, 'conversacionId'>): void => {
-      const fallo = (error: unknown) =>
-        console.error(`[bot] aviso a Omar falló: ${error instanceof Error ? error.name : 'error'}`);
-      try {
-        const r = dep.avisarOmar(evento, { conversacionId, ...datos });
-        if (r instanceof Promise) r.catch(fallo);
-      } catch (error) {
-        fallo(error);
-      }
-    };
-
-    // Doble llave: la variable de entorno (maestra) y el interruptor del admin. Con la variable apagada
-    // ni se consulta el ajuste; si leerlo falla, el bot cuenta como apagado.
-    const encendido = cfg.habilitado && (await interruptorEncendido(dep));
-    const cliente = encendido ? dep.cliente() : null;
-    const gasto = cliente ? await gastoActual(dep.repo, ahora) : null;
-    const motivoRespaldo: MotivoRespaldoAviso | null = !cliente || !gasto ? 'apagado' : alcanzaTope(gasto) ? 'tope' : null;
-    // Un aviso por conversación nueva, con su primer mensaje, responda el bot o el respaldo.
-    if (esNueva) avisar('conversacion_nueva', { primerMensaje: entrada.mensaje, ...(motivoRespaldo ? { respaldo: motivoRespaldo } : {}) });
-    if (motivoRespaldo || !cliente || !gasto) {
-      await dep.repo.guardarMensaje({ conversacionId, role: 'assistant', content: TEXTO_RESPALDO });
-      return transmitir(TEXTO_RESPALDO, 'respaldo');
-    }
-
-    const res = await ejecutarTurno(
-      {
-        repo: dep.repo,
-        cliente,
-        avisarOmar: dep.avisarOmar,
-        ultimosPrecios: dep.ultimosPrecios,
-        ahora: dep.ahora,
-        plazoMs: dep.plazoMs,
-      },
-      conv,
-    );
-    const costo = costoUsd(res.uso, res.modelo);
-    await dep.repo.guardarMensaje({
-      conversacionId: conv.id,
-      role: 'assistant',
-      content: res.texto,
-      model: res.uso.input_tokens + res.uso.output_tokens > 0 ? res.modelo : null,
-      tokensIn: res.uso.input_tokens + res.uso.cache_creation_input_tokens + res.uso.cache_read_input_tokens,
-      tokensOut: res.uso.output_tokens,
-      costUsd: costo,
-    });
-    await dep.repo.sumarUso(conv.id, {
-      tokensIn: res.uso.input_tokens + res.uso.cache_creation_input_tokens + res.uso.cache_read_input_tokens,
-      tokensOut: res.uso.output_tokens,
-      costUsd: costo,
-    });
-    // El cruce se decide sobre el total ya guardado (incluye lo que gastaron otras conversaciones
-    // mientras este turno esperaba al modelo), no sobre la foto previa: así no se pierde el aviso.
-    if (costo > 0) {
-      const despues = await gastoActual(dep.repo, ahora);
-      const antes = { dia: despues.dia - costo, mes: despues.mes - costo };
-      for (const cruce of umbralesCruzados(antes, costo)) avisar(cruce.evento, { gasto: cruce.gasto });
-    }
-    return transmitir(res.texto, res.estado);
+    const resultado = await trabajo();
+    // Las líneas `titulo: demo` son solo para quien no pinta tarjetas: lo guardado es el texto del turno.
+    const enlaces = resultado.tarjetas.flatMap((t) => (t.tipo === 'proyecto' ? [`\n${t.titulo}: ${t.demo}`] : []));
+    return transmitir(resultado.texto + enlaces.join(''), resultado.estado);
   } catch (error) {
     console.error(`[bot] error en la ruta: ${error instanceof Error ? error.name : 'error'}`);
     return texto(500, 'Error interno.');

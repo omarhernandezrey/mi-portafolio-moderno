@@ -13,6 +13,8 @@
  *   guardar_contacto  valida y guarda el lead. Exige que el aviso de
  *                     autorización haya salido en un turno ANTERIOR.
  *   escalar_a_omar    marca la conversación como escalada y avisa a Omar.
+ *   mostrar_proyectos elige un trabajo de la vitrina (`src/data/bot-vitrina.ts`): el servidor arma
+ *                     la tarjeta con su demo; el modelo solo la presenta en una frase.
  *
  * Cada entrada se valida con zod; si no es válida el resultado va con
  * `esError: true` para que el modelo corrija una sola vez.
@@ -30,6 +32,7 @@ import {
   precioOferta,
   tipoDePago,
 } from '@/data/bot-ventas';
+import { IDS_VITRINA, VITRINA } from '@/data/bot-vitrina';
 import {
   COSTO_DOMINIO_ANUAL_COP,
   PRECIOS_COP,
@@ -43,6 +46,16 @@ import type { DefinicionHerramienta } from '@/lib/bot/modelo';
 import type { UltimosPrecios } from '@/lib/bot/negociacion';
 import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
 import { nombreServicio, precioVigente, resumenCotizacion } from '@/lib/bot/resumen';
+import {
+  MAX_TARJETAS_POR_MENSAJE,
+  claveDeTarjeta,
+  esUrlHttps,
+  tarjetaSchema,
+  type Tarjeta,
+  type TarjetaCotizacion,
+  type TarjetaProyecto,
+} from '@/lib/bot/tarjetas';
+import type { Project } from '@/lib/projectsData';
 
 const SERVICIOS = Object.keys(PRECIOS_COP) as [ServicioConPrecio, ...ServicioConPrecio[]];
 
@@ -71,6 +84,7 @@ export const NOMBRES_HERRAMIENTAS = [
   'pedir_datos',
   'guardar_contacto',
   'escalar_a_omar',
+  'mostrar_proyectos',
 ] as const;
 export type NombreHerramienta = (typeof NOMBRES_HERRAMIENTAS)[number];
 
@@ -138,6 +152,14 @@ export const HERRAMIENTAS: readonly DefinicionHerramienta[] = [
     { motivo: { type: 'string', description: 'Una frase corta con el motivo.' } },
     ['motivo'],
   ),
+  definicion(
+    'mostrar_proyectos',
+    'Muestra al visitante la tarjeta de un trabajo de Omar con su demo en vivo. Úsala cuando pida ver trabajos o ejemplos, o como prueba después de cotizar. ' +
+      'Elige el más parecido a su negocio y muestra uno solo por llamada. Trabajos disponibles: ' +
+      `${VITRINA.map((v) => `${v.id}: ${v.descripcion.es}`).join(' ')}`,
+    { proyecto: { type: 'string', enum: [...IDS_VITRINA], description: 'Id del trabajo de la lista.' } },
+    ['proyecto'],
+  ),
 ];
 
 /* ------------------------------------------------------------------ */
@@ -152,13 +174,30 @@ export interface EstadoTurno {
   regaloEnEsteTurno: boolean;
   /** Servicio que una cotización de ESTE turno dejó fijado como el de la conversación. */
   fijadoEnTurno: ServicioConPrecio | null;
+  /** Tarjetas que el visitante verá junto con el texto de este turno (sin repetidas, con tope). */
+  tarjetas: Tarjeta[];
 }
 
 export const crearEstadoTurno = (): EstadoTurno => ({
   pidioDatos: false,
   regaloEnEsteTurno: false,
   fijadoEnTurno: null,
+  tarjetas: [],
 });
+
+/**
+ * Anota una tarjeta para el mensaje del turno. Se valida con el esquema, no se repite (misma clave) y no pasa
+ * del tope. Devuelve `true` si quedó anotada.
+ */
+export function anotarTarjeta(estado: EstadoTurno, tarjeta: Tarjeta): boolean {
+  const r = tarjetaSchema.safeParse(tarjeta);
+  if (!r.success) return false;
+  if (estado.tarjetas.length >= MAX_TARJETAS_POR_MENSAJE) return false;
+  const clave = claveDeTarjeta(r.data);
+  if (estado.tarjetas.some((t) => claveDeTarjeta(t) === clave)) return false;
+  estado.tarjetas.push(r.data);
+  return true;
+}
 
 export interface ContextoHerramientas {
   repo: RepositorioBot;
@@ -168,6 +207,10 @@ export interface ContextoHerramientas {
   ultimosPrecios: () => UltimosPrecios | null;
   ahora: () => Date;
   estado: EstadoTurno;
+  /** Proyectos publicados del portafolio (de ahí sale la demo de cada tarjeta). */
+  proyectos: () => Promise<Project[]>;
+  /** El cliente pidió el flujo NDJSON: solo entonces las cotizaciones llevan tarjeta. */
+  conTarjetas: boolean;
 }
 
 export interface ResultadoHerramienta {
@@ -175,6 +218,8 @@ export interface ResultadoHerramienta {
   esError: boolean;
   /** Cifras que este resultado le permite decir al bot en este turno. */
   cifras: number[];
+  /** Tarjeta que este resultado dejó anotada para el visitante, si la hubo. */
+  tarjeta?: Tarjeta;
 }
 
 const ok = (contenido: string, cifras: number[] = []): ResultadoHerramienta => ({ contenido, esError: false, cifras });
@@ -204,42 +249,98 @@ export function sanearNegocio(valor: string | undefined): string | null {
   return recortado === '' ? null : recortado;
 }
 
-/** Texto que devuelve `cotizar`. Pura: la usa también la prueba de autoconsistencia. */
-export function resultadoCotizar(servicio: ServicioConPrecio, moneda: 'COP' | 'USD'): ResultadoHerramienta {
+/** Lo que se sabe de una cotización, ya formateado. De aquí salen el texto para el modelo y la tarjeta. */
+export interface DatosCotizacion {
+  servicio: ServicioConPrecio;
+  moneda: 'COP' | 'USD';
+  nombre: string;
+  precio: string;
+  pago: 'único' | 'mensual' | 'por hora';
+  modo: 'fijo' | 'desde';
+  /** Tope de la banda, formateado. Solo se dice en los precios «desde». */
+  tope: string;
+  incluye: readonly string[];
+  noIncluye: readonly string[];
+  /** `null` si el servicio no tiene inclusiones definidas: las confirma Omar. */
+  plazo: string | null;
+  dominio: string;
+  /** `null` si la muestra no es gratis. */
+  muestra: string | null;
+  cifras: number[];
+}
+
+/** Paso 1, puro: reúne los datos de una cotización desde `src/data`. */
+export function datosDeCotizacion(servicio: ServicioConPrecio, moneda: 'COP' | 'USD'): DatosCotizacion {
   const modo = SERVICIOS_DE_PRECIO_FIJO.has(servicio) ? 'fijo' : 'desde';
   const banda = moneda === 'COP' ? PRECIOS_COP[servicio] : PRECIOS_USD[servicio];
   const formato = moneda === 'COP' ? formatoCop : formatoUsd;
   const sufijo = tipoDePago(servicio) === 'mensual' ? ' al mes' : tipoDePago(servicio) === 'por hora' ? ' la hora' : '';
   const precio = moneda === 'COP' ? precioOferta(servicio, modo) : `${modo === 'desde' ? 'desde ' : ''}${formato(banda.min)}${sufijo}`;
+  const inclusion = INCLUSIONES.find((i) => i.producto === servicio);
+  return {
+    servicio,
+    moneda,
+    nombre: NOMBRE_SERVICIO[servicio],
+    precio,
+    pago: tipoDePago(servicio),
+    modo,
+    tope: formato(banda.max),
+    incluye: inclusion?.incluye ?? [],
+    noIncluye: inclusion?.noIncluye ?? [],
+    plazo: inclusion?.plazo ?? null,
+    dominio:
+      moneda === 'COP'
+        ? CONDICIONES.dominio.texto
+        : 'no está incluido; lo compra el cliente a su nombre y Omar lo conecta sin costo.',
+    muestra: CONDICIONES.muestra.gratis
+      ? `Omar le muestra cómo queda sin costo antes de pagar (hasta ${CONDICIONES.muestra.horasMaximas} hora de trabajo).`
+      : null,
+    cifras: [banda.min, banda.max],
+  };
+}
 
-  const lineas = [`Servicio: ${NOMBRE_SERVICIO[servicio]}`, `Precio: ${precio} (pago ${tipoDePago(servicio)})`];
-  if (modo === 'desde') {
+/** Paso 2a: el texto que lee el modelo. */
+function textoDeCotizacion(d: DatosCotizacion): string {
+  const lineas = [`Servicio: ${d.nombre}`, `Precio: ${d.precio} (pago ${d.pago})`];
+  if (d.modo === 'desde') {
     lineas.push(
-      `Es un precio «desde»: según el detalle puede llegar hasta ${formato(banda.max)}. ` +
+      `Es un precio «desde»: según el detalle puede llegar hasta ${d.tope}. ` +
         'La cifra exacta la confirma Omar cuando conozca el detalle; no diga una cifra intermedia.',
     );
   }
-
-  const inclusion = INCLUSIONES.find((i) => i.producto === servicio);
-  if (inclusion) {
-    lineas.push(`Incluye: ${inclusion.incluye.join('; ')}`);
-    lineas.push(`No incluye: ${inclusion.noIncluye.join('; ')}`);
-    lineas.push(`Plazo: ${inclusion.plazo}`);
+  if (d.plazo !== null) {
+    lineas.push(`Incluye: ${d.incluye.join('; ')}`);
+    lineas.push(`No incluye: ${d.noIncluye.join('; ')}`);
+    lineas.push(`Plazo: ${d.plazo}`);
   } else {
     lineas.push('Lo que incluye y el plazo los confirma Omar cuando conozca el detalle.');
   }
+  lineas.push(`Dominio: ${d.dominio}`);
+  if (d.muestra !== null) lineas.push(`Muestra: ${d.muestra}`);
+  return lineas.join('\n');
+}
 
-  lineas.push(
-    moneda === 'COP'
-      ? `Dominio: ${CONDICIONES.dominio.texto}`
-      : 'Dominio: no está incluido; lo compra el cliente a su nombre y Omar lo conecta sin costo.',
-  );
-  if (CONDICIONES.muestra.gratis) {
-    lineas.push(
-      `Muestra: Omar le muestra cómo queda sin costo antes de pagar (hasta ${CONDICIONES.muestra.horasMaximas} hora de trabajo).`,
-    );
-  }
-  return ok(lineas.join('\n'), [banda.min, banda.max]);
+/** Paso 2b: la tarjeta que ve el visitante. Los textos son los mismos del resultado, sin reformular. */
+export function tarjetaDeCotizacion(d: DatosCotizacion): TarjetaCotizacion {
+  return {
+    tipo: 'cotizacion',
+    servicio: d.servicio,
+    nombre: d.nombre,
+    precio: d.precio,
+    pago: d.pago,
+    hasta: d.modo === 'desde' ? d.tope : null,
+    plazo: d.plazo,
+    incluye: [...d.incluye],
+    noIncluye: [...d.noIncluye],
+    dominio: d.dominio,
+    muestra: d.muestra,
+  };
+}
+
+/** Texto que devuelve `cotizar`. Pura: la usa también la prueba de autoconsistencia. */
+export function resultadoCotizar(servicio: ServicioConPrecio, moneda: 'COP' | 'USD'): ResultadoHerramienta {
+  const datos = datosDeCotizacion(servicio, moneda);
+  return ok(textoDeCotizacion(datos), datos.cifras);
 }
 
 /**
@@ -286,16 +387,34 @@ async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<Resul
   }
   if (fija) ctx.estado.fijadoEnTurno = servicio;
 
-  const resultado = resultadoCotizar(servicio, moneda);
-  if (fija || !fijado) return resultado;
-  const nombreFijado = (NOMBRE_SERVICIO as Readonly<Record<string, string>>)[fijado] ?? fijado;
-  return {
-    ...resultado,
-    contenido:
-      `${resultado.contenido}\nNota: es una consulta aparte; el servicio de esta conversación sigue siendo ${nombreFijado}. ` +
-      'Si el visitante elige este otro, cotícelo de nuevo en ese turno antes de pedir datos.',
-  };
+  const datos = datosDeCotizacion(servicio, moneda);
+  let resultado: ResultadoHerramienta = ok(textoDeCotizacion(datos), datos.cifras);
+  if (!fija && fijado) {
+    const nombreFijado = (NOMBRE_SERVICIO as Readonly<Record<string, string>>)[fijado] ?? fijado;
+    resultado = {
+      ...resultado,
+      contenido:
+        `${resultado.contenido}\nNota: es una consulta aparte; el servicio de esta conversación sigue siendo ${nombreFijado}. ` +
+        'Si el visitante elige este otro, cotícelo de nuevo en ese turno antes de pedir datos.',
+    };
+  }
+
+  // La tarjeta es solo para el cliente web (NDJSON), en pesos y en español: es el único caso en que el texto
+  // de la tarjeta y el del modelo coinciden con lo que el visitante lee.
+  if (ctx.conTarjetas && moneda === 'COP' && ctx.conv.idioma === 'es') {
+    const tarjeta = tarjetaDeCotizacion(datos);
+    anotarTarjeta(ctx.estado, tarjeta);
+    // Visible si quedó anotada ahora o ya lo estaba; si el tope la dejó fuera, el modelo no debe darla por mostrada.
+    if (ctx.estado.tarjetas.some((t) => claveDeTarjeta(t) === claveDeTarjeta(tarjeta))) {
+      resultado = { ...resultado, contenido: `${resultado.contenido}\n${NOTA_TARJETA_COTIZACION}`, tarjeta };
+    }
+  }
+  return resultado;
 }
+
+const NOTA_TARJETA_COTIZACION =
+  'Nota: el visitante ya ve una tarjeta con el precio, el pago, el plazo y lo que incluye. ' +
+  'Diga la cifra y para qué le sirve en una o dos frases; no repita la lista de inclusiones.';
 
 /* ------------------------------------------------------------------ */
 /* aplicar_concesion                                                   */
@@ -549,6 +668,54 @@ async function escalarAOmar(input: unknown, ctx: ContextoHerramientas): Promise<
 }
 
 /* ------------------------------------------------------------------ */
+/* mostrar_proyectos                                                   */
+/* ------------------------------------------------------------------ */
+
+const mostrarProyectosSchema = z.strictObject({ proyecto: z.enum(IDS_VITRINA) });
+
+const PROYECTO_NO_DISPONIBLE = 'Ese proyecto no está disponible ahora. No lo mencione; siga con el paso en que iba.';
+
+async function mostrarProyectos(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
+  const r = mostrarProyectosSchema.safeParse(input);
+  if (!r.success) return fallo('Entrada no válida: elija un proyecto de la lista.');
+  const entrada = VITRINA.find((v) => v.id === r.data.proyecto);
+  if (!entrada) return fallo(PROYECTO_NO_DISPONIBLE);
+
+  let proyectos: Project[];
+  try {
+    proyectos = await ctx.proyectos();
+  } catch {
+    return fallo(PROYECTO_NO_DISPONIBLE);
+  }
+  const proyecto = proyectos.find((p) => p.repository.endsWith(`/${entrada.repositorio}`));
+  if (!proyecto || !esUrlHttps(proyecto.demo)) return fallo(PROYECTO_NO_DISPONIBLE);
+
+  const tarjeta: TarjetaProyecto = {
+    tipo: 'proyecto',
+    id: entrada.id,
+    titulo: entrada.nombre,
+    descripcion: entrada.descripcion[ctx.conv.idioma],
+    demo: proyecto.demo,
+  };
+  if (!tarjetaSchema.safeParse(tarjeta).success) return fallo(PROYECTO_NO_DISPONIBLE);
+
+  // Ya anotada en este turno: mismo texto, sin duplicarla. Si no cabe por el tope, tampoco se da por mostrada.
+  anotarTarjeta(ctx.estado, tarjeta);
+  if (!ctx.estado.tarjetas.some((t) => claveDeTarjeta(t) === claveDeTarjeta(tarjeta))) return fallo(PROYECTO_NO_DISPONIBLE);
+
+  const propio = entrada.casoReal ? '' : ' Es un proyecto propio de Omar, no un cliente: no lo presente como cliente.';
+  return {
+    contenido:
+      `Tarjeta mostrada al visitante: «${entrada.nombre}» — ${tarjeta.descripcion.replace(/\.$/u, '')}. ` +
+      'La tarjeta ya lleva el botón para verlo en vivo: no escriba el enlace. ' +
+      `Preséntelo en una frase, nombrándolo, y vuelva al paso en que iba.${propio}`,
+    esError: false,
+    cifras: [],
+    tarjeta,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Despacho                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -569,6 +736,8 @@ export async function ejecutarHerramienta(
       return guardarContacto(input, ctx);
     case 'escalar_a_omar':
       return escalarAOmar(input, ctx);
+    case 'mostrar_proyectos':
+      return mostrarProyectos(input, ctx);
     default:
       return fallo('Herramienta desconocida.');
   }

@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -259,6 +259,20 @@ describe('ChatTablet', () => {
     expect(screen.getByText('ya sí')).toBeInTheDocument();
   });
 
+  it('el aviso de error lleva el color de error de la pantalla, no el primario', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar();
+    // Con el borde del primario el aviso se confundía con el campo enfocado, que lleva ese mismo borde.
+    // `--error-color` está fijado en `.tablet-pantalla` y su contraste lo prueba tablet-pantalla-tema.test.ts.
+    const clases = (await screen.findByRole('alert')).className.split(/\s+/);
+    expect(clases).toContain('border-[color:var(--error-color)]');
+    expect(clases).not.toContain('border-primary');
+  });
+
   it('una respuesta vacía se trata como error recuperable', async () => {
     const user = userEvent.setup();
     const c = controlable();
@@ -281,8 +295,14 @@ describe('ChatTablet', () => {
     await c.terminar();
     expect(screen.getByText('<b>negrita</b> <img src=x onerror="alert(1)">')).toBeInTheDocument();
     expect(container.ownerDocument.querySelector('b, img, script')).toBeNull();
-    for (const f of ['ChatTablet.tsx', 'useRobotChat.ts']) {
-      const src = readFileSync(join(process.cwd(), 'src/components/robot/chat', f), 'utf8');
+    // Todo el directorio, no una lista fija: las tarjetas y el visor también pintan textos que vienen del servidor.
+    const dir = join(process.cwd(), 'src/components/robot/chat');
+    const archivos = readdirSync(dir).filter((f) => /\.tsx?$/.test(f));
+    expect(archivos).toEqual(
+      expect.arrayContaining(['ChatTablet.tsx', 'useRobotChat.ts', 'TarjetaProyecto.tsx', 'TarjetaCotizacion.tsx', 'VisorProyecto.tsx']),
+    );
+    for (const f of archivos) {
+      const src = readFileSync(join(dir, f), 'utf8');
       expect(src).not.toContain('dangerouslySetInnerHTML');
     }
   });

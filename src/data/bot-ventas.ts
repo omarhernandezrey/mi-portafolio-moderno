@@ -23,6 +23,7 @@ import {
   formatoCop,
   type ServicioConPrecio,
 } from '@/data/precios';
+import { VITRINA } from '@/data/bot-vitrina';
 import { projectsData } from '@/lib/projectsData';
 
 /* ------------------------------------------------------------------ */
@@ -628,7 +629,7 @@ export const OBJECIONES: readonly Objecion[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Casos reales (los únicos que el bot nombra)                         */
+/* Casos reales (los clientes que el bot puede nombrar como tales)    */
 /* ------------------------------------------------------------------ */
 
 export interface CasoReal {
@@ -637,12 +638,10 @@ export interface CasoReal {
   readonly url: string;
 }
 
-function casoDesdeProyecto(nombre: string, repositorio: string, descripcion: string): CasoReal | null {
-  const proyecto = projectsData.find((p) => p.repository.endsWith(`/${repositorio}`));
-  return proyecto?.demo ? { nombre, descripcion, url: proyecto.demo } : null;
-}
-
-export const CASOS_REALES: readonly CasoReal[] = [
-  casoDesdeProyecto('Tienda Lizz', 'tienda_Lizz.io', 'Tienda en línea con carrito, pagos y contacto.'),
-  casoDesdeProyecto('Roxana Enfermera', 'enfermeriaroxanapag', 'Página de servicios profesionales de enfermería.'),
-].filter((c): c is CasoReal => c !== null);
+/** Se derivan de la vitrina (`bot-vitrina.ts`): los trabajos con `casoReal`, con la demo publicada en `projectsData`. */
+export const CASOS_REALES: readonly CasoReal[] = VITRINA.filter((v) => v.casoReal)
+  .map((v): CasoReal | null => {
+    const proyecto = projectsData.find((p) => p.repository.endsWith(`/${v.repositorio}`));
+    return proyecto?.demo ? { nombre: v.nombre, descripcion: v.descripcion.es, url: proyecto.demo } : null;
+  })
+  .filter((c): c is CasoReal => c !== null);

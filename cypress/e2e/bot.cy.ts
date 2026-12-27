@@ -1,20 +1,30 @@
 /**
- * Chat del bot de ventas en el robot del sitio. Nunca llama a la API real:
- * `POST /api/bot/chat` se intercepta siempre.
+ * Chat del bot de ventas en el robot del sitio. Nunca llama a la API real: cada test intercepta
+ * `POST /api/bot/chat` con su stub, y `cypress/support/e2e.ts` corta con un 503 la petición que se escape.
  * Requiere: dev server o build corriendo en localhost:3000.
  *
  * El chat vive en la tablet del robot, que necesita WebGL. Sin WebGL el sitio monta el
  * botón flotante de WhatsApp: la spec lo comprueba y OMITE (no pasa ni falla) los casos del chat.
  */
 
+import type { EventoBot } from '../../src/lib/bot/tarjetas';
+
 const RUTA = '/api/bot/chat';
 const ROBOT = '[data-testid="robot-companion"][tabindex="0"]';
 const RESPALDO = '[data-testid="whatsapp-toggle"]';
 // El menú móvil también es role="dialog": el del chat es el modal que contiene el campo de texto.
 const DIALOGO = 'div[role="dialog"][aria-modal="true"]:has(textarea)';
-// Con WebGL por software (Electron/Chrome headless, CI) la tablet tarda ~2,5 min en asentarse:
-// por eso el chat se abre UNA vez por bloque y los casos comparten la página (testIsolation: false).
+// Con WebGL por software (Electron/Chrome headless, CI) la tablet tarda unos 3 min en asentarse (2,9–3,3 min
+// medidos en local el 26 dic 2026): por eso el chat se abre UNA vez por bloque y los casos comparten la página
+// (testIsolation: false).
 const ESPERA_TABLET = 300000;
+
+// Teclas sin pausa. Con la pausa por defecto (10 ms) Cypress suelta el hilo entre tecla y tecla y, con WebGL por
+// software, cada suelta deja pasar un fotograma entero de la escena (4–10 s en una máquina cargada): «Tengo una
+// panadería» tardaba 102 s y `type` agotaba sus 10 s. Sin pausa, 4,7 s en la misma página (26 dic 2026).
+// Va aquí y no en la configuración del test porque Cypress la lee con `||` y un 0 cae al valor por defecto; así
+// cubre también `clear()`, que no acepta `delay`.
+Cypress.Keyboard.defaults({ keystrokeDelay: 0 });
 const WA = /^https:\/\/wa\.me\/\d{10,15}\?text=.+/;
 // Textos fijos de src/locales/es/common.json y src/lib/bot/respaldo.ts.
 const TEXTO_RESPALDO = 'En este momento no puedo responderle por aquí. Escríbale a Omar por WhatsApp y le contesta él.';
@@ -24,6 +34,13 @@ const respuestaTexto = (cuerpo: string, estado: 'ok' | 'respaldo') => ({
   statusCode: 200,
   headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-bot-estado': estado },
   body: cuerpo,
+});
+
+/** Respuesta en flujo NDJSON, como la de la ruta cuando el cliente la pide: un evento por línea. */
+const respuestaNdjson = (eventos: EventoBot[]) => ({
+  statusCode: 200,
+  headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' },
+  body: eventos.map((e) => `${JSON.stringify(e)}\n`).join(''),
 });
 
 /** ¿Tiene WebGL el navegador de la prueba? (la página ya está cargada) */
@@ -42,6 +59,17 @@ function abrirChat() {
 
 const textarea = () => cy.get(`${DIALOGO} textarea`);
 const enlaceWhatsApp = () => cy.get(`${DIALOGO} a[href^="https://wa.me/"]`).first();
+
+/**
+ * Escribe y envía con Enter, en dos comandos. Si `type` agota su tiempo, Cypress sigue tecleando por detrás: un
+ * `{enter}` en el mismo comando llegaba cuando el stub del test ya no existía y la petición salía al servidor,
+ * que guarda en la base real y avisa a Omar (pasó el 26 dic 2026). Con el Enter aparte, un `type` que falla no envía.
+ */
+function escribirYEnviar(texto: string, { limpiar = false, force = false }: { limpiar?: boolean; force?: boolean } = {}) {
+  if (limpiar) textarea().clear({ force });
+  textarea().type(texto, { force });
+  textarea().type('{enter}', { force });
+}
 
 // ── Tema fijo de la pantalla (`.tablet-pantalla`, «La Regla de la Pantalla Aislada» de DESIGN.md) ──────────────
 
@@ -147,7 +175,7 @@ function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
     // Hace falta una burbuja de cada parte; en el teléfono el historial aún no tiene ninguna.
     cy.get(DIALOGO).then(($d) => {
       if ($d.find('ol[aria-live] li').length >= 2) return;
-      textarea().clear({ force: true }).type('Hola{enter}', { force: true });
+      escribirYEnviar('Hola', { limpiar: true, force: true });
       cy.contains(`${DIALOGO} ol[aria-live] p`, TEXTO_BOT, { timeout: 15000 }).should('exist');
     });
     // Con texto escrito «Enviar» está habilitado: es el par que con la paleta clara quedaba en 2,0:1.
@@ -263,6 +291,296 @@ function casosDeTemaFijo(disposicion: string, hayWebGL: () => boolean) {
   });
 }
 
+// ── Tarjetas del mensaje y visor de demos ──────────────
+// Con el visor abierto no hay campo de texto y DIALOGO (`:has(textarea)`) deja de casar: se busca la pantalla.
+const PANTALLA = 'div[role="dialog"][aria-modal="true"].tablet-pantalla';
+const TARJETA_PROYECTO = '[data-testid="tarjeta-proyecto"]';
+const TARJETA_COTIZACION = '[data-testid="tarjeta-cotizacion"]';
+const VER = '[data-testid="tarjeta-proyecto-ver"]';
+const VISOR = '[data-testid="visor-proyecto"]';
+const VOLVER = '[data-testid="visor-volver"]';
+const MARCO = '[data-testid="visor-marco"]';
+const DEMO_HTML = { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: '<!doctype html><title>Demo</title><p>Demo de prueba</p>' };
+
+/** `frase` repetida y recortada a `n` caracteres: textos al máximo del contrato, hechos de palabras. */
+const alMaximo = (frase: string, n: number) => frase.repeat(Math.ceil(n / frase.length)).slice(0, n).trim();
+
+// Datos sintéticos con cada campo al máximo que admite src/lib/bot/tarjetas.ts: si caben así, caben siempre.
+const PROYECTOS = [1, 2, 3].map((i) => ({
+  tipo: 'proyecto' as const,
+  id: `proyecto-de-prueba-${i}`,
+  titulo: alMaximo(`Proyecto de prueba ${i} `, 40),
+  descripcion: alMaximo('Sitio de ejemplo con datos sintéticos para la prueba. ', 140),
+  demo: `https://example.com/demo-${i}`,
+}));
+const COTIZACION = {
+  tipo: 'cotizacion' as const,
+  servicio: 'servicio-de-prueba',
+  nombre: alMaximo('Servicio de prueba con datos sintéticos ', 120),
+  precio: alMaximo('Precio de prueba sin cifras reales ', 80),
+  pago: alMaximo('Pago de prueba en dos partes ', 40),
+  hasta: alMaximo('Fecha de prueba ', 40),
+  plazo: alMaximo('Plazo de prueba en días hábiles ', 200),
+  incluye: [alMaximo('Elemento incluido de prueba con texto largo ', 300), 'Elemento incluido de prueba 2', 'Elemento incluido de prueba 3'],
+  noIncluye: [alMaximo('Elemento no incluido de prueba con texto largo ', 300), 'Elemento no incluido de prueba 2'],
+  dominio: alMaximo('Texto de prueba sobre el dominio del sitio ', 400),
+  muestra: alMaximo('Texto de prueba sobre la muestra sin costo ', 300),
+};
+
+/**
+ * Controles por debajo del objetivo táctil de la pantalla y contenedores que desbordan en horizontal. Con medidas
+ * de maqueta (offset*, scroll*, client*): la proyección 3D deforma las de getBoundingClientRect.
+ */
+function revisarMedidas(dialogo: HTMLElement, controles: HTMLElement[], contenedores: HTMLElement[]) {
+  const minimo = parseFloat(getComputedStyle(dialogo).getPropertyValue('--campo-min'));
+  expect([36, 44], `objetivo mínimo de la pantalla (--campo-min = ${minimo})`).to.include(minimo);
+  const visibles = controles.filter((el) => el.offsetParent !== null);
+  expect(visibles.length, 'controles medidos').to.be.at.least(1);
+  const chicos = visibles
+    .filter((el) => el.offsetWidth < minimo || el.offsetHeight < minimo)
+    .map((el) => `<${el.tagName.toLowerCase()}> «${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}» ${el.offsetWidth}×${el.offsetHeight}`);
+  expect(chicos, `controles menores de ${minimo} px: ${chicos.join(' | ')}`).to.have.length(0);
+  const desbordan = contenedores
+    .filter((el) => el.scrollWidth > el.clientWidth + 1)
+    .map((el) => `${el.getAttribute('data-testid') ?? el.getAttribute('role') ?? el.tagName.toLowerCase()} ${el.scrollWidth}>${el.clientWidth}`);
+  expect(desbordan, `contenedores que desbordan en horizontal: ${desbordan.join(' | ')}`).to.have.length(0);
+}
+
+/** Contraste sobre el fondo real: texto, 4,5:1; control de solo icono, 3:1 medido en el icono. */
+function revisarContraste(dialogo: HTMLElement, elementos: HTMLElement[]) {
+  const flojos: string[] = [];
+  let medidos = 0;
+  elementos.forEach((el) => {
+    if (el.offsetParent === null || el.classList.contains('sr-only')) return; // no se ve
+    const propio = (el.textContent ?? '').trim();
+    const objetivo: Element | null = propio ? el : el.querySelector('svg');
+    if (!objetivo) return; // vacío: nada que leer
+    const minimo = propio ? CONTRASTE_TEXTO : CONTRASTE_CONTROL;
+    const fondo = fondoReal(objetivo, dialogo);
+    const c = contraste(componer(leerColor(getComputedStyle(objetivo).color), fondo), fondo);
+    medidos += 1;
+    if (c < minimo) flojos.push(`<${el.tagName.toLowerCase()}> «${(propio || el.getAttribute('aria-label') || '').slice(0, 24)}» ${c.toFixed(2)}:1 (mínimo ${minimo})`);
+  });
+  expect(medidos, 'elementos con contraste medido').to.be.at.least(1);
+  expect(flojos, `pares sin contraste suficiente: ${flojos.join(' | ')}`).to.have.length(0);
+}
+
+/**
+ * Tarjetas de proyecto y de cotización y visor de demos, sobre el chat ya abierto. Van DESPUÉS de los casos del
+ * tema fijo: las notas de las tarjetas (13 px, el tamaño secundario de la pantalla) quedan dentro de `ol li`, donde
+ * aquel caso mide el cuerpo. Al terminar se borra el historial guardado para que el bloque siguiente no lo restaure.
+ */
+function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
+  describe('tarjetas del mensaje y visor de demos', { testIsolation: false }, () => {
+    const ENVIAR = `${DIALOGO} form button[type="submit"]`;
+    // Con el robot pintado por software y la máquina cargada, una captura tarda más que los 30 s por defecto.
+    const ESPERA_CAPTURA = 120000;
+
+    // Sobre `body`, que siempre está: sin WebGL no hay pantalla y el `after` no debe fallar.
+    const cerrarVisorSiAbierto = () =>
+      cy.get('body').then(($b) => {
+        if ($b.find(VOLVER).length) cy.get(VOLVER).click({ force: true });
+      });
+    // Se puede repetir: un turno con tres proyectos y otro con una cotización, solo si aún no están.
+    const prepararTarjetas = () => {
+      cerrarVisorSiAbierto();
+      cy.get(PANTALLA).then(($p) => {
+        if ($p.find(TARJETA_COTIZACION).length) return;
+        cy.intercept(
+          'POST',
+          RUTA,
+          respuestaNdjson([
+            { t: 'estado', clave: 'pensando' },
+            { t: 'estado', clave: 'proyectos' },
+            { t: 'texto', v: 'Estos son tres trabajos de prueba.' },
+            { t: 'tarjetas', v: PROYECTOS },
+            { t: 'fin', estado: 'ok' },
+          ]),
+        ).as('proyectos');
+        escribirYEnviar('Quiero ver trabajos', { limpiar: true, force: true });
+        // El cliente pide el flujo: sin él la ruta respondería en texto plano, sin tarjetas.
+        cy.wait('@proyectos').its('request.headers.accept').should('include', 'application/x-ndjson');
+        cy.get(`${PANTALLA} ${TARJETA_PROYECTO}`, { timeout: 15000 }).should('have.length.at.least', PROYECTOS.length);
+        // El segundo mensaje se escribe ya, pero se envía cuando «Enviar» vuelve a estar habilitado.
+        textarea().clear({ force: true }).type('Cuánto cuesta', { force: true });
+        cy.get(ENVIAR, { timeout: 15000 }).should('not.be.disabled');
+        cy.intercept(
+          'POST',
+          RUTA,
+          respuestaNdjson([
+            { t: 'estado', clave: 'pensando' },
+            { t: 'estado', clave: 'cotizando' },
+            { t: 'texto', v: 'Esta es una cotización de prueba.' },
+            { t: 'tarjetas', v: [COTIZACION] },
+            { t: 'fin', estado: 'ok' },
+          ]),
+        ).as('cotizacion');
+        textarea().type('{enter}', { force: true });
+        cy.wait('@cotizacion');
+        cy.get(`${PANTALLA} ${TARJETA_COTIZACION}`, { timeout: 15000 }).should('have.length', 1);
+        // Turno terminado: con texto escrito «Enviar» se habilita.
+        textarea().clear({ force: true }).type('x', { force: true });
+        cy.get(ENVIAR, { timeout: 15000 }).should('not.be.disabled');
+        textarea().clear({ force: true });
+      });
+    };
+    // Nada sale a la red: example.com responde aquí, y solo las demos con HTML.
+    const demos = () => {
+      cy.intercept('https://example.com/**', { statusCode: 404, body: '' });
+      cy.intercept({ method: 'GET', url: /^https:\/\/example\.com\/demo-\d\/?$/ }, DEMO_HTML).as('demo');
+    };
+
+    it(`las tarjetas se leen, sus controles miden el objetivo táctil y nada desborda (${disposicion})`, function () {
+      if (!hayWebGL()) return this.skip();
+      prepararTarjetas();
+      cy.get(PANTALLA).then(($p) => {
+        const dialogo = $p[0]!;
+        const region = dialogo.querySelector<HTMLElement>('[role="region"]')!;
+        const tarjetas = Array.from(dialogo.querySelectorAll<HTMLElement>(`${TARJETA_PROYECTO}, ${TARJETA_COTIZACION}`));
+        expect(tarjetas.length, 'tarjetas en el historial').to.be.at.least(PROYECTOS.length + 1);
+        const controles = tarjetas.flatMap((t) => Array.from(t.querySelectorAll<HTMLElement>('button, a[href], summary')));
+        revisarMedidas(dialogo, controles, [dialogo, region, ...tarjetas]);
+
+        // El dato principal (título, precio) va al tamaño del cuerpo de la pantalla, que el caso del tema fijo mide
+        // ya proyectado; lo que se ve entero aquí se mide también proyectado.
+        const cuerpo = parseFloat(getComputedStyle(dialogo).getPropertyValue('--pantalla-cuerpo'));
+        const marco = region.getBoundingClientRect();
+        const principales = Array.from(dialogo.querySelectorAll<HTMLElement>(`${TARJETA_PROYECTO} > p:first-of-type, ${TARJETA_COTIZACION} > p:nth-of-type(2)`));
+        expect(principales.length, 'títulos y precios').to.equal(tarjetas.length);
+        const pequenos: string[] = [];
+        principales.forEach((p) => {
+          const tamano = parseFloat(getComputedStyle(p).fontSize);
+          const escala = escalaALaVista(p, marco);
+          const efectivo = escala === null ? null : tamano * escala;
+          if (tamano < cuerpo || (efectivo !== null && efectivo < CUERPO_MINIMO_PX)) {
+            pequenos.push(`«${(p.textContent ?? '').slice(0, 24)}» ${tamano} px${efectivo === null ? '' : `, ${efectivo.toFixed(2)} px a la vista`}`);
+          }
+        });
+        expect(pequenos, `datos principales por debajo del cuerpo (${cuerpo} px): ${pequenos.join(' | ')}`).to.have.length(0);
+
+        revisarContraste(dialogo, tarjetas.flatMap((t) => Array.from(t.querySelectorAll<HTMLElement>('p, span, li, summary, button, a[href]'))));
+      });
+      // La pestaña nueva no se abre en la prueba: basta con que el enlace lleve la demo y no exponga la página.
+      cy.get(`${PANTALLA} [data-testid="tarjeta-proyecto-abrir"]`).first().should(($a) => {
+        expect($a, 'enlace a la demo').to.have.attr('href', PROYECTOS[0]!.demo);
+        expect($a, 'pestaña nueva').to.have.attr('target', '_blank');
+        expect($a.attr('rel') ?? '', 'rel del enlace').to.include('noopener');
+      });
+    });
+
+    it(`«Ver en vivo» monta un solo marco con la demo y Escape lo cierra sin cerrar el chat (${disposicion})`, function () {
+      if (!hayWebGL()) return this.skip();
+      prepararTarjetas();
+      demos();
+      // Antes de tocar «Ver en vivo» no hay marco ni petición a la demo.
+      cy.get(`${PANTALLA} iframe`).should('not.exist');
+      cy.get('@demo.all').should('have.length', 0);
+      cy.get(`${PANTALLA} ${VER}`).first().then(($b) => {
+        const origen = $b.attr('data-tarjeta-ver') ?? '';
+        expect(origen, 'identidad del botón').to.match(/\S/);
+        cy.wrap($b).click({ force: true });
+        cy.wait('@demo');
+        cy.get(VISOR).should('exist');
+        cy.get(`${PANTALLA} iframe`).should('have.length', 1);
+        cy.get(MARCO).should(($m) => {
+          expect($m, 'demo del marco').to.have.attr('src', PROYECTOS[0]!.demo);
+          expect($m, 'permisos del marco').to.have.attr('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+          expect($m.attr('title') ?? '', 'título del marco').to.include(PROYECTOS[0]!.titulo);
+        });
+        cy.get(`${PANTALLA} textarea`).should('not.exist');
+        cy.focused().should('have.attr', 'data-testid', 'visor-volver');
+        // Se reintenta: el marco se escala cuando ResizeObserver mide el área, después del primer pintado.
+        cy.get(PANTALLA, { timeout: 10000 }).should(($p) => {
+          const dialogo = $p[0]!;
+          const visor = dialogo.querySelector<HTMLElement>(VISOR)!;
+          const marco = dialogo.querySelector<HTMLElement>(MARCO)!;
+          const area = marco.parentElement!;
+          // El marco se maqueta al ancho virtual y se encoge con `transform`: su caja de maqueta es más ancha que el
+          // área a propósito (el scrollWidth del área la cuenta sin escalar) y el área la recorta. Lo que se ve se mide
+          // con getBoundingClientRect, que sí aplica la transformación: la demo ya encogida llena el área justa, sin
+          // salirse ni dejar franjas vacías.
+          const m = marco.getBoundingClientRect();
+          const a = area.getBoundingClientRect();
+          const medidas = `marco ${m.width.toFixed(1)}×${m.height.toFixed(1)} en (${m.left.toFixed(1)}, ${m.top.toFixed(1)}), área ${a.width.toFixed(1)}×${a.height.toFixed(1)} en (${a.left.toFixed(1)}, ${a.top.toFixed(1)})`;
+          expect(m.left, `borde izquierdo: ${medidas}`).to.be.closeTo(a.left, 2);
+          expect(m.top, `borde superior: ${medidas}`).to.be.closeTo(a.top, 2);
+          expect(m.width, `ancho: ${medidas}`).to.be.closeTo(a.width, 2);
+          expect(m.height, `alto: ${medidas}`).to.be.closeTo(a.height, 2);
+          revisarMedidas(dialogo, Array.from(visor.querySelectorAll<HTMLElement>('button, a[href]')), [dialogo, visor]);
+        });
+        cy.get(PANTALLA).then(($p) => {
+          const visor = $p[0]!.querySelector<HTMLElement>(VISOR)!;
+          revisarContraste($p[0]!, Array.from(visor.querySelectorAll<HTMLElement>('p, span, button, a[href]')));
+        });
+        cy.screenshot(`tablet-${disposicion}-visor`, { capture: 'viewport', overwrite: true, disableTimersAndAnimations: false, timeout: ESPERA_CAPTURA });
+        // Una sola carga: ni el escalado ni los repintados vuelven a pedir la demo.
+        cy.get('@demo.all').should('have.length', 1);
+        cy.focused().trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'Escape', bubbles: true });
+        cy.get(VISOR).should('not.exist');
+        cy.get(DIALOGO).should('not.have.attr', 'aria-hidden');
+        cy.get(DIALOGO).should('not.have.class', 'invisible');
+        cy.focused().should('have.attr', 'data-tarjeta-ver', origen);
+      });
+    });
+
+    it(`«Volver al chat» cierra el visor y devuelve el foco a su tarjeta (${disposicion})`, function () {
+      if (!hayWebGL()) return this.skip();
+      prepararTarjetas();
+      demos();
+      cy.get(`${PANTALLA} ${VER}`).eq(1).then(($b) => {
+        const origen = $b.attr('data-tarjeta-ver') ?? '';
+        expect(origen, 'identidad del botón').to.match(/\S/);
+        cy.wrap($b).click({ force: true });
+        cy.wait('@demo');
+        cy.get(MARCO).should('have.attr', 'src', PROYECTOS[1]!.demo);
+        cy.get(VOLVER).click({ force: true });
+        cy.get(VISOR).should('not.exist');
+        cy.focused().should('have.attr', 'data-tarjeta-ver', origen);
+        textarea().should('exist');
+      });
+    });
+
+    it(`«Qué incluye» despliega el detalle de la cotización sin desbordar (${disposicion})`, function () {
+      if (!hayWebGL()) return this.skip();
+      prepararTarjetas();
+      const DETALLE = `${PANTALLA} ${TARJETA_COTIZACION} details`;
+      cy.get(DETALLE).should('not.have.attr', 'open');
+      cy.get(`${DETALLE} > summary`).click({ force: true });
+      cy.get(DETALLE).should('have.attr', 'open');
+      // El chevrón da media vuelta. Se lee el estado final sin esperar a la transición: con la máquina cargada el
+      // primer fotograma tras el clic puede tardar más que el reintento, y hasta entonces sigue en su valor de partida.
+      cy.get(`${DETALLE} > summary svg`).should(($s) => {
+        const icono = $s[0]!;
+        icono.getAnimations().forEach((animacion) => animacion.finish());
+        const transformacion = getComputedStyle(icono).transform;
+        const a = /^matrix\(([^,]+),/.exec(transformacion)?.[1];
+        expect(a, `transform del chevrón: ${transformacion}`).to.be.a('string');
+        expect(parseFloat(a ?? ''), `transform del chevrón: ${transformacion}`).to.be.closeTo(-1, 0.01);
+      });
+      cy.get(PANTALLA).then(($p) => {
+        const dialogo = $p[0]!;
+        const region = dialogo.querySelector<HTMLElement>('[role="region"]')!;
+        const tarjeta = dialogo.querySelector<HTMLElement>(TARJETA_COTIZACION)!;
+        const detalle = tarjeta.querySelector<HTMLElement>('details')!;
+        revisarMedidas(dialogo, Array.from(detalle.querySelectorAll<HTMLElement>('summary')), [dialogo, region, tarjeta, detalle]);
+        revisarContraste(dialogo, Array.from(detalle.querySelectorAll<HTMLElement>('p, li, summary')));
+        // Lo desplegado, a la vista para la captura.
+        region.scrollTop = region.scrollHeight;
+      });
+      cy.screenshot(`tablet-${disposicion}-tarjetas`, { capture: 'viewport', overwrite: true, disableTimersAndAnimations: false, timeout: ESPERA_CAPTURA });
+    });
+
+    after(() => {
+      cerrarVisorSiAbierto();
+      // El historial guardado traería estas tarjetas al bloque siguiente, donde el caso del tema fijo mide el cuerpo.
+      cy.window().then((w) => {
+        w.sessionStorage.removeItem('robot-chat:v2');
+        w.sessionStorage.removeItem('robot-chat:v1');
+      });
+    });
+  });
+}
+
 describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
   let hayWebGL = false;
 
@@ -298,7 +616,7 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
     it('envía un mensaje y la respuesta aparece en el historial', () => {
       cy.intercept('POST', RUTA, respuestaTexto(TEXTO_BOT, 'ok')).as('chat');
-      textarea().type('Tengo una panadería{enter}');
+      escribirYEnviar('Tengo una panadería');
       cy.wait('@chat').its('request.body').should((cuerpo) => {
         expect(cuerpo.mensaje).to.eq('Tengo una panadería');
         expect(cuerpo.sessionId).to.match(/^[0-9a-f-]{36}$/i);
@@ -311,7 +629,7 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
     it('con la respuesta de respaldo (bot apagado) se ve el enlace a WhatsApp', () => {
       cy.intercept('POST', RUTA, respuestaTexto(TEXTO_RESPALDO, 'respaldo')).as('chat');
-      textarea().type('Hola{enter}');
+      escribirYEnviar('Hola');
       cy.wait('@chat');
       cy.get(DIALOGO).within(() => {
         cy.contains(TEXTO_RESPALDO, { timeout: 15000 }).should('be.visible');
@@ -321,7 +639,7 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
     it('con un 503 se muestra el error recuperable y sigue el enlace a WhatsApp', () => {
       cy.intercept('POST', RUTA, { statusCode: 503, body: 'no disponible' }).as('chat');
-      textarea().type('Hola{enter}');
+      escribirYEnviar('Hola');
       cy.wait('@chat');
       cy.get(`${DIALOGO} [role="alert"]`, { timeout: 15000 }).should('be.visible');
       enlaceWhatsApp().should('be.visible').and('have.attr', 'href').and('match', WA);
@@ -329,6 +647,7 @@ describe('Bot de ventas: chat del robot', { testIsolation: false }, () => {
 
     // Al final: el historial ya tiene burbujas de las dos partes y el error recuperable a la vista.
     casosDeTemaFijo('escritorio', () => hayWebGL);
+    casosDeTarjetas('escritorio', () => hayWebGL);
   });
 });
 
@@ -411,6 +730,7 @@ describe(`Bot de ventas: chat a ${ancho}×${alto}`, { testIsolation: false, view
   });
 
   casosDeTemaFijo(orientacion, () => hayWebGL);
+  casosDeTarjetas(orientacion, () => hayWebGL);
 });
 }
 

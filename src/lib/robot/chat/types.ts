@@ -1,4 +1,5 @@
 /** Tipos del chat del robot. Sin React: lógica pura y testeable. */
+import type { EventoBot, Tarjeta } from '@/lib/bot/tarjetas';
 
 export type RolChat = 'usuario' | 'asistente';
 export type EstadoMensaje = 'ok' | 'cancelado' | 'error';
@@ -8,6 +9,8 @@ export interface MensajeChat {
   rol: RolChat;
   texto: string;
   estado: EstadoMensaje;
+  /** Tarjetas que acompañan la respuesta del asistente (proyectos, cotizaciones). */
+  tarjetas?: readonly Tarjeta[];
 }
 
 /** Lo único que ve el transporte de cada mensaje previo. */
@@ -23,11 +26,12 @@ export interface OpcionesEnvio {
 /**
  * Transporte inyectable pensado para streaming: devuelve los trozos de la
  * respuesta a medida que llegan. Debe respetar `signal` (cancelación y timeout).
+ * Una cadena es un trozo de texto; un `EventoBot` es un aviso de estado, las tarjetas o el fin.
  */
 export interface ChatTransport {
   /** `true` en transportes de desarrollo (sin conexión real): la UI lo etiqueta. */
   readonly desarrollo?: boolean;
-  enviar(historial: readonly MensajeTransporte[], opciones: OpcionesEnvio): AsyncIterable<string>;
+  enviar(historial: readonly MensajeTransporte[], opciones: OpcionesEnvio): AsyncIterable<string | EventoBot>;
   /** Empieza una conversación nueva en el servidor (al borrar el historial). El eco no hace nada. */
   reiniciarSesion?(): void;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, type RefObject, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
@@ -10,28 +10,14 @@ import { FaWhatsapp } from 'react-icons/fa';
 import { buildWhatsAppUrl, getIntentMessage, type Locale } from '@/config/whatsapp';
 import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
+import { esUrlHttps, type Tarjeta, type TarjetaProyecto as DatosProyecto } from '@/lib/bot/tarjetas';
+import { BTN, BTN_ICONO, BTN_PRIMARIO, CUERPO, ICONO, NOTA } from './estilos';
+import { TarjetaCotizacion } from './TarjetaCotizacion';
+import { TarjetaProyecto } from './TarjetaProyecto';
 import { useFocusTrap } from './useFocusTrap';
+import { VisorProyecto } from './VisorProyecto';
 import type { RobotChat } from './useRobotChat';
 
-// Los dos tamaños de texto de la pantalla. Salen de variables del ámbito `.tablet-pantalla`
-// (globals.css), que suben con la disposición para que el cuerpo quede en ~16 px ya proyectado en 3D.
-// Ningún `text-xs`/`text-sm` suelto: se quedarían pequeños donde la pantalla encoge.
-const CUERPO = 'text-[length:var(--pantalla-cuerpo)] leading-[1.4]';
-const NOTA = 'text-[length:var(--pantalla-nota)] leading-[1.3]';
-
-// Con puntero fino (ratón) los controles se compactan a 36 px para dejar sitio a la conversación;
-// en táctil conservan los 44 px. `p-0`/`py-0` anulan el relleno global de botones en móvil
-// (globals.css, ≤768 px), que dejaba los iconos en 4 px.
-// Alturas táctiles en px, no en rem: globals.css baja `html` a 14 px en pantallas ≤375 px y `h-11` quedaría en 38,5 px.
-// Foco: los iconos tocan el borde de la pantalla, que recorta lo que sobresale, así que su anillo va por dentro.
-const BTN_ICONO =
-  'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
-// El contorno es el del campo (`text-muted/60`, 3,9:1 sobre la superficie): con `primary/20` no se distinguía.
-const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-text-muted/60 bg-secondary-bg px-3 py-0 ${NOTA} text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`;
-// Deshabilitado sin opacidad: superficie y tinta apagada (8,2:1), que se leen, y un contorno propio para
-// no confundirse con el campo, que usa la misma superficie (el borde se reserva siempre: así no se mueve).
-// El anillo de foco se separa del botón con el color de la pantalla; pegado a un botón del mismo color no se vería.
-const BTN_PRIMARIO = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg border border-transparent bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:border-text-muted/40 disabled:bg-secondary-bg disabled:text-text-muted`;
 // Campo de texto. Con un renglón mide el objetivo táctil (44 px; 36 con ratón): sus medidas (`--campo-min`,
 // `--campo-relleno`) las declara el ámbito `.tablet-pantalla` en globals.css. Crece con lo que se escribe
 // (`--campo-lineas`, que fija `useRenglonesDelCampo`) y, pasado el máximo, se desplaza por dentro.
@@ -111,7 +97,31 @@ function useRenglonesDelCampo(campo: RefObject<HTMLTextAreaElement | null>, text
 /** Quita el prefijo de idioma de la ruta (las reglas de contexto de WhatsApp no lo llevan). */
 export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/^\/(es|en)(?=\/|$)/, '') || '/';
 
-function Burbuja({ m, etiquetas }: { m: MensajeChat; etiquetas: { usuario: string; asistente: string; cancelado: string; error: string } }) {
+function ListaTarjetas({ idMensaje, tarjetas, alVer }: { idMensaje: string; tarjetas: readonly Tarjeta[]; alVer: (tarjeta: DatosProyecto, identidad: string) => void }) {
+  const t = useTranslations('common.robotChat');
+  return (
+    <ul aria-label={t('cards.label')} className="mt-1 flex w-full flex-col gap-1">
+      {tarjetas.map((tarjeta) =>
+        tarjeta.tipo === 'proyecto' ? (
+          <TarjetaProyecto key={`p:${tarjeta.id}`} tarjeta={tarjeta} identidad={`${idMensaje}:${tarjeta.id}`} alVer={alVer} />
+        ) : (
+          <TarjetaCotizacion key={`c:${tarjeta.servicio}`} tarjeta={tarjeta} />
+        ),
+      )}
+    </ul>
+  );
+}
+
+function Burbuja({
+  m,
+  etiquetas,
+  pie,
+}: {
+  m: MensajeChat;
+  etiquetas: { usuario: string; asistente: string; cancelado: string; error: string };
+  /** Lo que va bajo la burbuja, a todo el ancho (las tarjetas). */
+  pie?: ReactNode;
+}) {
   const esUsuario = m.rol === 'usuario';
   const nota = m.estado === 'cancelado' ? etiquetas.cancelado : m.estado === 'error' ? etiquetas.error : null;
   // La pantalla es estrecha en todas las disposiciones y el texto va grande: las respuestas del robot usan
@@ -127,11 +137,10 @@ function Burbuja({ m, etiquetas }: { m: MensajeChat; etiquetas: { usuario: strin
         {m.texto}
       </p>
       {nota && <span className={`mt-0.5 ${NOTA} italic text-text-muted`}>{nota}</span>}
+      {pie}
     </li>
   );
 }
-
-const ICONO = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
 /**
  * Esquinas redondeadas con el mismo radio visual (~13 px) en ambas orientaciones: los porcentajes
@@ -175,19 +184,57 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   );
   useFocusTrap(dialogRef, lista, focoInicial);
 
-  // Escape cierra (el robot guarda la tablet). Solo con la pantalla lista.
+  // Visor de la demo en vivo: local y sin persistir. Solo existe con la pantalla lista y con la conversación
+  // abierta: al cerrar el chat o limpiar la conversación se cierra.
+  const [visor, setVisor] = useState<DatosProyecto | null>(null);
+  const origenVisor = useRef<string | null>(null);
+  const scrollGuardado = useRef<number | null>(null);
+  const visorActivo = lista && chat.mensajes.length > 0 && visor !== null && esUrlHttps(visor.demo) ? visor : null;
+  const hayVisor = visorActivo !== null;
+  const abrirVisor = useCallback((tarjeta: DatosProyecto, identidad: string) => {
+    if (!esUrlHttps(tarjeta.demo)) return;
+    origenVisor.current = identidad;
+    scrollGuardado.current = logRef.current?.scrollTop ?? null;
+    setVisor(tarjeta);
+  }, []);
+  const cerrarVisor = useCallback(() => setVisor(null), []);
+  // Si el visor deja de poder verse (chat cerrado, conversación limpia), se descarta para que no reaparezca al
+  // volver. Es estado derivado: se ajusta durante el render, no en un efecto.
+  if (!hayVisor && visor !== null) setVisor(null);
+
+  // Al cerrar el visor el historial vuelve a montarse: se recupera el desplazamiento y el foco va al botón
+  // «Ver en vivo» de la tarjeta que lo abrió.
+  const habiaVisor = useRef(false);
+  useEffect(() => {
+    if (hayVisor) {
+      habiaVisor.current = true;
+      return;
+    }
+    if (!habiaVisor.current) return;
+    habiaVisor.current = false;
+    const origen = origenVisor.current;
+    origenVisor.current = null;
+    if (!lista) return;
+    if (logRef.current && scrollGuardado.current !== null) logRef.current.scrollTop = scrollGuardado.current;
+    scrollGuardado.current = null;
+    const boton = origen ? Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('[data-tarjeta-ver]') ?? []).find((b) => b.dataset.tarjetaVer === origen) : undefined;
+    (boton ?? logRef.current)?.focus({ preventScroll: true });
+  }, [hayVisor, lista]);
+
+  // Escape cierra el visor si está abierto y, si no, el chat (el robot guarda la tablet). Solo con la pantalla lista.
   const { cerrar } = chat;
+  const escape = useCallback(() => (hayVisor ? cerrarVisor() : cerrar()), [hayVisor, cerrarVisor, cerrar]);
   useEffect(() => {
     if (!lista) return;
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        cerrar();
+        escape();
       }
     };
     document.addEventListener('keydown', alTeclear);
     return () => document.removeEventListener('keydown', alTeclear);
-  }, [cerrar, lista]);
+  }, [escape, lista]);
 
   const ocupado = chat.estado === 'pensando' || chat.estado === 'respondiendo';
   const enCurso: MensajeChat | null = chat.estado === 'respondiendo' ? (chat.mensajes[chat.mensajes.length - 1] ?? null) : null;
@@ -245,7 +292,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
           if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
-            cerrar();
+            escape();
           }
         }}
         onPointerDown={detener}
@@ -285,121 +332,134 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
 
         {chat.desarrollo && <p className={`shrink-0 bg-secondary-bg px-2 py-0.5 ${NOTA} text-text-muted`}>{t('devLabel')}</p>}
 
-        {/* Región desplazable enfocable: el historial se puede leer con el teclado. */}
-        <div
-          ref={logRef}
-          role="region"
-          aria-label={t('historyLabel')}
-          tabIndex={0}
-          className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-        >
-          {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
-          {presentacion && (
-            <ol aria-label={t('roleAssistant')} className="mb-1.5 flex flex-col">
-              <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} />
-            </ol>
-          )}
-          {/* Solo los mensajes completos están en la región viva: no se anuncia token a token. */}
-          <ol aria-label={t('historyLabel')} aria-live="polite" aria-relevant="additions" className="flex flex-col gap-1.5">
-            {completos.map((m) => (
-              <Burbuja key={m.id} m={m} etiquetas={etiquetas} />
-            ))}
-          </ol>
-          {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className={`${NOTA} text-text-muted`}>{t('empty')}</p>}
-          {enCurso && (
-            <ol aria-hidden="true" className="mt-1.5 flex flex-col gap-1.5">
-              <Burbuja m={enCurso} etiquetas={etiquetas} />
-            </ol>
-          )}
-          {/* Siempre montado: los lectores de pantalla anuncian el cambio de texto, no la inserción. */}
-          <p role="status" className={chat.estado === 'pensando' ? `mt-1.5 ${NOTA} text-text-muted motion-safe:animate-pulse` : 'sr-only'}>
-            {chat.estado === 'pensando' ? t('thinking') : ''}
-          </p>
-          {chat.estado === 'error' && chat.error && (
-            <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-primary bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
-              <span>{t(`errors.${chat.error}`)}</span>
-              <button type="button" className={`${BTN} self-start`} onClick={chat.reintentar}>
-                {t('retry')}
-              </button>
+        {visorActivo ? (
+          <VisorProyecto key={visorActivo.id} tarjeta={visorActivo} vertical={vertical} alVolver={cerrarVisor} />
+        ) : (
+          <>
+            {/* Región desplazable enfocable: el historial se puede leer con el teclado. */}
+            <div
+              ref={logRef}
+              role="region"
+              aria-label={t('historyLabel')}
+              tabIndex={0}
+              className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+            >
+              {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
+              {presentacion && (
+                <ol aria-label={t('roleAssistant')} className="mb-1.5 flex flex-col">
+                  <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} />
+                </ol>
+              )}
+              {/* Solo los mensajes completos están en la región viva: no se anuncia token a token. */}
+              <ol aria-label={t('historyLabel')} aria-live="polite" aria-relevant="additions" className="flex flex-col gap-1.5">
+                {completos.map((m) => (
+                  <Burbuja
+                    key={m.id}
+                    m={m}
+                    etiquetas={etiquetas}
+                    pie={m.tarjetas && m.tarjetas.length > 0 ? <ListaTarjetas idMensaje={m.id} tarjetas={m.tarjetas} alVer={abrirVisor} /> : null}
+                  />
+                ))}
+              </ol>
+              {chat.desarrollo && completos.length === 0 && !enCurso && !ocupado && <p className={`${NOTA} text-text-muted`}>{t('empty')}</p>}
+              {enCurso && (
+                <ol aria-hidden="true" className="mt-1.5 flex flex-col gap-1.5">
+                  <Burbuja m={enCurso} etiquetas={etiquetas} />
+                </ol>
+              )}
+              {/* Las tarjetas del mensaje en curso quedan fuera del `aria-hidden`: tienen botones y enlaces. */}
+              {enCurso?.tarjetas && enCurso.tarjetas.length > 0 && <ListaTarjetas idMensaje={enCurso.id} tarjetas={enCurso.tarjetas} alVer={abrirVisor} />}
+              {/* Siempre montado: los lectores de pantalla anuncian el cambio de texto, no la inserción. */}
+              <p role="status" className={chat.estado === 'pensando' ? `mt-1.5 ${NOTA} text-text-muted motion-safe:animate-pulse` : 'sr-only'}>
+                {chat.estado === 'pensando' ? (chat.actividad ? t(`status.${chat.actividad}`) : t('thinking')) : ''}
+              </p>
+              {chat.estado === 'error' && chat.error && (
+                <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-[color:var(--error-color)] bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
+                  <span>{t(`errors.${chat.error}`)}</span>
+                  <button type="button" className={`${BTN} self-start`} onClick={chat.reintentar}>
+                    {t('retry')}
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        {avisoDatos && (
-          <p className={`shrink-0 border-t border-primary/20 px-2 pt-1 ${NOTA} text-text-muted`}>
-            {t('dataNotice')}{' '}
-            <Link
-              href={RUTA_POLITICA_PRIVACIDAD}
-              target="_blank"
-              rel="noopener noreferrer"
-              // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
-              // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
-              // renglones; con ratón no hace falta. El formulario tapa lo que el enlace asoma por debajo: en
-              // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado la conversación es baja
-              // y cargarlo arriba le quitaría toques. Va en píxeles: bajo 768 px de ancho la raíz del sitio mide
-              // 14 px y un relleno en `rem` dejaba el área táctil del teléfono en 42 px.
-              className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
-            >
-              {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
-              <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
-            </Link>
-          </p>
-        )}
+            {avisoDatos && (
+              <p className={`shrink-0 border-t border-primary/20 px-2 pt-1 ${NOTA} text-text-muted`}>
+                {t('dataNotice')}{' '}
+                <Link
+                  href={RUTA_POLITICA_PRIVACIDAD}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
+                  // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
+                  // renglones; con ratón no hace falta. El formulario tapa lo que el enlace asoma por debajo: en
+                  // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado la conversación es baja
+                  // y cargarlo arriba le quitaría toques. Va en píxeles: bajo 768 px de ancho la raíz del sitio mide
+                  // 14 px y un relleno en `rem` dejaba el área táctil del teléfono en 42 px.
+                  className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
+                >
+                  {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
+                  <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
+                </Link>
+              </p>
+            )}
 
-        <form
-          className="flex shrink-0 items-end gap-1 border-t border-primary/20 p-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!ocupado && !vacio) chat.enviar();
-          }}
-        >
-          <label htmlFor={`${titleId}-in`} className="sr-only">
-            {t('inputLabel')}
-          </label>
-          <div className="flex min-w-0 flex-1 flex-col">
-            {/* Encima del campo y en el flujo: así no tapa lo escrito y «Enviar» sigue alineado con el campo. */}
-            <span
-              id={hintId}
-              className={
-                contadorVisible
-                  ? `self-end px-1 pb-0.5 ${NOTA} tabular-nums ${cercaDelTope ? 'font-semibold text-text-main' : 'text-text-muted'}`
-                  : 'sr-only'
-              }
-            >
-              <span className="sr-only">{t('inputHint')}. </span>
-              {t(enElTope ? 'counterAtLimit' : 'counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
-            </span>
-            {/* El campo deja de aceptar texto al llegar al tope: se anuncia una vez, al alcanzarlo. */}
-            <span role="status" className="sr-only">
-              {enElTope ? t('limitReached', { max: MAX_CARACTERES_MENSAJE }) : ''}
-            </span>
-            <textarea
-              id={`${titleId}-in`}
-              ref={inputRef}
-              value={chat.borrador}
-              maxLength={MAX_CARACTERES_MENSAJE}
-              rows={1}
-              placeholder={t('inputPlaceholder')}
-              aria-describedby={hintId}
-              onChange={(e) => chat.cambiarBorrador(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  if (!ocupado && !vacio) chat.enviar();
-                }
+            <form
+              className="flex shrink-0 items-end gap-1 border-t border-primary/20 p-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!ocupado && !vacio) chat.enviar();
               }}
-              className={CAMPO}
-            />
-          </div>
-          {ocupado && (
-            <button type="button" className={BTN} onClick={chat.cancelar}>
-              {t('cancel')}
-            </button>
-          )}
-          <button type="submit" className={BTN_PRIMARIO} disabled={vacio || ocupado}>
-            {t('send')}
-          </button>
-        </form>
+            >
+              <label htmlFor={`${titleId}-in`} className="sr-only">
+                {t('inputLabel')}
+              </label>
+              <div className="flex min-w-0 flex-1 flex-col">
+                {/* Encima del campo y en el flujo: así no tapa lo escrito y «Enviar» sigue alineado con el campo. */}
+                <span
+                  id={hintId}
+                  className={
+                    contadorVisible
+                      ? `self-end px-1 pb-0.5 ${NOTA} tabular-nums ${cercaDelTope ? 'font-semibold text-text-main' : 'text-text-muted'}`
+                      : 'sr-only'
+                  }
+                >
+                  <span className="sr-only">{t('inputHint')}. </span>
+                  {t(enElTope ? 'counterAtLimit' : 'counter', { count: chat.borrador.length, max: MAX_CARACTERES_MENSAJE })}
+                </span>
+                {/* El campo deja de aceptar texto al llegar al tope: se anuncia una vez, al alcanzarlo. */}
+                <span role="status" className="sr-only">
+                  {enElTope ? t('limitReached', { max: MAX_CARACTERES_MENSAJE }) : ''}
+                </span>
+                <textarea
+                  id={`${titleId}-in`}
+                  ref={inputRef}
+                  value={chat.borrador}
+                  maxLength={MAX_CARACTERES_MENSAJE}
+                  rows={1}
+                  placeholder={t('inputPlaceholder')}
+                  aria-describedby={hintId}
+                  onChange={(e) => chat.cambiarBorrador(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      if (!ocupado && !vacio) chat.enviar();
+                    }
+                  }}
+                  className={CAMPO}
+                />
+              </div>
+              {ocupado && (
+                <button type="button" className={BTN} onClick={chat.cancelar}>
+                  {t('cancel')}
+                </button>
+              )}
+              <button type="submit" className={BTN_PRIMARIO} disabled={vacio || ocupado}>
+                {t('send')}
+              </button>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@
 import { after } from 'next/server';
 
 import { clientEnv, serverEnv } from '@/config/env';
+import { getProjects } from '@/lib/portfolio/repository';
 import { SITE_URL } from '@/lib/seo';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { combinarAvisos, type AvisarOmar, type EntornoAviso } from '@/lib/bot/avisos';
@@ -17,6 +18,7 @@ import { crearAvisarOmarTelegram } from '@/lib/bot/avisosTelegram';
 import { sendInternalNotification } from '@/lib/chatbot/email';
 import { notifyTelegram } from '@/lib/chatbot/telegram';
 import { liberarAviso, reclamarAviso } from '@/lib/notifications/dedupe';
+import type { Project } from '@/lib/projectsData';
 import { crearClienteAnthropic, type ClienteModelo } from '@/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
 import { interruptorCacheado } from '@/lib/bot/interruptor';
@@ -41,6 +43,8 @@ export interface DependenciasBot {
   cliente: () => ClienteModelo | null;
   avisarOmar: AvisarOmar;
   ultimosPrecios: () => UltimosPrecios | null;
+  /** Proyectos publicados: de ahí sale la demo de las tarjetas de `mostrar_proyectos`. */
+  proyectos: () => Promise<Project[]>;
   ahora: () => Date;
   config: () => ConfiguracionBot;
   /**
@@ -48,6 +52,11 @@ export interface DependenciasBot {
    * `config().habilitado` están encendidos. Si lanza, la ruta lo trata como apagado.
    */
   interruptorAdmin: () => Promise<boolean>;
+  /**
+   * Mantiene viva la función hasta que la tarea termine, aunque el cliente cierre la conexión (en la ruta,
+   * `after`). Sin ella (pruebas, arnés) el trabajo corre igual, sin esa garantía.
+   */
+  mantenerVivo?: (tarea: Promise<unknown>) => void;
   /** Solo para pruebas: plazo del turno. */
   plazoMs?: number;
 }
@@ -100,6 +109,8 @@ export function obtenerDependencias(): DependenciasBot {
       }),
     ),
     ultimosPrecios: () => leerUltimosPrecios(),
+    proyectos: () => getProjects(),
+    mantenerVivo: (tarea) => after(tarea),
     ahora: () => new Date(),
     interruptorAdmin: () => interruptorCacheado.leer(),
     config: () => ({

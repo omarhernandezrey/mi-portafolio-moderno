@@ -174,3 +174,40 @@ describe('intentoBloqueado (lo usa npm run db:permisos)', () => {
     expect(intentoBloqueado({ error: {}, filas: 0 })).toBe(false);
   });
 });
+
+describe('migración 20261225_bot_mensajes_adjuntos', () => {
+  const archivo = readFileSync(join(raiz, 'supabase', 'migrations', '20261225_bot_mensajes_adjuntos.sql'), 'utf8');
+  const adjuntos = sinComentarios(archivo).toLowerCase();
+
+  it('añade messages.attachments como jsonb, idempotente, sin valor por defecto ni restricciones', () => {
+    expect(adjuntos).toMatch(/alter table public\.messages\s+add column if not exists attachments jsonb\s*;/);
+    expect(adjuntos).not.toMatch(/attachments jsonb\s+(not null|default)/);
+  });
+
+  it('no borra nada, no concede permisos, no crea políticas ni índices', () => {
+    expect(adjuntos).not.toMatch(/\bdrop\b/);
+    expect(adjuntos).not.toMatch(/\bgrant\b/);
+    expect(adjuntos).not.toMatch(/\brevoke\b/);
+    expect(adjuntos).not.toMatch(/create policy/);
+    expect(adjuntos).not.toMatch(/create (unique )?index/);
+  });
+
+  it('comenta la columna y recarga el esquema de PostgREST', () => {
+    expect(adjuntos).toMatch(/comment on column public\.messages\.attachments is\s+'/);
+    expect(adjuntos).toMatch(/notify pgrst, 'reload schema';/);
+  });
+
+  it('la cabecera dice que es idempotente y que la aplicación funciona sin ella', () => {
+    expect(archivo).toMatch(/idempotente/i);
+    expect(archivo).toMatch(/sin tarjetas/i);
+  });
+
+  it('los tipos generados tienen messages.attachments (Row obligatoria en Json | null, opcional en Insert y Update)', () => {
+    const m = tipos.match(/\n      messages: \{\n([\s\S]*?)\n        Relationships/);
+    expect(m?.[1]).toBeDefined();
+    const bloques = m![1].split(/\n        (?=Insert: \{|Update: \{)/);
+    expect(bloques[0]).toContain('attachments: Json | null');
+    expect(bloques[1]).toContain('attachments?: Json | null');
+    expect(bloques[2]).toContain('attachments?: Json | null');
+  });
+});

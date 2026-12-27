@@ -29,6 +29,14 @@ export interface OpcionesDbFalsa {
   fallar?: readonly string[];
   /** Registro de cada consulta ejecutada, para comprobar N+1. */
   consultas?: { tabla: string; modo: string }[];
+  /**
+   * Columnas que la «base» todavía no tiene: un `select` que las nombra responde `42703`, como Postgres.
+   * Cada `select` queda en `selects` con sus columnas, para comprobar el reintento.
+   */
+  columnasAusentes?: readonly string[];
+  /** Código con que responde la columna ausente. Por defecto `42703`; PostgREST usa `PGRST204`. */
+  codigoColumnaAusente?: string;
+  selects?: { tabla: string; columnas: string; ok: boolean }[];
 }
 
 const ms = (v: unknown): number => (typeof v === 'string' ? Date.parse(v) : Number.NaN);
@@ -75,6 +83,7 @@ class Consulta implements PromiseLike<Resultado> {
   private contar = false;
   private soloCabecera = false;
   private unica = false;
+  private columnas = '';
 
   constructor(
     private readonly tablas: Tablas,
@@ -82,8 +91,9 @@ class Consulta implements PromiseLike<Resultado> {
     private readonly opciones: OpcionesDbFalsa,
   ) {}
 
-  select(_cols?: string, o?: { count?: 'exact'; head?: boolean }) {
+  select(cols?: string, o?: { count?: 'exact'; head?: boolean }) {
     if (this.modo === 'select') {
+      this.columnas = cols ?? '*';
       this.contar = o?.count === 'exact';
       this.soloCabecera = o?.head === true;
     } else {
@@ -168,6 +178,12 @@ class Consulta implements PromiseLike<Resultado> {
 
   private ejecutar(): Resultado {
     this.opciones.consultas?.push({ tabla: this.nombre, modo: this.modo });
+    if (this.modo === 'select' && this.opciones.columnasAusentes?.length) {
+      const nombradas = this.columnas.split(',').map((c) => c.trim());
+      const ausente = this.opciones.columnasAusentes.some((c) => nombradas.includes(c));
+      this.opciones.selects?.push({ tabla: this.nombre, columnas: this.columnas, ok: !ausente });
+      if (ausente) return { data: null, error: { code: this.opciones.codigoColumnaAusente ?? '42703' } };
+    }
     const fallar = this.opciones.fallar ?? [];
     if (fallar.includes('*') || fallar.includes(this.nombre)) {
       return { data: null, error: { code: 'XX000' } };
@@ -211,7 +227,9 @@ class Consulta implements PromiseLike<Resultado> {
     }
     if (this.rango) filas = filas.slice(this.rango[0], this.rango[1] + 1);
     if (this.tope !== null) filas = filas.slice(0, this.tope);
-    const copia = filas.map((f) => ({ ...f }));
+    // Con `columnasAusentes` el doble también devuelve solo lo pedido, para que un `select` sin la columna no la entregue.
+    const pedidas = this.opciones.columnasAusentes?.length && this.columnas !== '*' ? this.columnas.split(',').map((c) => c.trim()) : null;
+    const copia = filas.map((f) => (pedidas ? Object.fromEntries(pedidas.filter((c) => c in f).map((c) => [c, f[c]])) : { ...f }));
     return {
       data: this.soloCabecera ? null : this.unica ? (copia[0] ?? null) : copia,
       error: null,

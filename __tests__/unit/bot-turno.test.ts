@@ -13,6 +13,8 @@ import {
   type PerfilModelo,
   type RespuestaModelo,
 } from '@/lib/bot/modelo';
+import type { ClaveEstado } from '@/lib/bot/tarjetas';
+import { projectsData, type Project } from '@/lib/projectsData';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import {
   MAX_LLAMADAS_MODELO,
@@ -38,16 +40,28 @@ async function preparar(guion: Parameters<typeof crearClienteFalso>[0], usuario 
   const ctx = await crearContexto();
   await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: usuario });
   const cliente = crearClienteFalso(guion);
-  const correr = (extra: { plazoMs?: number; cliente?: ClienteModelo; perfil?: PerfilModelo } = {}) =>
+  const correr = (
+    extra: {
+      plazoMs?: number;
+      cliente?: ClienteModelo;
+      perfil?: PerfilModelo;
+      conTarjetas?: boolean;
+      alEstado?: (clave: ClaveEstado) => void;
+      proyectos?: () => Promise<Project[]>;
+    } = {},
+  ) =>
     ejecutarTurno(
       {
         repo: ctx.repo,
         cliente: extra.cliente ?? cliente,
         avisarOmar: ctx.avisarOmar,
         ultimosPrecios: () => ultimosSinteticos(),
+        proyectos: extra.proyectos ?? (async () => projectsData),
         ahora: ctx.ahora,
         plazoMs: extra.plazoMs,
         perfil: extra.perfil,
+        conTarjetas: extra.conTarjetas,
+        alEstado: extra.alEstado,
       },
       ctx.conv,
     );
@@ -101,7 +115,7 @@ describe('ejecutarTurno', () => {
     await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'último' });
     const cliente = crearClienteFalso([texto('ok')]);
     await ejecutarTurno(
-      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, ahora: ctx.ahora },
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, proyectos: async () => projectsData, ahora: ctx.ahora },
       ctx.conv,
     );
     const m = cliente.llamadas[0].messages;
@@ -332,6 +346,7 @@ describe('ejecutarTurno: correcciones de la revisión', () => {
           cliente,
           avisarOmar: () => Promise.reject(new Error('fallo con maria@example.com 3001234567')),
           ultimosPrecios: () => ultimosSinteticos(),
+        proyectos: async () => projectsData,
           ahora: ctx.ahora,
         },
         ctx.conv,
@@ -380,7 +395,7 @@ describe('ejecutarTurno: correcciones de la revisión', () => {
     await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'Hi' });
     const cliente = crearClienteFalso([herramienta('pedir_datos', {}), texto('Please share your name, phone and email.')]);
     const r = await ejecutarTurno(
-      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, ahora: ctx.ahora },
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, proyectos: async () => projectsData, ahora: ctx.ahora },
       ctx.conv,
     );
     expect(r.texto).toContain(AVISO_AUTORIZACION_EN);
@@ -440,7 +455,7 @@ describe('aviso de autorización: solo el oficial, una vez', () => {
       texto(`${pedir}\n\nBy sharing them, you authorize Omar to contact you. See our privacy policy.`),
     ]);
     const r = await ejecutarTurno(
-      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, ahora: ctx.ahora },
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, proyectos: async () => projectsData, ahora: ctx.ahora },
       ctx.conv,
     );
     expect(r.texto).toBe(`${pedir}\n\n${AVISO_AUTORIZACION_EN}`);
@@ -529,7 +544,7 @@ describe('ejecutarTurno: conversación de varios turnos', () => {
     await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: usuario });
     const cliente = crearClienteFalso(guion);
     const r = await ejecutarTurno(
-      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => ultimosSinteticos(), ahora: ctx.ahora },
+      { repo: ctx.repo, cliente, avisarOmar: ctx.avisarOmar, ultimosPrecios: () => ultimosSinteticos(), proyectos: async () => projectsData, ahora: ctx.ahora },
       ctx.conv,
     );
     await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'assistant', content: r.texto });
@@ -709,5 +724,113 @@ describe('ejecutarTurno con marca interna', () => {
     const { correr } = await preparar([texto(`${marca}[Hola, ¿qué negocio tiene?]`)]);
     const r = await correr();
     expect(r).toMatchObject({ estado: 'ok', texto: 'Hola, ¿qué negocio tiene?' });
+  });
+});
+
+describe('ejecutarTurno: tarjetas y estado', () => {
+  const pedirProyecto = (proyecto: string) => herramienta('mostrar_proyectos', { proyecto });
+  const cotizarLanding = herramienta('cotizar', { servicio: 'landing', moneda: 'COP' });
+
+  it('devuelve las tarjetas del turno cuando termina ok', async () => {
+    const { correr } = await preparar([pedirProyecto('enfermeria-roxana'), texto('Mire Roxana Enfermera, una página parecida.')]);
+    const r = await correr();
+    expect(r.estado).toBe('ok');
+    expect(r.tarjetas).toHaveLength(1);
+    expect(r.tarjetas[0]).toMatchObject({ tipo: 'proyecto', id: 'enfermeria-roxana', titulo: 'Roxana Enfermera' });
+  });
+
+  it('sin tarjetas el arreglo va vacío', async () => {
+    const { correr } = await preparar([texto('Hola, ¿qué negocio tiene?')]);
+    expect((await correr()).tarjetas).toEqual([]);
+  });
+
+  it('la cotización lleva tarjeta solo si el cliente la pidió', async () => {
+    const con = await preparar([cotizarLanding, texto(TEXTO_LISTA)]);
+    const rCon = await con.correr({ conTarjetas: true });
+    expect(rCon.tarjetas.map((t) => t.tipo)).toEqual(['cotizacion']);
+    const sin = await preparar([cotizarLanding, texto(TEXTO_LISTA)]);
+    expect((await sin.correr()).tarjetas).toEqual([]);
+  });
+
+  it('en respaldo las tarjetas son [] por cualquier motivo', async () => {
+    // Cifra no permitida, dos veces: respaldo con la tarjeta ya anotada.
+    const mala = texto('Le queda en $1 de prueba.');
+    const cifra = await preparar([pedirProyecto('shopi'), mala, mala]);
+    const rc = await cifra.correr();
+    expect(rc).toMatchObject({ estado: 'respaldo', motivo: 'cifra' });
+    expect(rc.tarjetas).toEqual([]);
+    // El modelo falla después de anotar una tarjeta.
+    const api = await preparar([pedirProyecto('shopi'), { error: new Error('caído') }]);
+    const ra = await api.correr();
+    expect(ra).toMatchObject({ estado: 'respaldo', motivo: 'api' });
+    expect(ra.tarjetas).toEqual([]);
+    // Sin texto final.
+    const vacio = await preparar([pedirProyecto('shopi'), { bloques: [] }]);
+    const rv = await vacio.correr();
+    expect(rv.estado).toBe('respaldo');
+    expect(rv.tarjetas).toEqual([]);
+  });
+
+  it('avisa el estado antes de cada herramienta y «escribiendo» antes de volver al modelo', async () => {
+    const claves: string[] = [];
+    const { correr } = await preparar([
+      {
+        bloques: [
+          ...herramienta('cotizar', { servicio: 'landing', moneda: 'COP' }).bloques,
+          ...herramienta('mostrar_proyectos', { proyecto: 'shopi' }, 'tu_2').bloques,
+          ...herramienta('pedir_datos', {}, 'tu_3').bloques,
+          ...herramienta('escalar_a_omar', { motivo: 'prueba' }, 'tu_4').bloques,
+        ],
+      },
+      texto('Listo.'),
+    ]);
+    await correr({ alEstado: (c) => claves.push(c) });
+    expect(claves).toEqual(['cotizando', 'proyectos', 'guardando', 'avisando', 'escribiendo']);
+  });
+
+  it('aplicar_concesion y guardar_contacto también anuncian su estado', async () => {
+    const claves: string[] = [];
+    const { correr } = await preparar([
+      {
+        bloques: [
+          ...herramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }).bloques,
+          ...herramienta('guardar_contacto', { nombre: 'Ana' }, 'tu_2').bloques,
+        ],
+      },
+      texto('Listo.'),
+    ]);
+    await correr({ alEstado: (c) => claves.push(c) });
+    expect(claves.slice(0, 2)).toEqual(['cotizando', 'guardando']);
+  });
+
+  it('si alEstado lanza, el turno sigue', async () => {
+    const { correr } = await preparar([pedirProyecto('shopi'), texto('Mire Shopi.')]);
+    const r = await correr({
+      alEstado: () => {
+        throw new Error('cliente cerrado');
+      },
+    });
+    expect(r).toMatchObject({ estado: 'ok', texto: 'Mire Shopi.' });
+    expect(r.tarjetas).toHaveLength(1);
+  });
+
+  it('si los proyectos no se pueden leer, la herramienta falla y no hay tarjeta', async () => {
+    const { correr, cliente } = await preparar([pedirProyecto('shopi'), texto('Sigamos con su página.')]);
+    const r = await correr({
+      proyectos: async () => {
+        throw new Error('base caída');
+      },
+    });
+    expect(r).toMatchObject({ estado: 'ok', tarjetas: [] });
+    expect(JSON.stringify(cliente.llamadas[1].messages)).toContain('no está disponible');
+  });
+
+  it('el estado del turno siguiente lista los proyectos que el asistente ya nombró', async () => {
+    const { ctx, cliente, correr } = await preparar([texto('Listo.')]);
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'assistant', content: 'Mire Tienda Lizz, una tienda así.' });
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'Gracias' });
+    await correr();
+    const estado = cliente.llamadas[0].messages.at(-1);
+    expect(String(estado?.content)).toContain('- Proyectos ya mostrados: Tienda Lizz');
   });
 });

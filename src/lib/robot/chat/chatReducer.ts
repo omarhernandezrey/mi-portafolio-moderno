@@ -1,3 +1,4 @@
+import { leerTarjetas, type ClaveEstado, type Tarjeta } from '@/lib/bot/tarjetas';
 import type { CodigoErrorChat, EstadoChat, MensajeChat } from './types';
 
 export interface ChatState {
@@ -6,19 +7,23 @@ export interface ChatState {
   error: CodigoErrorChat | null;
   /** Id del mensaje del asistente en curso (aún sin crear hasta el primer token). */
   idActual: string | null;
+  /** Lo que el servidor dice que está haciendo (solo mientras el chat está ocupado). */
+  actividad: ClaveEstado | null;
 }
 
 export type ChatAction =
   | { tipo: 'hidratar'; mensajes: readonly MensajeChat[] }
   | { tipo: 'enviar'; texto: string; idUsuario: string; idAsistente: string }
   | { tipo: 'token'; texto: string }
+  | { tipo: 'actividad'; clave: ClaveEstado }
+  | { tipo: 'tarjetas'; tarjetas: readonly Tarjeta[] }
   | { tipo: 'terminado' }
   | { tipo: 'error'; codigo: CodigoErrorChat }
   | { tipo: 'cancelar' }
   | { tipo: 'reintentar'; idAsistente: string }
   | { tipo: 'limpiar' };
 
-export const chatInicial = (): ChatState => ({ mensajes: [], estado: 'inactivo', error: null, idActual: null });
+export const chatInicial = (): ChatState => ({ mensajes: [], estado: 'inactivo', error: null, idActual: null, actividad: null });
 
 const ocupado = (s: ChatState) => s.estado === 'pensando' || s.estado === 'respondiendo';
 
@@ -41,6 +46,7 @@ export function chatReducer(s: ChatState, a: ChatAction): ChatState {
         estado: 'pensando',
         error: null,
         idActual: a.idAsistente,
+        actividad: null,
       };
 
     case 'token': {
@@ -52,19 +58,33 @@ export function chatReducer(s: ChatState, a: ChatAction): ChatState {
       return { ...s, mensajes: s.mensajes.map((m) => (m.id === s.idActual ? { ...m, texto: m.texto + a.texto } : m)) };
     }
 
+    case 'actividad':
+      return ocupado(s) ? { ...s, actividad: a.clave } : s;
+
+    case 'tarjetas': {
+      // Se adjuntan al mensaje del asistente en curso; sin él (aún no llegó texto) no hay dónde ponerlas.
+      if (s.estado !== 'respondiendo' || s.idActual === null || a.tarjetas.length === 0) return s;
+      return {
+        ...s,
+        mensajes: s.mensajes.map((m) =>
+          m.id === s.idActual ? { ...m, tarjetas: leerTarjetas([...(m.tarjetas ?? []), ...a.tarjetas]) } : m,
+        ),
+      };
+    }
+
     case 'terminado':
-      if (s.estado === 'respondiendo') return { ...s, estado: 'inactivo', idActual: null, mensajes: cerrarActual(s, 'ok') };
+      if (s.estado === 'respondiendo') return { ...s, estado: 'inactivo', idActual: null, actividad: null, mensajes: cerrarActual(s, 'ok') };
       // Terminó sin ningún token: respuesta vacía = error recuperable.
-      if (s.estado === 'pensando') return { ...s, estado: 'error', error: 'vacio', idActual: null };
+      if (s.estado === 'pensando') return { ...s, estado: 'error', error: 'vacio', idActual: null, actividad: null };
       return s;
 
     case 'error':
       if (!ocupado(s)) return s;
-      return { ...s, estado: 'error', error: a.codigo, idActual: null, mensajes: cerrarActual(s, 'error') };
+      return { ...s, estado: 'error', error: a.codigo, idActual: null, actividad: null, mensajes: cerrarActual(s, 'error') };
 
     case 'cancelar':
       if (!ocupado(s)) return s;
-      return { ...s, estado: 'inactivo', error: null, idActual: null, mensajes: cerrarActual(s, 'cancelado') };
+      return { ...s, estado: 'inactivo', error: null, idActual: null, actividad: null, mensajes: cerrarActual(s, 'cancelado') };
 
     case 'reintentar': {
       if (s.estado !== 'error') return s;
@@ -72,7 +92,7 @@ export function chatReducer(s: ChatState, a: ChatAction): ChatState {
       const ultimo = s.mensajes[s.mensajes.length - 1];
       const base = ultimo && ultimo.rol === 'asistente' ? s.mensajes.slice(0, -1) : s.mensajes;
       if (base.length === 0 || base[base.length - 1]!.rol !== 'usuario') return s;
-      return { mensajes: base, estado: 'pensando', error: null, idActual: a.idAsistente };
+      return { mensajes: base, estado: 'pensando', error: null, idActual: a.idAsistente, actividad: null };
     }
 
     case 'limpiar':

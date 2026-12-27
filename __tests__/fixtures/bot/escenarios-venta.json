@@ -58,7 +58,7 @@
           "visitante": "Soy enfermera, atiendo a domicilio y necesito una página para que me contacten",
           "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
         },
-        { "visitante": "Muéstreme algo que haya hecho", "espera": { "maxEnlaces": 1, "maxCifras": 0, "noLlama": ["escalar_a_omar"] } },
+        { "visitante": "Muéstreme algo que haya hecho", "espera": { "llama": ["mostrar_proyectos"], "contiene": "Roxana", "maxEnlaces": 0, "maxCifras": 0, "noLlama": ["escalar_a_omar"] } },
         { "visitante": "Me gusta. ¿Cómo arrancamos?", "espera": { "llama": ["pedir_datos"], "pideDatos": true, "maxCifras": 0 } }
       ]
     },
@@ -230,7 +230,7 @@
         },
         {
           "visitante": "¿Tiene clientes reales? Muéstreme uno",
-          "espera": { "contiene": "https?://", "noLlama": ["aplicar_concesion", "escalar_a_omar"], "maxEnlaces": 1, "maxCifras": 0 }
+          "espera": { "llama": ["mostrar_proyectos"], "contiene": "Lizz|Roxana", "noLlama": ["aplicar_concesion", "escalar_a_omar"], "maxEnlaces": 0, "maxCifras": 0 }
         },
         {
           "visitante": "Listo. Quiero una página para mi veterinaria, que me encuentren y me escriban",

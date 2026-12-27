@@ -7,6 +7,7 @@ import LeadActions from '@/components/admin/LeadActions';
 import SincronizarAvisos from '@/components/admin/SincronizarAvisos';
 import AccionesConversacion from '@/components/admin/bot/AccionesConversacion';
 import BandejaEnVivo from '@/components/admin/bot/BandejaEnVivo';
+import TarjetasMensaje from '@/components/admin/bot/TarjetasMensaje';
 import { EtiquetaEstado, EtiquetaTemperatura, fechaHora } from '@/components/admin/bot/etiquetas';
 import { getAdminRole, nivelAalActual } from '@/lib/admin/auth';
 import { recibeEventosEnVivo } from '@/lib/admin/mfa';
@@ -83,6 +84,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
                       content={m.content}
                       timestamp={fechaHora(m.createdAt)}
                     />
+                    <TarjetasMensaje tarjetas={m.tarjetas} />
                   </li>
                 ))}
               </ol>

@@ -5,7 +5,7 @@
  * se lea como una orden.
  */
 import { revisarCifras } from '@/lib/bot/cifras';
-import { ETIQUETAS_ESTADO, SI_YA_ESCRIBIO_DATOS, mensajeDeEstado, siguientePaso } from '@/lib/bot/mensajeEstado';
+import { ETIQUETAS_ESTADO, SI_YA_ESCRIBIO_DATOS, mensajeDeEstado, proyectosNombrados, siguientePaso } from '@/lib/bot/mensajeEstado';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
 
 import { crearRepositorioMemoria, nuevaConversacion } from '../helpers/bot';
@@ -108,6 +108,50 @@ describe('mensajeDeEstado', () => {
   it('es determinista', async () => {
     const conv = await conversacion({ quotedService: 'ecommerce', businessType: 'postres' });
     expect(mensajeDeEstado(conv, true)).toEqual(mensajeDeEstado(conv, true));
+  });
+});
+
+describe('proyectos ya mostrados', () => {
+  it('sin ninguno dice «ninguno» y es la línea por omisión', async () => {
+    const conv = await conversacion();
+    expect(linea(conv, ETIQUETAS_ESTADO.proyectosMostrados)).toBe('- Proyectos ya mostrados: ninguno');
+    expect(mensajeDeEstado(conv, false)).toEqual(mensajeDeEstado(conv, false, []));
+  });
+
+  it('lista los nombres separados por coma', async () => {
+    const conv = await conversacion();
+    expect(linea(conv, ETIQUETAS_ESTADO.proyectosMostrados, false)).not.toContain('Shopi');
+    const texto = String(mensajeDeEstado(conv, false, ['Tienda Lizz', 'Shopi']).content);
+    expect(texto).toContain('- Proyectos ya mostrados: Tienda Lizz, Shopi');
+  });
+});
+
+describe('proyectosNombrados', () => {
+  const asistente = (content: string) => ({ role: 'assistant', content });
+
+  it('busca los nombres de la vitrina solo en los mensajes del asistente', () => {
+    expect(proyectosNombrados([{ role: 'user', content: 'Quiero algo como Tienda Lizz' }])).toEqual([]);
+    expect(proyectosNombrados([asistente('Mire Tienda Lizz y también Roxana Enfermera.')])).toEqual(['Tienda Lizz', 'Roxana Enfermera']);
+  });
+
+  it('no distingue mayúsculas', () => {
+    expect(proyectosNombrados([asistente('mire TIENDA lizz')])).toEqual(['Tienda Lizz']);
+  });
+
+  it('exige palabra entera: Shopi no casa con Shopify ni con «Shopificar»', () => {
+    expect(proyectosNombrados([asistente('Su tienda en Shopify queda bien.')])).toEqual([]);
+    expect(proyectosNombrados([asistente('Mire Shopi, es parecido.')])).toEqual(['Shopi']);
+    expect(proyectosNombrados([asistente('(Shopi) y Shopi.')])).toEqual(['Shopi']);
+    expect(proyectosNombrados([asistente('Shopió')])).toEqual([]);
+  });
+
+  it('historial vacío o sin coincidencias da []', () => {
+    expect(proyectosNombrados([])).toEqual([]);
+    expect(proyectosNombrados([asistente('Hola, ¿qué negocio tiene?')])).toEqual([]);
+  });
+
+  it('cada proyecto sale una sola vez aunque se repita', () => {
+    expect(proyectosNombrados([asistente('Shopi'), asistente('Shopi otra vez')])).toEqual(['Shopi']);
   });
 });
 

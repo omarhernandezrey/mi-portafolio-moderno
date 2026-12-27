@@ -1,3 +1,4 @@
+import type { Tarjeta } from '@/lib/bot/tarjetas';
 import { chatInicial, chatReducer, type ChatAction, type ChatState } from '@/lib/robot/chat/chatReducer';
 
 const aplicar = (...acs: ChatAction[]): ChatState => acs.reduce(chatReducer, chatInicial());
@@ -79,5 +80,64 @@ describe('chatReducer', () => {
     expect(h.mensajes).toHaveLength(1);
     expect(chatReducer(h, { tipo: 'hidratar', mensajes: [] })).toBe(h);
     expect(chatReducer(aplicar(enviar()), { tipo: 'limpiar' })).toEqual(chatInicial());
+  });
+
+  describe('actividad y tarjetas', () => {
+    const PROYECTO: Tarjeta = { tipo: 'proyecto', id: 'p1', titulo: 'Tienda', descripcion: 'Una tienda', demo: 'https://demo.example/tienda' };
+    const act = (clave: 'cotizando' | 'proyectos'): ChatAction => ({ tipo: 'actividad', clave });
+
+    it('la actividad solo se registra con el chat ocupado', () => {
+      expect(chatInicial().actividad).toBeNull();
+      const s = chatInicial();
+      expect(chatReducer(s, act('cotizando'))).toBe(s);
+      expect(aplicar(enviar(), act('cotizando')).actividad).toBe('cotizando');
+      expect(aplicar(enviar(), act('cotizando'), act('proyectos')).actividad).toBe('proyectos');
+    });
+
+    it.each([
+      ['terminado', [{ tipo: 'token', texto: 'x' }, { tipo: 'terminado' }]],
+      ['error', [{ tipo: 'error', codigo: 'red' }]],
+      ['cancelar', [{ tipo: 'cancelar' }]],
+      ['limpiar', [{ tipo: 'limpiar' }]],
+    ] as Array<[string, ChatAction[]]>)('la actividad vuelve a null con %s', (_nombre, acciones) => {
+      const base = aplicar(enviar(), act('cotizando'));
+      expect(acciones.reduce(chatReducer, base).actividad).toBeNull();
+    });
+
+    it('la actividad vuelve a null al enviar de nuevo tras un error', () => {
+      const e = aplicar(enviar(), act('cotizando'), { tipo: 'error', codigo: 'red' });
+      expect(e.actividad).toBeNull();
+      expect(chatReducer(e, enviar('otro', 2)).actividad).toBeNull();
+    });
+
+    it('reintentar limpia la actividad', () => {
+      const e = aplicar(enviar(), act('cotizando'), { tipo: 'error', codigo: 'red' });
+      expect(chatReducer(e, { tipo: 'reintentar', idAsistente: 'a2' }).actividad).toBeNull();
+    });
+
+    it('las tarjetas se adjuntan al mensaje del asistente en curso', () => {
+      const s = aplicar(enviar(), { tipo: 'token', texto: 'Mira' }, { tipo: 'tarjetas', tarjetas: [PROYECTO] });
+      expect(s.mensajes[1]!.tarjetas).toEqual([PROYECTO]);
+      const fin = chatReducer(s, { tipo: 'terminado' });
+      expect(fin.mensajes[1]).toMatchObject({ estado: 'ok', tarjetas: [PROYECTO] });
+    });
+
+    it('sin mensaje del asistente aún, o con lista vacía, se ignoran', () => {
+      const pensando = aplicar(enviar());
+      expect(chatReducer(pensando, { tipo: 'tarjetas', tarjetas: [PROYECTO] })).toBe(pensando);
+      const hablando = aplicar(enviar(), { tipo: 'token', texto: 'x' });
+      expect(chatReducer(hablando, { tipo: 'tarjetas', tarjetas: [] })).toBe(hablando);
+      const reposo = chatInicial();
+      expect(chatReducer(reposo, { tipo: 'tarjetas', tarjetas: [PROYECTO] })).toBe(reposo);
+    });
+
+    it('un mensaje con error o cancelado conserva sus tarjetas; reintentar las descarta', () => {
+      const base = [enviar(), { tipo: 'token', texto: 'x' }, { tipo: 'tarjetas', tarjetas: [PROYECTO] }] as ChatAction[];
+      const conError = aplicar(...base, { tipo: 'error', codigo: 'red' });
+      expect(conError.mensajes[1]).toMatchObject({ estado: 'error', tarjetas: [PROYECTO] });
+      expect(aplicar(...base, { tipo: 'cancelar' }).mensajes[1]).toMatchObject({ estado: 'cancelado', tarjetas: [PROYECTO] });
+      const r = chatReducer(conError, { tipo: 'reintentar', idAsistente: 'a2' });
+      expect(r.mensajes.map((m) => m.id)).toEqual(['u1']);
+    });
   });
 });
