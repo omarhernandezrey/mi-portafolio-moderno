@@ -15,15 +15,23 @@
  */
 const RUTA_VITALS = '/api/analytics/vitals';
 
+/**
+ * Ninguna corrida habla con el bot de verdad. `POST /api/bot/chat` guarda la conversación en la base real y avisa
+ * a Omar por Telegram aunque el bot esté apagado. Cada test que escribe en el chat pone su propio stub, que gana a
+ * este porque se define después; una petición sin stub recibe aquí un 503 y no llega al servidor.
+ */
+const RUTA_BOT = '/api/bot/chat';
+
 Cypress.on('window:before:load', (win) => {
   const original = win.navigator.sendBeacon.bind(win.navigator);
   win.navigator.sendBeacon = (url, datos) => (String(url).includes(RUTA_VITALS) ? true : original(url, datos));
 });
 
-const cortarVitals = () => {
+const cortarSalidas = () => {
   cy.intercept('POST', RUTA_VITALS, { statusCode: 204, log: false });
+  cy.intercept('POST', RUTA_BOT, { statusCode: 503, body: 'Cypress: petición al bot sin stub' });
 };
-before(cortarVitals);
-beforeEach(cortarVitals);
+before(cortarSalidas);
+beforeEach(cortarSalidas);
 
 export {};
