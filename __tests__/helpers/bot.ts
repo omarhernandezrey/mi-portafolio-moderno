@@ -7,6 +7,7 @@
  */
 import type { AvisarOmar, DatosAviso, EventoAviso } from '@/lib/bot/avisos';
 import { crearEstadoTurno, type ContextoHerramientas } from '@/lib/bot/herramientas';
+import { PERFIL_BOT } from '@/lib/bot/modelo';
 import type {
   BloqueRespuesta,
   ClienteModelo,
@@ -90,9 +91,13 @@ export function nuevoTurno(ctx: ContextoDePrueba): void {
 
 export type BloqueGuion =
   | { type: 'text'; text: string }
-  | { type: 'tool_use'; id: string; name: string; input: unknown };
+  | { type: 'tool_use'; id: string; name: string; input: unknown }
+  | { type: 'thinking'; thinking: string; signature: string }
+  | { type: 'redacted_thinking'; data: string };
 
 export interface RespuestaGuion {
+  /** Modelo que «responde». Por defecto el del perfil de producción. */
+  model?: string;
   bloques: BloqueGuion[];
   stop?: 'end_turn' | 'tool_use' | 'refusal' | 'max_tokens';
   uso?: Partial<UsoModelo>;
@@ -111,6 +116,7 @@ export const USO_BASE: UsoModelo = {
 export function respuestaDe(r: RespuestaGuion): RespuestaModelo {
   const usaHerramienta = r.bloques.some((b) => b.type === 'tool_use');
   return {
+    model: r.model ?? PERFIL_BOT.id,
     content: r.bloques as BloqueRespuesta[],
     stop_reason: r.stop ?? (usaHerramienta ? 'tool_use' : 'end_turn'),
     usage: { ...USO_BASE, ...r.uso },
@@ -152,6 +158,12 @@ export function crearClienteFalso(guion: readonly ElementoGuion[]): ClienteFalso
 }
 
 export const texto = (t: string): RespuestaGuion => ({ bloques: [{ type: 'text', text: t }] });
+/** Bloque de razonamiento de prueba, con la firma que la API exige devolver intacta. */
+export const razonamiento = (pensamiento = 'pienso', signature = 'firma-de-prueba'): BloqueGuion => ({
+  type: 'thinking',
+  thinking: pensamiento,
+  signature,
+});
 export const herramienta = (name: string, input: unknown, id = `tu_${name}`): RespuestaGuion => ({
   bloques: [{ type: 'tool_use', id, name, input }],
 });

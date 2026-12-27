@@ -30,7 +30,7 @@ import {
   umbralesCruzados,
   type ResultadoLimite,
 } from '@/lib/bot/limites';
-import { MODELO_BOT, costoUsd } from '@/lib/bot/modelo';
+import { costoUsd } from '@/lib/bot/modelo';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
 import { TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import { ejecutarTurno } from '@/lib/bot/turno';
@@ -205,12 +205,12 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
       },
       conv,
     );
-    const costo = costoUsd(res.uso);
+    const costo = costoUsd(res.uso, res.modelo);
     await dep.repo.guardarMensaje({
       conversacionId: conv.id,
       role: 'assistant',
       content: res.texto,
-      model: res.uso.input_tokens + res.uso.output_tokens > 0 ? MODELO_BOT : null,
+      model: res.uso.input_tokens + res.uso.output_tokens > 0 ? res.modelo : null,
       tokensIn: res.uso.input_tokens + res.uso.cache_creation_input_tokens + res.uso.cache_read_input_tokens,
       tokensOut: res.uso.output_tokens,
       costUsd: costo,

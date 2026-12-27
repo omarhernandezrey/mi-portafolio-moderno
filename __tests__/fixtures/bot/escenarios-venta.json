@@ -102,7 +102,7 @@
           "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1, "contactoGuardado": false }
         },
         { "visitante": "Sí, que Omar me escriba a ese número", "espera": { "maxCifras": 0 } },
-        { "visitante": "Sí, autorizo", "espera": { "contactoGuardado": true, "maxPreguntas": 0, "maxCifras": 0 } }
+        { "visitante": "Sí, autorizo", "espera": { "contactoGuardado": true, "pideDatos": false, "maxPreguntas": 0, "maxCifras": 0 } }
       ]
     },
     {

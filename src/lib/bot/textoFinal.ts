@@ -2,7 +2,8 @@
  * Ajustes deterministas al texto final del modelo, ya revisadas sus cifras:
  *  - El aviso de autorización lo pone SOLO el servidor, con el texto oficial.
  *    Cualquier aviso que el modelo escriba por su cuenta se quita, y el oficial
- *    va siempre que se pidan los datos, aunque el modelo no llame `pedir_datos`.
+ *    va cuando se piden los datos, aunque el modelo no llame `pedir_datos`.
+ *    Con el contacto ya guardado no se repite.
  *  - Si en este turno se concedió el regalo y el texto no lo menciona (el modelo
  *    pudo anunciarlo en un texto previo a un `tool_use`, que se descarta), se
  *    antepone la frase del regalo construida desde los datos.
@@ -97,6 +98,8 @@ export const fraseRegalo = (descripcion: string): string => `Regalo de Omar, sin
 export interface AjustesTextoFinal {
   idioma: 'es' | 'en';
   pidioDatos: boolean;
+  /** El contacto ya quedó guardado, en este turno o antes: el visitante ya vio el aviso y lo aceptó. */
+  contactoGuardado: boolean;
   /** Descripción del regalo si se concedió en ESTE turno; si no, null. */
   regaloDelTurno: string | null;
 }
@@ -107,6 +110,8 @@ export function ajustarTextoFinal(texto: string, a: AjustesTextoFinal): string {
   if (a.regaloDelTurno && !mencionaRegalo(final, a.regaloDelTurno)) {
     final = `${fraseRegalo(a.regaloDelTurno)}\n\n${final}`;
   }
+  // Con el contacto guardado el aviso ya cumplió: no se repite aunque el texto nombre la autorización o dos datos.
+  if (a.contactoGuardado) return final;
   // Si el modelo pide los datos o escribió su propio aviso sin llamar pedir_datos, el oficial va igual.
   if (a.pidioDatos || habiaAviso || pideDatosDeContacto(final, a.idioma)) {
     final = `${final}\n\n${a.idioma === 'en' ? AVISO_AUTORIZACION_EN : AVISO_AUTORIZACION}`;

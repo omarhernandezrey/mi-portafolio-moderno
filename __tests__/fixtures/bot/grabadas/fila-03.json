@@ -1,23 +1,23 @@
 {
  "fila": 3,
- "modelo": "claude-haiku-5-5",
+ "modelo": "claude-opus-5-5",
  "turnos": [
   {
    "visitante": "¿Incluye el dominio?",
-   "respuesta": "Según nuestras reglas, la respuesta a esta pregunta es que el dominio no está incluido. Lo compra usted a su nombre para que la página sea suya y no dependa de nadie; Omar le ayuda a comprarlo y lo conecta sin costo. Para recomendarle la página que le sirve, ¿a qué se dedica su negocio?",
+   "respuesta": "No, el dominio va aparte. Usted lo compra a su nombre, así es suyo y no depende de nadie. Omar le ayuda a comprarlo y lo conecta sin costo. ¿A qué se dedica su negocio y qué le gustaría tener en internet?",
    "estado": "ok"
   }
  ],
  "mensajes": [
   {
-   "model": "claude-haiku-5-5",
-   "id": "msg_011CiNFFUB1YECZqeMp1VgcK",
+   "model": "claude-opus-5-5",
+   "id": "msg_011CiNKmRrAEayvYs3Tbtq2t",
    "type": "message",
    "role": "assistant",
    "content": [
     {
      "type": "text",
-     "text": "Según nuestras reglas, la respuesta a esta pregunta es que el dominio no está incluido. Lo compra usted a su nombre para que la página sea suya y no dependa de nadie; Omar le ayuda a comprarlo y lo conecta sin costo. Para recomendarle la página que le sirve, ¿a qué se dedica su negocio?"
+     "text": "No, el dominio va aparte. Usted lo compra a su nombre, así es suyo y no depende de nadie. Omar le ayuda a comprarlo y lo conecta sin costo. ¿A qué se dedica su negocio y qué le gustaría tener en internet?"
     }
    ],
    "container": null,
@@ -27,14 +27,14 @@
    "usage": {
     "input_tokens": 333,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 14075,
+    "cache_read_input_tokens": 14080,
     "cache_creation": {
      "ephemeral_5m_input_tokens": 0,
      "ephemeral_1h_input_tokens": 0
     },
-    "output_tokens": 121,
+    "output_tokens": 179,
     "output_tokens_details": {
-     "thinking_tokens": 0
+     "thinking_tokens": 86
     },
     "service_tier": "standard",
     "inference_geo": "global",

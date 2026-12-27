@@ -10,11 +10,15 @@ import { formatoCop } from '../src/data/precios';
 import {
   costoUsd,
   crearClienteAnthropic,
+  PERFIL_BOT,
   type BloqueToolUse,
   type ClienteModelo,
+  type PerfilModelo,
   type RespuestaModelo,
 } from '../src/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '../src/lib/bot/negociacion';
+import type { ConversacionBot, RepositorioBot } from '../src/lib/bot/repositorio';
+import { ejecutarTurno, type ResultadoTurno } from '../src/lib/bot/turno';
 
 export const RAIZ = join(__dirname, '..');
 
@@ -72,6 +76,36 @@ export function prepararEntorno(script: string): EntornoArnes {
   return { apiKey, sinteticos, ultimosPrecios: () => leerUltimosPrecios(sinteticos), prohibidos };
 }
 
+export interface TurnoMedido {
+  resultado: ResultadoTurno;
+  /** Modelo que respondió el turno (`model` de la última respuesta). */
+  modelo: string;
+  /** Motivo del respaldo; `undefined` si el turno salió bien. */
+  motivo: ResultadoTurno['motivo'];
+}
+
+/** Ejecuta un turno con el perfil indicado (por defecto el de producción) y expone modelo y motivo. */
+export async function ejecutarTurnoMedido(
+  medido: ClienteMedido,
+  repo: RepositorioBot,
+  conv: ConversacionBot,
+  entorno: Pick<EntornoArnes, 'ultimosPrecios'>,
+  perfil: PerfilModelo = PERFIL_BOT,
+): Promise<TurnoMedido> {
+  const resultado = await ejecutarTurno(
+    {
+      repo,
+      cliente: medido.cliente,
+      avisarOmar: async () => undefined,
+      ultimosPrecios: entorno.ultimosPrecios,
+      ahora: () => new Date(),
+      perfil,
+    },
+    conv,
+  );
+  return { resultado, modelo: resultado.modelo, motivo: resultado.motivo };
+}
+
 export interface ClienteMedido {
   cliente: ClienteModelo;
   /** Respuestas del modelo desde el último `reiniciar`. */
@@ -106,7 +140,7 @@ export function crearClienteMedido(apiKey: string): ClienteMedido {
           estado.respuestas.push(r);
           estado.tokensIn += r.usage.input_tokens + (r.usage.cache_creation_input_tokens ?? 0) + (r.usage.cache_read_input_tokens ?? 0);
           estado.tokensOut += r.usage.output_tokens;
-          estado.costo += costoUsd(r.usage);
+          estado.costo += costoUsd(r.usage, r.model);
           return r;
         },
       },
