@@ -7,17 +7,17 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-26
+**Última actualización:** 2026-12-27
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. `feat/rediseno-sitio-publico` ya trajo `main` con el panel dentro (`d022089`): solo chocaron este archivo y el plan maestro. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
 **Rediseño del sitio público:** `feat/rediseno-sitio-publico` **mergeada y en producción desde el 26 dic** (PR #18, `3a1eecc`), con CI de `main` en verde, Cypress incluido. Detalle en el bloque «▶ Rediseño del sitio público», abajo.
-**Portada y `/sobre-mi` devueltas a su versión anterior (26 dic):** a Omar no le gustó cómo quedaron con el rediseño («deja todo como estaba»). En `fix/restaurar-portada` (`d26329c`) vuelven tal cual estaban en `ab9520a` las nueve secciones de la portada y `/sobre-mi`; blog, servicios, calculadora, FAQ, comunidad, navbar y footer siguen con el diseño nuevo. La regla de 375 px (raíz a 14px, h1–h3 fijos) vuelve solo en esas dos páginas. `npm run verify` en verde; **el merge espera el sí de Omar**. No volver a rediseñar esas partes sin que él lo pida.
-**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**), la 2 (`feat/bot-modelo-razonamiento`, **PR #16**) y la 3 (`feat/tablet-tema-fijo`, **PR #17**), apiladas en ese orden, están abiertas y esperan su sí para el merge; la B (`feat/bot-razonamiento-nivel`, **PR #20**: nivel de razonamiento elegido por medición) va apilada sobre la 3 y espera lo mismo; la 4 (`feat/bot-tarjetas-proyectos`, **PR #22**: tarjetas de proyectos y de cotización) va apilada sobre la B y espera lo mismo; su migración (`messages.attachments`) está sin aplicar. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
+**Portada y `/sobre-mi` devueltas a su versión anterior (26 dic):** a Omar no le gustó cómo quedaron con el rediseño («deja todo como estaba»). En `fix/restaurar-portada` (`d26329c`) vuelven tal cual estaban en `ab9520a` las nueve secciones de la portada y `/sobre-mi`; blog, servicios, calculadora, FAQ, comunidad, navbar y footer siguen con el diseño nuevo. La regla de 375 px (raíz a 14px, h1–h3 fijos) vuelve solo en esas dos páginas. `npm run verify` en verde; **mergeado a `main` el 26 dic** (PR #21, `5cd90f9`). No volver a rediseñar esas partes sin que él lo pida.
+**Robot vendedor (25 dic):** plan de cuatro entregas aprobado por Omar. La 1 (`feat/bot-vendedor-guion`, **PR #15**), la 2 (`feat/bot-modelo-razonamiento`, **PR #16**), la 3 (`feat/tablet-tema-fijo`, **PR #17**), la B (`feat/bot-razonamiento-nivel`, **PR #20**: nivel de razonamiento elegido por medición) y la 4 (`feat/bot-tarjetas-proyectos`, **PR #22**: tarjetas de proyectos y de cotización) están **mergeadas a `main` el 27 dic** con el sí de Omar («mergea todo en orden»): integradas en ese orden en `integra/robot-vendedor` (`064052a`, `b4c6908`, `bda3ac0`, `8d4d6b4`, `6c5eb82`) y subidas con un solo push. El robot de producción pasa a `opus-razona-high`, con los topes de 5 USD al día y 90 al mes. **Falta:** la migración (`messages.attachments`) está sin aplicar; hasta que Omar la pegue en el SQL Editor, los mensajes se guardan sin tarjetas. Detalle en §1, «Robot vendedor: plan de cuatro entregas (25 dic)».
 **Avisos del robot (26 dic):** `feat/bot-avisos-panel-correo` (**PR #19**, mergeado a `main` el 26 dic: `ab9520a`): un lead por conversación, campana de avisos en `/admin` y correo a Omar. Omar dio el sí; producción quedó desplegada y el CI de `main`, en verde. **Falta que Omar lo vea:** la campana con su sesión y la llegada de los avisos de prueba. La prueba de extremo a extremo se hizo en local, porque en las vistas previas de Vercel el bot está apagado. Detalle en su sección, más abajo.
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 2525 tests en 193 suites · typecheck 0 · 0 errores de lint (en `main`)
+**Suite:** 3502 tests en 246 suites · typecheck 0 · 0 errores de lint (en `main`, 27 dic)
 
 ### ▶ Rediseño del sitio público (24–26 dic) — mergeado y en producción (PR #18)
 
@@ -255,7 +255,7 @@ Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3
   - campana en el encabezado de `/admin` (`GET /api/admin/notifications`, sondeo cada 60 s), contadores en «Bot de ventas» y «Leads» del menú, y aviso emergente al llegar algo con el panel abierto;
   - el rol `viewer` no ve los leads del robot (lista y detalle de leads, Negocio y tickets); la lista de leads muestra el origen de cada uno;
   - fuera de producción los avisos llevan «[vista previa]» o «[desarrollo]».
-- **Lo que no se tocó:** el sitio público, el guion, las herramientas y el modelo del robot (eso va en los PR #15, #16 y #17, sin mergear), `Card.tsx`, las diez paletas y `DataTable`. Al visitante no se le envía nada: todos los avisos son para Omar.
+- **Lo que no se tocó:** el sitio público, el guion, las herramientas y el modelo del robot (eso fue en los PR #15, #16 y #17, mergeados el 27 dic), `Card.tsx`, las diez paletas y `DataTable`. Al visitante no se le envía nada: todos los avisos son para Omar.
 - **Medido:**
   - `npm run verify` sobre `4f0e942`: 2957 tests, typecheck 0, 0 errores de lint (169 advertencias, ninguna añadida por la rama), 0 antipatrones, visor intacto → TODO EN VERDE;
   - CI de GitHub en el PR, sobre `4f0e942`: build de producción, auditoría de seguridad, Jest y Vercel en verde; Cypress e `indexnow` figuran como omitidos en el PR;
@@ -283,7 +283,7 @@ Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3
 
 ---
 
-### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1, 2, 3, B y 4 en PR #15, #16, #17, #20 y #22; sin mergear
+### Robot vendedor: plan de cuatro entregas (25 dic) — Entregas 1, 2, 3, B y 4 en PR #15, #16, #17, #20 y #22; mergeadas el 27 dic
 
 - **Pedido de Omar (25 dic):** que el robot razone y venda mucho mejor, que la pantalla de la tablet se lea bien sin depender de las paletas, que los proyectos se vean bien dentro de la tablet y la mejor tecnología posible.
 - **Decisiones de Omar (25 dic), no se vuelven a preguntar:** la pantalla de la tablet lleva un **tema fijo propio** (aislado, como `.admin-shell`; las diez paletas no se tocan); el modelo es **el más capaz que responda rápido**, elegido por medición (mediana de 6 s o menos y ningún turno vencido por plazo).
@@ -291,11 +291,11 @@ Rama `feat/bot-avisos-panel-correo`, 9 commits de código sobre `main` (`dd400e3
 
   | # | Rama | Qué hace | Estado |
   |---|---|---|---|
-  | 1 | `feat/bot-vendedor-guion` | Guion de venta consultiva, estado del turno, `cotizar` sin pisar el servicio, medición del vendedor | **PR #15 abierto** |
-  | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | **PR #16 abierto** (base: la rama de la 1) |
-  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | **PR #17 abierto** (base: la rama de la 2) |
-  | B | `feat/bot-razonamiento-nivel` | Nivel de razonamiento elegido por medición entre `low`, `medium` y `high` (tope de 10 USD): queda `opus-razona-high` | **PR #20 abierto** (base: la rama de la 3) |
-  | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | **PR #22 abierto** (base: la rama de B) |
+  | 1 | `feat/bot-vendedor-guion` | Guion de venta consultiva, estado del turno, `cotizar` sin pisar el servicio, medición del vendedor | **PR #15 mergeado el 27 dic** (`064052a`) |
+  | 2 | `feat/bot-modelo-razonamiento` | Precios por modelo, razonamiento y elección del modelo por medición (tope de 2 USD) | **PR #16 mergeado el 27 dic** (`b4c6908`) (base: la rama de la 1) |
+  | 3 | `feat/tablet-tema-fijo` | Ámbito `.tablet-pantalla` con tokens fijos y «La Regla de la Pantalla Aislada» en `DESIGN.md` | **PR #17 mergeado el 27 dic** (`bda3ac0`) (base: la rama de la 2) |
+  | B | `feat/bot-razonamiento-nivel` | Nivel de razonamiento elegido por medición entre `low`, `medium` y `high` (tope de 10 USD): queda `opus-razona-high` | **PR #20 mergeado el 27 dic** (`8d4d6b4`) (base: la rama de la 3) |
+  | 4 | `feat/bot-tarjetas-proyectos` | Herramienta `mostrar_proyectos`, respuesta por eventos, tarjetas de proyecto y de cotización | **PR #22 mergeado el 27 dic** (`6c5eb82`) (base: la rama de B) |
 
 - **Entrega 1, qué cambió:** «CÓMO VENDES» reescrito (`src/lib/bot/instrucciones.ts`); el estado que el servidor le pasa al modelo dice el negocio, qué datos ya están guardados y el siguiente paso (`src/lib/bot/mensajeEstado.ts`, nuevo); la primera cotización del turno fija el servicio y una consulta por un servicio complementario no lo reemplaza (`src/lib/bot/herramientas.ts`, `SERVICIOS_COMPLEMENTARIOS` en `src/data/bot-ventas.ts`); `npm run bot:medir` con 7 escenarios sintéticos y una rúbrica (`scripts/bot-medir.ts`, `__tests__/helpers/botRubrica.ts`).
 - **Medido** (Haiku 5.5 sin razonamiento, 3 pasadas, 72 turnos por corrida; la tabla completa está en el PR #15):
