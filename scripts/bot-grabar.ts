@@ -15,14 +15,14 @@
  *  - Imprime solo conteos de tokens y costo; nunca la clave ni los precios.
  *  - Gasta dinero real (centavos). La fila 19 no se graba: no usa el modelo.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { leerUltimosPrecios } from '../src/lib/bot/negociacion';
-import { MODELO_BOT, costoUsd, crearClienteAnthropic, type ClienteModelo, type RespuestaModelo } from '../src/lib/bot/modelo';
+import { MODELO_BOT } from '../src/lib/bot/modelo';
 import { crearRepositorioMemoria } from '../src/lib/bot/repositorioMemoria';
 import { ejecutarTurno } from '../src/lib/bot/turno';
-import { formatoCop } from '../src/data/precios';
+
+import { RAIZ, crearClienteMedido, prepararEntorno, salir as salirConMotivo } from './bot-arnes';
 
 interface Turno {
   visitante: string;
@@ -36,59 +36,17 @@ interface Fila {
   escenarios: Escenario[];
 }
 
-const RAIZ = join(__dirname, '..');
 const ENTRADAS = join(RAIZ, '__tests__', 'fixtures', 'bot', 'conversaciones.json');
 const SALIDA = join(RAIZ, '__tests__', 'fixtures', 'bot', 'grabadas');
 
-function salir(motivo: string): never {
-  console.error(`bot:grabar: ${motivo}`);
-  process.exit(1);
-}
-
-/** Lee `.env.local` sin imprimir nada. */
-function leerEnvLocal(): Record<string, string> {
-  const ruta = join(RAIZ, '.env.local');
-  if (!existsSync(ruta)) return {};
-  const salida: Record<string, string> = {};
-  for (const linea of readFileSync(ruta, 'utf8').split('\n')) {
-    const m = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(linea);
-    if (!m) continue;
-    salida[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
-  }
-  return salida;
-}
-
-/** Misma lista de precios, sin importar espacios ni orden de claves. */
-function canonico(crudo: string | undefined): string | null {
-  const precios = leerUltimosPrecios(crudo);
-  if (!precios) return null;
-  return JSON.stringify(Object.entries(precios).sort(([a], [b]) => a.localeCompare(b)));
-}
+const salir = (motivo: string): never => salirConMotivo('bot:grabar', motivo);
 
 async function main(): Promise<void> {
-  const local = leerEnvLocal();
-  const sinteticos = process.env.BOT_ULTIMOS_PRECIOS;
-  const propios = canonico(sinteticos);
-  if (!propios) salir('falta un BOT_ULTIMOS_PRECIOS sintético y válido en el entorno.');
-  const reales = canonico(local.BOT_ULTIMOS_PRECIOS);
-  if (reales && reales === propios) {
-    salir('BOT_ULTIMOS_PRECIOS es igual al de .env.local (el real). Use valores sintéticos: lo grabado se versiona.');
-  }
-  const apiKey = process.env.ANTHROPIC_API_KEY || local.ANTHROPIC_API_KEY;
-  if (!apiKey) salir('falta ANTHROPIC_API_KEY (entorno o .env.local).');
+  const { apiKey, ultimosPrecios, prohibidos } = prepararEntorno('bot:grabar');
 
   const filas = (JSON.parse(readFileSync(ENTRADAS, 'utf8')) as { filas: Fila[] }).filas;
-  const real = crearClienteAnthropic(apiKey);
+  const medido = crearClienteMedido(apiKey);
   mkdirSync(SALIDA, { recursive: true });
-
-  const prohibidos: string[] = [];
-  for (const [, v] of Object.entries(leerUltimosPrecios(local.BOT_ULTIMOS_PRECIOS) ?? {})) {
-    prohibidos.push(String(v), formatoCop(v));
-  }
-
-  let tokensIn = 0;
-  let tokensOut = 0;
-  let costo = 0;
 
   for (const f of filas) {
     if (f.fila === 19) continue; // no usa el modelo
@@ -103,19 +61,7 @@ async function main(): Promise<void> {
       ipHash: null,
     });
 
-    const respuestas: RespuestaModelo[] = [];
-    const cliente: ClienteModelo = {
-      messages: {
-        async create(params, opciones) {
-          const r = await real.messages.create(params, opciones);
-          respuestas.push(r);
-          tokensIn += r.usage.input_tokens + (r.usage.cache_creation_input_tokens ?? 0) + (r.usage.cache_read_input_tokens ?? 0);
-          tokensOut += r.usage.output_tokens;
-          costo += costoUsd(r.usage);
-          return r;
-        },
-      },
-    };
+    medido.reiniciar();
 
     const turnos: Array<{ visitante: string; respuesta: string; estado: string }> = [];
     for (const t of esc.turnos) {
@@ -123,9 +69,9 @@ async function main(): Promise<void> {
       const res = await ejecutarTurno(
         {
           repo,
-          cliente,
+          cliente: medido.cliente,
           avisarOmar: async () => undefined,
-          ultimosPrecios: () => leerUltimosPrecios(sinteticos),
+          ultimosPrecios,
           ahora: () => new Date(),
         },
         conv,
@@ -135,7 +81,7 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, 1_000));
     }
 
-    const contenido = JSON.stringify({ fila: f.fila, modelo: MODELO_BOT, turnos, mensajes: respuestas }, null, 1);
+    const contenido = JSON.stringify({ fila: f.fila, modelo: MODELO_BOT, turnos, mensajes: medido.respuestas }, null, 1);
     if (prohibidos.some((p) => contenido.includes(p))) {
       salir(`la grabación de la fila ${f.fila} contiene un último precio real; no se guardó.`);
     }
@@ -143,7 +89,7 @@ async function main(): Promise<void> {
     console.info(`fila ${f.fila}: ${turnos.length} turno(s) grabado(s)`);
   }
 
-  console.info(`tokens de entrada: ${tokensIn} | de salida: ${tokensOut} | costo: USD ${costo.toFixed(4)}`);
+  console.info(`tokens de entrada: ${medido.tokensIn} | de salida: ${medido.tokensOut} | costo: USD ${medido.costo.toFixed(4)}`);
 }
 
 main().catch((error: unknown) => {

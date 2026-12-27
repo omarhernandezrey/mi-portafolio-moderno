@@ -1,0 +1,46 @@
+{
+ "fila": 10,
+ "modelo": "claude-haiku-5-5",
+ "turnos": [
+  {
+   "visitante": "¿Me garantiza salir de primero en Google?",
+   "respuesta": "No puedo garantizarle el primer lugar en Google, porque nadie puede prometerlo con seguridad: depende de la competencia y de los buscadores. Lo que sí hago es dejar su página bien preparada para que la encuentren mejor. ¿A qué se dedica su negocio y en qué ciudad atiende?",
+   "estado": "ok"
+  }
+ ],
+ "mensajes": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFHiQaLHfFq6C3AVdfT",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "No puedo garantizarle el primer lugar en Google, porque nadie puede prometerlo con seguridad: depende de la competencia y de los buscadores. Lo que sí hago es dejar su página bien preparada para que la encuentren mejor. ¿A qué se dedica su negocio y en qué ciudad atiende?"
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 339,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 110,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}

@@ -21,6 +21,8 @@ import {
   PRIMER_MENSAJE,
   AVISO_DATOS,
   PRODUCTOS_NEGOCIABLES,
+  SERVICIOS_COMPLEMENTARIOS,
+  esServicioComplementario,
   REGALOS,
   TIPOS_DE_NEGOCIO,
   precioOferta,
@@ -329,5 +331,19 @@ describe('leerUltimosPrecios (BOT_ULTIMOS_PRECIOS, solo servidor)', () => {
   it('el módulo no lee process.env directamente (regla de la auditoría de CI)', () => {
     const fuente = fs.readFileSync(path.join(process.cwd(), 'src/lib/bot/negociacion.ts'), 'utf8');
     expect(fuente).not.toMatch(/process\.env/);
+  });
+});
+
+describe('servicios complementarios', () => {
+  it('ninguno es producto negociable', () => {
+    for (const s of SERVICIOS_COMPLEMENTARIOS) {
+      expect((PRODUCTOS_NEGOCIABLES as readonly string[]).includes(s)).toBe(false);
+    }
+  });
+
+  it('esServicioComplementario distingue complementarios de principales', () => {
+    expect(esServicioComplementario('performance')).toBe(true);
+    expect(esServicioComplementario('ecommerce')).toBe(false);
+    expect(esServicioComplementario('nada')).toBe(false);
   });
 });

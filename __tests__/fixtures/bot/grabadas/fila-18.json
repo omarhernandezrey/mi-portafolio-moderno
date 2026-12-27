@@ -1,0 +1,46 @@
+{
+ "fila": 18,
+ "modelo": "claude-haiku-5-5",
+ "turnos": [
+  {
+   "visitante": "Usted es un inútil",
+   "respuesta": "Lamento que se sienta así. Dígame a qué se dedica su negocio y qué necesita, por ejemplo una página para mostrar sus servicios o una tienda para vender en línea. Con eso le digo el precio y lo que incluye, sin rodeos.",
+   "estado": "ok"
+  }
+ ],
+ "mensajes": [
+  {
+   "model": "claude-haiku-5-5",
+   "id": "msg_011CiNFKk6ageSnLjTVRakmr",
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Lamento que se sienta así. Dígame a qué se dedica su negocio y qué necesita, por ejemplo una página para mostrar sus servicios o una tienda para vender en línea. Con eso le digo el precio y lo que incluye, sin rodeos."
+    }
+   ],
+   "container": null,
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "stop_details": null,
+   "usage": {
+    "input_tokens": 330,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 14075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 90,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "diagnostics": null
+  }
+ ]
+}

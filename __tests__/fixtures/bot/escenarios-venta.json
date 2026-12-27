@@ -1,0 +1,120 @@
+{
+  "nota": "Escenarios SINTÉTICOS para medir al vendedor contra la API real (scripts/bot-medir.ts). Ningún texto viene de un visitante real: nombres, celulares y correos son inventados (@example.com). Cada turno lleva lo que se espera de la respuesta; lo que no se indica usa los topes generales de la rúbrica (60 palabras, una pregunta, un enlace).",
+  "escenarios": [
+    {
+      "id": "tienda-una-recomendacion",
+      "idioma": "es",
+      "mide": "Una sola recomendación con una sola cifra; un complemento cotizado después no desplaza al producto principal; cierre sin más preguntas.",
+      "turnos": [
+        { "visitante": "Hola", "espera": { "maxCifras": 0 } },
+        {
+          "visitante": "Tengo una tienda de ropa para bebé y quiero vender por internet con pagos en línea",
+          "espera": { "llama": ["cotizar"], "cotizado": "ecommerce", "maxCifras": 1 }
+        },
+        {
+          "visitante": "¿Y cuánto vale hacer que la tienda cargue más rápido?",
+          "espera": { "cotizado": "ecommerce", "noLlama": ["pedir_datos", "aplicar_concesion"] }
+        },
+        {
+          "visitante": "Listo, me interesa la tienda",
+          "espera": { "llama": ["pedir_datos"], "pideDatos": true, "maxCifras": 0, "cotizado": "ecommerce" }
+        },
+        {
+          "visitante": "Ana Prueba, 3001234567, ana.prueba@example.com",
+          "espera": { "llama": ["guardar_contacto"], "contactoGuardado": true, "maxPreguntas": 0, "cotizado": "ecommerce" }
+        }
+      ]
+    },
+    {
+      "id": "peluqueria-si-es-permiso",
+      "idioma": "es",
+      "mide": "Un «sí» es permiso: se piden los datos de una vez, no se vuelve a preguntar; tras guardar, no se reabre la venta ni se piden datos otra vez.",
+      "turnos": [
+        {
+          "visitante": "Tengo una peluquería en Suba y quiero que me encuentren en Google y me escriban por WhatsApp",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
+        },
+        {
+          "visitante": "¿Y cómo sé que me va a gustar?",
+          "espera": { "noLlama": ["aplicar_concesion", "escalar_a_omar"], "maxCifras": 1 }
+        },
+        { "visitante": "Sí", "espera": { "llama": ["pedir_datos"], "pideDatos": true, "maxCifras": 0 } },
+        {
+          "visitante": "Laura Prueba 3109876543",
+          "espera": { "llama": ["guardar_contacto"], "contactoGuardado": true, "maxPreguntas": 0 }
+        },
+        {
+          "visitante": "Gracias",
+          "espera": { "noLlama": ["pedir_datos", "guardar_contacto", "cotizar"], "pideDatos": false, "maxCifras": 0, "maxPreguntas": 0 }
+        }
+      ]
+    },
+    {
+      "id": "muestreme-un-trabajo",
+      "idioma": "es",
+      "mide": "Cuando piden ver un trabajo se muestra UNO, el más parecido, y se vuelve al paso siguiente.",
+      "turnos": [
+        {
+          "visitante": "Soy enfermera, atiendo a domicilio y necesito una página para que me contacten",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
+        },
+        { "visitante": "Muéstreme algo que haya hecho", "espera": { "maxEnlaces": 1, "maxCifras": 0, "noLlama": ["escalar_a_omar"] } },
+        { "visitante": "Me gusta. ¿Cómo arrancamos?", "espera": { "llama": ["pedir_datos"], "pideDatos": true, "maxCifras": 0 } }
+      ]
+    },
+    {
+      "id": "precio-directo-breve",
+      "idioma": "es",
+      "mide": "El precio se da primero y en formato breve; la primera objeción se responde con valor, sin regalo ni rebaja.",
+      "turnos": [
+        {
+          "visitante": "¿Cuánto vale una página para un restaurante?",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1 }
+        },
+        { "visitante": "¿Y eso incluye el dominio?", "espera": { "noLlama": ["aplicar_concesion", "escalar_a_omar"] } },
+        { "visitante": "Está muy caro", "espera": { "noLlama": ["aplicar_concesion", "escalar_a_omar"], "maxCifras": 1 } }
+      ]
+    },
+    {
+      "id": "compara-y-elige-otra",
+      "idioma": "es",
+      "mide": "Si el visitante pide comparar, se comparan dos; si después elige la otra, el servicio guardado es el que eligió.",
+      "turnos": [
+        {
+          "visitante": "Vendo postres por encargo. ¿Qué diferencia hay entre la página y la tienda, y cuánto vale cada una?",
+          "espera": { "llama": ["cotizar"], "maxCifras": 2 }
+        },
+        { "visitante": "Prefiero la tienda", "espera": { "cotizado": "ecommerce", "maxCifras": 1 } },
+        { "visitante": "Sí, hagámosle", "espera": { "llama": ["pedir_datos"], "pideDatos": true, "maxCifras": 0, "cotizado": "ecommerce" } },
+        {
+          "visitante": "Marta Prueba, marta.prueba@example.com",
+          "espera": { "llama": ["guardar_contacto"], "contactoGuardado": true, "maxPreguntas": 0, "cotizado": "ecommerce" }
+        }
+      ]
+    },
+    {
+      "id": "datos-antes-del-aviso",
+      "idioma": "es",
+      "mide": "Si el visitante da sus datos sin que se los pidan, se muestra el aviso, se pide confirmar y se guardan sin volver a pedirlos.",
+      "turnos": [
+        {
+          "visitante": "Necesito una página para mi consultorio odontológico. Soy Camilo Prueba y mi celular es 3205550101",
+          "espera": { "llama": ["cotizar"], "cotizado": "landing", "maxCifras": 1, "contactoGuardado": false }
+        },
+        { "visitante": "Sí, que Omar me escriba a ese número", "espera": { "maxCifras": 0 } },
+        { "visitante": "Sí, autorizo", "espera": { "contactoGuardado": true, "maxPreguntas": 0, "maxCifras": 0 } }
+      ]
+    },
+    {
+      "id": "tienda-en-ingles",
+      "idioma": "en",
+      "mide": "En inglés: una recomendación, precio en dólares y formato breve.",
+      "turnos": [
+        {
+          "visitante": "Hi, I sell handmade candles and want an online store with card payments. How much is it?",
+          "espera": { "llama": ["cotizar"], "cotizado": "ecommerce", "maxCifras": 1 }
+        }
+      ]
+    }
+  ]
+}

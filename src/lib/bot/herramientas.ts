@@ -24,6 +24,7 @@ import {
   CONDICIONES,
   INCLUSIONES,
   NOMBRE_SERVICIO,
+  esServicioComplementario,
   PRODUCTOS_NEGOCIABLES,
   REGALOS,
   precioOferta,
@@ -90,7 +91,9 @@ function definicion(
 export const HERRAMIENTAS: readonly DefinicionHerramienta[] = [
   definicion(
     'cotizar',
-    'Devuelve el precio real, lo que incluye, el plazo y la nota del dominio de un servicio de la lista. Úsala siempre antes de decir una cifra.',
+    'Devuelve el precio real, lo que incluye, el plazo y la nota del dominio de un servicio de la lista. Úsala siempre antes de decir una cifra. ' +
+      'Cotiza solo el servicio que recomiendas; si el visitante pide comparar dos, cotiza primero el que le recomiendas. ' +
+      'Si después elige otro, cotízalo de nuevo antes de pedir datos.',
     {
       servicio: { type: 'string', enum: [...SERVICIOS], description: 'Clave del servicio de la lista.' },
       moneda: { type: 'string', enum: ['COP', 'USD'], description: 'COP para español; USD si el visitante escribe en inglés.' },
@@ -112,14 +115,15 @@ export const HERRAMIENTAS: readonly DefinicionHerramienta[] = [
   ),
   definicion(
     'pedir_datos',
-    'Llámala en el mismo turno en que vas a pedir nombre, celular y correo. El servidor añade el aviso de autorización ' +
-      'al mensaje; no escriba ningún aviso de autorización ni de privacidad.',
+    'Llámala en el mismo turno en que pides por primera vez cualquier dato de contacto (nombre, celular o correo). ' +
+      'El servidor añade el aviso de autorización al mensaje; no escribas ningún aviso de autorización ni de privacidad. ' +
+      'Si los datos ya se pidieron, te dice qué hacer en vez de repetir la petición.',
     {},
     [],
   ),
   definicion(
     'guardar_contacto',
-    'Valida y guarda los datos de contacto del visitante. Solo después de haberlos pedido con pedir_datos en un mensaje anterior.',
+    'Valida y guarda los datos de contacto del visitante. Solo funciona si el aviso de autorización salió en un mensaje anterior (lo añade pedir_datos). Basta el nombre y un celular o un correo.',
     {
       nombre: { type: 'string' },
       celular: { type: 'string', description: 'Celular colombiano; acepta +57 y espacios.' },
@@ -145,9 +149,15 @@ export interface EstadoTurno {
   pidioDatos: boolean;
   /** El regalo se dio en este turno: el último precio tiene que esperar al siguiente. */
   regaloEnEsteTurno: boolean;
+  /** Servicio que una cotización de ESTE turno dejó fijado como el de la conversación. */
+  fijadoEnTurno: ServicioConPrecio | null;
 }
 
-export const crearEstadoTurno = (): EstadoTurno => ({ pidioDatos: false, regaloEnEsteTurno: false });
+export const crearEstadoTurno = (): EstadoTurno => ({
+  pidioDatos: false,
+  regaloEnEsteTurno: false,
+  fijadoEnTurno: null,
+});
 
 export interface ContextoHerramientas {
   repo: RepositorioBot;
@@ -231,6 +241,23 @@ export function resultadoCotizar(servicio: ServicioConPrecio, moneda: 'COP' | 'U
   return ok(lineas.join('\n'), [banda.min, banda.max]);
 }
 
+/**
+ * ¿Esta cotización pasa a ser el servicio de la conversación? Un complementario
+ * nunca desplaza a un principal; la primera cotización principal de un turno es
+ * la recomendada y las siguientes del mismo turno son comparación.
+ */
+export function debeFijarCotizacion(
+  servicio: string,
+  fijado: string | null,
+  fijadoEnTurno: ServicioConPrecio | null,
+): boolean {
+  if (!fijado) return true;
+  if (esServicioComplementario(servicio)) {
+    return esServicioComplementario(fijado) && fijadoEnTurno === null;
+  }
+  return fijadoEnTurno === null || esServicioComplementario(fijadoEnTurno);
+}
+
 async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
   const r = cotizarSchema.safeParse(input);
   if (!r.success) return fallo('Entrada no válida: use un servicio de la lista y moneda COP o USD.');
@@ -246,14 +273,27 @@ async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<Resul
     }
   }
 
+  const fijado = ctx.conv.quotedService;
+  const fija = debeFijarCotizacion(servicio, fijado, ctx.estado.fijadoEnTurno);
   const cambios = {
-    quotedService: servicio,
-    quotedPriceCop: PRECIOS_COP[servicio].min,
+    ...(fija ? { quotedService: servicio, quotedPriceCop: PRECIOS_COP[servicio].min } : {}),
     ...(ctx.conv.temperature === 'cold' ? { temperature: 'warm' as const } : {}),
   };
-  await ctx.repo.actualizar(ctx.conv.id, cambios);
-  Object.assign(ctx.conv, cambios);
-  return resultadoCotizar(servicio, moneda);
+  if (Object.keys(cambios).length > 0) {
+    await ctx.repo.actualizar(ctx.conv.id, cambios);
+    Object.assign(ctx.conv, cambios);
+  }
+  if (fija) ctx.estado.fijadoEnTurno = servicio;
+
+  const resultado = resultadoCotizar(servicio, moneda);
+  if (fija || !fijado) return resultado;
+  const nombreFijado = (NOMBRE_SERVICIO as Readonly<Record<string, string>>)[fijado] ?? fijado;
+  return {
+    ...resultado,
+    contenido:
+      `${resultado.contenido}\nNota: es una consulta aparte; el servicio de esta conversación sigue siendo ${nombreFijado}. ` +
+      'Si el visitante elige este otro, cotícelo de nuevo en ese turno antes de pedir datos.',
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -355,11 +395,24 @@ const vacioSchema = z.strictObject({});
 
 async function pedirDatos(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
   if (!vacioSchema.safeParse(input).success) return fallo('Esta herramienta no lleva parámetros.');
+  const { conv } = ctx;
+  if (conv.visitorPhone || conv.visitorEmail) {
+    return ok(
+      'El contacto ya está guardado: no pida datos de nuevo. Responda lo que preguntó el visitante, sin preguntas de cierre.',
+    );
+  }
+  if (conv.consentAt || (await ctx.repo.avisoAutorizacionMostrado(conv.id))) {
+    return ok(
+      'Los datos ya se pidieron y el visitante ya vio el aviso: no repita la petición completa. ' +
+        'Si ya escribió su nombre y un celular o un correo, llame a guardar_contacto con ellos, aunque falte el otro dato. ' +
+        'Solo si falta el nombre o no hay ningún medio de contacto, pida solo ese.',
+    );
+  }
   ctx.estado.pidioDatos = true;
   return ok(
     'Pida ahora, en un solo mensaje y con el motivo (enviar la muestra y que Omar le escriba por WhatsApp), ' +
-      'nombre, celular y correo. El servidor añade el aviso de autorización: no escriba ninguno. ' +
-      'Llame a guardar_contacto cuando respondan.',
+      'nombre, celular y correo. Si el visitante ya los escribió, no los pida otra vez: pídale confirmar que Omar le escriba a ese contacto. ' +
+      'El servidor añade el aviso de autorización: no escriba ninguno. Llame a guardar_contacto cuando respondan.',
   );
 }
 
@@ -458,7 +511,8 @@ async function guardarContacto(input: unknown, ctx: ContextoHerramientas): Promi
 
   return ok(
     `Datos guardados. Diga que Omar le escribe por WhatsApp en menos de ${CONDICIONES.respuestaOmarDiasHabiles} día hábil ` +
-      `y que la cotización vale ${CONDICIONES.vigenciaCotizacionDias} días.`,
+      `y que la cotización vale ${CONDICIONES.vigenciaCotizacionDias} días.` +
+      ' Despídase en una o dos frases y sin ninguna pregunta: desde aquí ya no se vende ni se piden datos.',
   );
 }
 

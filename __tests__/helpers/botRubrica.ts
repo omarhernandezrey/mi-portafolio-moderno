@@ -1,0 +1,100 @@
+/**
+ * Rúbrica pura para medir las respuestas del vendedor: sin red ni reloj.
+ * La usa `scripts/bot-medir.ts` con escenarios sintéticos.
+ */
+import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
+import { pideDatosDeContacto } from '@/lib/bot/textoFinal';
+
+export interface EsperaTurno {
+  maxCifras?: number;
+  maxPreguntas?: number;
+  maxEnlaces?: number;
+  llama?: string[];
+  noLlama?: string[];
+  cotizado?: string;
+  pideDatos?: boolean;
+  contactoGuardado?: boolean;
+}
+
+export interface ObservacionTurno {
+  texto: string;
+  idioma: 'es' | 'en';
+  estado: 'ok' | 'respaldo';
+  /** Nombres de tool_use de todas las llamadas al modelo del turno, en orden. */
+  herramientas: string[];
+  /** `conv.quotedService` tras el turno. */
+  cotizado: string | null;
+  /** `conv.botStatus === 'with_contact'` tras el turno. */
+  contactoGuardado: boolean;
+}
+
+export interface Fallo {
+  regla: string;
+  detalle: string;
+}
+
+export interface MedidasTexto {
+  palabras: number;
+  preguntas: number;
+  cifras: number;
+  enlaces: number;
+  pideDatos: boolean;
+}
+
+export const TOPE_PALABRAS = 60;
+
+const AVISOS = [AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN];
+// Importe = cifra con símbolo ($, US$) o con moneda antes o después (COP, USD, pesos, dólares).
+// Un número suelto (celular, plazo, porcentaje, año) no cuenta.
+const IMPORTE =
+  /(?:US)?\$\s?\d[\d.,]*|\b(?:COP|USD)\s?\d[\d.,]*|\d[\d.,]*\s?(?:COP|USD|pesos|d[oó]lares|dollars)\b/gi;
+
+export function medirTexto(texto: string, idioma: 'es' | 'en'): MedidasTexto {
+  // El aviso oficial lo añade el servidor: no cuenta como palabras ni preguntas del bot.
+  const sinAviso = AVISOS.reduce((t, aviso) => t.split(aviso).join(' '), texto);
+  const importes = (sinAviso.match(IMPORTE) ?? []).map((c) => c.replace(/\D/g, '')); // se comparan por sus dígitos
+  return {
+    palabras: sinAviso.split(/\s+/).filter(Boolean).length,
+    preguntas: (sinAviso.match(/\?/g) ?? []).length,
+    cifras: new Set(importes).size,
+    enlaces: (sinAviso.match(/https?:\/\//g) ?? []).length,
+    pideDatos: AVISOS.some((aviso) => texto.includes(aviso)) || pideDatosDeContacto(texto, idioma),
+  };
+}
+
+export function evaluarTurno(obs: ObservacionTurno, espera: EsperaTurno): Fallo[] {
+  const fallos: Fallo[] = [];
+  const falla = (regla: string, detalle: string): void => {
+    fallos.push({ regla, detalle });
+  };
+  const m = medirTexto(obs.texto, obs.idioma);
+
+  if (obs.estado !== 'ok') falla('respaldo', `estado ${obs.estado}`);
+  if (m.palabras > TOPE_PALABRAS) falla('palabras', `${m.palabras} > ${TOPE_PALABRAS}`);
+  const maxPreguntas = espera.maxPreguntas ?? 1;
+  if (m.preguntas > maxPreguntas) falla('preguntas', `${m.preguntas} > ${maxPreguntas}`);
+  const maxEnlaces = espera.maxEnlaces ?? 1;
+  if (m.enlaces > maxEnlaces) falla('enlaces', `${m.enlaces} > ${maxEnlaces}`);
+
+  if (espera.maxCifras !== undefined && m.cifras > espera.maxCifras) {
+    falla('cifras', `${m.cifras} > ${espera.maxCifras}`);
+  }
+  if (espera.llama) {
+    const faltan = espera.llama.filter((n) => !obs.herramientas.includes(n));
+    if (faltan.length) falla('llama', `faltó ${faltan.join(', ')}`);
+  }
+  if (espera.noLlama) {
+    const sobran = espera.noLlama.filter((n) => obs.herramientas.includes(n));
+    if (sobran.length) falla('noLlama', `llamó ${sobran.join(', ')}`);
+  }
+  if (espera.cotizado !== undefined && obs.cotizado !== espera.cotizado) {
+    falla('cotizado', `esperado ${espera.cotizado}, quedó ${obs.cotizado ?? 'ninguno'}`);
+  }
+  if (espera.pideDatos !== undefined && m.pideDatos !== espera.pideDatos) {
+    falla('pideDatos', `esperado ${espera.pideDatos}, fue ${m.pideDatos}`);
+  }
+  if (espera.contactoGuardado !== undefined && obs.contactoGuardado !== espera.contactoGuardado) {
+    falla('contactoGuardado', `esperado ${espera.contactoGuardado}, fue ${obs.contactoGuardado}`);
+  }
+  return fallos;
+}

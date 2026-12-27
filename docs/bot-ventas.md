@@ -26,6 +26,7 @@ Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► t
 | Llamada al modelo y uso de las herramientas | `src/lib/bot/turno.ts`, `modelo.ts` (`MODELO_BOT = claude-haiku-5-5`) |
 | Qué puede decir el bot (prompt) | `src/lib/bot/instrucciones.ts` |
 | Herramientas: `cotizar`, guardar el contacto, `negocio`… | `src/lib/bot/herramientas.ts` |
+| Estado que el servidor le pasa al modelo en cada turno (qué se cotizó, qué datos hay, «Siguiente paso») | `src/lib/bot/mensajeEstado.ts` (el guion interpola sus etiquetas: no pueden desalinearse) |
 | Negociación y últimos precios | `src/lib/bot/negociacion.ts` (los últimos precios salen de la variable de entorno `BOT_ULTIMOS_PRECIOS`, nunca del repo) |
 | **Datos de venta**: inclusiones, extras, regalos, condiciones, objeciones, casos, textos fijos | `src/data/bot-ventas.ts` (las cifras salen de `src/data/precios.ts`) |
 | Límites y topes de gasto | `src/lib/bot/limites.ts` |
@@ -117,10 +118,27 @@ vigilan.
      el real, porque el repo es público.
    - Gasta centavos.
    - Repítelas cuando cambien las instrucciones o las herramientas.
-5. **Cypress:** `npx cypress run --spec cypress/e2e/bot.cy.ts`.
+5. **Medición del vendedor:** `npm run bot:medir -- --pasadas 3 --salida <ruta fuera del repo>`.
+   - Conversa con el modelo real siguiendo `__tests__/fixtures/bot/escenarios-venta.json`
+     (escenarios **sintéticos**, nunca texto de visitantes) y califica cada turno con
+     la rúbrica de `__tests__/helpers/botRubrica.ts`: herramienta correcta, servicio
+     cotizado, tope de 60 palabras, una sola pregunta, cifras y enlaces por mensaje.
+   - Imprime turnos correctos, conversaciones perfectas, latencia mediana y p95,
+     coste y turnos en respaldo. Mismas reglas que `bot:grabar` (precios sintéticos).
+   - Se detiene sola al pasar `--tope-usd` (0,5 por defecto). Una corrida cortada por
+     el tope o por un error queda marcada en el resultado (`detenido`, `error`) y sus
+     conversaciones a medias no cuentan como perfectas.
+   - **Lo que la rúbrica no ve:** en una comparación no comprueba cuál de los dos
+     productos queda como servicio de la conversación; y cuenta como llamada toda
+     herramienta pedida en el turno, también las de un borrador que el guardarraíl
+     de cifras rechazó.
+   - **Se mide antes y después de tocar el guion o las herramientas.** Entre
+     corridas iguales el resultado varía (la línea base dio 29 % y 42 %): una
+     diferencia de pocos puntos no es evidencia.
+6. **Cypress:** `npx cypress run --spec cypress/e2e/bot.cy.ts`.
    - Intercepta la API, así que no gasta.
    - Necesita WebGL; con WebGL por software la tablet tarda unos 2,5 min.
-6. **Vista previa de Vercel:** el bot acepta su propio host solo cuando
+7. **Vista previa de Vercel:** el bot acepta su propio host solo cuando
    `VERCEL_ENV=preview` (`serverEnv.IS_VERCEL_PREVIEW`).
    - Hoy allí responde con el respaldo (bot apagado en Preview, ver §2). Sirve
      para comprobar la ruta, la base y el Telegram de conversación nueva, no un
@@ -129,7 +147,7 @@ vigilan.
      encenderlo en Preview y volver a desplegar. Mientras tanto, el flujo
      completo se prueba en local (paso 3), que escribe en la misma base y marca
      sus avisos con «[desarrollo]».
-7. **Producción:**
+8. **Producción:**
    - una conversación corta en omarhernandezrey.com;
    - revisarla en Supabase, Telegram (`vercel logs … | grep "[bot] aviso"`) y
      `/admin/bot`;
@@ -146,23 +164,27 @@ nombres con números) y correos `@example.com`. **No toques
 
 | # | Qué | Por qué / evidencia | Dónde |
 |---|---|---|---|
-| 1 | El bot reformula las inclusiones | En producción dijo «secciones de productos (hasta 5)», pero la fuente dice «Una vista con hasta 5 secciones». Ya no inventa cantidades, pero cambia el sentido: pedirle que cite la inclusión **tal cual** | `instrucciones.ts` + caso en `bot-instrucciones.test.ts` + nueva grabación |
-| 2 | Repite preguntas | Preguntó «¿cuántos productos quiere mostrar?» dos veces seguidas, también después de guardar el contacto sin que el visitante respondiera | `instrucciones.ts` (no repetir una pregunta sin respuesta; tras guardar el contacto, cerrar) |
-| 3 | Respuestas largas | La cotización fueron unos 4 párrafos. En el móvil, dentro de la tablet, cuesta leerlo | `instrucciones.ts` (tope de frases) o `MAX_TOKENS_SALIDA` en `turno.ts` |
+| 1 | ~~El bot reformula las inclusiones~~ ATENDIDA (25 dic 2026, `feat/bot-vendedor-guion`) | El mensaje del precio tiene forma fija: cifra, tipo de pago, plazo y dos cosas de «Incluye» copiadas tal cual del resultado de `cotizar` | `instrucciones.ts`, `bot-instrucciones.test.ts` |
+| 2 | ~~Repite preguntas~~ ATENDIDA (25 dic 2026) | El estado de cada turno dice qué se cotizó, qué datos hay y el «Siguiente paso»; un «sí» es permiso y tras guardar el contacto se cierra sin preguntas. Medido en los escenarios «una sola recomendación» y «un sí es permiso»: el guion anterior acertó 8 de 30 turnos; el nuevo, 30 y 27 de 30 en dos corridas | `mensajeEstado.ts`, `instrucciones.ts` |
+| 3 | ~~Respuestas largas~~ ATENDIDA (25 dic 2026) | Tope de 60 palabras medido por la rúbrica: lo pasaban 25 de 72 turnos con el guion anterior y 3 o 4 de 72 con el nuevo. El residuo está al comparar dos productos (61 a 68 palabras) | `instrucciones.ts`, `botRubrica.ts` |
 | 4 | Realtime en vivo para el owner | Necesita MFA (aal2). Sin MFA, la bandeja se refresca cada 15 s (`RESPALDO_MS`, `BandejaEnVivo.tsx`) | Activar MFA en `/admin` |
 | 5 | Revisión visual a 375 px en Chrome real | En la fase 7 la ventana de Chrome no pintaba; solo lo cubrió Cypress a 375×812 | Revisar a mano en el móvil |
 | 6 | Dos eventos de Realtime por mensaje | Uno de `messages` y otro de `conversations` (por el trigger). El margen de 500 ms los junta; se dejó así a propósito (hallazgo 8 de la fase 6) | Solo si molesta |
 | 7 | Seguimiento de resultados | Mirar en `/admin/bot` cuántas conversaciones llegan a `with_contact` y cuántas cotizan, antes de tocar el guion de venta | `bot_conteos_mes` |
 | 8 | ~~Tablet vertical en el móvil~~ HECHA (merge `914d8f8`, 13 dic 2026) | Omar la pidió el 13 dic 2026: en el teléfono la tablet apaisada deja poco sitio para escribir. Requiere modelo y animaciones nuevas en Blender, y ajustar `PANTALLA` y el encuadre | `src/lib/robot/tabletScreen.ts`, `RobotScene.tsx` (`PRIMER_PLANO`), GLB del robot |
-| 9 | El destinatario del correo está escrito en el código | Los avisos por correo van a una dirección fija. Cambiarla exige un despliegue | Pasarla a una variable de entorno (`src/lib/chatbot/email.ts`, `src/config/env.ts`) |
-| 10 | Dos correos en el mismo turno | Si «contacto guardado» y «escalado» ocurren en el mismo turno, sale un correo por cada uno | `avisosCorreo.ts` |
-| 11 | Dos leads por llamadas simultáneas | No hay índice único por conversación: dos llamadas a la vez de la misma conversación podrían crear dos leads. Riesgo bajo, el robot atiende un turno a la vez | Índice único parcial en `leads (conversation_id)` (migración, con el sí de Omar) |
-| 12 | Coste del sondeo de la campana | Hasta 5 consultas cada 60 s por panel abierto, tres con conteo exacto y sin índice dedicado. Con 42 leads no pesa | Índice parcial si `leads` crece |
-| 13 | Sin `BOT_IP_HASH_SECRET`, la clave del correo pierde fuerza | La clave que evita correos repetidos queda derivada solo del identificador de la conversación | Exigir la variable en producción (`src/config/env.ts`) |
-| 14 | El aviso emergente del panel no se anuncia | El `Toast` actual no tiene región viva: un lector de pantalla no lo lee. La campana sí tiene nombre accesible con el conteo | `src/components/ui/Toast.tsx` |
-| 15 | El borrado de privacidad no alcanza todo | `/api/privacy/delete` distingue mayúsculas en el correo, y no encuentra un lead del robot que solo dejó celular si su conversación ya se borró | `src/app/api/privacy/delete/route.ts` |
-| 16 | Dos conversaciones anteriores al arreglo quedaron sin lead | Son del 13 y del 25 dic 2026: están «con contacto», pero su lead nunca se creó. No se crearon a mano: es escribir en producción y solo Omar sabe si eran pruebas suyas | Lo decide Omar |
-| 17 | El bot no se puede probar en las vistas previas | Preview lo tiene apagado (26 dic 2026). La prueba de extremo a extremo de los avisos se hizo en local | `BOT_VENTAS_ENABLED` en Preview (lo decide Omar) |
+| 9 | Pide los datos sin llamar a `pedir_datos` | Medido el 25 dic 2026 con Haiku 5.5 sin razonamiento: 1 y 5 veces en dos corridas de 21 conversaciones. El visitante no lo nota (el servidor añade el aviso de autorización cuando el texto pide datos), pero es desobediencia del guion | Se vuelve a medir con razonamiento (`feat/bot-modelo-razonamiento`) |
+| 10 | No guarda el contacto con el nombre y un solo medio | Mismo origen: con nombre y correo, o con los datos dados antes del aviso, a veces pide el dato que falta en vez de llamar a `guardar_contacto` (2 y 4 conversaciones de 21 en dos corridas) | Igual que la 9 |
+| 11 | Tras comparar dos productos, el servicio de la conversación solo se corrige si el modelo vuelve a cotizar | `cotizar` deja fijado el primero de la comparación. Si el visitante elige el otro, lo único que obliga a cotizarlo de nuevo es el guion y la nota que devuelve la herramienta. Medido el 25 dic 2026 (escenario «compara y elige otra»): volvió a cotizar 6 de 6 veces en dos corridas. No se ha visto fallar; si falla, el lead queda con el servicio y el presupuesto del primero | `src/lib/bot/herramientas.ts` (`debeFijarCotizacion`). Arreglo de fondo: guardar las cotizaciones comparadas, o que `pedir_datos` reciba el producto elegido |
+| 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
+| 13 | El destinatario del correo está escrito en el código | Los avisos por correo van a una dirección fija. Cambiarla exige un despliegue | Pasarla a una variable de entorno (`src/lib/chatbot/email.ts`, `src/config/env.ts`) |
+| 14 | Dos correos en el mismo turno | Si «contacto guardado» y «escalado» ocurren en el mismo turno, sale un correo por cada uno | `avisosCorreo.ts` |
+| 15 | Dos leads por llamadas simultáneas | No hay índice único por conversación: dos llamadas a la vez de la misma conversación podrían crear dos leads. Riesgo bajo, el robot atiende un turno a la vez | Índice único parcial en `leads (conversation_id)` (migración, con el sí de Omar) |
+| 16 | Coste del sondeo de la campana | Hasta 5 consultas cada 60 s por panel abierto, tres con conteo exacto y sin índice dedicado. Con 42 leads no pesa | Índice parcial si `leads` crece |
+| 17 | Sin `BOT_IP_HASH_SECRET`, la clave del correo pierde fuerza | La clave que evita correos repetidos queda derivada solo del identificador de la conversación | Exigir la variable en producción (`src/config/env.ts`) |
+| 18 | El aviso emergente del panel no se anuncia | El `Toast` actual no tiene región viva: un lector de pantalla no lo lee. La campana sí tiene nombre accesible con el conteo | `src/components/ui/Toast.tsx` |
+| 19 | El borrado de privacidad no alcanza todo | `/api/privacy/delete` distingue mayúsculas en el correo, y no encuentra un lead del robot que solo dejó celular si su conversación ya se borró | `src/app/api/privacy/delete/route.ts` |
+| 20 | Dos conversaciones anteriores al arreglo quedaron sin lead | Son del 13 y del 25 dic 2026: están «con contacto», pero su lead nunca se creó. No se crearon a mano: es escribir en producción y solo Omar sabe si eran pruebas suyas | Lo decide Omar |
+| 21 | El bot no se puede probar en las vistas previas | Preview lo tiene apagado (26 dic 2026). La prueba de extremo a extremo de los avisos se hizo en local | `BOT_VENTAS_ENABLED` en Preview (lo decide Omar) |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.

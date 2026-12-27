@@ -194,6 +194,23 @@ export const EXTRAS: readonly Extra[] = [
 export const PRODUCTOS_NEGOCIABLES = ['landing', 'landingPremium', 'corporativo', 'ecommerce'] as const;
 export type ProductoNegociable = (typeof PRODUCTOS_NEGOCIABLES)[number];
 
+/**
+ * Servicios que acompañan a un producto principal (se venden sobre una página o
+ * tienda que ya existe). Cotizar uno no cambia el servicio principal de la
+ * conversación. Todo lo que no está aquí es principal.
+ */
+export const SERVICIOS_COMPLEMENTARIOS: readonly ServicioConPrecio[] = [
+  'seoTecnico',
+  'performance',
+  'auditoriaTecnica',
+  'consultoriaHora',
+  'mantenimiento',
+  'mantenimientoTienda',
+  'retainer',
+];
+export const esServicioComplementario = (s: string): boolean =>
+  (SERVICIOS_COMPLEMENTARIOS as readonly string[]).includes(s);
+
 export interface Regalo {
   readonly descripcion: string;
   readonly valor: number;

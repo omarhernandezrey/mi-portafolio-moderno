@@ -21,7 +21,8 @@
     "env:check": "tsx --tsconfig tsconfig.json scripts/check-env.ts",
     "verify:github-metrics": "tsx --tsconfig tsconfig.json scripts/verify-github-metrics.ts",
     "db:permisos": "tsx --tsconfig tsconfig.json --env-file=.env.local scripts/db-permisos-bot.ts",
-    "bot:grabar": "tsx --tsconfig tsconfig.json scripts/bot-grabar.ts"
+    "bot:grabar": "tsx --tsconfig tsconfig.json scripts/bot-grabar.ts",
+    "bot:medir": "tsx --tsconfig tsconfig.json scripts/bot-medir.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
