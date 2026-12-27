@@ -38,7 +38,7 @@ export function TarjetaCotizacion({ tarjeta }: { tarjeta: DatosCotizacion }) {
           {/* `flex` quita el triángulo en Chrome y Firefox, pero Safari lo sigue pintando: se oculta y el estado lo
               dice el chevrón, igual en todos. */}
           <summary
-            className={`flex min-h-[44px] [@media(pointer:fine)]:min-h-9 cursor-pointer items-center gap-1 rounded-lg ${NOTA} font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden`}
+            className={`flex min-h-[44px] [@media(pointer:fine)]:min-h-9 cursor-pointer items-center gap-1 rounded-lg ${NOTA} font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden`}
           >
             {t('cards.quote.details')}
             <svg {...ICONO} className="h-[1.1em] w-[1.1em] shrink-0 motion-safe:transition-transform group-open/detalle:rotate-180">

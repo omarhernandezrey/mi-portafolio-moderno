@@ -393,8 +393,7 @@
       "back": "Volver al chat",
       "loading": "Cargando…",
       "hint": "¿No carga? Ábrelo en una pestaña nueva.",
-      "frameTitle": "Demo en vivo de {titulo}",
-      "newTab": "Abrir en pestaña nueva"
+      "frameTitle": "Demo en vivo de {titulo}"
     },
     "devLabel": "Sin conexión (eco de desarrollo)",
     "intro": "Soy el asistente de Omar Hernández, ingeniero de software en Bogotá. Funciono con inteligencia artificial y Omar lee cada conversación. Cuénteme qué negocio tiene y le digo qué le sirve y cuánto vale.",

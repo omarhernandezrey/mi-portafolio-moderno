@@ -205,6 +205,13 @@ describe('tarjeta de cotización', () => {
     expect(within(detalle).getByText('Hay una muestra de ejemplo.')).toBeInTheDocument();
   });
 
+  it('«Qué incluye» responde al pasar el puntero, con el mismo subrayado que el enlace del chat', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.details);
+    expect(resumen.tagName).toBe('SUMMARY');
+    expect(resumen).toHaveClass('hover:underline', 'underline-offset-2');
+  });
+
   it('sin «hasta», sin plazo y sin detalle, no pinta esas líneas', async () => {
     await conversacionConTarjetas([{ ...COTIZACION, hasta: null, plazo: null, incluye: [], noIncluye: [], dominio: null, muestra: null }]);
     const tarjeta = screen.getByTestId('tarjeta-cotizacion');
@@ -233,6 +240,14 @@ describe('visor del proyecto', () => {
     expect(screen.getByRole('button', { name: T.close })).toBeInTheDocument();
     expect(screen.getByTestId('visor-volver')).toHaveFocus();
     expect(screen.getByText(T.viewer.hint)).toBeInTheDocument();
+  });
+
+  it('el enlace a pestaña nueva del visor se llama igual que el de la tarjeta, con el título', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    const enlace = within(screen.getByTestId('visor-proyecto')).getByRole('link');
+    expect(enlace).toHaveAttribute('href', PROYECTO.demo);
+    expect(enlace).toHaveAccessibleName('Abrir Tienda Web en una pestaña nueva');
   });
 
   it('«Cargando…» hasta que el marco dispara onLoad; la pista sigue a la vista', async () => {

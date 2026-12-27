@@ -63,7 +63,8 @@ export function VisorProyecto({ tarjeta, vertical, alVolver }: VisorProyectoProp
   const anchoVirtual = vertical ? ANCHO_VIRTUAL_VERTICAL : ANCHO_VIRTUAL_HORIZONTAL;
   const escala = medida && medida.ancho > 0 ? medida.ancho / anchoVirtual : 1;
   const altoMarco = medida && medida.ancho > 0 ? medida.alto / escala : '100%';
-  const nombreEnlace = t('viewer.newTab');
+  // El mismo nombre que el enlace de la tarjeta: un control, un nombre, y dice qué demo abre.
+  const nombreEnlace = t('cards.project.newTab', { titulo: tarjeta.titulo });
 
   return (
     <div data-testid="visor-proyecto" className="flex min-h-0 flex-1 flex-col">
