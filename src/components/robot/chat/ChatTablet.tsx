@@ -306,7 +306,8 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
             {t('dialogTitle')}
           </h2>
           <div className="flex items-center">
-            {/* WhatsApp: icono oficial pequeño con un pulso suave (solo si se permite movimiento). */}
+            {/* WhatsApp: icono oficial pequeño. Al abrir la pantalla, el halo late tres veces (3 s, bajo el límite de 5 s
+                de WCAG 2.2.2) y queda quieto; solo si se permite movimiento. Cerrada no corre: al reabrir vuelve a latir. */}
             <a
               href={whatsappUrl}
               target="_blank"
@@ -316,7 +317,10 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               onClick={() => track('whatsapp_click', { intent: 'robot-chat', page: sinLocale(pathname) })}
               className={`${BTN_ICONO} relative`}
             >
-              <span aria-hidden="true" className="absolute inset-3 rounded-full bg-whatsapp/30 motion-safe:animate-ping" />
+              <span
+                aria-hidden="true"
+                className={`absolute inset-3 rounded-full bg-whatsapp/30 ${lista ? 'motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]' : ''}`}
+              />
               <FaWhatsapp aria-hidden="true" size={20} className="relative text-whatsapp" />
             </a>
             <button type="button" className={BTN_ICONO} onClick={chat.cerrar} aria-label={t('close')} title={t('close')}>

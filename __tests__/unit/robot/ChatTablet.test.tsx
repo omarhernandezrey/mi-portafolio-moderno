@@ -336,18 +336,28 @@ describe('ChatTablet', () => {
     expect(a.textContent).toBe('');
   });
 
-  it('el pulso del icono de WhatsApp solo se anima si se permite movimiento y el clic se registra', async () => {
+  it('el pulso del icono de WhatsApp late tres veces al abrir, solo si se permite movimiento, y el clic se registra', async () => {
     const { track } = jest.requireMock('@vercel/analytics') as { track: jest.Mock };
     track.mockClear();
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
+    const halo = () => document.querySelector<HTMLElement>('a[href^="https://wa.me/"] > span[aria-hidden="true"]');
+    const animaciones = () => (halo()?.className ?? '').split(/\s+/).filter((c) => c.includes('animate-'));
+    // Cerrada, la tablet sigue montada: si el pulso corriera ahí, se agotaría antes de que el visitante la abra.
+    expect(halo()).not.toBeNull();
+    expect(animaciones()).toEqual([]);
     await abrir(user);
+    // WCAG 2.2.2: nada que se mueva solo más de 5 s. Tres latidos de 1 s, solo con movimiento permitido, y queda quieto.
+    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]']);
     const a = screen.getByRole('link', { name: new RegExp(`^${T.whatsappCta} \\(`) });
-    const pulso = a.querySelector('.motion-safe\\:animate-ping');
-    expect(pulso).not.toBeNull();
-    expect(a.querySelector('.animate-ping:not(.motion-safe\\:animate-ping)')).toBeNull();
     await user.click(a);
     expect(track).toHaveBeenCalledWith('whatsapp_click', expect.objectContaining({ intent: 'robot-chat' }));
+    // Al cerrar se retira y al volver a abrir late de nuevo.
+    await user.click(screen.getByRole('button', { name: T.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(animaciones()).toEqual([]);
+    await abrir(user);
+    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]']);
   });
 
   it('con transporte real y sin mensajes muestra la presentación y el aviso de datos con enlace a /privacidad', async () => {
