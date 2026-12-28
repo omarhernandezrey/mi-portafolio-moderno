@@ -14,6 +14,7 @@ import { recibeEventosEnVivo } from '@/lib/admin/mfa';
 import { hasMinRole } from '@/lib/admin/roles';
 import { detalleConversacion, esUuid, marcarLeida } from '@/lib/bot/admin';
 import { enlaceWhatsAppCliente } from '@/lib/bot/avisosTelegram';
+import { tieneContacto } from '@/lib/bot/mensajeEstado';
 import { lineasResumen } from '@/lib/bot/resumen';
 import { supabaseServer } from '@/lib/supabaseServer';
 
@@ -159,6 +160,20 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
                   className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   Ver el lead completo
+                </Link>
+              </div>
+            ) : tieneContacto(c) ? (
+              // El lead se busca por `conversation_id`. Antes del lead propio por conversación (#19) los datos se
+              // guardaban en un lead existente del mismo contacto, sin enlace; también queda así si se borra el lead.
+              <div className="space-y-3">
+                <p className="text-sm leading-relaxed text-text-muted">
+                  Esta conversación no tiene un lead enlazado. El cliente sí dejó sus datos: están en «Cliente».
+                </p>
+                <Link
+                  href="/admin/leads"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  Buscar en Leads
                 </Link>
               </div>
             ) : (
