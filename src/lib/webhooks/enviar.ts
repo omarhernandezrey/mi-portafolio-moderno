@@ -81,41 +81,47 @@ export function enviarWebhook(url: string, opciones: OpcionesEnvio): Promise<Res
     const { url: parsed, hostname } = forma;
     const nombre = hostname.replace(/\.$/, '');
 
-    req = request(
-      {
-        method: 'POST',
-        hostname,
-        port: 443,
-        path: `${parsed.pathname}${parsed.search}`,
-        headers: {
-          ...opciones.headers,
-          'Accept-Encoding': 'identity',
-          'Content-Length': String(Buffer.byteLength(opciones.body)),
+    try {
+      req = request(
+        {
+          method: 'POST',
+          hostname,
+          port: 443,
+          path: `${parsed.pathname}${parsed.search}`,
+          headers: {
+            ...opciones.headers,
+            'Accept-Encoding': 'identity',
+            'Content-Length': String(Buffer.byteLength(opciones.body)),
+          },
+          agent: false,
+          lookup: crearLookupSeguro(opciones.resolver),
+          ...(net.isIP(hostname) !== 0 ? {} : { servername: nombre }),
         },
-        agent: false,
-        lookup: crearLookupSeguro(opciones.resolver),
-        ...(net.isIP(hostname) !== 0 ? {} : { servername: nombre }),
-      },
-      (res) => {
-        const status = res.statusCode ?? 0;
-        let cuerpo = '';
-        res.setEncoding('utf8');
-        res.on('data', (trozo: string) => {
-          if (terminado) return;
-          cuerpo += trozo;
-          if (cuerpo.length >= maxCaracteres) {
-            // Suficiente para el log: se corta y se cierra el socket sin error.
-            const recortado = cuerpo.slice(0, maxCaracteres);
-            terminar(() => resolve({ status, body: recortado }));
-            res.destroy();
-          }
-        });
-        res.on('end', () => terminar(() => resolve({ status, body: cuerpo })));
-        res.on('error', (err: Error) => terminar(() => reject(err)));
-      },
-    );
+        (res) => {
+          const status = res.statusCode ?? 0;
+          let cuerpo = '';
+          res.setEncoding('utf8');
+          res.on('data', (trozo: string) => {
+            if (terminado) return;
+            cuerpo += trozo;
+            if (cuerpo.length >= maxCaracteres) {
+              // Suficiente para el log: se corta y se cierra el socket sin error.
+              // Sin sustituto alto suelto al final (emoji partido): rompería el insert del log.
+              const recortado = cuerpo.slice(0, maxCaracteres).replace(/[\uD800-\uDBFF]$/, '');
+              terminar(() => resolve({ status, body: recortado }));
+              res.destroy();
+            }
+          });
+          res.on('end', () => terminar(() => resolve({ status, body: cuerpo })));
+          res.on('error', (err: Error) => terminar(() => reject(err)));
+        },
+      );
 
-    req.on('error', (err: Error) => terminar(() => reject(err)));
-    req.end(opciones.body);
+      req.on('error', (err: Error) => terminar(() => reject(err)));
+      req.end(opciones.body);
+    } catch (err) {
+      // `request` puede lanzar de forma síncrona (p. ej. cabecera inválida).
+      terminar(() => reject(new Error(mensajeErrorEnvio(err))));
+    }
   });
 }

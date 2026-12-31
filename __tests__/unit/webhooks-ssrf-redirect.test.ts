@@ -152,6 +152,15 @@ describe('dispatcher: reintentos y mensajes', () => {
     expect(inserts[0]).toMatchObject({ error: 'Destino restringido', attempt: 1 });
   });
 
+  it('el log de consola lleva el id y el code, no la URL', async () => {
+    mockEnviar.mockRejectedValue(Object.assign(new Error('x'), { code: 'ECONNREFUSED' }));
+    await despachar();
+    const texto = errorSpy.mock.calls.map((c) => c.map(String).join(' ')).join('\n');
+    expect(texto).toContain('w1');
+    expect(texto).toContain('ECONNREFUSED');
+    expect(texto).not.toContain(WEBHOOK.url);
+  });
+
   it('un error de red se reintenta hasta 3 intentos y se guarda mapeado, sin IP', async () => {
     mockEnviar.mockRejectedValue(Object.assign(new Error('connect ECONNREFUSED 10.0.0.5:443'), { code: 'ECONNREFUSED' }));
     await despachar();

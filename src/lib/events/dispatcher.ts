@@ -93,7 +93,8 @@ async function sendWebhookRequest(webhook: { id: string; url: string; secret: st
 
   } catch (err: unknown) {
     const errorMessage = mensajeErrorEnvio(err);
-    console.error(`Webhook delivery failed (${webhook.url}):`, errorMessage);
+    const code = (err as { code?: unknown } | null)?.code;
+    console.error(`Webhook ${webhook.id} delivery failed (${typeof code === 'string' ? code : 'sin código'}):`, errorMessage);
 
     await supabaseServer.from('webhook_logs').insert({
       webhook_id: webhook.id,

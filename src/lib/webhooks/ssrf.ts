@@ -23,6 +23,7 @@ for (const [red, prefijo] of [
   ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['64:ff9b::', 96],
   ['2002::', 16], ['2001:db8::', 32], ['100::', 64],
   ['2001::', 32], ['fec0::', 10], ['3fff::', 20], ['64:ff9b:1::', 48],
+  ['::ffff:0:0:0', 96], ['2001:2::', 48], ['2001:10::', 28], ['2001:20::', 28],
 ] as const) {
   bloqueoV6.addSubnet(red, prefijo, 'ipv6');
 }
@@ -127,7 +128,10 @@ export function crearLookupSeguro(resolver: Resolver = resolverPorDefecto): net.
         if (r.err) return cb(r.err, '');
         if (r.todas) return cb(null, r.direcciones);
         return cb(null, r.direcciones[0].address, r.direcciones[0].family);
-      });
+      })
+      // Una excepción del propio callback no debe quedar como rechazo sin
+      // manejar; los errores de la decisión ya se entregaron arriba al callback.
+      .catch(() => undefined);
   };
 }
 

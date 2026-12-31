@@ -19,6 +19,7 @@ const BLOQUEADAS = [
   '::', '::1', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'ff02::1', '64:ff9b::1',
   '2002:c000:204::1', '2001:db8::1', '100::1',
   '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:10.0.0.1', '::ffff:a9fe:a9fe',
+  '::ffff:0:1:2', '2001:2::1', '2001:10::1', '2001:20::1',
   '192.88.99.1', '2001::1', 'fec0::1', '3fff::1', '3fff:fff::1', '64:ff9b:1::1',
   'abc', '', '999.1.1.1',
 ];
@@ -165,6 +166,19 @@ describe('crearLookupSeguro', () => {
     expect(r4).toEqual({ err: null, a: '8.8.8.8', f: 4 });
     const sin = await llamar(async () => [dirs[0]], { family: 6 });
     expect(sin.err).toBeInstanceOf(DestinoBloqueadoError);
+  });
+  test('si el callback lanza no queda un rechazo sin manejar', async () => {
+    const cb = jest.fn(() => { throw new Error('del callback'); });
+    const noManejada = jest.fn();
+    process.on('unhandledRejection', noManejada);
+    try {
+      crearLookupSeguro(async () => [{ address: '8.8.8.8', family: 4 }])('x.example', {} as never, cb as never);
+      await new Promise((r) => setTimeout(r, 30));
+    } finally {
+      process.removeListener('unhandledRejection', noManejada);
+    }
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(noManejada).not.toHaveBeenCalled();
   });
   test('una excepción dentro de la decisión llega como error, una sola vez', async () => {
     const cb = jest.fn();

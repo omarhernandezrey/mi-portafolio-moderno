@@ -115,6 +115,24 @@ describe('enviarWebhook: detalles', () => {
   });
 });
 
+describe('enviarWebhook: robustez', () => {
+  it('el recorte no deja un sustituto alto suelto', async () => {
+    responderCon(new FakeRes(), 200, (r) => r.emit('data', 'a'.repeat(999) + '😀'));
+    const out = await enviarWebhook('https://hooks.example', OPCIONES);
+    expect(out.body).toBe('a'.repeat(999));
+    expect(out.body).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it('si request lanza de forma síncrona, rechaza mapeado y limpia el temporizador', async () => {
+    jest.useFakeTimers();
+    try {
+      mockRequest.mockImplementation(() => { throw new TypeError('Invalid character in header content 10.0.0.1'); });
+      await expect(enviarWebhook('https://hooks.example', OPCIONES)).rejects.toThrow('Error de red al enviar el webhook');
+      expect(jest.getTimerCount()).toBe(0);
+    } finally { jest.useRealTimers(); }
+  });
+});
+
 describe('mensajeErrorEnvio', () => {
   const con = (code: string, message = 'detalle 10.1.2.3:443') => Object.assign(new Error(message), { code });
   it.each([
