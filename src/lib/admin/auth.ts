@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
-import type { NivelAal } from '@/lib/admin/mfa';
+import { necesitaDesafioMfa, type NivelAal } from '@/lib/admin/mfa';
 import { serverEnv } from '@/config/env';
 import { type AdminRole, hasMinRole } from './roles';
 import { minRoleForApiRequest } from './permissions';
@@ -68,6 +68,28 @@ export async function requireAdmin(minRole: AdminRole = 'viewer'): Promise<Admin
       ok: false,
       response: NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 }),
     };
+  }
+
+  // Segunda barrera: el middleware solo cubre /admin, /api/admin y /api/tickets;
+  // rutas fuera de su matcher que usan requireAdmin quedarían sin MFA. Falla en
+  // cerrado: si no se puede leer el nivel, se deniega.
+  if (role === 'owner') {
+    let exigeDesafio = true;
+    try {
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      exigeDesafio = Boolean(error) || !data || necesitaDesafioMfa(data);
+    } catch {
+      exigeDesafio = true;
+    }
+    if (exigeDesafio) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: 'Completa la verificación en dos pasos' },
+          { status: 403 }
+        ),
+      };
+    }
   }
 
   return {

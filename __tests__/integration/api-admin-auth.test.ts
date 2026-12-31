@@ -11,7 +11,15 @@ const mockFrom = jest.fn();
 
 jest.mock('@/lib/supabase/server', () => ({
   createClient: jest.fn(async () => ({
-    auth: { getUser: mockGetUser },
+    auth: {
+      getUser: mockGetUser,
+      mfa: {
+        getAuthenticatorAssuranceLevel: jest.fn(async () => ({
+          data: { currentLevel: 'aal1', nextLevel: 'aal1' },
+          error: null,
+        })),
+      },
+    },
     from: mockFrom,
   })),
 }));

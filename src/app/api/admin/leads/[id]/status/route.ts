@@ -33,29 +33,38 @@ export async function PATCH(
       );
     }
 
-    const { data: existing } = await supabaseServer
+    const { data: existing, error: errorLectura } = await supabaseServer
       .from('leads')
       .select('status')
       .eq('id', id)
       .maybeSingle();
 
+    if (errorLectura) return respuestaErrorBd(errorLectura, 'admin/leads/[id]/status');
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Lead no encontrado', id }, { status: 404 });
+    }
+
+    // Idempotente: repetir el mismo estado no audita ni emite eventos.
+    if (existing.status === status) {
+      return NextResponse.json({ success: true, status, unchanged: true });
+    }
+
+    // Update condicional: si otra petición concurrente ya aplicó el cambio,
+    // no vuelve ninguna fila y no se duplican auditoría ni webhooks.
     const { data, error } = await supabaseServer
       .from('leads')
       .update({ status })
       .eq('id', id)
+      .neq('status', status)
       .select();
 
-    // Iba más lejos que el resto: además del mensaje crudo devolvía el
-    // `code` de Postgres. El helper registra todo en el servidor y responde
-    // con el estado correcto (409 en un choque de unicidad, 400 en un id
-    // mal formado…) sin describir el esquema.
+    // El helper registra todo en el servidor y responde con el estado
+    // correcto sin describir el esquema.
     if (error) return respuestaErrorBd(error, 'admin/leads/[id]/status');
 
     if (!data || data.length === 0) {
-      return NextResponse.json(
-        { error: 'Lead no encontrado', id },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: true, status, unchanged: true });
     }
 
     await writeAuditLog(auth.actor, {
@@ -71,7 +80,7 @@ export async function PATCH(
       name: lead.name,
       email: lead.email,
       status,
-      previous_status: existing?.status ?? null,
+      previous_status: existing.status ?? null,
     };
 
     await dispatchEvent('lead.updated', payload).catch((error) =>
@@ -86,11 +95,10 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, status, data });
   } catch (error) {
-    console.error('Lead status update error:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Error interno del servidor';
-    return NextResponse.json(
-      { error: errorMessage },
-      { status: 500 }
+    console.error(
+      'Lead status update error:',
+      error instanceof Error ? error.message : 'error'
     );
+    return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 });
   }
 }
