@@ -20,7 +20,9 @@ const METODOS_DE_ESCRITURA = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
  */
 function origenAjeno(request: NextRequest): boolean {
   const { pathname } = request.nextUrl
-  const esRutaDelPanel = pathname.startsWith('/api/admin') || pathname.startsWith('/api/tickets')
+  const esRutaDelPanel = ['/api/admin', '/api/tickets'].some(
+    (base) => pathname === base || pathname.startsWith(`${base}/`)
+  )
   if (!esRutaDelPanel || !METODOS_DE_ESCRITURA.has(request.method)) return false
 
   const origin = request.headers.get('origin')

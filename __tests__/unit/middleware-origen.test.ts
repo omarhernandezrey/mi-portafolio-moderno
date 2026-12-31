@@ -129,4 +129,13 @@ describe('middleware: comprobación de Origin en escrituras', () => {
     );
     expect(b.status).toBe(200);
   });
+
+  it('prefijos parecidos no cuentan como ruta del panel; la raíz de tickets sí', async () => {
+    const ajeno = 'https://otro.example';
+    expect((await middleware(peticion('/api/tickets', 'POST', ajeno))).status).toBe(403);
+    expect((await middleware(peticion('/api/admin', 'POST', ajeno))).status).toBe(403);
+    // `/api/administrador` no es del panel: el chequeo de Origen no lo cubre.
+    const r = await middleware(peticion('/api/administrador', 'POST', ajeno));
+    expect(r.status).not.toBe(403);
+  });
 });
