@@ -4,6 +4,7 @@ import { notifyTelegram } from '@/lib/chatbot/telegram';
 import { requireAdmin } from '@/lib/admin/auth';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { dispatchEvent } from '@/lib/events/dispatcher';
+import { respuestaErrorBd } from '@/lib/admin/errorBd';
 
 /**
  * Confirmación manual de pago (por ejemplo desde el admin tras verificar Wompi/Nequi).
@@ -23,14 +24,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Append de nota de pago SIN destruir el contexto original del lead
-    const { data: current } = await supabaseServer
+    const { data: current, error: errorLectura } = await supabaseServer
       .from('leads')
-      .select('notes')
+      .select('notes, status')
       .eq('id', leadId)
       .maybeSingle();
 
+    if (errorLectura) return respuestaErrorBd(errorLectura, 'payment/confirm');
+    if (!current) {
+      return NextResponse.json({ error: 'Lead no encontrado' }, { status: 404 });
+    }
+
     const paymentNote = `[${new Date().toISOString().split('T')[0]}] PAGO CONFIRMADO: ${amount} vía ${method} (por ${auth.email})`;
-    const notes = current?.notes
+    const notes = current.notes
       ? `${current.notes}\n${paymentNote}`
       : paymentNote;
 
@@ -45,10 +51,7 @@ export async function POST(req: NextRequest) {
       .select('name, email')
       .single();
 
-    if (error) {
-      console.error('Error updating lead status:', error);
-      return NextResponse.json({ error: 'Failed to update lead status in database' }, { status: 500 });
-    }
+    if (error) return respuestaErrorBd(error, 'payment/confirm');
 
     const notificationText = `
 💰 *¡PAGO CONFIRMADO!*
@@ -71,15 +74,18 @@ El estado del lead ha sido actualizado a 'paid'.
       metadata: { amount, method },
     });
 
-    await dispatchEvent('lead.paid', {
-      id: leadId,
-      name: data?.name ?? null,
-      email: data?.email ?? null,
-      amount,
-      method,
-      status: 'paid',
-      confirmed_by: auth.email,
-    }).catch((error) => console.error('dispatchEvent lead.paid error:', error));
+    // Solo en la transición real: reconfirmar un lead ya pagado no repite webhooks.
+    if (current.status !== 'paid') {
+      await dispatchEvent('lead.paid', {
+        id: leadId,
+        name: data?.name ?? null,
+        email: data?.email ?? null,
+        amount,
+        method,
+        status: 'paid',
+        confirmed_by: auth.email,
+      }).catch((error) => console.error('dispatchEvent lead.paid error:', error));
+    }
 
     return NextResponse.json({
       success: true,
