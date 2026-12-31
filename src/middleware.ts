@@ -11,6 +11,28 @@ import { routing } from './i18n/routing'
 
 const intlMiddleware = createIntlMiddleware(routing)
 
+const METODOS_DE_ESCRITURA = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Una escritura al panel cuyo `Origin` no es el host de la propia petición
+ * no viene de nuestras pantallas. Sin cabecera `Origin` se deja pasar (clientes
+ * que no son navegador); `null` o un valor ilegible se rechazan.
+ */
+function origenAjeno(request: NextRequest): boolean {
+  const { pathname } = request.nextUrl
+  const esRutaDelPanel = pathname.startsWith('/api/admin') || pathname.startsWith('/api/tickets')
+  if (!esRutaDelPanel || !METODOS_DE_ESCRITURA.has(request.method)) return false
+
+  const origin = request.headers.get('origin')
+  if (origin === null) return false
+
+  try {
+    return new URL(origin).host !== request.nextUrl.host
+  } catch {
+    return true
+  }
+}
+
 async function runSupabaseAuth(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -143,6 +165,9 @@ export async function middleware(request: NextRequest) {
   // absolutas, no localizadas. El early-return es la barrera real, no
   // solo el matcher.
   if (pathname.startsWith('/admin') || pathname.startsWith('/api/')) {
+    if (origenAjeno(request)) {
+      return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 })
+    }
     return runSupabaseAuth(request)
   }
 
