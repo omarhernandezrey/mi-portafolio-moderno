@@ -176,10 +176,12 @@ export async function POST(req: NextRequest) {
     }
     invoice = { ...invoice, pdf_url: uploadData.path };
 
+    // Solo avanza desde `new`: no degradar un lead followed_up o paid.
     await supabaseServer
       .from('leads')
       .update({ status: 'contacted' })
-      .eq('id', lead_id);
+      .eq('id', lead_id)
+      .eq('status', 'new');
 
     await writeAuditLog(auth.actor, {
       action: 'invoice.generate',
