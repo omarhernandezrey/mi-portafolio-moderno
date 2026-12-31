@@ -76,4 +76,26 @@ describe('GET /api/admin/leads/list — leads del robot', () => {
     expect(res.headers.get('X-Total-Count')).toBe('1');
     expect(res.headers.get('X-Truncated')).toBe('false');
   });
+
+  it('un error de la base: 500 y el log solo lleva code y message, sin details', async () => {
+    comoRol('owner');
+    const { self } = cadena({
+      data: [],
+      error: {
+        code: '23505',
+        message: 'fallo',
+        details: 'Key (email)=(a@b.co) already exists',
+      },
+      count: 0,
+    });
+    mockFrom.mockReturnValue(self);
+    const espia = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const res = await listarLeads();
+
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(espia.mock.calls)).not.toContain('a@b.co');
+    expect(JSON.stringify(espia.mock.calls)).toContain('23505');
+    espia.mockRestore();
+  });
 });

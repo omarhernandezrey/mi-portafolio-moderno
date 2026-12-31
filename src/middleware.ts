@@ -11,6 +11,37 @@ import { routing } from './i18n/routing'
 
 const intlMiddleware = createIntlMiddleware(routing)
 
+const METODOS_DE_ESCRITURA = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Una escritura al panel cuyo `Origin` no es el host de la propia petición
+ * no viene de nuestras pantallas. Sin cabecera `Origin` se deja pasar (clientes
+ * que no son navegador); `null` o un valor ilegible se rechazan.
+ */
+function origenAjeno(request: NextRequest): boolean {
+  const { pathname } = request.nextUrl
+  const esRutaDelPanel = ['/api/admin', '/api/tickets'].some(
+    (base) => pathname === base || pathname.startsWith(`${base}/`)
+  )
+  if (!esRutaDelPanel || !METODOS_DE_ESCRITURA.has(request.method)) return false
+
+  const origin = request.headers.get('origin')
+  if (origin === null) return false
+
+  try {
+    const origenUrl = new URL(origin)
+    // Host real de la petición: `nextUrl.host` no sirve porque Next lo arma con
+    // el hostname configurado y normaliza 127.x y [::1] a `localhost`.
+    const reenviado = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
+    const hostEsperado =
+      reenviado || request.headers.get('host')?.trim() || request.nextUrl.host
+    // Se normaliza con el protocolo del Origin: minúsculas y sin puerto por defecto.
+    return new URL(`${origenUrl.protocol}//${hostEsperado}`).host !== origenUrl.host
+  } catch {
+    return true
+  }
+}
+
 async function runSupabaseAuth(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -143,6 +174,9 @@ export async function middleware(request: NextRequest) {
   // absolutas, no localizadas. El early-return es la barrera real, no
   // solo el matcher.
   if (pathname.startsWith('/admin') || pathname.startsWith('/api/')) {
+    if (origenAjeno(request)) {
+      return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 })
+    }
     return runSupabaseAuth(request)
   }
 

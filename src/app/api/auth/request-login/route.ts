@@ -71,7 +71,13 @@ export async function POST(req: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    // El mensaje de Supabase cambia según el correo tenga cuenta o no, así que
+    // no se devuelve: la respuesta es idéntica al éxito. Al log solo van
+    // código y estado, nunca el correo ni el mensaje.
+    console.error('[request-login] signInWithOtp falló', {
+      code: error.code ?? null,
+      status: error.status ?? null,
+    });
   }
   return NextResponse.json({ success: true });
 }

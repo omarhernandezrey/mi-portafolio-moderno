@@ -27,14 +27,17 @@ export interface ErrorBd {
  *
  * Así que esto no es solo tapar: los códigos conocidos se traducen a un
  * mensaje en español y al estado correcto (409, 400, 404…), y lo
- * desconocido cae a un 500 genérico. El error completo SIEMPRE se escribe
- * en el log del servidor, que es donde se diagnostica.
+ * desconocido cae a un 500 genérico. El log del servidor, que es donde se
+ * diagnostica, recibe siempre `code` y `message`; `details` y `hint` no se
+ * escriben porque pueden citar datos de la fila.
  */
 export function respuestaErrorBd(
   error: ErrorBd | null | undefined,
   contexto: string,
 ): NextResponse {
-  console.error(`[${contexto}]`, error);
+  // Solo código y mensaje: `details` y `hint` pueden citar valores de la fila
+  // (p. ej. «Key (email)=(…) already exists»), que no deben acabar en el log.
+  console.error(`[${contexto}]`, { code: error?.code ?? null, message: error?.message ?? null });
 
   const codigo = error?.code ?? '';
 
