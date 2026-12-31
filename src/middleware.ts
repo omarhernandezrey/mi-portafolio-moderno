@@ -27,7 +27,14 @@ function origenAjeno(request: NextRequest): boolean {
   if (origin === null) return false
 
   try {
-    return new URL(origin).host !== request.nextUrl.host
+    const origenUrl = new URL(origin)
+    // Host real de la petición: `nextUrl.host` no sirve porque Next lo arma con
+    // el hostname configurado y normaliza 127.x y [::1] a `localhost`.
+    const reenviado = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
+    const hostEsperado =
+      reenviado || request.headers.get('host')?.trim() || request.nextUrl.host
+    // Se normaliza con el protocolo del Origin: minúsculas y sin puerto por defecto.
+    return new URL(`${origenUrl.protocol}//${hostEsperado}`).host !== origenUrl.host
   } catch {
     return true
   }

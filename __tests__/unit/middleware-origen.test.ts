@@ -31,8 +31,13 @@ jest.mock('@/lib/admin/roleCache', () => ({
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 
-function peticion(ruta: string, method: string, origin?: string) {
-  const headers: Record<string, string> = {};
+function peticion(
+  ruta: string,
+  method: string,
+  origin?: string,
+  extra: Record<string, string> = {}
+) {
+  const headers: Record<string, string> = { ...extra };
   if (origin !== undefined) headers.origin = origin;
   return new NextRequest(`http://localhost${ruta}`, { method, headers });
 }
@@ -75,5 +80,53 @@ describe('middleware: comprobación de Origin en escrituras', () => {
       const r = await middleware(peticion('/api/admin/bot/ajustes', 'POST', origen));
       expect(r.status).toBe(403);
     }
+  });
+
+  it('la cabecera host llega al NextRequest en Jest (la prueba mide algo real)', () => {
+    const r = peticion('/api/admin/x', 'POST', undefined, { host: '192.168.1.45:3000' });
+    expect(r.headers.get('host')).toBe('192.168.1.45:3000');
+  });
+
+  it.each(['192.168.1.45:3000', '127.0.0.1:3000'])(
+    'Host %s con Origin del mismo host: pasa',
+    async (host) => {
+      const r = await middleware(peticion('/api/admin/x', 'POST', `http://${host}`, { host }));
+      expect(r.status).toBe(200);
+    }
+  );
+
+  it.each(['omarhernandezrey.com', 'omarhernandezrey.com, proxy.interno'])(
+    'x-forwarded-host «%s» con su Origin: pasa aunque la URL sea localhost',
+    async (reenviado) => {
+      const r = await middleware(
+        peticion('/api/admin/x', 'POST', 'https://omarhernandezrey.com', {
+          'x-forwarded-host': reenviado,
+          host: 'interno:3000',
+        })
+      );
+      expect(r.status).toBe(200);
+    }
+  );
+
+  it('Origin ajeno con ese mismo Host: 403', async () => {
+    const r = await middleware(
+      peticion('/api/admin/x', 'POST', 'http://otro.example', { host: '192.168.1.45:3000' })
+    );
+    expect(r.status).toBe(403);
+  });
+
+  it('mayúsculas en Host u Origin y :443 explícito no rompen', async () => {
+    const a = await middleware(
+      peticion('/api/admin/x', 'POST', 'https://omarhernandezrey.com', {
+        host: 'OmarHernandezRey.COM:443',
+      })
+    );
+    expect(a.status).toBe(200);
+    const b = await middleware(
+      peticion('/api/admin/x', 'POST', 'HTTPS://OMARHERNANDEZREY.com', {
+        host: 'omarhernandezrey.com',
+      })
+    );
+    expect(b.status).toBe(200);
   });
 });
