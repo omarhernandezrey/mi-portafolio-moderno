@@ -83,8 +83,8 @@ const resolverPorDefecto: Resolver = (hostname) =>
  * Soporta `options.all` (autoSelectFamily de Node 20+), `options` numérico
  * (familia) y `options` ausente.
  */
-export function crearLookupSeguro(resolver: Resolver = resolverPorDefecto) {
-  return (
+export function crearLookupSeguro(resolver: Resolver = resolverPorDefecto): net.LookupFunction {
+  return ((
     hostname: string,
     opciones: unknown,
     callback: (err: Error | null, address?: string | DireccionResuelta[], family?: number) => void,
@@ -109,7 +109,7 @@ export function crearLookupSeguro(resolver: Resolver = resolverPorDefecto) {
       },
       () => cb(new Error('No se pudo resolver el host')),
     );
-  };
+  }) as net.LookupFunction;
 }
 
 export async function assertSafeWebhookUrl(rawUrl: string): Promise<{ ok: true } | { ok: false; error: string }> {

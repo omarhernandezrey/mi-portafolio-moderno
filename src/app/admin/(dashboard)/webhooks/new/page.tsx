@@ -108,7 +108,7 @@ export default function NewWebhookPage() {
               value={url}
               onChange={e => setUrl(e.target.value)}
               placeholder="https://hooks.zapier.com/hooks/catch/..."
-              hint="Debe ser una URL HTTPS accesible públicamente."
+              hint="Solo https, puerto 443, accesible públicamente."
               required
               className="font-mono"
             />

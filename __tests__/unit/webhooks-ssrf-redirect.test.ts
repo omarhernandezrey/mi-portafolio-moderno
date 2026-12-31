@@ -11,8 +11,9 @@
  * ya superado. En la ruta de prueba, además, el cuerpo de ESA respuesta se
  * guardaba en `webhook_logs.response_body` y quedaba legible desde el panel.
  *
- * Estos tests fijan la propiedad que lo impide: el `fetch` de los dos
- * emisores NO sigue redirecciones.
+ * Los dos emisores envían ahora con `enviarWebhook` (https.request con la IP
+ * validada, sin seguir redirecciones). Estos tests fijan que ambos pasan por
+ * él, que `fetch` global no se usa y que un 3xx se registra como respuesta.
  */
 const mockFrom = jest.fn();
 jest.mock('@/lib/supabaseServer', () => ({
@@ -24,7 +25,19 @@ jest.mock('@/lib/webhooks/ssrf', () => ({
   assertSafeWebhookUrl: (...args: unknown[]) => mockAssertSafe(...args),
 }));
 
+const mockEnviar = jest.fn();
+jest.mock('@/lib/webhooks/enviar', () => ({
+  enviarWebhook: (...args: unknown[]) => mockEnviar(...args),
+}));
+
+jest.mock('@/lib/admin/auth', () => ({
+  requireAdmin: jest.fn(async () => ({ ok: true, actor: { id: 'a1' } })),
+}));
+jest.mock('@/lib/admin/audit', () => ({ writeAuditLog: jest.fn(async () => undefined) }));
+
 import { dispatchEvent } from '@/lib/events/dispatcher';
+import { POST as probarWebhook } from '@/app/api/admin/webhooks/[id]/test/route';
+import type { NextRequest } from 'next/server';
 
 const WEBHOOK = {
   id: 'w1',
@@ -52,15 +65,28 @@ function supabaseConUnWebhook() {
 
 let fetchSpy: jest.SpyInstance;
 let errorSpy: jest.SpyInstance;
+let inserts: Record<string, unknown>[];
 
 beforeEach(() => {
   jest.clearAllMocks();
-  supabaseConUnWebhook();
+  inserts = [];
+  mockFrom.mockImplementation((tabla: string) => {
+    if (tabla === 'webhooks') {
+      return {
+        select: () => ({
+          eq: (col: string) =>
+            col === 'id'
+              ? { single: async () => ({ data: WEBHOOK, error: null }) }
+              : { contains: async () => ({ data: [WEBHOOK], error: null }) },
+        }),
+      };
+    }
+    return { insert: async (fila: Record<string, unknown>) => { inserts.push(fila); return { error: null }; } };
+  });
   mockAssertSafe.mockResolvedValue({ ok: true });
+  mockEnviar.mockResolvedValue({ status: 200, body: 'ok' });
   errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-  fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
-    new Response('ok', { status: 200 })
-  );
+  fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(new Response('ok', { status: 200 }));
 });
 
 afterEach(() => {
@@ -69,12 +95,18 @@ afterEach(() => {
 });
 
 describe('dispatcher de webhooks', () => {
-  it('no sigue redirecciones: el guard de IP no se puede evadir con un 302', async () => {
+  it('envía con enviarWebhook y no usa fetch (no se siguen redirecciones)', async () => {
     await dispatchEvent('lead.created', { id: 'lead1' });
+    expect(mockEnviar).toHaveBeenCalledTimes(1);
+    expect(mockEnviar.mock.calls[0][0]).toBe(WEBHOOK.url);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const opciones = fetchSpy.mock.calls[0][1] as RequestInit;
-    expect(opciones.redirect).toBe('manual');
+  it('un 302 se registra como respuesta y no se reintenta', async () => {
+    mockEnviar.mockResolvedValue({ status: 302, body: '' });
+    await dispatchEvent('lead.created', { id: 'lead1' });
+    expect(mockEnviar).toHaveBeenCalledTimes(1);
+    expect(inserts[0]).toMatchObject({ webhook_id: 'w1', response_status: 302, attempt: 1 });
   });
 
   it('sigue validando el destino antes de salir', async () => {
@@ -85,12 +117,35 @@ describe('dispatcher de webhooks', () => {
   it('si el destino está bloqueado, no hay petición', async () => {
     mockAssertSafe.mockResolvedValue({ ok: false, error: 'IP privada' });
     await dispatchEvent('lead.created', { id: 'lead1' });
+    expect(mockEnviar).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('mantiene el timeout junto con la nueva opción', async () => {
+  it('mantiene timeout y firma al enviar', async () => {
     await dispatchEvent('lead.created', { id: 'lead1' });
-    const opciones = fetchSpy.mock.calls[0][1] as RequestInit;
-    expect(opciones.signal).toBeDefined();
+    const opc = mockEnviar.mock.calls[0][1];
+    expect(opc.timeoutMs).toBe(10000);
+    expect(opc.headers['X-Webhook-Signature']).toMatch(/^sha256=[0-9a-f]{64}$/);
+  });
+});
+
+describe('ruta de prueba de webhooks', () => {
+  const llamar = () =>
+    probarWebhook({} as NextRequest, { params: Promise.resolve({ id: 'w1' }) });
+
+  it('usa enviarWebhook, no fetch, y registra un 302 como respuesta', async () => {
+    mockEnviar.mockResolvedValue({ status: 302, body: '' });
+    const res = await llamar();
+    expect(mockEnviar).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(inserts[0]).toMatchObject({ response_status: 302, event_type: 'ping' });
+    expect((await res.json()).status).toBe(302);
+  });
+
+  it('si enviarWebhook falla, el error queda en el log', async () => {
+    mockEnviar.mockRejectedValue(new Error('Tiempo de espera agotado'));
+    const res = await llamar();
+    expect(inserts[0]).toMatchObject({ error: 'Tiempo de espera agotado' });
+    expect((await res.json()).success).toBe(false);
   });
 });

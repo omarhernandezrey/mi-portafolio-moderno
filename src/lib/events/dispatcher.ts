@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabaseServer';
 import crypto from 'crypto';
 import { assertSafeWebhookUrl } from '@/lib/webhooks/ssrf';
+import { enviarWebhook } from '@/lib/webhooks/enviar';
 import type { WebhookEvent } from '@/lib/webhooks/events';
 
 export type { WebhookEvent } from '@/lib/webhooks/events';
@@ -55,8 +56,11 @@ async function sendWebhookRequest(webhook: { id: string; url: string; secret: st
   }
 
   try {
-    const res = await fetch(webhook.url, {
-      method: 'POST',
+    // `enviarWebhook` conecta a la IP ya validada (lookup seguro) y NO sigue
+    // redirecciones: un 302 de un destino con IP pública, p. ej. hacia la
+    // metadata de la nube, se registra como lo que es, una respuesta 3xx.
+    // Timeout de 10 segundos y cuerpo de respuesta limitado a 1000 caracteres.
+    const res = await enviarWebhook(webhook.url, {
       headers: {
         'Content-Type': 'application/json',
         'X-Webhook-Signature': `sha256=${signature}`,
@@ -66,19 +70,9 @@ async function sendWebhookRequest(webhook: { id: string; url: string; secret: st
         'User-Agent': 'OmarPortafolio-Webhook/1.0'
       },
       body,
-      // Timeout de 10 segundos
-      signal: AbortSignal.timeout(10000),
-      // `assertSafeWebhookUrl` valida la IP del destino ANTES de salir, pero
-      // el valor por omisión de fetch es seguir redirecciones: un destino que
-      // pasa el guard (IP pública) podía responder
-      // `302 Location: http://169.254.169.254/...` y fetch saltaba a la
-      // metadata de la nube desde dentro, anulando la comprobación. Con
-      // 'manual' la redirección no se sigue: se registra como lo que es, una
-      // respuesta 3xx del destino.
-      redirect: 'manual'
+      timeoutMs: 10000,
+      maxCaracteres: 1000,
     });
-
-    const responseText = await res.text();
 
     // Registrar log
     await supabaseServer.from('webhook_logs').insert({
@@ -86,12 +80,13 @@ async function sendWebhookRequest(webhook: { id: string; url: string; secret: st
       event_type: event,
       payload,
       response_status: res.status,
-      response_body: responseText.substring(0, 1000), // Limitar tamaño
+      response_body: res.body, // ya limitado a 1000 caracteres
       attempt
     });
 
     // Política de reintentos (si falla con 5xx o timeout)
-    if (!res.ok && res.status >= 500 && attempt < 3) {
+    const ok = res.status >= 200 && res.status < 300;
+    if (!ok && res.status >= 500 && attempt < 3) {
       await wait(Math.pow(2, attempt) * 1000); // 2s, 4s...
       return sendWebhookRequest(webhook, event, payload, attempt + 1);
     }

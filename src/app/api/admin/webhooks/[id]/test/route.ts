@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { requireAdmin } from '@/lib/admin/auth';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { assertSafeWebhookUrl } from '@/lib/webhooks/ssrf';
+import { enviarWebhook } from '@/lib/webhooks/enviar';
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin('owner');
@@ -47,8 +48,11 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   let errorMsg: string | null = null;
 
   try {
-    const res = await fetch(webhook.url, {
-      method: 'POST',
+    // `enviarWebhook` conecta a la IP ya validada y no sigue redirecciones:
+    // un destino con IP pública no puede llevar la petición a una dirección
+    // interna, y el cuerpo de una respuesta ajena no acaba en
+    // `webhook_logs.response_body`. El cuerpo se limita a 1000 caracteres.
+    const res = await enviarWebhook(webhook.url, {
       headers: {
         'Content-Type': 'application/json',
         'X-Webhook-Signature': `sha256=${signature}`,
@@ -57,18 +61,12 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
         'X-Webhook-Timestamp': timestamp.toString(),
       },
       body,
-      signal: AbortSignal.timeout(10000),
-      // Igual que en el dispatcher: sin esto, un destino que pasa el guard de
-      // IP puede redirigir a una dirección interna (169.254.169.254 y
-      // similares) y aquí el cuerpo de ESA respuesta se guardaría en
-      // `webhook_logs.response_body`, legible luego desde el panel.
-      redirect: 'manual',
+      timeoutMs: 10000,
+      maxCaracteres: 1000,
     });
 
     responseStatus = res.status;
-    // Truncado al mismo tope que usa el dispatcher: un destino que responda
-    // 10 MB no debe meterlos enteros en la tabla de logs.
-    responseBody = await res.text().then((t) => t.substring(0, 1000)).catch(() => '');
+    responseBody = res.body;
   } catch (err) {
     errorMsg = err instanceof Error ? err.message : 'Timeout o error de red';
   }
