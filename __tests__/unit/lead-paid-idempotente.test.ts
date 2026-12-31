@@ -139,16 +139,34 @@ describe('PATCH /api/admin/leads/[id]/status', () => {
 });
 
 describe('POST /api/payment/confirm', () => {
-  it('lead contacted → emite lead.paid', async () => {
-    estado.existing = { data: { notes: 'n', status: 'contacted' }, error: null };
+  const updates = () =>
+    estado.calls.filter(([m]) => m === 'update').map(([, args]) => args[0] as Record<string, unknown>);
+
+  it('lead contacted → la transición es condicional y emite lead.paid', async () => {
+    estado.existing = { data: { notes: 'n' }, error: null };
+    estado.update = { data: [{ id: 'L1' }], error: null };
     estado.single = { data: { name: 'A', email: 'a@a.co' }, error: null };
     const res = await confirmar();
     expect(res.status).toBe(200);
+    expect(estado.calls).toContainEqual(['neq', ['status', 'paid']]);
     expect(emitidos('lead.paid')).toHaveLength(1);
   });
 
-  it('lead ya paid → actualiza nota, avisa y audita, pero no emite lead.paid', async () => {
-    estado.existing = { data: { notes: 'n', status: 'paid' }, error: null };
+  it('el update que pone paid y paid_at no lleva la nota (se escribe aparte)', async () => {
+    estado.existing = { data: { notes: 'n' }, error: null };
+    estado.update = { data: [{ id: 'L1' }], error: null };
+    estado.single = { data: { name: 'A', email: 'a@a.co' }, error: null };
+    await confirmar();
+    const transicion = updates().find((u) => u.status === 'paid');
+    expect(transicion).toBeDefined();
+    expect(transicion).toHaveProperty('paid_at');
+    expect(transicion).not.toHaveProperty('notes');
+    expect(updates().some((u) => typeof u.notes === 'string' && !('status' in u))).toBe(true);
+  });
+
+  it('lead ya paid (la transición no devuelve fila) → nota, aviso y auditoría, sin lead.paid', async () => {
+    estado.existing = { data: { notes: 'n' }, error: null };
+    estado.update = { data: [], error: null };
     estado.single = { data: { name: 'A', email: 'a@a.co' }, error: null };
     const res = await confirmar();
     expect(res.status).toBe(200);
@@ -156,6 +174,16 @@ describe('POST /api/payment/confirm', () => {
     expect(notifyTelegram).toHaveBeenCalledTimes(1);
     expect(writeAuditLog).toHaveBeenCalledTimes(1);
     expect(emitidos('lead.paid')).toHaveLength(0);
+  });
+
+  it('carrera: dos confirmaciones leen contacted y solo la que gana la transición emite', async () => {
+    estado.existing = { data: { notes: 'n' }, error: null };
+    estado.single = { data: { name: 'A', email: 'a@a.co' }, error: null };
+    estado.update = { data: [{ id: 'L1' }], error: null };
+    await confirmar();
+    estado.update = { data: [], error: null };
+    await confirmar();
+    expect(emitidos('lead.paid')).toHaveLength(1);
   });
 
   it('lead inexistente → 404 sin update', async () => {

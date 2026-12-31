@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     // Append de nota de pago SIN destruir el contexto original del lead
     const { data: current, error: errorLectura } = await supabaseServer
       .from('leads')
-      .select('notes, status')
+      .select('notes')
       .eq('id', leadId)
       .maybeSingle();
 
@@ -40,13 +40,23 @@ export async function POST(req: NextRequest) {
       ? `${current.notes}\n${paymentNote}`
       : paymentNote;
 
+    // Transición atómica: solo la primera confirmación pasa el lead a `paid`
+    // y fija `paid_at`. Una reconfirmación (o dos peticiones a la vez) no
+    // vuelve a fila aquí, así que no repite `lead.paid` ni pisa la fecha.
+    const { data: transicion, error: errorTransicion } = await supabaseServer
+      .from('leads')
+      .update({ status: 'paid', paid_at: new Date().toISOString() })
+      .eq('id', leadId)
+      .neq('status', 'paid')
+      .select('id');
+
+    if (errorTransicion) return respuestaErrorBd(errorTransicion, 'payment/confirm');
+    const esTransicion = Array.isArray(transicion) && transicion.length > 0;
+
+    // La nota se añade siempre: cada confirmación registra su pago.
     const { data, error } = await supabaseServer
       .from('leads')
-      .update({
-        status: 'paid',
-        notes,
-        paid_at: new Date().toISOString(),
-      })
+      .update({ notes })
       .eq('id', leadId)
       .select('name, email')
       .single();
@@ -75,7 +85,7 @@ El estado del lead ha sido actualizado a 'paid'.
     });
 
     // Solo en la transición real: reconfirmar un lead ya pagado no repite webhooks.
-    if (current.status !== 'paid') {
+    if (esTransicion) {
       await dispatchEvent('lead.paid', {
         id: leadId,
         name: data?.name ?? null,
