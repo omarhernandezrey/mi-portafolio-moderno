@@ -43,7 +43,7 @@ function tablaFalsa(porTabla: Record<string, unknown>) {
     const resultado = porTabla[tabla] ?? { data: [], error: null };
     const encadenable: Record<string, unknown> = {};
     const self = () => encadenable;
-    for (const m of ['select', 'eq', 'in', 'update', 'delete', 'filter', 'like']) {
+    for (const m of ['select', 'eq', 'neq', 'in', 'update', 'delete', 'filter', 'like']) {
       encadenable[m] = jest.fn(self);
     }
     encadenable.maybeSingle = jest.fn().mockResolvedValue(resultado);
