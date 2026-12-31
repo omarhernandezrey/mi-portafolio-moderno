@@ -10,7 +10,7 @@ const bloqueoV4 = new net.BlockList();
 for (const [red, prefijo] of [
   ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
   ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24],
-  ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24],
+  ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['192.88.99.0', 24],
   ['224.0.0.0', 4], ['240.0.0.0', 4],
 ] as const) {
   bloqueoV4.addSubnet(red, prefijo, 'ipv4');
@@ -22,6 +22,7 @@ bloqueoV6.addAddress('::1', 'ipv6');
 for (const [red, prefijo] of [
   ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['64:ff9b::', 96],
   ['2002::', 16], ['2001:db8::', 32], ['100::', 64],
+  ['2001::', 32], ['fec0::', 10], ['3fff::', 20], ['64:ff9b:1::', 48],
 ] as const) {
   bloqueoV6.addSubnet(red, prefijo, 'ipv6');
 }
@@ -48,7 +49,6 @@ function gruposIpv6(ip: string): number[] | null {
 }
 
 export function isBlockedIp(ip: string): boolean {
-  if (typeof ip !== 'string') return true;
   const limpia = ip.split('%')[0];
   const familia = net.isIP(limpia);
 
@@ -68,51 +68,76 @@ export function isBlockedIp(ip: string): boolean {
   return true; // no es una IP válida -> fallar en cerrado
 }
 
+/** Destino rechazado por la política SSRF: no tiene sentido reintentarlo. */
+export class DestinoBloqueadoError extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = 'DestinoBloqueadoError';
+  }
+}
+
 export interface DireccionResuelta {
   address: string;
   family: number;
 }
-type Resolver = (hostname: string) => Promise<DireccionResuelta[]>;
+export type Resolver = (hostname: string) => Promise<DireccionResuelta[]>;
 
 const resolverPorDefecto: Resolver = (hostname) =>
   dns.lookup(hostname, { all: true, verbatim: true });
 
+type Resultado = { err: Error } | { err: null; direcciones: DireccionResuelta[]; todas: boolean };
+
 /**
  * `lookup` para `https.request`: resuelve y valida en el mismo paso en que se
  * conecta, de modo que la IP validada es la IP usada (sin segunda resolución).
- * Soporta `options.all` (autoSelectFamily de Node 20+), `options` numérico
- * (familia) y `options` ausente.
+ * Soporta `options.all` (autoSelectFamily de Node 20+), `options.family`,
+ * `options` numérico (familia), ausente o con el callback como segundo
+ * argumento.
  */
 export function crearLookupSeguro(resolver: Resolver = resolverPorDefecto): net.LookupFunction {
-  return ((
-    hostname: string,
-    opciones: unknown,
-    callback: (err: Error | null, address?: string | DireccionResuelta[], family?: number) => void,
-  ): void => {
+  return (hostname, options, callback) => {
     let cb = callback;
-    let opts = opciones;
-    if (typeof opciones === 'function') {
-      cb = opciones as typeof callback;
+    let opts: unknown = options;
+    if (typeof opts === 'function') {
+      cb = opts as typeof callback;
       opts = undefined;
     }
-    const quiereTodas = typeof opts === 'object' && opts !== null && (opts as { all?: boolean }).all === true;
-    resolver(hostname).then(
-      (direcciones) => {
-        if (!direcciones || direcciones.length === 0) {
-          return cb(new Error('No se pudo resolver el host'));
-        }
-        if (direcciones.some((d) => isBlockedIp(d.address))) {
-          return cb(new Error('El destino resuelve a una red interna o restringida'));
-        }
-        if (quiereTodas) return cb(null, direcciones);
-        return cb(null, direcciones[0].address, direcciones[0].family);
-      },
-      () => cb(new Error('No se pudo resolver el host')),
-    );
-  }) as net.LookupFunction;
+    if (typeof opts === 'number') opts = { family: opts };
+    const o = (typeof opts === 'object' && opts !== null ? opts : {}) as { all?: boolean; family?: number | string };
+    const familia = o.family === 4 || o.family === 'IPv4' ? 4 : o.family === 6 || o.family === 'IPv6' ? 6 : 0;
+
+    const decidir = (direcciones: DireccionResuelta[]): Resultado => {
+      if (!direcciones || direcciones.length === 0) {
+        return { err: new DestinoBloqueadoError('El host no tiene direcciones') };
+      }
+      if (direcciones.some((d) => isBlockedIp(d.address))) {
+        return { err: new DestinoBloqueadoError('El destino resuelve a una red interna o restringida') };
+      }
+      const filtradas = familia ? direcciones.filter((d) => d.family === familia) : direcciones;
+      if (filtradas.length === 0) {
+        return { err: new DestinoBloqueadoError('El host no tiene direcciones de la familia pedida') };
+      }
+      return { err: null, direcciones: filtradas, todas: o.all === true };
+    };
+
+    resolver(hostname)
+      .then(decidir)
+      .catch((e: unknown): Resultado => ({ err: e instanceof Error ? e : new Error('No se pudo resolver el host') }))
+      .then((r) => {
+        if (r.err) return cb(r.err, '');
+        if (r.todas) return cb(null, r.direcciones);
+        return cb(null, r.direcciones[0].address, r.direcciones[0].family);
+      });
+  };
 }
 
-export async function assertSafeWebhookUrl(rawUrl: string): Promise<{ ok: true } | { ok: false; error: string }> {
+/**
+ * Comprobaciones sintácticas, sin red: esquema, puerto, credenciales,
+ * localhost e IP literal. Devuelve la URL ya parseada.
+ */
+export function validarFormaUrlWebhook(
+  rawUrl: string,
+): { ok: true; url: URL; hostname: string } | { ok: false; error: string } {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -134,12 +159,18 @@ export async function assertSafeWebhookUrl(rawUrl: string): Promise<{ ok: true }
   if (hostname === 'localhost') {
     return { ok: false, error: 'No se permiten destinos locales' };
   }
-
-  if (net.isIP(hostname) !== 0) {
-    return isBlockedIp(hostname)
-      ? { ok: false, error: 'El destino resuelve a una red interna o restringida' }
-      : { ok: true };
+  if (net.isIP(hostname) !== 0 && isBlockedIp(hostname)) {
+    return { ok: false, error: 'El destino resuelve a una red interna o restringida' };
   }
+  return { ok: true, url: parsed, hostname };
+}
+
+export async function assertSafeWebhookUrl(rawUrl: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const forma = validarFormaUrlWebhook(rawUrl);
+  if (!forma.ok) return forma;
+
+  const { hostname } = forma;
+  if (net.isIP(hostname) !== 0) return { ok: true };
 
   let addresses: string[];
   try {

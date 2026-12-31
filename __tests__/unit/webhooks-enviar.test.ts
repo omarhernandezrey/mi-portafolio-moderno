@@ -11,13 +11,8 @@ jest.mock('node:https', () => ({
   default: { request: (...a: unknown[]) => mockRequest(...a) },
 }));
 
-const mockAssertSafe = jest.fn();
-jest.mock('@/lib/webhooks/ssrf', () => ({
-  ...jest.requireActual('@/lib/webhooks/ssrf'),
-  assertSafeWebhookUrl: (...a: unknown[]) => mockAssertSafe(...a),
-}));
-
-import { enviarWebhook } from '@/lib/webhooks/enviar';
+import { enviarWebhook, mensajeErrorEnvio } from '@/lib/webhooks/enviar';
+import { DestinoBloqueadoError } from '@/lib/webhooks/ssrf';
 
 class FakeRes extends EventEmitter {
   statusCode?: number;
@@ -51,7 +46,6 @@ const OPCIONES = { headers: { 'Content-Type': 'application/json' }, body: '{"a":
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockAssertSafe.mockResolvedValue({ ok: true });
 });
 
 describe('enviarWebhook', () => {
@@ -67,6 +61,8 @@ describe('enviarWebhook', () => {
     expect(opts.path).toBe('/ruta?x=1');
     expect(opts.servername).toBe('hooks.example');
     expect(opts.rejectUnauthorized).toBeUndefined();
+    expect(opts.agent).toBe(false);
+    expect(opts.headers['Accept-Encoding']).toBe('identity');
     expect(opts.headers['Content-Length']).toBe(String(Buffer.byteLength(OPCIONES.body)));
   });
 
@@ -101,8 +97,56 @@ describe('enviarWebhook', () => {
   });
 
   it('rechaza http:// sin llamar a request', async () => {
-    mockAssertSafe.mockImplementation(jest.requireActual('@/lib/webhooks/ssrf').assertSafeWebhookUrl);
-    await expect(enviarWebhook('http://hooks.example', OPCIONES)).rejects.toThrow(/https/);
+    await expect(enviarWebhook('http://hooks.example', OPCIONES)).rejects.toBeInstanceOf(DestinoBloqueadoError);
     expect(mockRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe('enviarWebhook: detalles', () => {
+  it('servername va sin el punto final del host', async () => {
+    responderCon(new FakeRes(), 200, (r) => r.emit('end'));
+    await enviarWebhook('https://example.com./x', OPCIONES);
+    expect(mockRequest.mock.calls[0][0].servername).toBe('example.com');
+  });
+  it('con IP pública literal no se fija servername', async () => {
+    responderCon(new FakeRes(), 200, (r) => r.emit('end'));
+    await enviarWebhook('https://8.8.8.8/x', OPCIONES);
+    expect(mockRequest.mock.calls[0][0].servername).toBeUndefined();
+  });
+});
+
+describe('mensajeErrorEnvio', () => {
+  const con = (code: string, message = 'detalle 10.1.2.3:443') => Object.assign(new Error(message), { code });
+  it.each([
+    ['ECONNREFUSED', 'Conexión rechazada por el destino'],
+    ['ETIMEDOUT', 'Tiempo de espera agotado'],
+    ['ENOTFOUND', 'No se pudo resolver el dominio'],
+    ['EAI_AGAIN', 'No se pudo resolver el dominio'],
+    ['CERT_HAS_EXPIRED', 'Certificado TLS no válido'],
+    ['ERR_TLS_CERT_ALTNAME_INVALID', 'Certificado TLS no válido'],
+    ['DEPTH_ZERO_SELF_SIGNED_CERT', 'Certificado TLS no válido'],
+    ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'Certificado TLS no válido'],
+    ['SELF_SIGNED_CERT_IN_CHAIN', 'Certificado TLS no válido'],
+    ['ECONNRESET', 'Error de red al enviar el webhook'],
+  ])('%s -> %s', (code, texto) => {
+    expect(mensajeErrorEnvio(con(code))).toBe(texto);
+  });
+  it('un mensaje de Node con IP o SAN no sobrevive', () => {
+    const e = con('ECONNREFUSED', 'connect ECONNREFUSED 10.0.0.5:443');
+    expect(mensajeErrorEnvio(e)).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+    expect(mensajeErrorEnvio(new Error('Host: a.com. is not in the cert\'s altnames: DNS:b.com'))).toBe('Error de red al enviar el webhook');
+    expect(mensajeErrorEnvio('cualquier cosa')).toBe('Error de red al enviar el webhook');
+  });
+  it('DestinoBloqueadoError conserva su propio mensaje', () => {
+    expect(mensajeErrorEnvio(new DestinoBloqueadoError('Destino restringido'))).toBe('Destino restringido');
+  });
+  it('el timeout propio se traduce', async () => {
+    jest.useFakeTimers();
+    try {
+      mockRequest.mockReturnValue(new FakeReq());
+      const p = enviarWebhook('https://hooks.example', { ...OPCIONES, timeoutMs: 100 }).catch((e) => e);
+      await jest.advanceTimersByTimeAsync(200);
+      expect(mensajeErrorEnvio(await p)).toBe('Tiempo de espera agotado');
+    } finally { jest.useRealTimers(); }
   });
 });

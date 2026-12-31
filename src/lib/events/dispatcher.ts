@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabaseServer';
 import crypto from 'crypto';
-import { assertSafeWebhookUrl } from '@/lib/webhooks/ssrf';
-import { enviarWebhook } from '@/lib/webhooks/enviar';
+import { assertSafeWebhookUrl, DestinoBloqueadoError } from '@/lib/webhooks/ssrf';
+import { enviarWebhook, mensajeErrorEnvio } from '@/lib/webhooks/enviar';
 import type { WebhookEvent } from '@/lib/webhooks/events';
 
 export type { WebhookEvent } from '@/lib/webhooks/events';
@@ -92,7 +92,7 @@ async function sendWebhookRequest(webhook: { id: string; url: string; secret: st
     }
 
   } catch (err: unknown) {
-    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+    const errorMessage = mensajeErrorEnvio(err);
     console.error(`Webhook delivery failed (${webhook.url}):`, errorMessage);
 
     await supabaseServer.from('webhook_logs').insert({
@@ -102,6 +102,9 @@ async function sendWebhookRequest(webhook: { id: string; url: string; secret: st
       error: errorMessage,
       attempt
     });
+
+    // Un destino bloqueado por la política no mejora al reintentar.
+    if (err instanceof DestinoBloqueadoError) return;
 
     if (attempt < 3) {
       await wait(Math.pow(2, attempt) * 1000);

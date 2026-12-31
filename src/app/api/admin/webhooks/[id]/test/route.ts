@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { requireAdmin } from '@/lib/admin/auth';
 import { writeAuditLog } from '@/lib/admin/audit';
 import { assertSafeWebhookUrl } from '@/lib/webhooks/ssrf';
-import { enviarWebhook } from '@/lib/webhooks/enviar';
+import { enviarWebhook, mensajeErrorEnvio } from '@/lib/webhooks/enviar';
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin('owner');
@@ -68,7 +68,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     responseStatus = res.status;
     responseBody = res.body;
   } catch (err) {
-    errorMsg = err instanceof Error ? err.message : 'Timeout o error de red';
+    errorMsg = mensajeErrorEnvio(err);
   }
 
   await supabaseServer.from('webhook_logs').insert({

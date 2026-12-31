@@ -22,11 +22,13 @@ jest.mock('@/lib/supabaseServer', () => ({
 
 const mockAssertSafe = jest.fn();
 jest.mock('@/lib/webhooks/ssrf', () => ({
+  ...jest.requireActual('@/lib/webhooks/ssrf'),
   assertSafeWebhookUrl: (...args: unknown[]) => mockAssertSafe(...args),
 }));
 
 const mockEnviar = jest.fn();
 jest.mock('@/lib/webhooks/enviar', () => ({
+  ...jest.requireActual('@/lib/webhooks/enviar'),
   enviarWebhook: (...args: unknown[]) => mockEnviar(...args),
 }));
 
@@ -36,6 +38,7 @@ jest.mock('@/lib/admin/auth', () => ({
 jest.mock('@/lib/admin/audit', () => ({ writeAuditLog: jest.fn(async () => undefined) }));
 
 import { dispatchEvent } from '@/lib/events/dispatcher';
+import { DestinoBloqueadoError } from '@/lib/webhooks/ssrf';
 import { POST as probarWebhook } from '@/app/api/admin/webhooks/[id]/test/route';
 import type { NextRequest } from 'next/server';
 
@@ -129,6 +132,35 @@ describe('dispatcher de webhooks', () => {
   });
 });
 
+describe('dispatcher: reintentos y mensajes', () => {
+  async function despachar() {
+    jest.useFakeTimers();
+    try {
+      const p = dispatchEvent('lead.created', { id: 'lead1' });
+      await jest.advanceTimersByTimeAsync(20000);
+      await p;
+    } finally {
+      jest.useRealTimers();
+    }
+  }
+
+  it('un destino bloqueado se registra y no se reintenta', async () => {
+    mockEnviar.mockRejectedValue(new DestinoBloqueadoError('Destino restringido'));
+    await despachar();
+    expect(mockEnviar).toHaveBeenCalledTimes(1);
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0]).toMatchObject({ error: 'Destino restringido', attempt: 1 });
+  });
+
+  it('un error de red se reintenta hasta 3 intentos y se guarda mapeado, sin IP', async () => {
+    mockEnviar.mockRejectedValue(Object.assign(new Error('connect ECONNREFUSED 10.0.0.5:443'), { code: 'ECONNREFUSED' }));
+    await despachar();
+    expect(mockEnviar).toHaveBeenCalledTimes(3);
+    expect(inserts).toHaveLength(3);
+    expect(inserts[0].error).toBe('Conexión rechazada por el destino');
+  });
+});
+
 describe('ruta de prueba de webhooks', () => {
   const llamar = () =>
     probarWebhook({} as NextRequest, { params: Promise.resolve({ id: 'w1' }) });
@@ -143,9 +175,11 @@ describe('ruta de prueba de webhooks', () => {
   });
 
   it('si enviarWebhook falla, el error queda en el log', async () => {
-    mockEnviar.mockRejectedValue(new Error('Tiempo de espera agotado'));
+    mockEnviar.mockRejectedValue(Object.assign(new Error('connect ETIMEDOUT 10.0.0.5:443'), { code: 'ETIMEDOUT' }));
     const res = await llamar();
     expect(inserts[0]).toMatchObject({ error: 'Tiempo de espera agotado' });
-    expect((await res.json()).success).toBe(false);
+    const json = await res.json();
+    expect(json.success).toBe(false);
+    expect(json.error).toBe('Tiempo de espera agotado');
   });
 });
