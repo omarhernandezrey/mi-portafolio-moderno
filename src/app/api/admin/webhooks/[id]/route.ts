@@ -63,12 +63,17 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
 
-  const { error } = await supabaseServer
+  const { data, error } = await supabaseServer
     .from('webhooks')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
 
   if (error) return respuestaErrorBd(error, 'admin/webhooks/[id]');
+
+  if (!data || data.length === 0) {
+    return NextResponse.json({ error: 'No encontrado' }, { status: 404 });
+  }
 
   await writeAuditLog(auth.actor, {
     action: 'webhook.delete',

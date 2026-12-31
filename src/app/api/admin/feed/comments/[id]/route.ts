@@ -45,8 +45,16 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
 
-  const { error } = await supabaseServer.from("feed_comments").delete().eq("id", id);
+  const { data, error } = await supabaseServer
+    .from("feed_comments")
+    .delete()
+    .eq("id", id)
+    .select("id");
   if (error) return respuestaErrorBd(error, 'admin/feed/comments/[id]');
+
+  if (!data || data.length === 0) {
+    return NextResponse.json({ error: 'No encontrado' }, { status: 404 });
+  }
 
   await writeAuditLog(auth.actor, {
     action: "feed_comment.delete",
