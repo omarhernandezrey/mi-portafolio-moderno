@@ -38,7 +38,15 @@ function montarBase() {
               Promise.resolve({ data: { id: LEAD, name: 'Ana', email: 'a@b.co' }, error: null }),
           }),
         }),
-        update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+        // El update de estado encadena .eq('id').eq('status','new'): cada eq
+        // admite otro y la cadena se puede esperar.
+        update: () => {
+          const cadena = {
+            eq: () => cadena,
+            then: (ok: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok),
+          };
+          return cadena;
+        },
       };
     }
     return {
