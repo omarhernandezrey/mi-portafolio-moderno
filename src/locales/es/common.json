@@ -52,7 +52,10 @@
     "status": "Disponible para nuevos proyectos",
     "location": "Colombia · Remoto LATAM & USA",
     "responseTime": "Respuesta en 24h",
-    "stackLabel": "Stack principal"
+    "stackLabel": "Stack principal",
+    "statsProjects": "Proyectos",
+    "statsExperience": "Experiencia",
+    "statsResponse": "Respuesta"
   },
   "about": {
     "badge": "Conóceme",

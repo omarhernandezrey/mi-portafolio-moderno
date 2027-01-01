@@ -46,6 +46,11 @@ export function destacadosMas(locale: LocaleCifras): string {
   return `${CIFRAS.proyectosDestacados}+ ${en(locale) ? 'featured' : 'destacados'}`;
 }
 
+/** «6+ destacados en GitHub» / «6+ featured on GitHub». */
+export function destacadosEnGitHub(locale: LocaleCifras): string {
+  return `${destacadosMas(locale)} ${en(locale) ? 'on' : 'en'} GitHub`;
+}
+
 /** «< 24h». */
 export function respuestaMenosDe(_locale: LocaleCifras): string {
   return `< ${CIFRAS.respuestaHoras}h`;
