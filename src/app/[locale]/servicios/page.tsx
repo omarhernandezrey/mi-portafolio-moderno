@@ -1,5 +1,5 @@
 import React from 'react';
-import { CIFRAS, destacadosMas, respuestaMenosDe } from '@/data/cifras';
+import { CIFRAS, respuestaMenosDe } from '@/data/cifras';
 import { buildMetadata } from '@/lib/seo';
 import { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
@@ -170,7 +170,7 @@ export default async function ServiciosPage({ params }: Props) {
 
   const loc = isEn ? 'en' : 'es';
   const cifras = [
-    { label: isEn ? 'Featured projects' : 'Proyectos destacados', value: destacadosMas(loc) },
+    { label: isEn ? 'Featured projects' : 'Proyectos destacados', value: `${CIFRAS.proyectosDestacados}+` },
     { label: isEn ? 'Years of experience' : 'Años de experiencia', value: `${CIFRAS.aniosExperiencia}+` },
     {
       label: isEn ? 'Starting price (USD)' : 'Desde por proyecto (COP)',
