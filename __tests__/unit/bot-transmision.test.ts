@@ -143,14 +143,16 @@ describe('turno: transmite la llamada que escribe la respuesta', () => {
   });
 
   it('una cifra rechazada en el texto completo retira lo transmitido antes de regenerar', async () => {
-    const { avances, correr } = await prepararTurno([
+    const { cliente, avances, correr } = await prepararTurno([
       texto('Le cuento el precio. Cuesta $ 9.876.543 con todo.'),
       texto(`Le cuento el precio. La página queda en ${LANDING}, pago único.`),
     ]);
     const r = await correr();
     expect(r.estado).toBe('ok');
-    expect(avances.slice(0, 2)).toEqual(['Le cuento el precio.', '']);
-    expect(r.texto.startsWith(avances.at(-1) ?? '∅')).toBe(true);
+    // Tras la cifra rechazada la regeneración no transmite: el texto entero llega con `contenido`.
+    expect(avances).toEqual(['Le cuento el precio.', '']);
+    expect(cliente.transmitidas).toEqual([true, false]);
+    expect(r.texto).toContain(LANDING);
   });
 
   it('con un regalo concedido en el turno la llamada final no transmite: la frase del regalo puede ir delante', async () => {
