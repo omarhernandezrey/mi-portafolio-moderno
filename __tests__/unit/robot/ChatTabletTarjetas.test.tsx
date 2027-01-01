@@ -79,14 +79,14 @@ function controlable() {
   };
 }
 
-function Arnes({ transporte, vertical = false }: { transporte: ChatTransport; vertical?: boolean }) {
+function Arnes({ transporte, vertical = false, escritorio = false }: { transporte: ChatTransport; vertical?: boolean; escritorio?: boolean }) {
   const chat = useRobotChat({ transporte, robot: null, almacen: null });
   return (
     <>
       <button type="button" onClick={chat.abrir}>
         Hablar con el asistente
       </button>
-      <ChatTablet chat={chat} vertical={vertical} />
+      <ChatTablet chat={chat} vertical={vertical} escritorio={escritorio} />
     </>
   );
 }
@@ -97,10 +97,10 @@ const abrir = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 /** Abre el chat, envía un mensaje y deja la respuesta completa con las tarjetas dadas. */
-async function conversacionConTarjetas(tarjetas: Tarjeta[], vertical = false) {
+async function conversacionConTarjetas(tarjetas: Tarjeta[], vertical = false, escritorio = false) {
   const user = userEvent.setup();
   const c = controlable();
-  render(<Arnes transporte={c.transporte} vertical={vertical} />);
+  render(<Arnes transporte={c.transporte} vertical={vertical} escritorio={escritorio} />);
   await abrir(user);
   await user.type(screen.getByLabelText(T.inputLabel), 'Hola{Enter}');
   await c.emitir({ t: 'estado', clave: 'pensando' });
@@ -324,6 +324,71 @@ describe('visor del proyecto', () => {
   });
 });
 
+describe('visor en escritorio: ventana flotante (falla 3, demo ≥700×420)', () => {
+  const abrirFlotante = async () => {
+    const r = await conversacionConTarjetas([PROYECTO], false, true);
+    await r.user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    return r;
+  };
+  const tablet = () => screen.getByLabelText(T.inputLabel).closest<HTMLElement>('[role="dialog"]')!;
+
+  it('la demo se abre fuera de la tablet, en un diálogo propio con el título del proyecto', async () => {
+    await abrirFlotante();
+    const visor = screen.getByTestId('visor-proyecto');
+    const flotante = visor.closest<HTMLElement>('[role="dialog"]')!;
+    expect(flotante).not.toBe(tablet());
+    expect(tablet().contains(visor)).toBe(false);
+    expect(flotante).toHaveAttribute('aria-modal', 'true');
+    expect(flotante).toHaveAccessibleName('Tienda Web');
+    expect(within(flotante).getByTestId('visor-marco')).toHaveAttribute('src', PROYECTO.demo);
+  });
+
+  it('la ventana mide hasta 1100×700 px (92 % del ancho y 86 % del alto) y lleva los colores fijos de la pantalla', async () => {
+    await abrirFlotante();
+    const flotante = screen.getByTestId('visor-proyecto').closest<HTMLElement>('[role="dialog"]')!;
+    expect(flotante).toHaveClass('w-[min(1100px,92vw)]', 'h-[min(700px,86vh)]');
+    expect(flotante.closest('.tablet-pantalla')).not.toBeNull();
+  });
+
+  it('la tablet sigue mostrando la conversación, queda inerte y vuelve a responder al cerrar', async () => {
+    const { user } = await abrirFlotante();
+    expect(screen.getByLabelText(T.inputLabel)).toBeInTheDocument();
+    expect(screen.getByTestId('tarjeta-proyecto')).toBeInTheDocument();
+    expect(tablet()).toHaveAttribute('inert');
+    await user.click(screen.getByTestId('visor-volver'));
+    expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+    expect(tablet()).not.toHaveAttribute('inert');
+    await waitFor(() => expect(screen.getByTestId('tarjeta-proyecto-ver')).toHaveFocus());
+  });
+
+  it('el foco empieza en «Volver al chat» y Tab no sale de la ventana', async () => {
+    const { user } = await abrirFlotante();
+    const flotante = screen.getByTestId('visor-proyecto').closest<HTMLElement>('[role="dialog"]')!;
+    expect(screen.getByTestId('visor-volver')).toHaveFocus();
+    const enfocables = Array.from(flotante.querySelectorAll<HTMLElement>('a[href],button:not([disabled])'));
+    enfocables[enfocables.length - 1]!.focus();
+    await user.tab();
+    expect(enfocables[0]).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(enfocables[enfocables.length - 1]).toHaveFocus();
+  });
+
+  it('Escape cierra solo la ventana y el foco vuelve a «Ver en vivo»', async () => {
+    const { user } = await abrirFlotante();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+    expect(tablet()).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('tarjeta-proyecto-ver')).toHaveFocus());
+  });
+
+  it('sin `escritorio` el visor sigue dentro de la tablet', async () => {
+    const { user } = await conversacionConTarjetas([PROYECTO]);
+    await user.click(screen.getByTestId('tarjeta-proyecto-ver'));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog').contains(screen.getByTestId('visor-proyecto'))).toBe(true);
+  });
+});
+
 describe('escala del marco', () => {
   const original = global.ResizeObserver;
   let avisar: ((ancho: number, alto: number) => void) | null = null;
@@ -361,6 +426,15 @@ describe('escala del marco', () => {
     expect(marco.style.width).toBe('1024px');
     expect(marco.style.transform).toBe('scale(0.5)');
     expect(marco.style.height).toBe('512px');
+  });
+
+  it('si el área es más ancha que el ancho virtual no se amplía: escala 1 y el marco ocupa el ancho', () => {
+    render(<VisorProyecto tarjeta={PROYECTO} vertical={false} alVolver={() => undefined} />);
+    act(() => avisar?.(1098, 600));
+    const marco = screen.getByTestId('visor-marco');
+    expect(marco.style.width).toBe('1098px');
+    expect(marco.style.transform).toBe('scale(1)');
+    expect(marco.style.height).toBe('600px');
   });
 
   it('sin ResizeObserver no hay escala (k = 1)', () => {

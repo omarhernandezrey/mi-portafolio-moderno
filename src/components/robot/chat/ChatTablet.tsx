@@ -184,6 +184,8 @@ export interface ChatTabletProps {
   pantallaRef?: RefObject<HTMLDivElement | null>;
   /** Tablet en retrato (móvil o tablet en vertical): la pantalla es más alta que ancha. */
   vertical?: boolean;
+  /** Escritorio (chat centrado): «Ver en vivo» abre la demo en una ventana flotante en vez de dentro de la pantalla. */
+  escritorio?: boolean;
 }
 
 /**
@@ -194,7 +196,7 @@ export interface ChatTabletProps {
  * El diálogo lleva el ámbito `.tablet-pantalla` (globals.css): dentro, los tokens de color y de fuente
  * tienen valores fijos, así que la pantalla se ve igual con cualquiera de las diez paletas del sitio.
  */
-export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletProps) {
+export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = false }: ChatTabletProps) {
   const t = useTranslations('common.robotChat');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const pathname = usePathname();
@@ -212,7 +214,6 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
     () => (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? dialogRef.current : inputRef.current),
     [],
   );
-  useFocusTrap(dialogRef, lista, focoInicial);
 
   // Visor de la demo en vivo: local y sin persistir. Solo existe con la pantalla lista y con la conversación
   // abierta: al cerrar el chat o limpiar la conversación se cierra.
@@ -221,6 +222,10 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   const scrollGuardado = useRef<number | null>(null);
   const visorActivo = lista && chat.mensajes.length > 0 && visor !== null && esUrlHttps(visor.demo) ? visor : null;
   const hayVisor = visorActivo !== null;
+  // En escritorio la demo va en una ventana flotante con su propia trampa de foco: la de la tablet se suspende y la
+  // tablet queda inerte debajo, con la conversación a la vista.
+  const visorFlotante = hayVisor && escritorio;
+  useFocusTrap(dialogRef, lista, focoInicial, visorFlotante);
   const abrirVisor = useCallback((tarjeta: DatosProyecto, identidad: string) => {
     if (!esUrlHttps(tarjeta.demo)) return;
     origenVisor.current = identidad;
@@ -326,7 +331,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         aria-labelledby={titleId}
         aria-describedby={descId}
         aria-hidden={lista ? undefined : true}
-        inert={!lista}
+        inert={!lista || visorFlotante}
         onClick={detener}
         onKeyDown={(e) => {
           // Escape con el foco dentro; Tab no se detiene para que la trampa de foco (en document) lo vea.
@@ -377,7 +382,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
 
         {chat.desarrollo && <p className={`shrink-0 bg-secondary-bg px-2 py-0.5 ${NOTA} text-text-muted`}>{t('devLabel')}</p>}
 
-        {visorActivo ? (
+        {visorActivo && !visorFlotante ? (
           <VisorProyecto key={visorActivo.id} tarjeta={visorActivo} vertical={vertical} alVolver={cerrarVisor} />
         ) : (
           <>
@@ -505,6 +510,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
             </form>
           </>
         )}
+        {visorActivo && visorFlotante && <VisorProyecto key={visorActivo.id} tarjeta={visorActivo} vertical={false} flotante alVolver={cerrarVisor} />}
       </div>
     </div>
   );

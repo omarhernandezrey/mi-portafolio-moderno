@@ -406,7 +406,7 @@ export default function RobotCompanion({ onFallo }: Props) {
         >
           <RobotScene className="h-full w-full" onReady={alListo} onUnsupported={onFallo} onError={onFallo} pantallaRef={pantallaRef} escritorio={chatCentrado(viewport.ancho)} vertical={vertical} tablero={tablero} tableroCubierto={chat.pantallaLista} />
         </div>
-        {api && <ChatTablet chat={chat} pantallaRef={pantallaRef} vertical={vertical} />}
+        {api && <ChatTablet chat={chat} pantallaRef={pantallaRef} vertical={vertical} escritorio={chatCentrado(viewport.ancho)} />}
       </div>
     </>
   );
