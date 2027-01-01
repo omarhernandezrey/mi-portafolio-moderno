@@ -108,6 +108,7 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
             // Evento del servidor. `fin` no hace nada: el cierre lo da el fin del iterador.
             if (trozo.t === 'estado') dispatch({ tipo: 'actividad', clave: trozo.clave });
             else if (trozo.t === 'tarjetas') dispatch({ tipo: 'tarjetas', tarjetas: trozo.v });
+            else if (trozo.t === 'reiniciar') dispatch({ tipo: 'reiniciar' });
             continue;
           }
           if (!hablando && trozo !== '') {

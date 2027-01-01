@@ -252,9 +252,18 @@ export interface RespuestaModelo {
   usage: UsoModelo;
 }
 
+export interface OpcionesLlamada {
+  signal?: AbortSignal;
+  /**
+   * Con él la llamada se transmite: cada trozo de texto llega aquí mientras el modelo escribe. La respuesta
+   * devuelta es la misma que sin transmitir (el mensaje final completo). Nunca debe lanzar.
+   */
+  alTexto?: (trozo: string) => void;
+}
+
 export interface ClienteModelo {
   messages: {
-    create(params: ParametrosModelo, opciones?: { signal?: AbortSignal }): Promise<RespuestaModelo>;
+    create(params: ParametrosModelo, opciones?: OpcionesLlamada): Promise<RespuestaModelo>;
   };
 }
 
@@ -264,12 +273,17 @@ export function crearClienteAnthropic(apiKey: string): ClienteModelo {
   return {
     messages: {
       async create(params, opciones) {
-        // La forma de `params` coincide con MessageCreateParamsNonStreaming; el cast evita acoplar
-        // la interfaz inyectable a los tipos (muy anchos) del SDK.
-        const r = await sdk.messages.create(
-          params as unknown as Anthropic.MessageCreateParamsNonStreaming,
-          opciones,
-        );
+        const signal = opciones?.signal;
+        const alTexto = opciones?.alTexto;
+        // La forma de `params` coincide con la de los parámetros del SDK; el cast evita acoplar la interfaz
+        // inyectable a sus tipos (muy anchos).
+        if (alTexto) {
+          const flujo = sdk.messages.stream(params as unknown as Anthropic.MessageStreamParams, { signal });
+          flujo.on('text', (trozo) => alTexto(trozo));
+          // `finalMessage` rechaza con el mismo error que `create` (red, API, aborto del plazo).
+          return (await flujo.finalMessage()) as unknown as RespuestaModelo;
+        }
+        const r = await sdk.messages.create(params as unknown as Anthropic.MessageCreateParamsNonStreaming, { signal });
         return r as unknown as RespuestaModelo;
       },
     },

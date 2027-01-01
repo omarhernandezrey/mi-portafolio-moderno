@@ -104,6 +104,10 @@ export interface RespuestaGuion {
   bloques: BloqueGuion[];
   stop?: 'end_turn' | 'tool_use' | 'refusal' | 'max_tokens';
   uso?: Partial<UsoModelo>;
+  /** Si la llamada transmite: tras entregar todo el texto espera esta promesa antes de terminar. */
+  pausa?: Promise<void>;
+  /** Si la llamada transmite: tras entregar el texto lanza este error (p. ej. la red se cortó a media respuesta). */
+  fallaTrasTexto?: Error;
 }
 
 /** Un elemento del guion puede ser una respuesta o un error que el «cliente» lanza. */
@@ -131,17 +135,25 @@ export interface ClienteFalso extends ClienteModelo {
   readonly llamadas: ParametrosModelo[];
   /** Respuestas del guion que no se llegaron a usar. */
   pendientes(): number;
+  /** Por llamada: si pidió el texto mientras se escribe (`alTexto`). */
+  readonly transmitidas: boolean[];
 }
+
+/** Trozos de una o dos palabras, como los que manda la API; concatenados dan el texto exacto. */
+const trozosDeTexto = (t: string): string[] => t.match(/\s*\S+\s*/gu) ?? (t ? [t] : []);
 
 export function crearClienteFalso(guion: readonly ElementoGuion[]): ClienteFalso {
   const cola = [...guion];
   const llamadas: ParametrosModelo[] = [];
+  const transmitidas: boolean[] = [];
   return {
     llamadas,
+    transmitidas,
     pendientes: () => cola.length,
     messages: {
-      async create(params) {
+      async create(params, opciones) {
         llamadas.push(JSON.parse(JSON.stringify(params)) as ParametrosModelo);
+        transmitidas.push(typeof opciones?.alTexto === 'function');
         // Igual que la API real (400, comprobado contra claude-haiku-5-5): un `system` no puede ir
         // primero y solo puede seguir a un mensaje `user` (o a otro `system`).
         params.messages.forEach((m, i) => {
@@ -154,6 +166,19 @@ export function crearClienteFalso(guion: readonly ElementoGuion[]): ClienteFalso
         const siguiente = cola.shift();
         if (!siguiente) throw new Error('el guion del cliente falso se acabó');
         if ('error' in siguiente) throw siguiente.error;
+        const alTexto = opciones?.alTexto;
+        if (alTexto) {
+          for (const b of siguiente.bloques) {
+            if (b.type !== 'text') continue;
+            for (const trozo of trozosDeTexto(b.text)) {
+              alTexto(trozo);
+              // Cede el turno entre trozos: el flujo NDJSON puede salir mientras la «API» sigue escribiendo.
+              await new Promise((r) => setImmediate(r));
+            }
+          }
+          if (siguiente.fallaTrasTexto) throw siguiente.fallaTrasTexto;
+          if (siguiente.pausa) await siguiente.pausa;
+        }
         return respuestaDe(siguiente);
       },
     },

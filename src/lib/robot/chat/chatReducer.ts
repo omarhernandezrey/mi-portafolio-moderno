@@ -15,6 +15,8 @@ export type ChatAction =
   | { tipo: 'hidratar'; mensajes: readonly MensajeChat[] }
   | { tipo: 'enviar'; texto: string; idUsuario: string; idAsistente: string }
   | { tipo: 'token'; texto: string }
+  /** El servidor retiró el texto de este turno: se quita el mensaje en curso y el siguiente trozo lo vuelve a crear. */
+  | { tipo: 'reiniciar' }
   | { tipo: 'actividad'; clave: ClaveEstado }
   | { tipo: 'tarjetas'; tarjetas: readonly Tarjeta[] }
   | { tipo: 'terminado' }
@@ -57,6 +59,10 @@ export function chatReducer(s: ChatState, a: ChatAction): ChatState {
       }
       return { ...s, mensajes: s.mensajes.map((m) => (m.id === s.idActual ? { ...m, texto: m.texto + a.texto } : m)) };
     }
+
+    case 'reiniciar':
+      if (s.estado !== 'respondiendo' || s.idActual === null) return s;
+      return { ...s, estado: 'pensando', mensajes: s.mensajes.filter((m) => m.id !== s.idActual) };
 
     case 'actividad':
       return ocupado(s) ? { ...s, actividad: a.clave } : s;

@@ -95,18 +95,22 @@ export type ClaveEstado = (typeof CLAVES_ESTADO)[number];
  * Una línea del flujo NDJSON (un objeto JSON por línea, terminada en `\n`):
  * - `estado`: qué hace el servidor ahora mismo; llega antes que el texto.
  * - `texto`: un trozo de la respuesta, ya revisada. Se concatenan en orden.
+ * - `reiniciar`: lo recibido como `texto` en este turno se retira; lo que sigue lo reemplaza. Llega cuando el texto
+ *   transmitido mientras el modelo escribía no es el principio del definitivo (herramienta, cifra rechazada, fallo).
  * - `tarjetas`: las tarjetas del mensaje; una sola vez, después del texto.
  * - `fin`: cierre del turno. `respaldo` si no respondió el modelo.
  */
 export type EventoBot =
   | { t: 'estado'; clave: ClaveEstado }
   | { t: 'texto'; v: string }
+  | { t: 'reiniciar' }
   | { t: 'tarjetas'; v: Tarjeta[] }
   | { t: 'fin'; estado: 'ok' | 'respaldo' };
 
 const eventoCrudoSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('estado'), clave: z.enum(CLAVES_ESTADO) }),
   z.object({ t: z.literal('texto'), v: z.string().min(1).max(8000) }),
+  z.object({ t: z.literal('reiniciar') }),
   z.object({ t: z.literal('tarjetas'), v: z.array(z.unknown()).max(50) }),
   z.object({ t: z.literal('fin'), estado: z.enum(['ok', 'respaldo']) }),
 ]);

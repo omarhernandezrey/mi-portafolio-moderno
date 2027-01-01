@@ -77,9 +77,9 @@ function texto(status: number, cuerpo: string, estado?: 'ok' | 'respaldo'): Resp
   });
 }
 
-/** Trozos de unas 4 palabras, conservando los espacios. */
+/** Trozos de unas 4 palabras, conservando los espacios (también los iniciales: un avance empieza con uno). */
 export function trocear(t: string, palabras = 4): string[] {
-  const piezas = t.match(/\S+\s*/g) ?? [t];
+  const piezas = t.match(/\s*\S+\s*/g) ?? [t];
   const trozos: string[] = [];
   for (let i = 0; i < piezas.length; i += palabras) trozos.push(piezas.slice(i, i + palabras).join(''));
   return trozos;
@@ -108,19 +108,12 @@ interface ResultadoTrabajo {
   tarjetas: Tarjeta[];
 }
 
-/** Eventos del contenido de un resultado: el texto en los mismos trozos que el modo texto y las tarjetas. */
-function eventosDeContenido(r: ResultadoTrabajo): EventoBot[] {
-  const eventos: EventoBot[] = trocear(r.texto)
-    .filter((trozo) => trozo.length > 0)
-    .map((v): EventoBot => ({ t: 'texto', v }));
-  if (r.tarjetas.length > 0) eventos.push({ t: 'tarjetas', v: r.tarjetas });
-  return eventos;
-}
-
 /** Lo que el trabajo le cuenta al visitante mientras corre. Cada método es idempotente y nunca lanza. */
 interface CanalTurno {
   alEstado(clave: ClaveEstado): void;
-  /** Texto y tarjetas, en cuanto están: antes de guardar nada. */
+  /** Texto visible mientras el modelo escribe (ver `DependenciasTurno.alAvance`). Tras `contenido` no hace nada. */
+  avance(textoVisible: string): void;
+  /** Texto y tarjetas definitivos, en cuanto están: antes de guardar nada. */
   contenido(r: ResultadoTrabajo): void;
   /** Cierra el flujo. Va cuando la respuesta ya está guardada; lo que sigue (uso, avisos) no lo hace esperar. */
   fin(r: ResultadoTrabajo): void;
@@ -167,12 +160,28 @@ function flujoNdjson(dep: DependenciasBot, trabajo: (canal: CanalTurno) => Promi
 
   let contenidoEmitido = false;
   let finEmitido = false;
+  /** Texto que el visitante tiene en pantalla: al cerrar es exactamente el guardado. */
+  let emitido = '';
+  /** Lleva la pantalla a `objetivo`: si lo continúa manda solo lo nuevo; si no, `reiniciar` y el texto entero. */
+  const sincronizar = (objetivo: string): void => {
+    if (objetivo === emitido) return;
+    if (!objetivo.startsWith(emitido)) {
+      emitir({ t: 'reiniciar' });
+      emitido = '';
+    }
+    for (const v of trocear(objetivo.slice(emitido.length))) if (v) emitir({ t: 'texto', v });
+    emitido = objetivo;
+  };
   const canal: CanalTurno = {
     alEstado: (clave) => emitir({ t: 'estado', clave }),
+    avance(textoVisible) {
+      if (!contenidoEmitido) sincronizar(textoVisible);
+    },
     contenido(r) {
       if (contenidoEmitido) return;
       contenidoEmitido = true;
-      for (const evento of eventosDeContenido(r)) emitir(evento);
+      sincronizar(r.texto);
+      if (r.tarjetas.length > 0) emitir({ t: 'tarjetas', v: r.tarjetas });
     },
     fin(r) {
       if (finEmitido) return;
@@ -336,6 +345,14 @@ async function trabajarSinRegistro(e: EntradaTrabajo): Promise<ResultadoTrabajo>
       plazoMs: dep.plazoMs,
       conTarjetas: e.conTarjetas,
       alEstado: salida?.alEstado,
+      ...(salida
+        ? {
+            alAvance: (textoVisible: string) => {
+              salida.avance(textoVisible);
+              if (textoVisible) crono.marcar('primerTexto');
+            },
+          }
+        : {}),
       cronometro: crono,
       ...(lecturaAviso ? { avisoMostrado: lecturaAviso } : {}),
     },

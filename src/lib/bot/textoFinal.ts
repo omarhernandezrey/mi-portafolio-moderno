@@ -27,11 +27,40 @@ const PATRONES_AVISO: readonly RegExp[] = [
   /your\s+(data|information|details)\s+(is|are|will\s+be)\s+(only\s+)?used/i,
 ];
 
-const esAviso = (frase: string): boolean => PATRONES_AVISO.some((p) => p.test(frase));
+export const esAviso = (frase: string): boolean => PATRONES_AVISO.some((p) => p.test(frase));
+
+/**
+ * Fin de oración: puntuación final (y las comillas o paréntesis que la cierran) seguida de espacio. Un punto de
+ * miles («$ 1.200.000») o un decimal no cortan; el transmisor usa el mismo criterio para que lo que muestra mientras
+ * el modelo escribe sea siempre el principio del texto final.
+ */
+const FIN_DE_ORACION = /(?<=[.!?…]["»”')\]]*)(\s+)/u;
 
 /** Parte un párrafo en oraciones conservando su puntuación final. */
-function oraciones(parrafo: string): string[] {
-  return parrafo.match(/[^.!?…]+(?:[.!?…]+|$)/gu)?.map((o) => o.trim()).filter(Boolean) ?? [];
+export function oraciones(parrafo: string): string[] {
+  return parrafo
+    .split(FIN_DE_ORACION)
+    .filter((_, i) => i % 2 === 0)
+    .map((o) => o.trim())
+    .filter(Boolean);
+}
+
+/** Quita de un párrafo las oraciones de aviso, conservando los espacios y saltos originales entre las que quedan. */
+function sinAvisos(parrafo: string): { texto: string; quito: boolean } {
+  // Con el grupo de captura, `split` alterna oración y separador: [oración, separador, oración, …].
+  const partes = parrafo.trim().split(FIN_DE_ORACION);
+  let texto = '';
+  let quito = false;
+  for (let i = 0; i < partes.length; i += 2) {
+    const oracion = partes[i] ?? '';
+    if (!oracion) continue;
+    if (esAviso(oracion)) {
+      quito = true;
+      continue;
+    }
+    texto += texto ? `${partes[i - 1] ?? ' '}${oracion}` : oracion;
+  }
+  return { texto, quito };
 }
 
 /**
@@ -44,11 +73,10 @@ export function quitarAvisosPropios(texto: string): { texto: string; habiaAviso:
   const parrafos = texto
     .split(/\n{2,}/)
     .map((parrafo) => {
-      const todas = oraciones(parrafo);
-      const quedan = todas.filter((o) => !esAviso(o));
-      if (quedan.length === todas.length) return parrafo.trim();
+      const { texto: queda, quito } = sinAvisos(parrafo);
+      if (!quito) return parrafo.trim();
       habiaAviso = true;
-      return quedan.join(' ');
+      return queda;
     })
     .filter(Boolean);
   const limpio = parrafos.join('\n\n').trim();

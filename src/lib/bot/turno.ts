@@ -41,8 +41,10 @@ import type { ConversacionBot, RepositorioBot } from '@/lib/bot/repositorio';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import type { UltimosPrecios } from '@/lib/bot/negociacion';
 import type { ClaveEstado, Tarjeta } from '@/lib/bot/tarjetas';
+import { quitarMarcasInternas } from '@/lib/bot/marcas';
 import { ajustarTextoFinal } from '@/lib/bot/textoFinal';
 import { crearCronometro, medirLlamada, type Cronometro } from '@/lib/bot/tiempos';
+import { crearTransmisor } from '@/lib/bot/transmision';
 import type { Project } from '@/lib/projectsData';
 
 export const MAX_VUELTAS_HERRAMIENTAS = 3;
@@ -64,6 +66,13 @@ export interface DependenciasTurno {
   conTarjetas?: boolean;
   /** Avisa qué hace el servidor mientras el visitante espera. Nunca puede tumbar el turno. */
   alEstado?: (clave: ClaveEstado) => void;
+  /**
+   * Con él el turno transmite: recibe el texto visible completo cada vez que cambia mientras el modelo escribe
+   * (solo oraciones ya revisadas; ver `transmision.ts`). `''` retira lo mostrado: el texto venía antes de una
+   * herramienta o tenía una cifra rechazada. Lo último recibido es siempre el principio del texto final, salvo
+   * respaldo. Nunca puede tumbar el turno.
+   */
+  alAvance?: (textoVisible: string) => void;
   ahora: () => Date;
   /** Plazo de todo el turno. Por defecto 15 s. */
   plazoMs?: number;
@@ -116,28 +125,7 @@ const ESTADO_DE_HERRAMIENTA: Readonly<Record<string, ClaveEstado>> = {
   escalar_a_omar: 'avisando',
 };
 
-const MARCA_INTERNA = String.raw`(?:<?\/?antml:[\w-]+>?|<\/?answer>)`;
-const MARCA_Y_RELLENO = new RegExp(`${MARCA_INTERNA}\\[?[ \\t]*`, 'gu');
-/** Solo al principio: una marca con corchete a mitad de texto no autoriza a quitar el `]` final de la respuesta. */
-const MARCA_ABRE_CORCHETE = new RegExp(`^\\s*${MARCA_INTERNA}\\[`, 'u');
-const ALGUNA_MARCA = new RegExp(MARCA_INTERNA, 'u');
-
-/** ¿El texto trae alguna marca interna? Usa la expresión del saneador: el arnés cuenta lo mismo que aquí se quita. */
-export function tieneMarcaInterna(texto: string): boolean {
-  return ALGUNA_MARCA.test(texto);
-}
-
-/**
- * Quita las marcas internas del modelo, sueltas o con forma de etiqueta, y los espacios que las siguen; el
- * `trim` final se lleva el salto de línea cuando la marca abría el texto. Medido en el piloto: 2 de 51 turnos,
- * los dos con esfuerzo `low`, empezaron con la línea `antml:answer`, que le habría llegado tal cual al visitante.
- * Otra variante medida después (1 de 16 turnos): la marca seguida de la respuesta entera entre corchetes; se
- * quita el corchete pegado a la marca y, si la respuesta termina en `]`, también ese cierre.
- */
-export function quitarMarcasInternas(texto: string): string {
-  const limpio = texto.replace(MARCA_Y_RELLENO, '').trim();
-  return MARCA_ABRE_CORCHETE.test(texto) && limpio.endsWith(']') ? limpio.slice(0, -1).trimEnd() : limpio;
-}
+export { quitarMarcasInternas, tieneMarcaInterna } from '@/lib/bot/marcas';
 
 /** Tope GLOBAL de llamadas al modelo en un turno, regeneración incluida. */
 export const MAX_LLAMADAS_MODELO = 5;
@@ -188,23 +176,60 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
     }
   };
 
+  /** Lo que el visitante tiene en pantalla de este turno. */
+  let visibleActual = '';
+  /** Tras una cifra rechazada no se vuelve a transmitir en el turno: la regeneración llega entera. */
+  let transmisionCerrada = false;
+  const avanzar = (textoVisible: string): void => {
+    if (textoVisible === visibleActual) return;
+    visibleActual = textoVisible;
+    try {
+      dep.alAvance?.(textoVisible);
+    } catch {
+      /* la transmisión es de cortesía: el texto final llega igual */
+    }
+  };
+
+  /**
+   * Opciones de una llamada. Transmite si hay a quién y si el texto final va a empezar por lo transmitido: no tras
+   * una cifra rechazada ni con un regalo concedido en el turno (su frase puede ir delante del texto).
+   */
+  function opcionesDeLlamada(): { signal: AbortSignal; alTexto?: (trozo: string) => void; primerTrozo: () => number | null } {
+    const desde = crono.ahora();
+    let primerTrozo: number | null = null;
+    const base = { signal: control.signal, primerTrozo: () => primerTrozo };
+    if (!dep.alAvance || transmisionCerrada || estado.regaloEnEsteTurno) return base;
+    const transmisor = crearTransmisor({ idioma: conv.idioma, extras: cifrasPermitidasAhora, alAvance: avanzar });
+    return {
+      ...base,
+      alTexto: (trozo) => {
+        primerTrozo ??= crono.ahora() - desde;
+        transmisor.alTexto(trozo);
+      },
+    };
+  }
+
   /** Llama al modelo hasta tener un texto final. Lanza `FalloDelTurno` si no se puede. */
   async function hastaTextoFinal(mensajes: MensajeModelo[]): Promise<string> {
     for (let vuelta = 0; vuelta <= MAX_VUELTAS_HERRAMIENTAS; vuelta++) {
       if (llamadasAlModelo >= MAX_LLAMADAS_MODELO) throw new FalloDelTurno('vueltas');
       llamadasAlModelo++;
       if (vuelta > 0) anunciar('escribiendo');
-      const r = await medirLlamada(crono, () =>
-        dep.cliente.messages.create(
-          {
-            ...parametrosDePerfil(perfil),
-            system: construirSystem(),
-            tools: [...HERRAMIENTAS],
-            messages: mensajes,
-            tool_choice: { type: 'auto' },
-          },
-          { signal: control.signal },
-        ),
+      const { primerTrozo, ...opciones } = opcionesDeLlamada();
+      const r = await medirLlamada(
+        crono,
+        () =>
+          dep.cliente.messages.create(
+            {
+              ...parametrosDePerfil(perfil),
+              system: construirSystem(),
+              tools: [...HERRAMIENTAS],
+              messages: mensajes,
+              tool_choice: { type: 'auto' },
+            },
+            opciones,
+          ),
+        primerTrozo,
       );
       uso = sumarUso(uso, r.usage);
       // La API siempre lo envía; si faltara, el coste se calcula con el modelo del perfil en vez de romper el turno.
@@ -214,6 +239,8 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
 
       const usos = r.content.filter(esToolUse);
       if (r.stop_reason === 'tool_use' && usos.length > 0) {
+        // El texto previo a una herramienta no es la respuesta (se descarta): se retira antes de anunciar nada.
+        avanzar('');
         if (vuelta === MAX_VUELTAS_HERRAMIENTAS) throw new FalloDelTurno('vueltas');
         const resultados: BloqueToolResult[] = [];
         for (const u of usos) {
@@ -280,7 +307,9 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
     let revision = revisarCifras(texto, { idioma: conv.idioma, extras: cifrasPermitidasAhora() });
 
     if (!revision.ok) {
-      // Una sola regeneración. El borrador rechazado no vuelve a entrar al contexto.
+      // Una sola regeneración. El borrador rechazado no vuelve a entrar al contexto, ni queda en pantalla.
+      transmisionCerrada = true;
+      avanzar('');
       mensajes.push({ role: 'system', content: NOTA_CORRECCION });
       texto = await hastaTextoFinal(mensajes);
       revision = revisarCifras(texto, { idioma: conv.idioma, extras: cifrasPermitidasAhora() });
