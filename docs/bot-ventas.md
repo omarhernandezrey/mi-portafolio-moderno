@@ -86,6 +86,12 @@ demo publicada. El modelo solo elige qué trabajo mostrar.
   conversación crea su propio lead (`sales_bot` / `new`).
   - Si el correo o el celular ya estaban en otro lead, el nuevo lo dice en las
     notas («Contacto recurrente») y el anterior no se toca.
+  - Una cotización posterior a guardar el contacto no reemplaza el servicio ni
+    el presupuesto del lead: se conservan los primeros y la nueva se anota
+    («Cotización posterior: Tienda en línea, $… COP»). El contacto sí se sigue
+    actualizando. Si el lead no tenía servicio o presupuesto, el primero que llegue
+    lo rellena (`servicioYPresupuestoDelLead`, en `repositorio.ts`; la memoria de
+    las pruebas hace lo mismo).
   - El rol `viewer` no ve los leads del robot (lista y detalle de leads,
     Negocio y tickets): no puede abrir `/admin/bot`, así que tampoco sus datos
     por otra puerta.

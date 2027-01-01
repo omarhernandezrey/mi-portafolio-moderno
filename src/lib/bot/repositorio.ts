@@ -228,6 +228,22 @@ export function unirNotas(previas: string | null | undefined, nuevas: string): s
   return `${antes}\n${ahora}`;
 }
 
+/**
+ * Servicio y presupuesto de un lead que ya existe: lo que tenía manda (el primero que se cotizó), y lo nuevo solo
+ * rellena un hueco. Si la cotización nueva es distinta, no se pierde: va como nota («Cotización posterior: …»).
+ */
+export function servicioYPresupuestoDelLead(
+  actual: { servicio?: string | null; presupuesto?: string | null },
+  nuevo: { servicio?: string | null; presupuesto?: string | null },
+): { servicio: string | null; presupuesto: string | null; nota: string | null } {
+  const servicio = actual.servicio || nuevo.servicio || null;
+  const presupuesto = actual.presupuesto || nuevo.presupuesto || null;
+  const cambiaServicio = Boolean(actual.servicio && nuevo.servicio && actual.servicio !== nuevo.servicio);
+  const cambiaPresupuesto = Boolean(actual.presupuesto && nuevo.presupuesto && actual.presupuesto !== nuevo.presupuesto);
+  const detalle = [nuevo.servicio, nuevo.presupuesto].filter(Boolean).join(', ');
+  return { servicio, presupuesto, nota: cambiaServicio || cambiaPresupuesto ? `Cotización posterior: ${detalle}` : null };
+}
+
 /** Tope de leads previos que se consultan por criterio (correo y celular). */
 const TOPE_LEADS_PREVIOS = 50;
 
@@ -477,12 +493,18 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
       if (propio) {
         // Los datos vigentes mandan (el visitante puede corregir su celular); un valor ausente no borra el guardado.
         // `status`, `source` y `created_at` no se tocan: Omar puede haber gestionado ya el lead.
-        const cambios: Fila = { notes: unirNotas(propio.notes as string | null, d.notas) };
+        // El servicio y el presupuesto ya guardados no se pisan: una cotización posterior va como nota.
+        const vigente = servicioYPresupuestoDelLead(
+          { servicio: propio.service_requested as string | null, presupuesto: propio.budget as string | null },
+          d,
+        );
+        const notas = unirNotas(propio.notes as string | null, d.notas);
+        const cambios: Fila = { notes: vigente.nota ? unirNotas(notas, vigente.nota) : notas };
         if (d.nombre) cambios.name = d.nombre;
         if (d.correo) cambios.email = d.correo;
         if (d.telefono) cambios.phone = d.telefono;
-        if (d.servicio) cambios.service_requested = d.servicio;
-        if (d.presupuesto) cambios.budget = d.presupuesto;
+        if (vigente.servicio) cambios.service_requested = vigente.servicio;
+        if (vigente.presupuesto) cambios.budget = vigente.presupuesto;
         if ((propio.consent_at === null || propio.consent_at === undefined || propio.consent_at === '') && d.consentAt) {
           cambios.consent_at = d.consentAt;
         }
