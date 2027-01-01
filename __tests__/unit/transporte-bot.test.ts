@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { lineaNdjson, type EventoBot, type Tarjeta } from '@/lib/bot/tarjetas';
+import { ChatHttpError } from '@/lib/robot/chat/transporte';
 import { CLAVE_SESION_BOT, crearTransporteBot, type EntornoBot } from '@/lib/robot/chat/transporteBot';
 
 const ENTORNO: EntornoBot = { pathname: '/servicios', referrer: 'https://google.com/', idioma: 'es', dispositivo: 'mobile' };
@@ -113,10 +114,12 @@ describe('crearTransporteBot', () => {
     expect(JSON.parse(fetchFn.mock.calls[1][1].body).sessionId).toBe(UUID_X);
   });
 
-  it.each([429, 500, 503, 403, 400])('un %s se lanza como error', async (status) => {
+  it.each([429, 500, 503, 403, 400])('un %s se lanza como ChatHttpError con su estado (la UI distingue límite de caída)', async (status) => {
     const fetchFn = jest.fn().mockResolvedValue(respuesta(['no'], status));
     const t = crearTransporteBot({ fetchFn, almacen: almacen(), entorno: () => ENTORNO, generarId: () => UUID_X });
-    await expect(juntar(t.enviar(historial, { signal: new AbortController().signal }))).rejects.toThrow();
+    const error = await juntar(t.enviar(historial, { signal: new AbortController().signal })).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ChatHttpError);
+    expect((error as ChatHttpError).status).toBe(status);
   });
 
   it('un fallo de red se propaga', async () => {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ClaveEstado } from '@/lib/bot/tarjetas';
 import { chatInicial, chatReducer, ultimoDelUsuario } from '@/lib/robot/chat/chatReducer';
 import { almacenSesion, borrarHistorial, cargarHistorial, guardarHistorial, type AlmacenChat } from '@/lib/robot/chat/persistencia';
-import { ChatTimeoutError, consumirTransporte } from '@/lib/robot/chat/transporte';
+import { clasificarErrorChat, consumirTransporte } from '@/lib/robot/chat/transporte';
 import type { ChatTransport, CodigoErrorChat, EstadoChat, MensajeChat } from '@/lib/robot/chat/types';
 import { historialParaTransporte, validarTextoUsuario } from '@/lib/robot/chat/validation';
 import type { FaseConversacion } from '@/lib/robot/robotMachine';
@@ -127,7 +127,7 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
         }
         if (vigente()) dispatch({ tipo: 'terminado' });
       } catch (e) {
-        if (vigente()) dispatch({ tipo: 'error', codigo: e instanceof ChatTimeoutError ? 'timeout' : 'red' });
+        if (vigente()) dispatch({ tipo: 'error', codigo: clasificarErrorChat(e, typeof navigator === 'undefined' || navigator.onLine) });
       } finally {
         // Si la cancelaron o la sustituyó otra, quien lo hizo ya se ocupó del robot.
         if (ejecucion.current === ctl) {

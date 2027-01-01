@@ -13,6 +13,7 @@ import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRo
 import type { RobotApi } from '@/components/robot/RobotModel';
 import type { EventoBot } from '@/lib/bot/tarjetas';
 import type { ChatTransport } from '@/lib/robot/chat/types';
+import { ChatHttpError } from '@/lib/robot/chat/transporte';
 import { AVISO_AUTORIZACION, RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
 import { RobotMachine, type RobotEvent } from '@/lib/robot/robotMachine';
 
@@ -74,7 +75,8 @@ function controlable(desarrollo = false) {
     token: (v: string) => act(async () => empujar({ tipo: 'tok', v })),
     evento: (v: EventoBot) => act(async () => empujar({ tipo: 'ev', v })),
     terminar: () => act(async () => empujar({ tipo: 'fin' })),
-    fallar: (e = new Error('red')) => act(async () => empujar({ tipo: 'err', e })),
+    // Lo que lanza `fetch` cuando no hay red.
+    fallar: (e: unknown = new TypeError('Failed to fetch')) => act(async () => empujar({ tipo: 'err', e })),
   };
 }
 
@@ -260,6 +262,32 @@ describe('ChatTablet', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(screen.getAllByText('hola')).toHaveLength(1);
     expect(screen.getByText('ya sí')).toBeInTheDocument();
+  });
+
+  it('un 503 dice que el servicio no está disponible (no culpa a la conexión) y deja reintentar', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar(new ChatHttpError(503));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.servidor);
+    expect(alerta).not.toHaveTextContent(T.errors.red);
+    expect(within(alerta).getByRole('button', { name: T.retry })).toBeEnabled();
+  });
+
+  it('un 429 explica el límite, no ofrece Reintentar (volvería a fallar) y deja la salida por WhatsApp', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar(new ChatHttpError(429));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.limite);
+    expect(within(alerta).queryByRole('button', { name: T.retry })).toBeNull();
+    expect(within(alerta).getByRole('link')).toHaveAttribute('href', expect.stringContaining('wa.me'));
   });
 
   it('el aviso de error no lleva el borde primario (se confundía con el campo enfocado) sino el de contorno sobrio', async () => {

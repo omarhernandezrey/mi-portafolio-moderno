@@ -420,6 +420,8 @@
     "companionOpen": "Assistant robot: chat open",
     "errors": {
       "red": "Could not get a response. Check your connection and try again.",
+      "servidor": "The assistant isn't available right now. Please try again in a few minutes or message Omar on WhatsApp.",
+      "limite": "I can't take more messages here for now. Message Omar on WhatsApp for a direct reply.",
       "timeout": "The response took too long. Please try again.",
       "vacio": "No response arrived. Please try again.",
       "largo": "The message exceeds the {max} character limit."

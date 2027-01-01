@@ -39,4 +39,4 @@ export interface ChatTransport {
 export type EstadoChat = 'inactivo' | 'pensando' | 'respondiendo' | 'error';
 
 /** Códigos de error (la UI los traduce; nunca se muestra el mensaje crudo del transporte). */
-export type CodigoErrorChat = 'red' | 'timeout' | 'vacio';
+export type CodigoErrorChat = 'red' | 'servidor' | 'limite' | 'timeout' | 'vacio';

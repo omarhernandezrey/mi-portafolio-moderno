@@ -512,9 +512,12 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               {chat.estado === 'error' && chat.error && (
                 <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-text-muted/60 bg-secondary-bg p-2 ${NOTA} text-text-main`}>
                   <span>{t(`errors.${chat.error}`)}</span>
-                  <button type="button" className={`${BTN_PRIMARIO} self-start`} onClick={chat.reintentar}>
-                    {t('retry')}
-                  </button>
+                  {/* Tras un 429 reintentar en seguida vuelve a fallar: la salida es WhatsApp. */}
+                  {chat.error !== 'limite' && (
+                    <button type="button" className={`${BTN_PRIMARIO} self-start`} onClick={chat.reintentar}>
+                      {t('retry')}
+                    </button>
+                  )}
                   {/* Una salida humana cuando el robot falla. */}
                   <EnlaceWhatsApp className={`${BTN_TEXTO} self-start underline`} />
                 </div>
