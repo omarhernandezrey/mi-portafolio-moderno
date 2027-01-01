@@ -400,6 +400,7 @@
     "intro": "Soy el asistente de Omar Hernández, ingeniero de software en Bogotá. Funciono con inteligencia artificial y Omar lee cada conversación. Cuénteme qué negocio tiene y le digo qué le sirve y cuánto vale.",
     "dataNotice": "Esta conversación se guarda para poder atenderle.",
     "privacyLink": "Política de privacidad",
+    "newTab": "(se abre en una pestaña nueva)",
     "empty": "Escriba un mensaje para empezar.",
     "historyLabel": "Conversación",
     "roleUser": "Usted",

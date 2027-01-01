@@ -41,6 +41,8 @@ jest.mock('@/i18n/navigation', () => ({
 }));
 
 const T = esCommon.robotChat;
+/** Los enlaces que abren pestaña lo dicen en su nombre (WCAG G201); el texto visible va primero. */
+const PRIVACIDAD = `${T.privacyLink} ${T.newTab}`;
 
 /** Transporte manejado a mano desde la prueba. */
 function controlable(desarrollo = false) {
@@ -347,12 +349,14 @@ describe('ChatTablet', () => {
     await c.token(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
     await c.terminar();
     const burbuja = screen.getByText(/Al enviarlos autoriza/).closest('p')!;
-    const enlace = within(burbuja).getByRole('link', { name: RUTA_POLITICA_PRIVACIDAD });
+    const enlace = within(burbuja).getByRole('link', { name: `${RUTA_POLITICA_PRIVACIDAD} ${T.newTab}` });
     expect(enlace.getAttribute('href')).toBe(`/es${RUTA_POLITICA_PRIVACIDAD}`);
     expect(enlace).toHaveAttribute('target', '_blank');
     expect(enlace.getAttribute('rel')).toContain('noopener');
-    // El resto del aviso sigue como texto, sin perder nada.
-    expect(burbuja.textContent).toBe(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
+    // El resto del aviso sigue como texto, sin perder nada (el aviso de pestaña nueva es solo para lectores de pantalla).
+    const visible = burbuja.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll('.sr-only').forEach((n) => n.remove());
+    expect(visible.textContent).toBe(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
   });
 
   it('lo que escribe el visitante nunca se convierte en enlace, aunque nombre la ruta', async () => {
@@ -408,9 +412,14 @@ describe('ChatTablet', () => {
     // Cerrada, la tablet sigue montada: si el pulso corriera ahí, se agotaría antes de que el visitante la abra.
     expect(halo()).not.toBeNull();
     expect(animaciones()).toEqual([]);
+    // Sin latido no hay disco: antes el fondo del halo quedaba pintado, quieto, detrás del icono.
+    expect(halo()!.className).not.toMatch(/bg-whatsapp/);
     await abrir(user);
+    // El fondo solo existe mientras late, y `forwards` lo deja en el último fotograma (opacidad 0), no en el primero.
+    expect(halo()!.className.split(/\s+/)).toContain('motion-safe:bg-whatsapp/30');
+    expect(halo()!.className.split(/\s+/).filter((c) => c.includes('bg-') && !c.startsWith('motion-safe:'))).toEqual([]);
     // WCAG 2.2.2: nada que se mueva solo más de 5 s. Tres latidos de 1 s, solo con movimiento permitido, y queda quieto.
-    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]']);
+    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3_forwards]']);
     const a = screen.getByRole('link', { name: new RegExp(`^${T.whatsappCta} \\(`) });
     await user.click(a);
     expect(track).toHaveBeenCalledWith('whatsapp_click', expect.objectContaining({ intent: 'robot-chat' }));
@@ -419,7 +428,7 @@ describe('ChatTablet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(animaciones()).toEqual([]);
     await abrir(user);
-    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]']);
+    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3_forwards]']);
   });
 
   it('con transporte real y sin mensajes muestra la presentación y el aviso de datos con enlace a /privacidad', async () => {
@@ -429,7 +438,7 @@ describe('ChatTablet', () => {
     expect(within(d).getByText(T.intro)).toBeInTheDocument();
     expect(within(d).getByText(T.dataNotice)).toBeInTheDocument();
     expect(within(d).queryByText(T.empty)).toBeNull();
-    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    const enlace = within(d).getByRole('link', { name: PRIVACIDAD });
     expect(enlace.getAttribute('href')).toMatch(/\/privacidad$/);
     // En línea con el aviso (una caja atómica lo mandaba a un renglón aparte y de 44 px de alto):
     // el área táctil sale del relleno vertical, que no separa los renglones, y con ratón se quita.
@@ -445,7 +454,7 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} />);
     const d = await abrir(user);
-    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    const enlace = within(d).getByRole('link', { name: PRIVACIDAD });
     const clasesEnlace = enlace.className.split(/\s+/);
     expect(clasesEnlace).toContain('group/enlace');
     expect(clasesEnlace).toContain('focus-visible:outline-none');
@@ -468,7 +477,7 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
     const d = await abrir(user);
-    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    const clasesEnlace = within(d).getByRole('link', { name: PRIVACIDAD }).className.split(/\s+/);
     expect(clasesEnlace).toContain('pt-[22px]');
     expect(clasesEnlace).toContain('pb-[6px]');
     expect(clasesEnlace).not.toContain('py-[16px]');
@@ -484,7 +493,7 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
     const d = await abrir(user);
-    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    const clasesEnlace = within(d).getByRole('link', { name: PRIVACIDAD }).className.split(/\s+/);
     const rellenos = clasesEnlace.filter((c) => /^p[xytblr]?-/.test(c));
     expect(rellenos.length).toBeGreaterThan(0);
     for (const clase of rellenos) expect(clase).toMatch(/^p[xytblr]?-\[\d+px\]$/);
@@ -553,7 +562,7 @@ describe('ChatTablet', () => {
     const d = await abrir(user);
     expect(within(d).queryByText(T.intro)).toBeNull();
     expect(within(d).queryByText(T.dataNotice)).toBeNull();
-    expect(within(d).queryByRole('link', { name: T.privacyLink })).toBeNull();
+    expect(within(d).queryByRole('link', { name: PRIVACIDAD })).toBeNull();
     expect(within(d).getByText(T.empty)).toBeInTheDocument();
     expect(within(d).getByText(T.devLabel)).toBeInTheDocument();
   });
@@ -627,6 +636,23 @@ describe('ChatTablet', () => {
     expect(entrada()).toHaveFocus();
   });
 
+  it('el saludo no lleva el rótulo «Asistente»: es la primera línea y se lo comía a los arranques a 375 px', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    const saludo = within(d).getByText(T.intro).closest('ol')!;
+    // La lista sigue nombrada para los lectores de pantalla; lo que se quita es el rótulo visible.
+    expect(saludo).toHaveAttribute('aria-label', T.roleAssistant);
+    expect(within(saludo).queryByText(T.roleAssistant)).toBeNull();
+    // Las respuestas reales sí lo conservan.
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    const respuesta = within(d).getByText('Buenos días').closest('li')!;
+    expect(within(respuesta).getByText(T.roleAssistant)).toBeInTheDocument();
+  });
+
   it('el título del chat va en la tinta del texto: el primario queda para las acciones', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
@@ -690,7 +716,7 @@ describe('correcciones de la crítica de diseño', () => {
     const region = regionDe(d);
     const aviso = within(region).getByText(T.dataNotice, { exact: false });
     expect(d.querySelector('form')!.contains(aviso)).toBe(false);
-    expect(within(region).getByRole('link', { name: T.privacyLink })).toBeInTheDocument();
+    expect(within(region).getByRole('link', { name: PRIVACIDAD })).toBeInTheDocument();
     const arranques = within(region).getByRole('group', { name: T.starters.label });
     // Antes de los arranques: en un teléfono de 375 px, tras ellos quedaba bajo el pliegue y se podía escribir sin verlo.
     expect(aviso.compareDocumentPosition(arranques) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

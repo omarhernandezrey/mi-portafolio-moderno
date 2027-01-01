@@ -120,6 +120,8 @@ function ListaTarjetas({ idMensaje, tarjetas, alVer }: { idMensaje: string; tarj
  * Lo que escribe el visitante no pasa por aquí.
  */
 function TextoConEnlaces({ texto }: { texto: string }) {
+  // Abre en pestaña nueva: el nombre del enlace lo dice (WCAG G201) sin añadir nada visible a la respuesta.
+  const aviso = useTranslations('common.robotChat')('newTab');
   return (
     <>
       {partirEnlacesInternos(texto, ENLACES_INTERNOS_CHAT).map((trozo, i) =>
@@ -135,6 +137,7 @@ function TextoConEnlaces({ texto }: { texto: string }) {
             className="group/enlace inline py-[16px] font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0"
           >
             <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{trozo.ruta}</span>
+            <span className="sr-only"> {aviso}</span>
           </Link>
         ),
       )}
@@ -146,11 +149,14 @@ function Burbuja({
   m,
   etiquetas,
   pie,
+  sinRotulo = false,
 }: {
   m: MensajeChat;
   etiquetas: { usuario: string; asistente: string; cancelado: string; error: string };
   /** Lo que va bajo la burbuja, a todo el ancho (las tarjetas). */
   pie?: ReactNode;
+  /** Sin el rótulo de rol visible (el saludo: su lista ya lo nombra y la línea hace falta a 375 px). */
+  sinRotulo?: boolean;
 }) {
   const esUsuario = m.rol === 'usuario';
   const nota = m.estado === 'cancelado' ? etiquetas.cancelado : m.estado === 'error' ? etiquetas.error : null;
@@ -158,7 +164,7 @@ function Burbuja({
   // todo el ancho del historial. Las del visitante siguen al 85 %, alineadas a la derecha.
   return (
     <li data-mensaje={m.id} className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
-      <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
+      {!sinRotulo && <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>}
       <p
         className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${CUERPO} ${
           esUsuario ? 'max-w-[85%] bg-primary text-background' : 'max-w-full border border-primary/20 bg-secondary-bg text-text-main'
@@ -389,8 +395,8 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
           </h2>
           <div className="flex shrink-0 items-center">
             {/* WhatsApp con rótulo visible: un icono solo no dice a dónde lleva. Al abrir la pantalla, el halo late tres
-                veces (3 s, bajo el límite de 5 s de WCAG 2.2.2) y queda quieto; solo si se permite movimiento. Cerrada no
-                corre: al reabrir vuelve a latir. */}
+                veces (3 s, bajo el límite de 5 s de WCAG 2.2.2) y desaparece: `forwards` lo deja en el último fotograma, de
+                opacidad 0, y no en un disco fijo. Solo si se permite movimiento. Cerrada no corre: al reabrir vuelve a latir. */}
             <a
               href={whatsappUrl}
               target="_blank"
@@ -403,7 +409,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               <span aria-hidden="true" className="relative inline-flex">
                 <span
                   data-halo
-                  className={`absolute -inset-1 rounded-full bg-whatsapp/30 ${lista ? 'motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]' : ''}`}
+                  className={`absolute -inset-1 rounded-full ${lista ? 'motion-safe:bg-whatsapp/30 motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3_forwards]' : ''}`}
                 />
                 <FaWhatsapp size={20} className="relative text-whatsapp" />
               </span>
@@ -439,7 +445,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
               {presentacion && (
                 <ol aria-label={t('roleAssistant')} className="mb-1.5 flex flex-col">
-                  <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} />
+                  <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} sinRotulo />
                 </ol>
               )}
               {/* Aviso de datos dentro del flujo desplazable, entre el saludo y los arranques: como franja fija tapaba la
@@ -461,6 +467,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                   >
                     {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
                     <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
+                    <span className="sr-only"> {t('newTab')}</span>
                   </Link>
                 </p>
               )}
