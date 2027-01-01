@@ -27,9 +27,10 @@ export const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]
 // Enviar mide 48 px en táctil: proyectada en 3D la pantalla encoge y 44 px quedaban en 43.
 export const BTN_PRIMARIO = `inline-flex min-h-[48px] min-w-[44px] [@media(pointer:fine)]:min-h-9 shrink-0 items-center justify-center rounded-lg border border-transparent bg-primary px-3 py-0 ${NOTA} font-semibold text-background enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:border-text-muted/40 disabled:bg-secondary-bg disabled:text-text-muted`;
 // Botón de texto con icono y rótulo visible (acciones al final del historial): sin contorno, tinta primaria.
-export const BTN_TEXTO = `inline-flex min-h-[44px] [@media(pointer:fine)]:min-h-10 items-center gap-1.5 rounded-lg px-2 py-0 ${NOTA} font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`;
+// 48 px en táctil, como Enviar: proyectada la pantalla encoge ~1 % y con 44 medían 43,6 en un teléfono de 375 px.
+export const BTN_TEXTO = `inline-flex min-h-[48px] [@media(pointer:fine)]:min-h-10 items-center gap-1.5 rounded-lg px-2 py-0 ${NOTA} font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`;
 // La misma forma para una acción secundaria (Nueva conversación): tinta apagada y peso normal, para que no compita
 // con la respuesta ni con las acciones de venta. Al pasar el puntero sube a la tinta del texto.
-export const BTN_TEXTO_SECUNDARIO = `inline-flex min-h-[44px] [@media(pointer:fine)]:min-h-10 items-center gap-1.5 rounded-lg px-2 py-0 ${NOTA} text-text-muted underline-offset-2 hover:text-text-main hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`;
+export const BTN_TEXTO_SECUNDARIO = `inline-flex min-h-[48px] [@media(pointer:fine)]:min-h-10 items-center gap-1.5 rounded-lg px-2 py-0 ${NOTA} text-text-muted underline-offset-2 hover:text-text-main hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`;
 
 export const ICONO = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;

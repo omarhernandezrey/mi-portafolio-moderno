@@ -271,7 +271,7 @@ describe('tarjeta de cotización: jerarquía y salida', () => {
   it('el resumen del plegable es un bloque de 44 px en táctil y 40 px con puntero fino', async () => {
     await conversacionConTarjetas([COTIZACION]);
     const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.seeAll);
-    expect(resumen.className).toContain('min-h-[44px]');
+    expect(resumen.className).toContain('min-h-[48px]');
     expect(resumen.className).toContain('[@media(pointer:fine)]:min-h-10');
     expect(resumen.className).toMatch(/(^|\s)flex(\s|$)/);
   });
@@ -293,7 +293,7 @@ describe('tarjeta de cotización: jerarquía y salida', () => {
     expect(enlace).toHaveTextContent(T.whatsappCta);
     expect(enlace).toHaveAttribute('target', '_blank');
     expect(enlace.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(enlace.className).toContain('min-h-[44px]');
+    expect(enlace.className).toContain('min-h-[48px]');
     // Es lo último de la tarjeta.
     expect(tarjeta.lastElementChild).toBe(enlace);
   });

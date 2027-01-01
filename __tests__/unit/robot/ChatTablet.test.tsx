@@ -618,7 +618,8 @@ describe('ChatTablet', () => {
     expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
     const reiniciar = within(historial).getByRole('button', { name: T.restart });
     expect(reiniciar).toHaveTextContent(T.restart);
-    expect(reiniciar.className).toMatch(/min-h-\[44px\]/);
+    // 48 y no 44: proyectada sobre la tablet la pantalla encoge ~1 % y 44 px medían 43,6 en un teléfono de 375 px.
+    expect(reiniciar.className).toMatch(/min-h-\[48px\]/);
     // Crítica 2: es una acción secundaria y destructiva; con el primario y en negrita competía con las respuestas.
     expect(reiniciar).toHaveClass('text-text-muted');
     expect(reiniciar).not.toHaveClass('text-primary');
@@ -805,7 +806,7 @@ describe('correcciones de la crítica de diseño', () => {
     expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
     expect(wa).toHaveAttribute('target', '_blank');
     expect(wa.getAttribute('rel')).toContain('noopener');
-    expect(wa.className).toMatch(/min-h-\[44px\]/);
+    expect(wa.className).toMatch(/min-h-\[48px\]/);
   });
 
   it('Enviar y el campo pasan de 44 px con margen en táctil (48 px) y el ratón no baja de lo que había', () => {
