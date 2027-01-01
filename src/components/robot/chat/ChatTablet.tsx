@@ -382,8 +382,9 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
       >
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-10 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
-          {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título. */}
-          <h2 id={titleId} className={`truncate ${vertical ? NOTA : CUERPO} font-semibold text-primary`}>
+          {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título.
+              En vertical, junto a WhatsApp y Cerrar, no cabe en un renglón: parte en dos, que caben en los 44 px. */}
+          <h2 id={titleId} className={`min-w-0 ${vertical ? `line-clamp-2 ${NOTA}` : `truncate ${CUERPO}`} font-semibold text-primary`}>
             {t('dialogTitle')}
           </h2>
           <div className="flex shrink-0 items-center">
@@ -441,18 +442,9 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                   <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} />
                 </ol>
               )}
-              {/* Arranques: quien no sabe qué escribir tiene tres preguntas a un toque. Se van al empezar la conversación. */}
-              {presentacion && chat.mensajes.length === 0 && (
-                <div role="group" aria-label={t('starters.label')} className="mb-1.5 flex flex-wrap gap-1.5">
-                  {ARRANQUES.map((clave) => (
-                    <button key={clave} type="button" className={BTN} disabled={ocupado} onClick={() => chat.enviar(t(`starters.${clave}`))}>
-                      {t(`starters.${clave}`)}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {/* Aviso de datos dentro del flujo desplazable, bajo el saludo y los arranques: como franja fija tapaba la
-                  segunda fila de arranques a 375 px. Visible hasta el primer mensaje del visitante. */}
+              {/* Aviso de datos dentro del flujo desplazable, entre el saludo y los arranques: como franja fija tapaba la
+                  segunda fila de arranques, y tras ellos quedaba bajo el pliegue de un teléfono de 375 px, donde se podía
+                  escribir sin verlo. Visible hasta el primer mensaje del visitante. */}
               {avisoDatos && (
                 <p className={`mb-1.5 ${NOTA} text-text-muted`}>
                   {t('dataNotice')}{' '}
@@ -463,14 +455,36 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                     // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px. El área táctil sale
                     // del relleno vertical, que en un elemento en línea no separa los renglones; con ratón no hace falta.
                     // Va en píxeles: bajo 768 px de ancho la raíz del sitio mide 14 px y un relleno en `rem` dejaba el
-                    // área táctil del teléfono en 42 px. Dentro del historial ya no lo tapa el formulario, pero se
-                    // conserva el relleno hacia arriba en vertical (el aviso es lo último de la lista de arranques).
-                    className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
+                    // área táctil del teléfono en 42 px. Carga hacia arriba, sobre el relleno del saludo: los arranques
+                    // van debajo y se pintan encima, así que un relleno hacia abajo no se podría pulsar.
+                    className="group/enlace inline pt-[22px] pb-[6px] font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0"
                   >
                     {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
                     <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
                   </Link>
                 </p>
+              )}
+              {/* Arranques: quien no sabe qué escribir tiene tres preguntas a un toque. Se van al empezar la conversación.
+                  En vertical, dos columnas: en fila libre «Quiero una página» ocupaba sola la primera fila a 375 px y los
+                  otros dos quedaban bajo el pliegue; así los dos de venta se ven enteros y «Ver trabajos» asoma debajo. */}
+              {presentacion && chat.mensajes.length === 0 && (
+                <div
+                  role="group"
+                  aria-label={t('starters.label')}
+                  className={`mb-1.5 gap-1.5 ${vertical ? 'grid grid-cols-2' : 'flex flex-wrap'}`}
+                >
+                  {ARRANQUES.map((clave) => (
+                    <button
+                      key={clave}
+                      type="button"
+                      className={`${BTN} text-center`}
+                      disabled={ocupado}
+                      onClick={() => chat.enviar(t(`starters.${clave}`))}
+                    >
+                      {t(`starters.${clave}`)}
+                    </button>
+                  ))}
+                </div>
               )}
               {/* Solo los mensajes completos están en la región viva: no se anuncia token a token. */}
               <ol aria-label={t('historyLabel')} aria-live="polite" aria-relevant="additions" className="flex flex-col gap-1.5">

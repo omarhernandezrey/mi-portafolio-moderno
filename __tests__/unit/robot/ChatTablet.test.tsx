@@ -407,7 +407,7 @@ describe('ChatTablet', () => {
     // el área táctil sale del relleno vertical, que no separa los renglones, y con ratón se quita.
     const clasesEnlace = enlace.className.split(/\s+/);
     expect(clasesEnlace).toContain('inline');
-    expect(clasesEnlace).toContain('py-[16px]');
+    expect(clasesEnlace).toContain('pt-[22px]');
     expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
     expect(enlace.className).not.toMatch(/inline-flex|min-h-\[44px\]/);
   });
@@ -431,15 +431,18 @@ describe('ChatTablet', () => {
     expect(clasesTexto.filter((c) => /(^|:)p[xytblr]?-/.test(c))).toEqual([]);
   });
 
-  it('en vertical el relleno táctil del enlace va hacia arriba, sobre el propio aviso', async () => {
-    // Medido en Chrome: el formulario tapa lo que el enlace asoma por debajo, y con el relleno repartido
-    // el área que de verdad recibe el toque se quedaba en unos 33 px.
+  it.each([
+    ['vertical', true],
+    ['apaisado y escritorio', false],
+  ])('en %s el relleno táctil del enlace va hacia arriba, sobre el saludo', async (_nombre, vertical) => {
+    // Los arranques van justo debajo del aviso y se pintan encima: lo que el enlace asomara por abajo no recibiría
+    // el toque (con la franja fija pasaba lo mismo con el formulario y el área real se quedaba en unos 33 px).
     const user = userEvent.setup();
-    render(<Arnes transporte={controlable(false).transporte} vertical />);
+    render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
     const d = await abrir(user);
     const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
-    expect(clasesEnlace).toContain('pt-[28px]');
-    expect(clasesEnlace).toContain('pb-[4px]');
+    expect(clasesEnlace).toContain('pt-[22px]');
+    expect(clasesEnlace).toContain('pb-[6px]');
     expect(clasesEnlace).not.toContain('py-[16px]');
     expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
   });
@@ -637,7 +640,7 @@ describe('ChatTablet', () => {
 describe('correcciones de la crítica de diseño', () => {
   const regionDe = (d: HTMLElement) => within(d).getByRole('region', { name: T.historyLabel });
 
-  it('el aviso de datos va dentro del historial desplazable, tras el saludo y los arranques, con su enlace', async () => {
+  it('el aviso de datos va dentro del historial desplazable, tras el saludo y antes de los arranques, con su enlace', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} />);
     const d = await abrir(user);
@@ -646,9 +649,35 @@ describe('correcciones de la crítica de diseño', () => {
     expect(d.querySelector('form')!.contains(aviso)).toBe(false);
     expect(within(region).getByRole('link', { name: T.privacyLink })).toBeInTheDocument();
     const arranques = within(region).getByRole('group', { name: T.starters.label });
-    expect(arranques.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Antes de los arranques: en un teléfono de 375 px, tras ellos quedaba bajo el pliegue y se podía escribir sin verlo.
+    expect(aviso.compareDocumentPosition(arranques) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const saludo = within(region).getByText(T.intro);
+    expect(saludo.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Sigue siendo una franja de aviso, no un hermano fijo del formulario.
     expect(aviso.closest('[role="region"]')).toBe(region);
+  });
+
+  it('en vertical los arranques van en dos columnas: los dos de venta caben en la primera fila', async () => {
+    // A 375 px, en fila libre «Quiero una página» ocupaba sola la primera fila y los otros dos quedaban bajo el pliegue.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} vertical />);
+    const d = await abrir(user);
+    const grupo = within(d).getByRole('group', { name: T.starters.label });
+    expect(grupo.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'grid-cols-2']));
+    const [primero, segundo] = within(grupo).getAllByRole('button');
+    expect(primero).toHaveTextContent(T.starters.pagina);
+    expect(segundo).toHaveTextContent(T.starters.tienda);
+    // Si el rótulo no cabe, parte en dos renglones centrados dentro de los 44 px en vez de desbordar.
+    expect(primero!.className.split(/\s+/)).toContain('text-center');
+  });
+
+  it('en apaisado y escritorio los arranques siguen en fila libre', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const clases = within(d).getByRole('group', { name: T.starters.label }).className.split(/\s+/);
+    expect(clases).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
+    expect(clases).not.toContain('grid');
   });
 
   it('el historial marca con una máscara solo el borde que tiene contenido fuera de vista', async () => {
@@ -1166,6 +1195,10 @@ describe('ChatTablet: pantalla aislada', () => {
       const vertical = titulo(await abrir(user));
       expect(tiene(vertical, 'text-[length:var(--pantalla-nota)]')).toBe(true);
       expect(tiene(vertical, 'text-[length:var(--pantalla-cuerpo)]')).toBe(false);
+      // A 375 px, junto a WhatsApp y Cerrar, quedaba en «Asistente de O…»: en vertical parte en dos renglones,
+      // que caben en los 44 px de la cabecera, en vez de cortarse.
+      expect(tiene(vertical, 'line-clamp-2')).toBe(true);
+      expect(tiene(vertical, 'truncate')).toBe(false);
     });
 
     it('tras un intercambio completo', async () => {
