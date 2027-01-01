@@ -52,7 +52,10 @@
     "status": "Available for new projects",
     "location": "Colombia · Remote LATAM & USA",
     "responseTime": "24h response",
-    "stackLabel": "Core stack"
+    "stackLabel": "Core stack",
+    "statsProjects": "Projects",
+    "statsExperience": "Experience",
+    "statsResponse": "Response"
   },
   "about": {
     "badge": "Get to know me",

@@ -5,7 +5,7 @@ import ParticlesComponent from "@/components/ParticlesComponent";
 import "@/styles/advancedButton.css";
 import Image from "next/image";
 import { useTranslation } from "@/hooks/useTranslation";
-import { aniosMas, destacadosMas, respuestaMenosDe } from "@/data/cifras";
+import { aniosMas, destacadosEnGitHub, respuestaMenosDe } from "@/data/cifras";
 
 /**
  * Máquina de escribir propia, sin dependencias — tipea y borra en loop
@@ -78,7 +78,8 @@ function TypedNameOrRole({ strings }: { strings: string[] }) {
 
 export default function HeroSection() {
   const projectsRef = useRef<HTMLElement | null>(null);
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const idiomaCifras = language === "en" ? "en" : "es";
 
   const handleViewProjects = () => {
     if (!projectsRef.current) {
@@ -285,18 +286,18 @@ export default function HeroSection() {
 
             <div className="h-px w-full" style={{ backgroundColor: "color-mix(in srgb, var(--white-color) 12%, transparent)" }} />
 
-            <dl className="space-y-3 text-sm">
+            <dl data-testid="hero-cifras" className="space-y-3 text-sm">
               <div className="flex items-center justify-between gap-3">
-                <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>Proyectos</dt>
-                <dd className="text-right font-bold">{destacadosMas("es")} en GitHub</dd>
+                <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>{t("hero.statsProjects")}</dt>
+                <dd className="text-right font-bold">{destacadosEnGitHub(idiomaCifras)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>Experiencia</dt>
-                <dd className="text-right font-bold">{aniosMas("es")}</dd>
+                <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>{t("hero.statsExperience")}</dt>
+                <dd className="text-right font-bold">{aniosMas(idiomaCifras)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>Respuesta</dt>
-                <dd className="text-right font-bold">{respuestaMenosDe("es")}</dd>
+                <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>{t("hero.statsResponse")}</dt>
+                <dd className="text-right font-bold">{respuestaMenosDe(idiomaCifras)}</dd>
               </div>
             </dl>
 
