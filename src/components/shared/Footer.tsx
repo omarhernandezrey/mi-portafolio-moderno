@@ -13,6 +13,13 @@ import { FiArrowUp } from "react-icons/fi";
 import ScrollReveal from "./ScrollReveal";
 import NewsletterForm from "./NewsletterForm";
 import { useTranslation } from "../../hooks/useTranslation";
+import { diaEnBogota } from "@/lib/metrics/agrupar";
+
+/**
+ * Año de Bogotá, no el de quien renderiza: el servidor va en UTC y el visitante en su zona, y en Nochevieja
+ * (19:00–24:00 en Bogotá) cada lado escribía un año distinto y React lanzaba #418 al hidratar.
+ */
+const anioEnBogota = (): string => diaEnBogota(new Date())?.slice(0, 4) ?? "";
 
 const ENLACE_LEGAL =
   "inline-flex min-h-11 min-w-11 items-center justify-center text-[color:var(--site-ink-faint)] transition-colors duration-fast hover:text-text-main";
@@ -158,7 +165,7 @@ export default function Footer() {
         {/* Línea legal */}
         <div className="mt-14 flex flex-col gap-6 border-t border-[color:var(--site-line)] pt-6 text-[0.8125rem] text-[color:var(--site-ink-faint)] md:flex-row md:items-center md:justify-between">
           <div className="space-y-1">
-            <p>© {new Date().getFullYear()} {t("footer.name")}. {t("footer.rights")}</p>
+            <p>© {anioEnBogota()} {t("footer.name")}. {t("footer.rights")}</p>
             <p>
               {t("footer.madeWith")} Next.js, Framer Motion & Tailwind {t("footer.in")} Bogotá.
             </p>
