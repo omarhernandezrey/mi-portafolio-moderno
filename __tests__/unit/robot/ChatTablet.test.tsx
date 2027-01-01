@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import esCommon from '@/locales/es/common.json';
 import { ChatTablet } from '@/components/robot/chat/ChatTablet';
@@ -262,7 +262,7 @@ describe('ChatTablet', () => {
     expect(screen.getByText('ya sí')).toBeInTheDocument();
   });
 
-  it('el aviso de error lleva el color de error de la pantalla, no el primario', async () => {
+  it('el aviso de error no lleva el borde primario (se confundía con el campo enfocado) sino el de contorno sobrio', async () => {
     const user = userEvent.setup();
     const c = controlable();
     render(<Arnes transporte={c.transporte} />);
@@ -270,9 +270,9 @@ describe('ChatTablet', () => {
     await user.type(entrada(), 'hola{Enter}');
     await c.fallar();
     // Con el borde del primario el aviso se confundía con el campo enfocado, que lleva ese mismo borde.
-    // `--error-color` está fijado en `.tablet-pantalla` y su contraste lo prueba tablet-pantalla-tema.test.ts.
+    // Tras la crítica de diseño el borde es el del campo (`text-muted/60`), más sobrio que el color de error a pleno.
     const clases = (await screen.findByRole('alert')).className.split(/\s+/);
-    expect(clases).toContain('border-[color:var(--error-color)]');
+    expect(clases).toContain('border-text-muted/60');
     expect(clases).not.toContain('border-primary');
   });
 
@@ -563,25 +563,29 @@ describe('ChatTablet', () => {
     expect(within(d).queryByRole('group', { name: T.starters.label })).toBeNull();
   });
 
-  it('con conversación, «Nueva conversación» en la cabecera la vacía, reinicia la sesión y vuelve al saludo', async () => {
+  it('con conversación, «Nueva conversación» al final del historial la vacía, reinicia la sesión y vuelve al saludo', async () => {
     const user = userEvent.setup();
     const c = controlable(false);
     render(<Arnes transporte={c.transporte} />);
     const d = await abrir(user);
     const cabecera = d.querySelector('header')!;
-    expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
+    const historial = within(d).getByRole('region', { name: T.historyLabel });
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
     await user.type(entrada(), 'Hola{Enter}');
     await c.token('Buenos días');
     await c.terminar();
-    const reiniciar = within(cabecera).getByRole('button', { name: T.restart });
-    expect(reiniciar).toHaveAttribute('title', T.restart);
+    // Ya no está en la cabecera (le quitaba sitio al título): va dentro del historial, con el rótulo visible.
+    expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
+    const reiniciar = within(historial).getByRole('button', { name: T.restart });
+    expect(reiniciar).toHaveTextContent(T.restart);
+    expect(reiniciar.className).toMatch(/min-h-\[44px\]/);
     await user.click(reiniciar);
     expect(within(d).queryByText('Hola')).toBeNull();
     expect(within(d).queryByText('Buenos días')).toBeNull();
     expect(c.reinicios.n).toBe(1);
     expect(within(d).getByText(T.intro)).toBeInTheDocument();
     expect(within(d).getByRole('group', { name: T.starters.label })).toBeInTheDocument();
-    expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
     // El botón desaparece: el foco no se pierde en el documento, vuelve al campo.
     expect(entrada()).toHaveFocus();
   });
@@ -626,7 +630,102 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     const d = await abrir(user);
-    for (const b of within(d).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[44px\]|h-\[44px\] w-\[44px\]/);
+    for (const b of within(d).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[(44|48)px\]|h-\[44px\] w-\[44px\]/);
+  });
+});
+
+describe('correcciones de la crítica de diseño', () => {
+  const regionDe = (d: HTMLElement) => within(d).getByRole('region', { name: T.historyLabel });
+
+  it('el aviso de datos va dentro del historial desplazable, tras el saludo y los arranques, con su enlace', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const region = regionDe(d);
+    const aviso = within(region).getByText(T.dataNotice, { exact: false });
+    expect(d.querySelector('form')!.contains(aviso)).toBe(false);
+    expect(within(region).getByRole('link', { name: T.privacyLink })).toBeInTheDocument();
+    const arranques = within(region).getByRole('group', { name: T.starters.label });
+    expect(arranques.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Sigue siendo una franja de aviso, no un hermano fijo del formulario.
+    expect(aviso.closest('[role="region"]')).toBe(region);
+  });
+
+  it('el historial marca con una máscara solo el borde que tiene contenido fuera de vista', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const region = regionDe(d);
+    const medir = (alto: number, visible: number, arriba: number) => {
+      Object.defineProperty(region, 'scrollHeight', { configurable: true, value: alto });
+      Object.defineProperty(region, 'clientHeight', { configurable: true, value: visible });
+      Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: arriba });
+      fireEvent.scroll(region);
+    };
+    medir(1000, 200, 0);
+    expect(region).toHaveAttribute('data-desborde', 'abajo');
+    expect(region.className).toContain('[mask-image:');
+    medir(1000, 200, 300);
+    expect(region).toHaveAttribute('data-desborde', 'ambos');
+    medir(1000, 200, 800);
+    expect(region).toHaveAttribute('data-desborde', 'arriba');
+    medir(200, 200, 0);
+    expect(region).not.toHaveAttribute('data-desborde');
+    expect(region.className).not.toContain('[mask-image:');
+    // Sin colores: la máscara usa el token de tinta, nunca un literal.
+    const src = readFileSync(join(process.cwd(), 'src/components/robot/chat/ChatTablet.tsx'), 'utf8');
+    expect(src).not.toMatch(/mask-image:[^'`]*(#[0-9a-fA-F]{3,8}|black|white|rgb)/);
+  });
+
+  it('«Nueva conversación» solo sale con un mensaje del visitante y con el robot quieto', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('parcial');
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
+    await c.terminar();
+    expect(within(regionDe(d)).getByRole('button', { name: T.restart })).toBeInTheDocument();
+  });
+
+  it('el error usa la escala de nota, un borde sobrio, «Reintentar» primario y una salida por WhatsApp', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar();
+    const alerta = await screen.findByRole('alert');
+    expect(alerta.className).toContain('var(--pantalla-nota)');
+    expect(alerta.className).not.toContain('var(--pantalla-cuerpo)');
+    expect(alerta.className).not.toContain('var(--error-color)');
+    const reintentar = within(alerta).getByRole('button', { name: T.retry });
+    expect(reintentar.className).toContain('bg-primary');
+    const wa = within(alerta).getByRole('link', { name: `${T.whatsappCta} (${T.whatsappHint})` });
+    expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    expect(wa).toHaveAttribute('target', '_blank');
+    expect(wa.getAttribute('rel')).toContain('noopener');
+    expect(wa.className).toMatch(/min-h-\[44px\]/);
+  });
+
+  it('Enviar y el campo pasan de 44 px con margen en táctil (48 px) y el ratón no baja de lo que había', () => {
+    const estilos = readFileSync(join(process.cwd(), 'src/components/robot/chat/estilos.ts'), 'utf8');
+    expect(estilos).toMatch(/BTN_PRIMARIO = `[^`]*min-h-\[48px\][^`]*\[@media\(pointer:fine\)\]:min-h-9/);
+  });
+
+  it('con ratón los botones de la cabecera suben un escalón (h-10)', () => {
+    const estilos = readFileSync(join(process.cwd(), 'src/components/robot/chat/estilos.ts'), 'utf8');
+    const icono = /BTN_ICONO =\s*'([^']*)'/.exec(estilos)![1]!;
+    const cabecera = /BTN_CABECERA =\s*'([^']*)'/.exec(estilos)![1]!;
+    for (const clases of [icono, cabecera]) {
+      expect(clases).toContain('[@media(pointer:fine)]:h-10');
+      expect(clases).not.toContain('[@media(pointer:fine)]:h-9');
+    }
+    expect(icono).toContain('[@media(pointer:fine)]:w-10');
+    const chat = readFileSync(join(process.cwd(), 'src/components/robot/chat/ChatTablet.tsx'), 'utf8');
+    expect(chat).toContain('[@media(pointer:fine)]:h-10 shrink-0 items-center justify-between');
   });
 });
 

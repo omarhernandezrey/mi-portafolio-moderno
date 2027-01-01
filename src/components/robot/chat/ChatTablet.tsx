@@ -1,19 +1,17 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
-import { usePathname } from 'next/navigation';
-import { track } from '@vercel/analytics';
 import { FaWhatsapp } from 'react-icons/fa';
-import { buildWhatsAppUrl, getIntentMessage, type Locale } from '@/config/whatsapp';
 import { decidirDesplazamiento, posicionAncla } from '@/lib/robot/chat/desplazamiento';
 import { ENLACES_INTERNOS_CHAT, partirEnlacesInternos } from '@/lib/robot/chat/enlaces';
 import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
 import { esUrlHttps, type Tarjeta, type TarjetaProyecto as DatosProyecto } from '@/lib/bot/tarjetas';
-import { BTN, BTN_CABECERA, BTN_ICONO, BTN_PRIMARIO, CUERPO, ICONO, NOTA } from './estilos';
+import { EnlaceWhatsApp, sinLocale, useWhatsApp } from './enlaceWhatsApp';
+import { BTN, BTN_CABECERA, BTN_ICONO, BTN_PRIMARIO, BTN_TEXTO, CUERPO, ICONO, NOTA } from './estilos';
 import { TarjetaCotizacion } from './TarjetaCotizacion';
 import { TarjetaProyecto } from './TarjetaProyecto';
 import { useFocusTrap } from './useFocusTrap';
@@ -99,8 +97,7 @@ function useRenglonesDelCampo(campo: RefObject<HTMLTextAreaElement | null>, text
   }, [campo, maximo, visible]);
 }
 
-/** Quita el prefijo de idioma de la ruta (las reglas de contexto de WhatsApp no lo llevan). */
-export const sinLocale = (ruta: string | null): string => (ruta ?? '').replace(/^\/(es|en)(?=\/|$)/, '') || '/';
+export { sinLocale };
 
 function ListaTarjetas({ idMensaje, tarjetas, alVer }: { idMensaje: string; tarjetas: readonly Tarjeta[]; alVer: (tarjeta: DatosProyecto, identidad: string) => void }) {
   const t = useTranslations('common.robotChat');
@@ -181,6 +178,19 @@ function Burbuja({
  */
 const RADIO = { horizontal: 'rounded-[3%_/_4.5%]', vertical: 'rounded-[4.5%_/_2.6%]' } as const;
 
+type Desborde = 'ninguno' | 'arriba' | 'abajo' | 'ambos';
+
+/**
+ * Máscara del historial según el lado que tiene contenido fuera de vista. Solo usa el canal alfa de la tinta
+ * del tema (`--text-color`): ningún color literal. Una máscara no se anima, así que `motion-reduce` no cambia nada.
+ */
+const MASCARA: Record<Desborde, string> = {
+  ninguno: '',
+  abajo: '[mask-image:linear-gradient(to_bottom,var(--text-color)_calc(100%-28px),transparent)]',
+  arriba: '[mask-image:linear-gradient(to_bottom,transparent,var(--text-color)_28px)]',
+  ambos: '[mask-image:linear-gradient(to_bottom,transparent,var(--text-color)_28px,var(--text-color)_calc(100%-28px),transparent)]',
+};
+
 export interface ChatTabletProps {
   chat: RobotChat;
   /** Contenedor que el ancla de la escena proyecta sobre la pantalla de la tablet. */
@@ -201,8 +211,7 @@ export interface ChatTabletProps {
  */
 export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = false }: ChatTabletProps) {
   const t = useTranslations('common.robotChat');
-  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
-  const pathname = usePathname();
+  const { url: whatsappUrl, alPulsar: alPulsarWhatsApp } = useWhatsApp();
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -287,6 +296,24 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
   // Con transporte real, el visitante ve que es una IA y que se guarda la conversación antes de escribir.
   const presentacion = !chat.desarrollo;
   const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
+  // «Nueva conversación» al final del historial: solo con algo que reiniciar y con el robot quieto.
+  const puedeReiniciar = !ocupado && chat.mensajes.some((m) => m.rol === 'usuario');
+
+  // Pista de desplazamiento: la máscara se pone solo en el borde que tiene contenido fuera de vista.
+  const [desborde, setDesborde] = useState<Desborde>('ninguno');
+  const medirDesborde = useCallback(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const arriba = el.scrollTop > 1;
+    const abajo = el.scrollHeight - el.clientHeight - el.scrollTop > 1;
+    setDesborde(arriba && abajo ? 'ambos' : arriba ? 'arriba' : abajo ? 'abajo' : 'ninguno');
+  }, []);
+  // Tras cada pintado (mensajes, tarjetas, cambio de pantalla): `setDesborde` no repinta si el valor no cambia.
+  useEffect(medirDesborde);
+  useEffect(() => {
+    window.addEventListener('resize', medirDesborde);
+    return () => window.removeEventListener('resize', medirDesborde);
+  }, [medirDesborde]);
 
   // Autoscroll (sin animación: respeta prefers-reduced-motion). Sin conversación, el saludo desde su primer
   // renglón. Tras la pregunta, al final. La respuesta se ancla una vez por su inicio y no se mueve con los
@@ -318,7 +345,6 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
     cancelado: t('cancelled'),
     error: t('failed'),
   };
-  const whatsappUrl = buildWhatsAppUrl(getIntentMessage(sinLocale(pathname), locale, 'service'));
   // Con ancla: el contenedor lo coloca y muestra la proyección. Sin ancla (sin WebGL, pruebas):
   // ocupa el escenario. Nunca captura clics: solo el diálogo listo los recibe.
   const contenedor = pantallaRef
@@ -355,20 +381,12 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
         className={`tablet-pantalla group/pantalla flex h-full w-full flex-col overflow-hidden ${RADIO[vertical ? 'vertical' : 'horizontal']} bg-background outline-none text-text-main ${estado}`}
       >
         {/* En horizontal la tablet se ve más inclinada y la perspectiva aplasta la cabecera (44 → 38 px en pantalla): 52 px de maqueta la dejan en ≥44. */}
-        <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
+        <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-10 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
           {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título. */}
           <h2 id={titleId} className={`truncate ${vertical ? NOTA : CUERPO} font-semibold text-primary`}>
             {t('dialogTitle')}
           </h2>
           <div className="flex shrink-0 items-center">
-            {/* Reiniciar solo cuando hay algo que reiniciar: sin conversación sería un control muerto. */}
-            {chat.mensajes.length > 0 && (
-              <button type="button" className={BTN_ICONO} onClick={reiniciar} aria-label={t('restart')} title={t('restart')}>
-                <svg {...ICONO}>
-                  <path d="M4 12a8 8 0 1 0 2.34-5.66M4 4v4h4" />
-                </svg>
-              </button>
-            )}
             {/* WhatsApp con rótulo visible: un icono solo no dice a dónde lleva. Al abrir la pantalla, el halo late tres
                 veces (3 s, bajo el límite de 5 s de WCAG 2.2.2) y queda quieto; solo si se permite movimiento. Cerrada no
                 corre: al reabrir vuelve a latir. */}
@@ -378,7 +396,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               rel="noopener noreferrer"
               aria-label={`${t('whatsappCta')} (${t('whatsappHint')})`}
               title={t('whatsappCta')}
-              onClick={() => track('whatsapp_click', { intent: 'robot-chat', page: sinLocale(pathname) })}
+              onClick={alPulsarWhatsApp}
               className={BTN_CABECERA}
             >
               <span aria-hidden="true" className="relative inline-flex">
@@ -413,7 +431,9 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               role="region"
               aria-label={t('historyLabel')}
               tabIndex={0}
-              className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              onScroll={medirDesborde}
+              data-desborde={desborde === 'ninguno' ? undefined : desborde}
+              className={`relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${MASCARA[desborde]}`}
             >
               {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
               {presentacion && (
@@ -430,6 +450,27 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                     </button>
                   ))}
                 </div>
+              )}
+              {/* Aviso de datos dentro del flujo desplazable, bajo el saludo y los arranques: como franja fija tapaba la
+                  segunda fila de arranques a 375 px. Visible hasta el primer mensaje del visitante. */}
+              {avisoDatos && (
+                <p className={`mb-1.5 ${NOTA} text-text-muted`}>
+                  {t('dataNotice')}{' '}
+                  <Link
+                    href={RUTA_POLITICA_PRIVACIDAD}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px. El área táctil sale
+                    // del relleno vertical, que en un elemento en línea no separa los renglones; con ratón no hace falta.
+                    // Va en píxeles: bajo 768 px de ancho la raíz del sitio mide 14 px y un relleno en `rem` dejaba el
+                    // área táctil del teléfono en 42 px. Dentro del historial ya no lo tapa el formulario, pero se
+                    // conserva el relleno hacia arriba en vertical (el aviso es lo último de la lista de arranques).
+                    className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
+                  >
+                    {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
+                    <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
+                  </Link>
+                </p>
               )}
               {/* Solo los mensajes completos están en la región viva: no se anuncia token a token. */}
               <ol aria-label={t('historyLabel')} aria-live="polite" aria-relevant="additions" className="flex flex-col gap-1.5">
@@ -455,35 +496,26 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                 {chat.estado === 'pensando' ? (chat.actividad ? t(`status.${chat.actividad}`) : t('thinking')) : ''}
               </p>
               {chat.estado === 'error' && chat.error && (
-                <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-[color:var(--error-color)] bg-secondary-bg p-2 ${CUERPO} text-text-main`}>
+                <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-text-muted/60 bg-secondary-bg p-2 ${NOTA} text-text-main`}>
                   <span>{t(`errors.${chat.error}`)}</span>
-                  <button type="button" className={`${BTN} self-start`} onClick={chat.reintentar}>
+                  <button type="button" className={`${BTN_PRIMARIO} self-start`} onClick={chat.reintentar}>
                     {t('retry')}
+                  </button>
+                  {/* Una salida humana cuando el robot falla. */}
+                  <EnlaceWhatsApp className={`${BTN_TEXTO} self-start underline`} />
+                </div>
+              )}
+              {puedeReiniciar && (
+                <div className="mt-1.5 flex justify-center">
+                  <button type="button" className={BTN_TEXTO} onClick={reiniciar} aria-label={t('restart')}>
+                    <svg {...ICONO}>
+                      <path d="M4 12a8 8 0 1 0 2.34-5.66M4 4v4h4" />
+                    </svg>
+                    {t('restart')}
                   </button>
                 </div>
               )}
             </div>
-
-            {avisoDatos && (
-              <p className={`shrink-0 border-t border-primary/20 px-2 pt-1 ${NOTA} text-text-muted`}>
-                {t('dataNotice')}{' '}
-                <Link
-                  href={RUTA_POLITICA_PRIVACIDAD}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  // En línea con el aviso: como caja atómica saltaba a un renglón aparte de 44 px y le quitaba ese alto
-                  // al historial. El área táctil sale del relleno vertical, que en un elemento en línea no separa los
-                  // renglones; con ratón no hace falta. El formulario tapa lo que el enlace asoma por debajo: en
-                  // vertical el relleno va hacia arriba, sobre el propio aviso. En apaisado la conversación es baja
-                  // y cargarlo arriba le quitaría toques. Va en píxeles: bajo 768 px de ancho la raíz del sitio mide
-                  // 14 px y un relleno en `rem` dejaba el área táctil del teléfono en 42 px.
-                  className={`group/enlace inline font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0 ${vertical ? 'pt-[28px] pb-[4px]' : 'py-[16px]'}`}
-                >
-                  {/* El anillo de foco va en el texto: en el enlace rodearía también el relleno y pisaría los renglones vecinos. */}
-                  <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{t('privacyLink')}</span>
-                </Link>
-              </p>
-            )}
 
             <form
               className="flex shrink-0 items-end gap-1 border-t border-primary/20 p-1.5"

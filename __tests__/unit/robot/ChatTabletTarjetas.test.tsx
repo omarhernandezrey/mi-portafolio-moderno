@@ -191,7 +191,7 @@ describe('tarjeta de cotización', () => {
     await conversacionConTarjetas([COTIZACION]);
     const tarjeta = screen.getByTestId('tarjeta-cotizacion');
     expect(within(tarjeta).getByText('Sitio web')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-semibold');
+    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-bold', 'text-primary');
     expect(within(tarjeta).getByText('Pago único')).toBeInTheDocument();
     expect(within(tarjeta).getByText('hasta $3.000 USD')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Plazo: 3 a 4 semanas')).toBeInTheDocument();
@@ -199,8 +199,10 @@ describe('tarjeta de cotización', () => {
     expect(detalle).not.toHaveAttribute('open');
     expect(within(detalle).getByText(T.cards.quote.details).tagName).toBe('SUMMARY');
     expect(within(detalle).getByText('Diseño a medida')).toBeInTheDocument();
-    expect(within(detalle).getByText(T.cards.quote.notIncluded)).toBeInTheDocument();
-    expect(within(detalle).getByText('Fotografía profesional')).toBeInTheDocument();
+    // «No incluye» queda siempre a la vista, fuera del plegable.
+    expect(within(detalle).queryByText(T.cards.quote.notIncluded)).toBeNull();
+    expect(within(tarjeta).getByText(T.cards.quote.notIncluded)).toBeVisible();
+    expect(detalle.contains(within(tarjeta).getByText('Fotografía profesional'))).toBe(false);
     expect(within(detalle).getByText('El dominio se paga aparte.')).toBeInTheDocument();
     expect(within(detalle).getByText('Hay una muestra de ejemplo.')).toBeInTheDocument();
   });
@@ -218,6 +220,45 @@ describe('tarjeta de cotización', () => {
     expect(within(tarjeta).queryByText(/^hasta /)).toBeNull();
     expect(within(tarjeta).queryByText(/^Plazo:/)).toBeNull();
     expect(tarjeta.querySelector('details')).toBeNull();
+  });
+});
+
+describe('tarjeta de cotización: jerarquía y salida', () => {
+  it('el precio pesa más que el cuerpo: escala propia, negrita y tinta primaria', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const precio = within(screen.getByTestId('tarjeta-cotizacion')).getByText('Desde $1.500 USD');
+    expect(precio.className).toContain('text-[length:calc(var(--pantalla-cuerpo)*1.35)]');
+    expect(precio).toHaveClass('font-bold', 'text-primary', 'tabular-nums');
+  });
+
+  it('el resumen de «Qué incluye» es un bloque de 44 px en táctil y 40 px con puntero fino', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.details);
+    expect(resumen.className).toContain('min-h-[44px]');
+    expect(resumen.className).toContain('[@media(pointer:fine)]:min-h-10');
+    expect(resumen.className).toMatch(/(^|\s)flex(\s|$)/);
+  });
+
+  it('la nota lleva text-wrap pretty y un ancho máximo de 65ch', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const nota = within(screen.getByTestId('tarjeta-cotizacion')).getByText('Hay una muestra de ejemplo.');
+    expect(nota.className).toContain('[text-wrap:pretty]');
+    expect(nota.className).toContain('max-w-[65ch]');
+  });
+
+  it('al pie hay un enlace a WhatsApp con la misma cadena y la misma URL que la cabecera', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    const nombre = `${T.whatsappCta} (${T.whatsappHint})`;
+    const enlace = within(tarjeta).getByRole('link', { name: nombre });
+    const cabecera = within(screen.getByRole('dialog').querySelector('header')!).getByRole('link', { name: nombre });
+    expect(enlace.getAttribute('href')).toBe(cabecera.getAttribute('href'));
+    expect(enlace).toHaveTextContent(T.whatsappCta);
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(enlace.className).toContain('min-h-[44px]');
+    // Es lo último de la tarjeta.
+    expect(tarjeta.lastElementChild).toBe(enlace);
   });
 });
 

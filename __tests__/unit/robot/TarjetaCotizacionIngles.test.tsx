@@ -25,6 +25,9 @@ jest.mock('next-intl', () => {
   };
 });
 
+jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
+jest.mock('next/navigation', () => ({ usePathname: () => '/en/services' }));
+
 const Q = enCommon.robotChat.cards.quote;
 
 describe('tarjeta de cotización en inglés', () => {

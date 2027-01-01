@@ -102,7 +102,7 @@ const PANTALLA: Record<string, string> = {
   '--mono-font-family': 'var(--font-mono), ui-monospace, "Courier New", monospace',
   '--pantalla-cuerpo': '17px',
   '--pantalla-nota': '13px',
-  '--campo-min': '44px',
+  '--campo-min': '48px',
   '--campo-relleno': 'max(4px, calc((var(--campo-min) - 2px) / 2 - var(--pantalla-cuerpo) * 0.65))',
   '--campo-lineas': '1',
 };
@@ -342,7 +342,7 @@ describe('medidas del campo de texto de la pantalla de la tablet', () => {
     expect(componente).toMatch(/!text-\[length:var\(--pantalla-cuerpo\)\] leading-\[1\.3\]/);
   });
 
-  it('con un renglón el campo mide justo el objetivo táctil de 44 px en las tres disposiciones', () => {
+  it('con un renglón el campo mide 48 px en táctil (pasa de 44 con margen) en las tres disposiciones', () => {
     const disposiciones = [
       { nombre: 'teléfono en vertical', capas: [base()], cuerpo: 17 },
       { nombre: 'teléfono apaisado', capas: [base(), horizontal()], cuerpo: 18 },
@@ -350,10 +350,10 @@ describe('medidas del campo de texto de la pantalla de la tablet', () => {
     ];
     for (const { nombre, capas, cuerpo } of disposiciones) {
       const m = medir(capas);
-      expect({ nombre, cuerpo: m.cuerpo, minimo: m.minimo }).toEqual({ nombre, cuerpo, minimo: 44 });
+      expect({ nombre, cuerpo: m.cuerpo, minimo: m.minimo }).toEqual({ nombre, cuerpo, minimo: 48 });
       // El relleno sale de la fórmula, no del tope de 4 px: por eso el alto cae exacto en el mínimo.
       expect(m.relleno).toBeGreaterThan(4);
-      expect(m.alto).toBeCloseTo(44, 5);
+      expect(m.alto).toBeCloseTo(48, 5);
     }
   });
 
