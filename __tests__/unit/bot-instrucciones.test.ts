@@ -125,7 +125,7 @@ describe('venta consultiva', () => {
 
   it('el precio va en formato breve y conserva que el dominio va aparte', () => {
     expect(plano).toMatch(/Precio breve, en un solo mensaje/);
-    expect(plano).toMatch(/dos cosas de «Incluye» copiadas tal cual/);
+    expect(plano).toMatch(/la línea «Incluye, dicho en una frase» que devuelve .cotizar./);
     expect(plano).toMatch(/el dominio va aparte/);
     expect(plano).toMatch(/No digas cuánto vale el dominio .* salvo que lo pregunte/);
   });
@@ -251,5 +251,25 @@ describe('construirSystem', () => {
     const s = construirSystem();
     expect(s).toHaveLength(1);
     expect(s[0]).toEqual({ type: 'text', text: texto, cache_control: { type: 'ephemeral' } });
+  });
+
+  describe('redacción del precio y pasarela de pagos', () => {
+    const plano = texto.replace(/\s+/g, ' ');
+
+    it('manda usar tal cual la frase de inclusiones que devuelve cotizar, sin mayúsculas a media frase', () => {
+      expect(plano).toContain('Incluye, dicho en una frase');
+      expect(plano).toMatch(/tal cual.*no la pase a viñetas ni cambie las mayúsculas/);
+      expect(plano).not.toContain('dos cosas de «Incluye» copiadas tal cual');
+    });
+
+    it('la lista de productos del prompt no trae viñetas con mayúscula inicial para copiar', () => {
+      expect(texto).not.toContain('Botón de WhatsApp');
+      expect(texto).toContain('botón de WhatsApp');
+    });
+
+    it('Wompi solo se nombra al cobrar en pesos; en inglés o dólares, una pasarela genérica', () => {
+      expect(plano).toMatch(/Wompi solo.*pesos/);
+      expect(plano).toContain('online payment gateway');
+    });
   });
 });

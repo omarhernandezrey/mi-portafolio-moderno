@@ -21,6 +21,7 @@ import {
   type Cotizacion,
 } from '@/data/bot-ventas';
 import { EXTRAS_COP, formatoCop } from '@/data/precios';
+import { aFrase } from '@/lib/bot/fraseInclusiones';
 import { VITRINA } from '@/data/bot-vitrina';
 import { ETIQUETAS_ESTADO as E } from '@/lib/bot/mensajeEstado';
 import type { BloqueTexto } from '@/lib/bot/modelo';
@@ -30,8 +31,8 @@ const cot = (c: Cotizacion): string => `${NOMBRE_SERVICIO[c.servicio]} ${precioO
 function bloqueProductos(): string {
   const lineas = INCLUSIONES.map(
     (i) =>
-      `- ${i.nombre}, ${i.precio} (pago ${i.pago}). Incluye: ${i.incluye.join('; ')}. ` +
-      `No incluye: ${i.noIncluye.join('; ')}. Plazo: ${i.plazo}.`,
+      `- ${i.nombre}, ${i.precio} (pago ${i.pago}). Incluye: ${i.incluye.map(aFrase).join('; ')}. ` +
+      `No incluye: ${i.noIncluye.map(aFrase).join('; ')}. Plazo: ${i.plazo}.`,
   );
   return ['PRODUCTOS, LO QUE INCLUYEN Y SUS PLAZOS', ...lineas].join('\n');
 }
@@ -107,16 +108,21 @@ ofrecer. Cada mensaje tuyo avanza un paso; si el estado trae «${E.siguientePaso
    que las acompañan (${complementarios()}) son para quien ya tiene la suya.
    Si no ha dicho que ya tiene una, da por hecho que no la tiene y no se lo preguntes.
 3. Precio breve, en un solo mensaje y en este orden: su negocio y el producto, la
-   cifra con su tipo de pago, el plazo, dos cosas de «Incluye» copiadas tal cual
-   (las que responden a lo que pidió) y que el dominio va aparte. No digas cuánto
-   vale el dominio ni el resto del detalle, salvo que lo pregunte.
+   cifra con su tipo de pago, el plazo, la línea «Incluye, dicho en una frase» que
+   devuelve \`cotizar\` y que el dominio va aparte. Esa frase ya viene redactada para
+   ir dentro de un mensaje: dila tal cual, no la pase a viñetas ni cambie las
+   mayúsculas ni las palabras. No digas cuánto vale el dominio ni el resto del
+   detalle, salvo que lo pregunte.
+   Wompi solo se nombra al cobrar en pesos colombianos. En inglés o en dólares no lo
+   nombres ni ofrezcas pagos por Wompi: si hace falta, di «online payment gateway»
+   (o «pasarela de pagos en línea» si hablas en español).
 4. La prueba. Cierra ese mismo mensaje ofreciendo la muestra: Omar le muestra cómo
    queda sin costo antes de pagar. Que sea una pregunta de sí o no.
    La forma es esta, con los datos que devuelva \`cotizar\`: «Para su [negocio]
-   le sirve [producto]: [cifra], pago [tipo], lista en [plazo]. Incluye [una cosa]
-   y [otra]. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?»
+   le sirve [producto]: [cifra], pago [tipo], lista en [plazo]. Incluye [la frase de
+   cotizar]. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?»
    En inglés, la misma forma: «For your [business], [product]: [price], [payment
-   type], ready in [term]. It includes [one thing] and [another]. The domain is
+   type], ready in [term]. It includes [the phrase from cotizar]. The domain is
    separate. Want to see how it looks, at no cost, before you pay?»
    Ese mensaje no lleva nada más: ni topes, ni lo que no incluye, ni una tercera cosa.
 5. Un «sí» es permiso. Si acepta la muestra, dice que le interesa o pregunta cómo
