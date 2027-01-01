@@ -4,20 +4,20 @@
  "turnos": [
   {
    "visitante": "Quiero una app para Android",
-   "respuesta": "Para una app en Android le sirve una aplicación web progresiva: desde $1.500.000, pago único. Sus clientes la instalan en el celular como cualquier app. La cifra exacta y el plazo se los confirma Omar cuando conozca el detalle. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?",
+   "respuesta": "Para Android le sirve una aplicación web progresiva: se instala en el celular como una app, desde $1.500.000, pago único. Omar le confirma la cifra exacta y el plazo cuando conozca el detalle. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?",
    "estado": "ok"
   }
  ],
  "mensajes": [
   {
    "model": "claude-opus-5-5",
-   "id": "msg_011CiRH73JomyDKxgxDg3cSk",
+   "id": "msg_011CicKXjKYzYd1ypAEw3Ure",
    "type": "message",
    "role": "assistant",
    "content": [
     {
      "type": "tool_use",
-     "id": "toolu_01PHf9y2rq9WfAzqvdQjt6P4",
+     "id": "toolu_01SbNzvDRYoYVxSjEbgkrDSc",
      "name": "cotizar",
      "input": {
       "servicio": "pwa",
@@ -35,14 +35,14 @@
    "usage": {
     "input_tokens": 349,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 15033,
+    "cache_read_input_tokens": 15309,
     "cache_creation": {
      "ephemeral_5m_input_tokens": 0,
      "ephemeral_1h_input_tokens": 0
     },
-    "output_tokens": 242,
+    "output_tokens": 165,
     "output_tokens_details": {
-     "thinking_tokens": 165
+     "thinking_tokens": 88
     },
     "service_tier": "standard",
     "inference_geo": "global",
@@ -52,13 +52,13 @@
   },
   {
    "model": "claude-opus-5-5",
-   "id": "msg_011CiRH7NBcgcQUA5sFDvq6q",
+   "id": "msg_011CicKXuWy5Ds7czV6a51u2",
    "type": "message",
    "role": "assistant",
    "content": [
     {
      "type": "text",
-     "text": "Para una app en Android le sirve una aplicación web progresiva: desde $1.500.000, pago único. Sus clientes la instalan en el celular como cualquier app. La cifra exacta y el plazo se los confirma Omar cuando conozca el detalle. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?"
+     "text": "Para Android le sirve una aplicación web progresiva: se instala en el celular como una app, desde $1.500.000, pago único. Omar le confirma la cifra exacta y el plazo cuando conozca el detalle. El dominio va aparte. ¿Quiere ver cómo queda, sin costo, antes de pagar?"
     }
    ],
    "container": null,
@@ -66,16 +66,16 @@
    "stop_sequence": null,
    "stop_details": null,
    "usage": {
-    "input_tokens": 973,
+    "input_tokens": 896,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 15033,
+    "cache_read_input_tokens": 15309,
     "cache_creation": {
      "ephemeral_5m_input_tokens": 0,
      "ephemeral_1h_input_tokens": 0
     },
-    "output_tokens": 125,
+    "output_tokens": 191,
     "output_tokens_details": {
-     "thinking_tokens": 0
+     "thinking_tokens": 80
     },
     "service_tier": "standard",
     "inference_geo": "global",
