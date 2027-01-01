@@ -105,7 +105,8 @@ const ASOMAR_GRADOS = { escritorio: 56, retrato: 41, apaisadoMovil: 56 } as cons
  */
 const AIRE_MARCO_ABAJO = 0.015;
 /**
- * Retrato: en 375×812 la cara asomada cabe sobre la tablet. En lienzos más anchos o altos (768×1024) la cámara no se
+ * Retrato: en 375×812 la cara asomada cabe de alto sobre la tablet (de ancho no: la cabeza es más ancha que un
+ * teléfono y un 30 % de los ojos queda fuera por los lados; ver docs/bot-ventas.md, fila 46). En lienzos más anchos o altos (768×1024) la cámara no se
  * acerca más que en 375×812, siempre que la pantalla útil (0.2884 m de ancho, plano z 0.4005) mida al menos
  * `pantallaMinPx` de ancho, lo que mide en 375×812. En teléfonos bajos (375×667, 320×568) manda la legibilidad del chat.
  */

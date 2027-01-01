@@ -11,7 +11,7 @@
   Lo sirve `exportar.mjs`. Carga el GLB real con el skinning de three y expone `window.banco`:
   - exportar({clip, t}): fixture de Jest (ojos en coordenadas locales de `cabeza`, TRS local de la cabeza, matriz de
     mundo del padre y cantos del marco de la tablet en mundo);
-  - medir({clip, t, cabeceo}, camaras): px de ojos y marco con todos los vértices, para contrastar el fixture;
+  - medir({clip, t, cabeceo}, camaras): px de ojos (alto y ancho) y marco con todos los vértices, para contrastar el fixture;
   - render({clip, t, cabeceo, y, distancia, ancho, alto}): PNG del encuadre, para revisarlo a ojo.
 -->
 <script type="module">
@@ -85,6 +85,7 @@ function camara({ y, distancia, ancho, alto }) {
   return cam;
 }
 const pxY = (cam, p, alto) => ((1 - p.clone().project(cam).y) / 2) * alto;
+const pxX = (cam, p, ancho) => ((1 + p.clone().project(cam).x) / 2) * ancho;
 
 function medir(op, camaras) {
   posar(op);
@@ -92,10 +93,13 @@ function medir(op, camaras) {
   return camaras.map((c) => {
     const cam = camara(c);
     const ojos = V.ojos.map((p) => pxY(cam, p, c.alto));
+    const ojosX = V.ojos.map((p) => pxX(cam, p, c.ancho));
     const tablet = V.tablet.map((p) => pxY(cam, p, c.alto));
     return {
       ojosArriba: Math.round(Math.min(...ojos)),
       ojosAbajo: Math.round(Math.max(...ojos)),
+      ojosIzq: Math.round(Math.min(...ojosX)),
+      ojosDer: Math.round(Math.max(...ojosX)),
       marcoArriba: Math.round(Math.min(...tablet)),
       marcoAbajo: Math.round(Math.max(...tablet)),
     };

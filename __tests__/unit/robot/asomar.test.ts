@@ -34,6 +34,8 @@ const GRADO = Math.PI / 180;
 interface Medida {
   ojosArriba: number;
   ojosAbajo: number;
+  ojosIzq: number;
+  ojosDer: number;
   marcoArriba: number;
   marcoAbajo: number;
 }
@@ -51,13 +53,25 @@ function medir(pose: Pose, ancho: number, alto: number, y: number, distancia: nu
   inclinarEnMundo(local, qPadre, rad);
   const mundo = padre.clone().multiply(new Matrix4().compose(new Vector3(...pose.cabeza.posicion), local, new Vector3(...pose.cabeza.escala)));
   const px = (p: Vector3) => ((1 - p.project(camara).y) / 2) * alto;
-  const ojos = pose.ojos.map((o) => px(new Vector3(...o).applyMatrix4(mundo)));
+  const ojosMundo = pose.ojos.map((o) => new Vector3(...o).applyMatrix4(mundo));
+  const ojos = ojosMundo.map((o) => px(o.clone()));
+  const ojosX = ojosMundo.map((o) => ((1 + o.project(camara).x) / 2) * ancho);
   const arriba = pose.marcoArriba.map((m) => px(new Vector3(...m)));
   const abajo = pose.marcoAbajo.map((m) => px(new Vector3(...m)));
-  return { ojosArriba: Math.min(...ojos), ojosAbajo: Math.max(...ojos), marcoArriba: Math.min(...arriba), marcoAbajo: Math.max(...abajo) };
+  return {
+    ojosArriba: Math.min(...ojos),
+    ojosAbajo: Math.max(...ojos),
+    ojosIzq: Math.min(...ojosX),
+    ojosDer: Math.max(...ojosX),
+    marcoArriba: Math.min(...arriba),
+    marcoAbajo: Math.max(...abajo),
+  };
 }
 
-/** Peor caso sobre los instantes del clip: fracción del alto de los ojos que se ve (entre el borde superior y el marco). */
+/**
+ * Peor caso sobre los instantes del clip. `visible` es la fracción del recuadro de los ojos que queda a la vista:
+ * la del alto (entre el borde superior del lienzo y el marco) por la del ancho (dentro del lienzo).
+ */
 function peorCaso(clip: string, ancho: number, alto: number, modo: ModoEncuadre) {
   const aspecto = ancho / alto;
   const { y, distancia } = primerPlano(aspecto, FOV, modo);
@@ -67,8 +81,11 @@ function peorCaso(clip: string, ancho: number, alto: number, modo: ModoEncuadre)
   const ojosAbajo = Math.max(...ms.map((m) => m.ojosAbajo));
   const marcoArriba = Math.min(...ms.map((m) => m.marcoArriba));
   const marcoAbajo = Math.max(...ms.map((m) => m.marcoAbajo));
-  const visible = Math.max(0, Math.min(ojosAbajo, marcoArriba) - Math.max(ojosArriba, 0)) / (ojosAbajo - ojosArriba);
-  return { ojosArriba, ojosAbajo, marcoArriba, marcoAbajo, visible, rad };
+  const ojosIzq = Math.min(...ms.map((m) => m.ojosIzq));
+  const ojosDer = Math.max(...ms.map((m) => m.ojosDer));
+  const visibleAlto = Math.max(0, Math.min(ojosAbajo, marcoArriba) - Math.max(ojosArriba, 0)) / (ojosAbajo - ojosArriba);
+  const visibleAncho = Math.max(0, Math.min(ojosDer, ancho) - Math.max(ojosIzq, 0)) / (ojosDer - ojosIzq);
+  return { ojosArriba, ojosAbajo, ojosIzq, ojosDer, marcoArriba, marcoAbajo, visible: visibleAlto * visibleAncho, rad };
 }
 
 const APAISADO = 'Tablet_Conversar';
@@ -80,9 +97,9 @@ const movilApaisado = (altoPx: number): ModoEncuadre => ({ escritorio: false, ta
 
 describe('el fixture reproduce el banco del GLB (px medidos con todos los vértices)', () => {
   it.each([
-    ['1440×900 a 56°', APAISADO, 1440, 900, 0.5824, 1.4819, 56, { ojosArriba: 110, ojosAbajo: 311, marcoArriba: 320, marcoAbajo: 879 }],
-    ['1366×768 sin inclinar', APAISADO, 1366, 768, 0.4491, 1.3159, 0, { ojosArriba: -1149, ojosAbajo: -792, marcoArriba: 66, marcoAbajo: 606 }],
-    ['375×812 a 41°', RETRATO, 375, 812, 0.4877, 2.1027, 41, { ojosArriba: 12, ojosAbajo: 161, marcoArriba: 169, marcoAbajo: 692 }],
+    ['1440×900 a 56°', APAISADO, 1440, 900, 0.5824, 1.4819, 56, { ojosArriba: 110, ojosAbajo: 311, ojosIzq: 285, ojosDer: 1155, marcoArriba: 320, marcoAbajo: 879 }],
+    ['1366×768 sin inclinar', APAISADO, 1366, 768, 0.4491, 1.3159, 0, { ojosArriba: -1149, ojosAbajo: -792, ojosIzq: 146, ojosDer: 1220, marcoArriba: 66, marcoAbajo: 606 }],
+    ['375×812 a 41°', RETRATO, 375, 812, 0.4877, 2.1027, 41, { ojosArriba: 12, ojosAbajo: 161, ojosIzq: -81, ojosDer: 456, marcoArriba: 169, marcoAbajo: 692 }],
   ])('%s', (_n, clip, ancho, alto, y, distancia, grados, banco) => {
     // Instante central del clip (el banco mide en 0,5 de la duración).
     const pose = poses.filter((p) => p.clip === clip)[1]!;
@@ -103,11 +120,6 @@ describe('falla 4: los ojos se ven enteros sobre la tablet con el chat abierto',
     ['1280×800 táctil', APAISADO, 1280, 800, tactil(800)],
     ['1366×768 táctil', APAISADO, 1366, 768, tactil(768)],
     ['1366×1024 táctil', APAISADO, 1366, 1024, tactil(1024)],
-    ['360×800', RETRATO, 360, 800, vertical(800)],
-    ['375×812', RETRATO, 375, 812, vertical(812)],
-    ['390×844', RETRATO, 390, 844, vertical(844)],
-    ['414×896', RETRATO, 414, 896, vertical(896)],
-    ['430×932', RETRATO, 430, 932, vertical(932)],
     ['768×1024', RETRATO, 768, 1024, vertical(1024)],
     ['820×1180', RETRATO, 820, 1180, vertical(1180)],
     ['1024×1366', RETRATO, 1024, 1366, vertical(1366)],
@@ -116,7 +128,28 @@ describe('falla 4: los ojos se ven enteros sobre la tablet con el chat abierto',
     // Con holgura: tres instantes por clip no son el peor fotograma; el muestreo denso se hace en el banco.
     expect(r.ojosArriba).toBeGreaterThanOrEqual(4);
     expect(r.marcoArriba - r.ojosAbajo).toBeGreaterThanOrEqual(4);
+    // Y a lo ancho: la cabeza es más ancha que la tablet y en un teléfono en vertical los ojos se salían por los lados.
+    expect(r.ojosIzq).toBeGreaterThanOrEqual(4);
+    expect(ancho - r.ojosDer).toBeGreaterThanOrEqual(4);
     // El marco sigue entero dentro del lienzo.
+    expect(r.marcoArriba).toBeGreaterThan(0);
+    expect(r.marcoAbajo).toBeLessThan(alto);
+  });
+
+  // Teléfono en vertical: de alto los ojos caben enteros sobre el marco, pero la cabeza (≈ 540 px a 375 de ancho) es
+  // más ancha que la pantalla y se salen por los lados. Alejar la cámara dejaría el chat en ≈ 170 px de ancho; el
+  // arreglo es del modelo (ver docs/bot-ventas.md). Aquí se fija lo logrado para que no retroceda.
+  it.each([
+    ['360×800', 360, 800],
+    ['375×812', 375, 812],
+    ['390×844', 390, 844],
+    ['414×896', 414, 896],
+    ['430×932', 430, 932],
+  ])('parcial por el ancho de la cabeza, entera de alto: %s', (_n, ancho, alto) => {
+    const r = peorCaso(RETRATO, ancho, alto, vertical(alto));
+    expect(r.ojosArriba).toBeGreaterThanOrEqual(4);
+    expect(r.marcoArriba - r.ojosAbajo).toBeGreaterThanOrEqual(4);
+    expect(r.visible).toBeGreaterThanOrEqual(0.69);
     expect(r.marcoArriba).toBeGreaterThan(0);
     expect(r.marcoAbajo).toBeLessThan(alto);
   });
@@ -130,8 +163,8 @@ describe('falla 4: los ojos se ven enteros sobre la tablet con el chat abierto',
     ['1024×600 táctil', APAISADO, 1024, 600, tactil(600), 0.23],
     ['812×375 (móvil en horizontal)', APAISADO, 812, 375, movilApaisado(375), 0.24],
     ['932×430 (móvil en horizontal)', APAISADO, 932, 430, movilApaisado(430), 0.24],
-    ['375×667', RETRATO, 375, 667, vertical(667), 0.22],
-    ['320×568', RETRATO, 320, 568, vertical(568), 0.21],
+    ['375×667', RETRATO, 375, 667, vertical(667), 0.16],
+    ['320×568', RETRATO, 320, 568, vertical(568), 0.16],
   ])('parcial, sin retroceder: %s', (_n, clip, ancho, alto, modo, minimo) => {
     const r = peorCaso(clip, ancho, alto, modo);
     expect(r.visible).toBeGreaterThanOrEqual(minimo);
