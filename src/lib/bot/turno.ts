@@ -42,6 +42,7 @@ import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
 import type { UltimosPrecios } from '@/lib/bot/negociacion';
 import type { ClaveEstado, Tarjeta } from '@/lib/bot/tarjetas';
 import { ajustarTextoFinal } from '@/lib/bot/textoFinal';
+import { crearCronometro, medirLlamada, type Cronometro } from '@/lib/bot/tiempos';
 import type { Project } from '@/lib/projectsData';
 
 export const MAX_VUELTAS_HERRAMIENTAS = 3;
@@ -68,6 +69,13 @@ export interface DependenciasTurno {
   plazoMs?: number;
   /** Modelo, razonamiento y tope de salida. Por defecto `PERFIL_BOT` (el de producción). */
   perfil?: PerfilModelo;
+  /** Cronómetro del turno (base, modelo, herramientas). Sin él se mide igual y no se registra. */
+  cronometro?: Cronometro;
+  /**
+   * Lectura ya lanzada de `avisoAutorizacionMostrado` (el manejador la pide mientras guarda el mensaje del
+   * visitante). Sin ella el turno la lee junto al historial. Si rechaza, el turno cae en respaldo como antes.
+   */
+  avisoMostrado?: Promise<boolean>;
 }
 
 /** `plazo`: venció `PLAZO_TURNO_MS`. `sin_texto`: la respuesta final no trajo texto (p. ej. el razonamiento consumió `max_tokens`). */
@@ -149,6 +157,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
   let llamadasAlModelo = 0;
   const perfil = dep.perfil ?? PERFIL_BOT;
   let modelo: string = perfil.id;
+  const crono = dep.cronometro ?? crearCronometro();
 
   /** El aviso a Omar nunca bloquea el turno: si falla se registra solo el nombre del error, sin datos personales. */
   const avisar: AvisarOmar = async (evento, datos) => {
@@ -185,15 +194,17 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
       if (llamadasAlModelo >= MAX_LLAMADAS_MODELO) throw new FalloDelTurno('vueltas');
       llamadasAlModelo++;
       if (vuelta > 0) anunciar('escribiendo');
-      const r = await dep.cliente.messages.create(
-        {
-          ...parametrosDePerfil(perfil),
-          system: construirSystem(),
-          tools: [...HERRAMIENTAS],
-          messages: mensajes,
-          tool_choice: { type: 'auto' },
-        },
-        { signal: control.signal },
+      const r = await medirLlamada(crono, () =>
+        dep.cliente.messages.create(
+          {
+            ...parametrosDePerfil(perfil),
+            system: construirSystem(),
+            tools: [...HERRAMIENTAS],
+            messages: mensajes,
+            tool_choice: { type: 'auto' },
+          },
+          { signal: control.signal },
+        ),
       );
       uso = sumarUso(uso, r.usage);
       // La API siempre lo envía; si faltara, el coste se calcula con el modelo del perfil en vez de romper el turno.
@@ -208,7 +219,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         for (const u of usos) {
           const clave = ESTADO_DE_HERRAMIENTA[u.name.trim().toLowerCase()];
           if (clave) anunciar(clave);
-          const res = await ejecutarHerramienta(u.name, u.input, ctx);
+          const res = await crono.medir('herramientas', () => ejecutarHerramienta(u.name, u.input, ctx));
           cifrasDelTurno.push(...res.cifras);
           resultados.push({
             type: 'tool_result',
@@ -252,10 +263,13 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
   });
 
   try {
-    const [historial, avisoMostrado] = await Promise.all([
-      dep.repo.historial(conv.id, MAX_MENSAJES_HISTORIAL),
-      dep.repo.avisoAutorizacionMostrado(conv.id),
-    ]);
+    // El historial se lee después de guardar el mensaje del visitante: tiene que incluirlo.
+    const [historial, avisoMostrado] = await crono.medir('base', () =>
+      Promise.all([
+        dep.repo.historial(conv.id, MAX_MENSAJES_HISTORIAL),
+        dep.avisoMostrado ?? dep.repo.avisoAutorizacionMostrado(conv.id),
+      ]),
+    );
     const mensajes: MensajeModelo[] = historial.map((m) => ({ role: m.role, content: m.content }));
     const marcaEstado = mensajeDeEstado(conv, avisoMostrado, proyectosNombrados(historial));
     // La API solo acepta un `system` a mitad de conversación justo después de un mensaje `user`

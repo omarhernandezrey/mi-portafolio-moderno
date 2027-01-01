@@ -8,6 +8,12 @@
  * de gasto (respaldo),
  * turno, uso sumado y avisos de gasto al cruzar el 70 % o el 90 % del tope.
  *
+ * Latencia: mientras se guarda el mensaje del visitante se leen a la vez el interruptor, el gasto y si ya se mostró
+ * el aviso de autorización; el historial va después porque tiene que incluir ese mensaje. En NDJSON el texto y las
+ * tarjetas salen en cuanto el turno termina, `fin` cuando la respuesta ya está guardada, y la contabilidad (uso y
+ * avisos de gasto) sigue después sin hacer esperar al visitante. Cada turno deja una línea `[bot] tiempos` con
+ * el tiempo de cada fase (solo números).
+ *
  * Los avisos a Omar (9.10) van uno por evento y nunca tumban la respuesta: un
  * aviso que lanza se registra y el turno sigue (en la ruta, Telegram va en `after`).
  *
@@ -40,6 +46,7 @@ import {
 import { costoUsd } from '@/lib/bot/modelo';
 import type { ConversacionBot } from '@/lib/bot/repositorio';
 import { TEXTO_RESPALDO } from '@/lib/bot/respaldo';
+import { crearCronometro, registrarTiempos, type Cronometro } from '@/lib/bot/tiempos';
 import { ejecutarTurno } from '@/lib/bot/turno';
 import { lineaNdjson, TIPO_NDJSON, type ClaveEstado, type EventoBot, type Tarjeta } from '@/lib/bot/tarjetas';
 import { textoUsuarioSchema } from '@/lib/robot/chat/validation';
@@ -101,25 +108,31 @@ interface ResultadoTrabajo {
   tarjetas: Tarjeta[];
 }
 
-/** Eventos del flujo de un resultado: el texto en los mismos trozos que el modo texto, las tarjetas y el fin. */
-function eventosDe(r: ResultadoTrabajo): EventoBot[] {
+/** Eventos del contenido de un resultado: el texto en los mismos trozos que el modo texto y las tarjetas. */
+function eventosDeContenido(r: ResultadoTrabajo): EventoBot[] {
   const eventos: EventoBot[] = trocear(r.texto)
     .filter((trozo) => trozo.length > 0)
     .map((v): EventoBot => ({ t: 'texto', v }));
   if (r.tarjetas.length > 0) eventos.push({ t: 'tarjetas', v: r.tarjetas });
-  eventos.push({ t: 'fin', estado: r.estado });
   return eventos;
+}
+
+/** Lo que el trabajo le cuenta al visitante mientras corre. Cada método es idempotente y nunca lanza. */
+interface CanalTurno {
+  alEstado(clave: ClaveEstado): void;
+  /** Texto y tarjetas, en cuanto están: antes de guardar nada. */
+  contenido(r: ResultadoTrabajo): void;
+  /** Cierra el flujo. Va cuando la respuesta ya está guardada; lo que sigue (uso, avisos) no lo hace esperar. */
+  fin(r: ResultadoTrabajo): void;
 }
 
 /**
  * Abre el flujo NDJSON y corre `trabajo` dentro. `emitir` nunca lanza: si el cliente se fue (`cancel()` del flujo o
  * un `enqueue` que falla) deja de emitir y el trabajo sigue hasta guardarlo todo. `mantenerVivo` recibe la tarea,
- * que nunca rechaza: un error se registra (solo el nombre) y rompe el flujo, que el cliente toma como fallo de red.
+ * que nunca rechaza: un error antes de `fin` se registra (solo el nombre) y rompe el flujo, que el cliente toma como
+ * fallo de red; uno después de `fin` solo se registra. Si el trabajo no usó el canal, contenido y fin van al final.
  */
-function flujoNdjson(
-  dep: DependenciasBot,
-  trabajo: (alEstado: (clave: ClaveEstado) => void) => Promise<ResultadoTrabajo>,
-): Response {
+function flujoNdjson(dep: DependenciasBot, trabajo: (canal: CanalTurno) => Promise<ResultadoTrabajo>): Response {
   const codificador = new TextEncoder();
   let controlador: ReadableStreamDefaultController<Uint8Array> | null = null;
   let cerrado = false;
@@ -152,12 +165,28 @@ function flujoNdjson(
     },
   });
 
+  let contenidoEmitido = false;
+  let finEmitido = false;
+  const canal: CanalTurno = {
+    alEstado: (clave) => emitir({ t: 'estado', clave }),
+    contenido(r) {
+      if (contenidoEmitido) return;
+      contenidoEmitido = true;
+      for (const evento of eventosDeContenido(r)) emitir(evento);
+    },
+    fin(r) {
+      if (finEmitido) return;
+      canal.contenido(r);
+      finEmitido = true;
+      emitir({ t: 'fin', estado: r.estado });
+      terminar();
+    },
+  };
+
   const tarea = (async () => {
     try {
       emitir({ t: 'estado', clave: 'pensando' });
-      const resultado = await trabajo((clave) => emitir({ t: 'estado', clave }));
-      for (const evento of eventosDe(resultado)) emitir(evento);
-      terminar();
+      canal.fin(await trabajo(canal));
     } catch (error) {
       console.error(`[bot] error en el flujo: ${error instanceof Error ? error.name : 'error'}`);
       terminar(new Error('flujo interrumpido'));
@@ -216,16 +245,33 @@ interface EntradaTrabajo {
   mensaje: string;
   /** Solo el cliente NDJSON pinta la tarjeta de cotización. */
   conTarjetas: boolean;
-  alEstado?: (clave: ClaveEstado) => void;
+  crono: Cronometro;
+  /** Solo en NDJSON: por ahí salen estado, contenido y fin antes de que el trabajo termine. */
+  salida?: CanalTurno;
 }
 
 /**
  * Lo que sigue a la validación, común a los dos modos: guardar el mensaje del visitante, interruptor, gasto,
- * turno, mensaje del asistente (con sus tarjetas), uso y avisos de gasto. El orden de lo que se guarda y avisa
- * no cambia; en paralelo solo van el mensaje del visitante y la lectura del interruptor, que no dependen entre sí.
+ * turno, mensaje del asistente (con sus tarjetas), uso y avisos de gasto. El orden de lo que se GUARDA no cambia.
+ * En paralelo con el mensaje del visitante van solo lecturas que no dependen de él: interruptor, gasto y aviso
+ * mostrado. Las dos últimas se piden de antemano; si fallan y el turno no las necesita, no pasa nada.
  */
 async function trabajar(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
-  const { dep, cfg, ahora, conv, esNueva } = e;
+  let estado: 'ok' | 'respaldo' = 'respaldo';
+  try {
+    const r = await trabajarSinRegistro(e);
+    estado = r.estado;
+    // En texto plano el visitante recibe todo al final: primer texto y fin son el final del trabajo.
+    e.crono.marcar('primerTexto');
+    e.crono.marcar('fin');
+    return r;
+  } finally {
+    registrarTiempos(e.crono, estado);
+  }
+}
+
+async function trabajarSinRegistro(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
+  const { dep, cfg, ahora, conv, esNueva, crono, salida } = e;
   const conversacionId = conv.id;
   /** El aviso nunca bloquea ni tumba la respuesta. */
   const avisar = (evento: EventoAviso, datos: Omit<DatosAviso, 'conversacionId'>): void => {
@@ -238,21 +284,45 @@ async function trabajar(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
       fallo(error);
     }
   };
+  /** Contenido al visitante, guardado de la respuesta y `fin`, en ese orden. */
+  const responder = async (r: ResultadoTrabajo, guardar: () => Promise<void>): Promise<void> => {
+    if (salida) {
+      salida.contenido(r);
+      crono.marcar('primerTexto');
+    }
+    await crono.medir('guardado', guardar);
+    if (salida) {
+      salida.fin(r);
+      crono.marcar('fin');
+    }
+  };
+
+  // Lecturas anticipadas: solo si el bot puede responder. El `catch` vacío evita un rechazo sin atender cuando el
+  // turno no llega a usarlas; quien las espera después recibe el error igual.
+  const lecturaGasto = cfg.habilitado ? gastoActual(dep.repo, ahora) : null;
+  const lecturaAviso = cfg.habilitado ? dep.repo.avisoAutorizacionMostrado(conversacionId) : null;
+  const sinRechazoSuelto = (p: Promise<unknown> | null): Promise<unknown> =>
+    p ? p.catch(() => undefined) : Promise.resolve(undefined);
 
   // Doble llave: la variable de entorno (maestra) y el interruptor del admin. Con la variable apagada
   // ni se consulta el ajuste; si leerlo falla, el bot cuenta como apagado.
-  const [, interruptor] = await Promise.all([
-    dep.repo.guardarMensaje({ conversacionId, role: 'user', content: e.mensaje }),
-    cfg.habilitado ? interruptorEncendido(dep) : Promise.resolve(false),
-  ]);
+  const [, interruptor] = await crono.medir('base', () =>
+    Promise.all([
+      dep.repo.guardarMensaje({ conversacionId, role: 'user', content: e.mensaje }),
+      cfg.habilitado ? interruptorEncendido(dep) : Promise.resolve(false),
+      sinRechazoSuelto(lecturaGasto),
+      sinRechazoSuelto(lecturaAviso),
+    ]),
+  );
   const cliente = cfg.habilitado && interruptor ? dep.cliente() : null;
-  const gasto = cliente ? await gastoActual(dep.repo, ahora) : null;
+  const gasto = cliente && lecturaGasto ? await lecturaGasto : null;
   const motivoRespaldo: MotivoRespaldoAviso | null = !cliente || !gasto ? 'apagado' : alcanzaTope(gasto) ? 'tope' : null;
   // Un aviso por conversación nueva, con su primer mensaje, responda el bot o el respaldo.
   if (esNueva) avisar('conversacion_nueva', { primerMensaje: e.mensaje, ...(motivoRespaldo ? { respaldo: motivoRespaldo } : {}) });
   if (motivoRespaldo || !cliente || !gasto) {
-    await dep.repo.guardarMensaje({ conversacionId, role: 'assistant', content: TEXTO_RESPALDO });
-    return { texto: TEXTO_RESPALDO, estado: 'respaldo', tarjetas: [] };
+    const r: ResultadoTrabajo = { texto: TEXTO_RESPALDO, estado: 'respaldo', tarjetas: [] };
+    await responder(r, () => dep.repo.guardarMensaje({ conversacionId, role: 'assistant', content: TEXTO_RESPALDO }));
+    return r;
   }
 
   const res = await ejecutarTurno(
@@ -265,35 +335,44 @@ async function trabajar(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
       ahora: dep.ahora,
       plazoMs: dep.plazoMs,
       conTarjetas: e.conTarjetas,
-      alEstado: e.alEstado,
+      alEstado: salida?.alEstado,
+      cronometro: crono,
+      ...(lecturaAviso ? { avisoMostrado: lecturaAviso } : {}),
     },
     conv,
   );
+  const resultado: ResultadoTrabajo = { texto: res.texto, estado: res.estado, tarjetas: res.tarjetas };
   const costo = costoUsd(res.uso, res.modelo);
   const tokensIn = res.uso.input_tokens + res.uso.cache_creation_input_tokens + res.uso.cache_read_input_tokens;
-  await dep.repo.guardarMensaje({
-    conversacionId,
-    role: 'assistant',
-    content: res.texto,
-    model: res.uso.input_tokens + res.uso.output_tokens > 0 ? res.modelo : null,
-    tokensIn,
-    tokensOut: res.uso.output_tokens,
-    costUsd: costo,
-    ...(res.tarjetas.length > 0 ? { tarjetas: res.tarjetas } : {}),
+  await responder(resultado, () =>
+    dep.repo.guardarMensaje({
+      conversacionId,
+      role: 'assistant',
+      content: res.texto,
+      model: res.uso.input_tokens + res.uso.output_tokens > 0 ? res.modelo : null,
+      tokensIn,
+      tokensOut: res.uso.output_tokens,
+      costUsd: costo,
+      ...(res.tarjetas.length > 0 ? { tarjetas: res.tarjetas } : {}),
+    }),
+  );
+  // Desde aquí el visitante de NDJSON ya tiene su `fin`: lo que sigue solo lo espera el modo texto.
+  await crono.medir('guardado', async () => {
+    // `sumarUso` recalcula sumando los mensajes ya guardados: va después de guardar el del asistente.
+    await dep.repo.sumarUso(conversacionId, { tokensIn, tokensOut: res.uso.output_tokens, costUsd: costo });
+    // El cruce se decide sobre el total ya guardado (incluye lo que gastaron otras conversaciones
+    // mientras este turno esperaba al modelo), no sobre la foto previa: así no se pierde el aviso.
+    if (costo > 0) {
+      const despues = await gastoActual(dep.repo, ahora);
+      const antes = { dia: despues.dia - costo, mes: despues.mes - costo };
+      for (const cruce of umbralesCruzados(antes, costo)) avisar(cruce.evento, { gasto: cruce.gasto });
+    }
   });
-  // `sumarUso` recalcula sumando los mensajes ya guardados: va después de guardar el del asistente.
-  await dep.repo.sumarUso(conversacionId, { tokensIn, tokensOut: res.uso.output_tokens, costUsd: costo });
-  // El cruce se decide sobre el total ya guardado (incluye lo que gastaron otras conversaciones
-  // mientras este turno esperaba al modelo), no sobre la foto previa: así no se pierde el aviso.
-  if (costo > 0) {
-    const despues = await gastoActual(dep.repo, ahora);
-    const antes = { dia: despues.dia - costo, mes: despues.mes - costo };
-    for (const cruce of umbralesCruzados(antes, costo)) avisar(cruce.evento, { gasto: cruce.gasto });
-  }
-  return { texto: res.texto, estado: res.estado, tarjetas: res.tarjetas };
+  return resultado;
 }
 
 export async function manejarChat(req: Request, dep: DependenciasBot): Promise<Response> {
+  const crono = crearCronometro();
   try {
     if (!origenValido(req, dep)) return texto(403, 'Origen no permitido.');
 
@@ -326,35 +405,38 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
     const ipHash = ip && cfg.ipSecret ? hashIp(ip, cfg.ipSecret) : null;
     if (!cfg.esDev && !ipHash) return respaldoSinGuardar(dep, ndjson);
 
-    let conv: ConversacionBot | null = await dep.repo.buscarPorSession(entrada.sessionId);
+    let conv: ConversacionBot | null = await crono.medir('base', () => dep.repo.buscarPorSession(entrada.sessionId));
     if (conv && conv.variante !== VARIANTE_BOT) return texto(409, 'Conversación no válida.');
     let esNueva = false;
 
     if (!conv) {
       if (!cfg.esDev && ipHash) {
-        const lim: ResultadoLimite = await revisarLimiteIp(dep.repo, ipHash, ahora);
+        const lim: ResultadoLimite = await crono.medir('base', () => revisarLimiteIp(dep.repo, ipHash, ahora));
         if (!lim.ok) return texto(429, lim.texto);
       }
-      const creacion = await dep.repo.crear({
-        sessionId: entrada.sessionId,
-        idioma: entrada.idioma,
-        startPage: entrada.pagina ?? null,
-        referrer: entrada.referrer ?? null,
-        device: entrada.dispositivo,
-        ipHash,
-      });
+      const creacion = await crono.medir('base', () =>
+        dep.repo.crear({
+          sessionId: entrada.sessionId,
+          idioma: entrada.idioma,
+          startPage: entrada.pagina ?? null,
+          referrer: entrada.referrer ?? null,
+          device: entrada.dispositivo,
+          ipHash,
+        }),
+      );
       conv = creacion.conversacion;
       esNueva = creacion.creada;
       if (conv.variante !== VARIANTE_BOT) return texto(409, 'Conversación no válida.');
     } else {
-      const lim = await revisarLimitesConversacion(dep.repo, conv.id, ahora);
+      const id = conv.id;
+      const lim = await crono.medir('base', () => revisarLimitesConversacion(dep.repo, id, ahora));
       if (!lim.ok) return texto(429, lim.texto);
     }
 
     const conversacion = conv;
-    const trabajo = (alEstado?: (clave: ClaveEstado) => void) =>
-      trabajar({ dep, cfg, ahora, conv: conversacion, esNueva, mensaje: entrada.mensaje, conTarjetas: ndjson, alEstado });
-    if (ndjson) return flujoNdjson(dep, (alEstado) => trabajo(alEstado));
+    const trabajo = (salida?: CanalTurno) =>
+      trabajar({ dep, cfg, ahora, conv: conversacion, esNueva, mensaje: entrada.mensaje, conTarjetas: ndjson, crono, salida });
+    if (ndjson) return flujoNdjson(dep, (canal) => trabajo(canal));
 
     const resultado = await trabajo();
     // Las líneas `titulo: demo` son solo para quien no pinta tarjetas: lo guardado es el texto del turno.
