@@ -88,12 +88,27 @@ describe('POST /api/auth/request-login', () => {
     expect(bloqueados).toBeGreaterThan(0);
   });
 
-  it('si Supabase rechaza, pasa el motivo (sin inventar otro)', async () => {
-    mockSignInWithOtp.mockResolvedValueOnce({ error: { message: 'Email rate limit exceeded' } });
-    const res = await POST(peticion('omar@test.com', '10.0.0.3'));
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Email rate limit exceeded');
+  it('si Supabase rechaza: misma respuesta que en el éxito y el log no lleva el correo', async () => {
+    const exito = await POST(peticion('omar@test.com', '10.0.0.3'));
+    const cuerpoExito = await exito.json();
+
+    const espia = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockSignInWithOtp.mockResolvedValueOnce({
+      error: { message: 'User not found: omar2@test.com', code: 'otp_disabled', status: 422 },
+    });
+    const res = await POST(peticion('omar2@test.com', '10.0.0.13'));
+    const cuerpo = await res.json();
+
+    expect(res.status).toBe(exito.status);
+    expect(cuerpo).toEqual(cuerpoExito);
+
+    const registrado = JSON.stringify([...espia.mock.calls, ...aviso.mock.calls]);
+    expect(registrado).toContain('otp_disabled');
+    expect(registrado).not.toContain('omar2@test.com');
+    expect(registrado).not.toContain('User not found');
+    espia.mockRestore();
+    aviso.mockRestore();
   });
 
   it('el intento N+1 desde la misma IP+correo se bloquea con 429', async () => {

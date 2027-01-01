@@ -50,10 +50,23 @@ describe('respuestaErrorBd — no describe el esquema al cliente', () => {
   it('pero SÍ deja el error completo en el log del servidor', () => {
     respuestaErrorBd({ code: '23505', message: MENSAJE_REVELADOR }, 'admin/portfolio/projects');
 
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[admin/portfolio/projects]',
-      expect.objectContaining({ message: MENSAJE_REVELADOR }),
+    expect(errorSpy).toHaveBeenCalledWith('[admin/portfolio/projects]', {
+      code: '23505',
+      message: MENSAJE_REVELADOR,
+    });
+  });
+
+  it('el log no copia valores de la fila (details, hint)', () => {
+    respuestaErrorBd(
+      {
+        code: '23505',
+        message: 'duplicate key',
+        details: 'Key (email)=(a@b.co) already exists',
+        hint: 'prueba a@b.co',
+      },
+      'prueba',
     );
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('a@b.co');
   });
 });
 
