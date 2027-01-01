@@ -28,6 +28,7 @@ import {
   StatusBadge,
 } from '@/components/admin/ui';
 import { getAdminRole } from '@/lib/admin/auth';
+import { direccionDeVariacion, formatearVariacion } from '@/lib/metrics/series';
 import type { AdminRole } from '@/lib/admin/roles';
 import { filtroLeadsVisibles } from '@/lib/admin/leadsVisibles';
 import { canAccessAdminPath } from '@/lib/admin/permissions';
@@ -44,6 +45,17 @@ const PIPELINE_STAGES = [
   { key: 'cold', label: 'Fríos' },
   { key: 'lost', label: 'Perdidos' },
 ] as const;
+
+const DIRECCION_CHIP = { sube: 'up', baja: 'down', igual: 'neutral', sinBase: 'neutral' } as const;
+
+/** Chip de una variación porcentual: texto es-CO con signo tipográfico y dirección según el valor real (0 = neutro). */
+function tendenciaDeVariacion(delta: number, label: string) {
+  return {
+    value: formatearVariacion(delta, 'es-CO'),
+    direction: DIRECCION_CHIP[direccionDeVariacion(delta)],
+    label,
+  };
+}
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString('es-CO', {
@@ -365,13 +377,9 @@ export default async function NegocioDashboardPage() {
       ? {
           value: 'Sin base',
           direction: 'neutral' as const,
-          label: 'Primer mes con datos',
+          label: 'Sin leads el mes anterior',
         }
-      : {
-          value: `${stats.leadsDelta >= 0 ? '+' : ''}${stats.leadsDelta.toFixed(1)}%`,
-          direction: stats.leadsDelta >= 0 ? ('up' as const) : ('down' as const),
-          label: 'vs mes anterior',
-        };
+      : tendenciaDeVariacion(stats.leadsDelta, 'vs mes anterior');
 
   return (
     <div className="space-y-4 lg:space-y-5">
@@ -399,7 +407,7 @@ export default async function NegocioDashboardPage() {
                 }
               : {
                   value: 'Sin urgentes',
-                  direction: 'up',
+                  direction: 'neutral',
                   label: 'Bandeja al día',
                 }
           }
@@ -416,11 +424,10 @@ export default async function NegocioDashboardPage() {
                   direction: 'neutral',
                   label: 'Sin base del mes anterior',
                 }
-              : {
-                  value: `${stats.conversionDelta >= 0 ? '+' : ''}${stats.conversionDelta.toFixed(0)}%`,
-                  direction: stats.conversionDelta >= 0 ? 'up' : 'down',
-                  label: `Conversión: ${stats.conversionRate.toFixed(0)}% vs mes anterior`,
-                }
+              : tendenciaDeVariacion(
+                  stats.conversionDelta,
+                  `Conversión: ${stats.conversionRate.toFixed(0)}% vs mes anterior`
+                )
           }
           description="Leads convertidos en clientes este mes"
         />
@@ -440,14 +447,9 @@ export default async function NegocioDashboardPage() {
                   ? {
                       value: 'Sin base',
                       direction: 'neutral' as const,
-                      label: 'Primer mes con datos',
+                      label: 'Sin ingresos el mes anterior',
                     }
-                  : {
-                      value: `${stats.revenueDelta >= 0 ? '+' : ''}${stats.revenueDelta.toFixed(1)}%`,
-                      direction:
-                        stats.revenueDelta >= 0 ? ('up' as const) : ('down' as const),
-                      label: 'vs mes anterior',
-                    }
+                  : tendenciaDeVariacion(stats.revenueDelta, 'vs mes anterior')
             }
             description="Facturación cobrada durante el mes"
           />
