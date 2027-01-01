@@ -37,3 +37,21 @@ node scripts/seo/comprobar-identidad.mjs http://localhost:3111 /ruta/a/una/carpe
 ```
 
 El plan de la tanda está en `docs/specs/seo-geo.md` y su estado en `PROGRESO.md`.
+
+## Banco de la falla 4 (ojos sobre la tablet)
+
+`scripts/robot/ojos-cara/` regenera `__tests__/fixtures/robot/ojos-cara.json`, el
+fixture con el que `__tests__/unit/robot/asomar.test.ts` comprueba que los ojos
+del robot se ven enteros sobre la tablet con el chat abierto. Sirve
+`banco.html` con el three de `node_modules` y el GLB de `public/`, lo abre en
+Chrome con Playwright y exporta tres instantes de cada clip de conversación.
+Hay que regenerarlo cuando cambie el GLB o sus clips `Tablet_Conversar*`.
+
+```bash
+# Playwright no es dependencia del proyecto: se indica dónde está.
+node scripts/robot/ojos-cara/exportar.mjs \
+  --playwright=/ruta/a/node_modules/playwright --chrome=/usr/bin/google-chrome
+```
+
+Al final imprime los px del banco en las tres disposiciones del bloque «el
+fixture reproduce el banco» del test; si el GLB cambió, se copian ahí.

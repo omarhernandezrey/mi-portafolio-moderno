@@ -1,4 +1,4 @@
-import { Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { createRobotRig } from '@/lib/robot/robotRig';
 import { prepararClips } from '@/lib/robot/clipPrep';
 import { contrato } from '@/lib/robot/contract';
@@ -133,6 +133,40 @@ describe('robotRig', () => {
         expect(huesos.antena.quaternion.angleTo(qa)).toBeLessThan(1e-6);
         expect(huesos.raiz.scale.y).toBe(1);
       }
+    });
+  });
+
+  describe('setAsomar (falla 4: la cabeza se asoma sobre la tablet)', () => {
+    /** Dos rigs gemelos con la raíz girada (el padre de la cabeza no está alineado con el mundo). */
+    function gemelos() {
+      const a = crearRig();
+      const b = crearRig();
+      for (const { rig, huesos } of [a, b]) {
+        huesos.cabeza.parent!.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), 0.4);
+        rig.ctrl.playBase('Tablet_Sostener', 0);
+      }
+      return { a, b };
+    }
+    const mundo = (h: { cabeza: { getWorldQuaternion(q: Quaternion): Quaternion } }) => h.cabeza.getWorldQuaternion(new Quaternion());
+
+    it('gira la cabeza sobre +X de mundo, sin acumularse entre fotogramas', () => {
+      const { a, b } = gemelos();
+      a.rig.setAsomar(0.6);
+      for (let i = 0; i < 3; i++) {
+        a.rig.step(1 / 60);
+        b.rig.step(1 / 60);
+        const esperado = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.6).multiply(mundo(b.huesos));
+        expect(mundo(a.huesos).angleTo(esperado)).toBeLessThan(1e-6);
+      }
+    });
+
+    it('0 o un valor no finito dejan la cabeza como la pone el clip', () => {
+      const { a, b } = gemelos();
+      a.rig.setAsomar(0.6);
+      a.rig.setAsomar(Number.NaN);
+      a.rig.step(1 / 60);
+      b.rig.step(1 / 60);
+      expect(mundo(a.huesos).angleTo(mundo(b.huesos))).toBeLessThan(1e-9);
     });
   });
 });
