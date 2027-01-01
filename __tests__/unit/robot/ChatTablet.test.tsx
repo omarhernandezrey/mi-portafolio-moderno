@@ -11,6 +11,7 @@ import esCommon from '@/locales/es/common.json';
 import { ChatTablet } from '@/components/robot/chat/ChatTablet';
 import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRobotChat';
 import type { RobotApi } from '@/components/robot/RobotModel';
+import type { EventoBot } from '@/lib/bot/tarjetas';
 import type { ChatTransport } from '@/lib/robot/chat/types';
 import { RobotMachine, type RobotEvent } from '@/lib/robot/robotMachine';
 
@@ -42,7 +43,7 @@ const T = esCommon.robotChat;
 /** Transporte manejado a mano desde la prueba. */
 function controlable(desarrollo = false) {
   const reinicios = { n: 0 };
-  const cola: Array<{ tipo: 'tok'; v: string } | { tipo: 'fin' } | { tipo: 'err'; e: Error }> = [];
+  const cola: Array<{ tipo: 'tok'; v: string } | { tipo: 'ev'; v: EventoBot } | { tipo: 'fin' } | { tipo: 'err'; e: Error }> = [];
   let despertar: (() => void) | null = null;
   const empujar = (x: (typeof cola)[number]) => {
     cola.push(x);
@@ -58,7 +59,7 @@ function controlable(desarrollo = false) {
         for (;;) {
           while (cola.length === 0) await new Promise<void>((r) => (despertar = r));
           const x = cola.shift()!;
-          if (x.tipo === 'tok') yield x.v;
+          if (x.tipo === 'tok' || x.tipo === 'ev') yield x.v;
           else if (x.tipo === 'err') throw x.e;
           else return;
         }
@@ -70,6 +71,7 @@ function controlable(desarrollo = false) {
     reinicios,
     llamadas,
     token: (v: string) => act(async () => empujar({ tipo: 'tok', v })),
+    evento: (v: EventoBot) => act(async () => empujar({ tipo: 'ev', v })),
     terminar: () => act(async () => empujar({ tipo: 'fin' })),
     fallar: (e = new Error('red')) => act(async () => empujar({ tipo: 'err', e })),
   };
@@ -567,6 +569,32 @@ describe('useRobotChat con robot', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     zoom.valor = 1;
     expect(await screen.findByRole('dialog', undefined, { timeout: 2000 })).not.toHaveAttribute('inert');
+  });
+
+  it('reiniciar retira el texto a medias y vuelve a pensar; el siguiente trozo vuelve a hablar', async () => {
+    const user = userEvent.setup();
+    const { api, machine, eventos } = robotFalso();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} robot={api} />);
+    await user.click(screen.getByRole('button', { name: 'Hablar con el asistente' }));
+    await avanzar(machine, 10);
+    await screen.findByRole('dialog');
+    eventos.length = 0;
+
+    await user.type(entrada(), 'hola{Enter}');
+    await c.token('Déjeme buscarle un trabajo.');
+    expect(machine.state.estado).toBe('SPEAKING');
+    await c.evento({ t: 'reiniciar' });
+    expect(screen.queryByText('Déjeme buscarle un trabajo.')).toBeNull();
+    expect(screen.getByText(T.thinking)).toBeInTheDocument();
+    expect(machine.state.estado).toBe('THINKING');
+    await c.token('Mire este trabajo.');
+    expect(machine.state.estado).toBe('SPEAKING');
+    expect(eventos.filter((e) => e.tipo === 'CONVERSACION' && e.fase === 'hablar')).toHaveLength(2);
+    await c.terminar();
+    const log = screen.getByRole('list', { name: T.historyLabel });
+    await waitFor(() => expect(within(log).getByText('Mire este trabajo.')).toBeInTheDocument());
+    expect(within(log).queryByText(/Déjeme/)).toBeNull();
   });
 
   it('mapea pensar -> hablar (primer token) -> fin al terminar, y fin al cancelar o fallar', async () => {
