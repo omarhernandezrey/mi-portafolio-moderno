@@ -32,6 +32,7 @@ Robot del sitio (ChatTablet) ─► POST /api/bot/chat ─► manejador ─► t
 | Contrato de la respuesta por partes: eventos `estado`, `texto`, `tarjetas` y `fin`, y la forma de cada tarjeta | `src/lib/bot/tarjetas.ts` (lo usan el servidor, el chat y la bandeja) |
 | Llamada al modelo y uso de las herramientas | `src/lib/bot/turno.ts`, `modelo.ts` (`PERFIL_BOT`: qué modelo responde, cómo razona y su tope de salida; `PRECIOS_USD_POR_MTOK`: la tarifa de cada modelo) |
 | Ajustes del servidor al texto final: aviso de autorización único (con el contacto ya guardado no se repite) y regalo visible | `src/lib/bot/textoFinal.ts` |
+| En las respuestas del robot, la ruta de la política del aviso (`/privacidad`) se pinta como enlace (nueva pestaña, con el idioma). Lista cerrada de rutas internas y límites de palabra; lo del visitante nunca se enlaza y nada se interpreta como HTML | `src/lib/robot/chat/enlaces.ts`, `ChatTablet.tsx` |
 | Qué puede decir el bot (prompt) | `src/lib/bot/instrucciones.ts` |
 | Herramientas: `cotizar`, `mostrar_proyectos`, guardar el contacto, `negocio`… | `src/lib/bot/herramientas.ts` |
 | Estado que el servidor le pasa al modelo en cada turno (qué se cotizó, qué datos hay, «Siguiente paso») | `src/lib/bot/mensajeEstado.ts` (el guion interpola sus etiquetas: no pueden desalinearse) |
