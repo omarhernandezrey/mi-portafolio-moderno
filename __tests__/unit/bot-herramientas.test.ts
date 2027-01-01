@@ -842,17 +842,20 @@ describe('cotizar: tarjeta de cotización', () => {
     expect(revisarCifras(r.contenido, { idioma: 'en', extras: r.cifras }).ok).toBe(true);
   });
 
-  it('la moneda y el idioma tienen que coincidir: pesos en inglés o dólares en español no llevan tarjeta', async () => {
+  it('la moneda sigue al idioma de la conversación: dólares en español salen en pesos y pesos en inglés, en dólares', async () => {
     const usdEs = await crearContexto();
     usdEs.conTarjetas = true;
-    const r1 = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'USD' }, usdEs);
-    expect(r1.tarjeta).toBeUndefined();
-    expect(usdEs.estado.tarjetas).toEqual([]);
+    const r1 = await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'USD' }, usdEs);
+    expect(r1.contenido).toContain(formatoCop(PRECIOS_COP.ecommerce.min));
+    expect(r1.contenido).not.toContain(formatoUsd(PRECIOS_USD.ecommerce.min));
+    expect(r1.contenido).not.toMatch(/online payment|one-time|Includes/);
+    expect(r1.tarjeta).toMatchObject({ tipo: 'cotizacion' });
     const copEn = await crearContexto({ idioma: 'en' });
     copEn.conTarjetas = true;
-    const r2 = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, copEn);
-    expect(r2.tarjeta).toBeUndefined();
-    expect(copEn.estado.tarjetas).toEqual([]);
+    const r2 = await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'COP' }, copEn);
+    expect(r2.contenido).toContain(formatoUsd(PRECIOS_USD.ecommerce.min));
+    expect(r2.contenido).not.toMatch(/wompi/i);
+    expect(r2.tarjeta).toMatchObject({ tipo: 'cotizacion' });
   });
 
   it('aplicar_concesion no lleva tarjeta', async () => {

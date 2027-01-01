@@ -399,7 +399,10 @@ export function debeFijarCotizacion(
 async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
   const r = cotizarSchema.safeParse(input);
   if (!r.success) return fallo('Entrada no válida: use un servicio de la lista y moneda COP o USD.');
-  const { servicio, moneda } = r.data;
+  const { servicio } = r.data;
+  // La moneda sigue al idioma de la conversación (pesos en español, dólares en inglés), aunque el modelo pida otra:
+  // así el texto, la tarjeta y la regla de Wompi (solo al cobrar en pesos) siempre coinciden con lo que lee el visitante.
+  const moneda = ctx.conv.idioma === 'en' ? 'USD' : 'COP';
 
   // Se guarda solo la primera vez: el filtro `is null` va en la base, no aquí.
   const negocio = sanearNegocio(r.data.negocio);
@@ -435,9 +438,8 @@ async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<Resul
     };
   }
 
-  // La tarjeta es solo para el cliente web (NDJSON). Sus textos salen en el idioma de la moneda (pesos, español;
-  // dólares, inglés) y solo se muestra si coincide con el de la conversación: así dice lo mismo que el bot.
-  if (ctx.conTarjetas && datos.idioma === ctx.conv.idioma) {
+  // La tarjeta es solo para el cliente web (NDJSON); sale en el idioma de la conversación, como el texto del bot.
+  if (ctx.conTarjetas) {
     const tarjeta = tarjetaDeCotizacion(datos);
     anotarTarjeta(ctx.estado, tarjeta);
     // Visible si quedó anotada ahora o ya lo estaba; si el tope la dejó fuera, el modelo no debe darla por mostrada.
