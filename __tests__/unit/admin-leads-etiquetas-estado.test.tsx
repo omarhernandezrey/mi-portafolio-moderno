@@ -8,11 +8,14 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { readFileSync } from 'fs';
-import { join } from 'path';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import StatusBadge from '@/components/admin/ui/StatusBadge';
-import { LEAD_STATUS_OPTIONS, LEAD_STATUSES } from '@/lib/admin/types';
+import { LEAD_STATUS_OPTIONS, LEAD_STATUSES, type LeadStatus } from '@/lib/admin/types';
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('@/lib/admin/client-fetch', () => ({ adminFetch: jest.fn() }));
+
+import NuevoLeadPage from '@/app/admin/(dashboard)/leads/new/page';
 
 describe('etiquetas de estado de leads', () => {
   it('cubre todos los estados de lead', () => {
@@ -28,12 +31,15 @@ describe('etiquetas de estado de leads', () => {
     }
   );
 
-  it('el formulario de alta nombra «cold» igual que el badge', () => {
-    const { container } = render(<StatusBadge status="cold" />);
-    const fuente = readFileSync(
-      join(process.cwd(), 'src/app/admin/(dashboard)/leads/new/page.tsx'),
-      'utf8'
-    );
-    expect(fuente).toContain(`{ value: 'cold', label: '${container.textContent}' }`);
+  it('el formulario de alta ofrece Nuevo, Contactado y Frío con las etiquetas del badge', () => {
+    render(<NuevoLeadPage />);
+    const opciones = within(screen.getByLabelText('Estado inicial')).getAllByRole('option');
+    expect(opciones.map((o) => (o as HTMLOptionElement).value)).toEqual(['new', 'contacted', 'cold']);
+    for (const opcion of opciones) {
+      const valor = (opcion as HTMLOptionElement).value as LeadStatus;
+      const { container, unmount } = render(<StatusBadge status={valor} />);
+      expect(opcion.textContent).toBe(container.textContent);
+      unmount();
+    }
   });
 });

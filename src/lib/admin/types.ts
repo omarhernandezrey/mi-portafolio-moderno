@@ -20,6 +20,12 @@ export const LEAD_STATUS_OPTIONS: ReadonlyArray<{ value: LeadStatus; label: stri
   { value: 'archived', label: 'Archivado' },
 ];
 
+/** Estados con los que se da de alta un lead a mano; mismas etiquetas que el filtro y los badges. */
+const LEAD_STATUSES_ALTA: ReadonlyArray<LeadStatus> = ['new', 'contacted', 'cold'];
+export const LEAD_STATUS_ALTA_OPTIONS = LEAD_STATUS_OPTIONS.filter((o) =>
+  LEAD_STATUSES_ALTA.includes(o.value)
+);
+
 export function isLeadStatus(value: unknown): value is LeadStatus {
   return typeof value === 'string' && (LEAD_STATUSES as readonly string[]).includes(value);
 }

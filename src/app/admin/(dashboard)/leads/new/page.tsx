@@ -17,6 +17,7 @@ import {
   Textarea,
 } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin/client-fetch';
+import { LEAD_STATUS_ALTA_OPTIONS } from '@/lib/admin/types';
 
 const SERVICE_OPTIONS = [
   'Desarrollo Web Full Stack',
@@ -72,11 +73,6 @@ const TYPE_OPTIONS = [
   { value: 'other', label: 'Otro' },
 ] as const satisfies readonly { value: FormData['type']; label: string }[];
 
-const STATUS_OPTIONS = [
-  { value: 'new', label: 'Nuevo' },
-  { value: 'contacted', label: 'Contactado' },
-  { value: 'cold', label: 'Frío' },
-];
 
 const INITIAL: FormData = {
   name: '',
@@ -214,7 +210,7 @@ export default function NewLeadPage() {
               name="status"
               value={form.status}
               onChange={set('status')}
-              options={STATUS_OPTIONS}
+              options={LEAD_STATUS_ALTA_OPTIONS}
             />
           </FormSection>
 
