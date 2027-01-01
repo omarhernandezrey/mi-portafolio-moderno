@@ -49,8 +49,8 @@ Hay que regenerarlo cuando cambie el GLB o sus clips `Tablet_Conversar*`.
 
 ```bash
 # Playwright no es dependencia del proyecto: se indica dónde está.
-PLAYWRIGHT_MODULE=/ruta/a/node_modules/playwright CHROME_PATH=/usr/bin/google-chrome \
-  node scripts/robot/ojos-cara/exportar.mjs
+node scripts/robot/ojos-cara/exportar.mjs \
+  --playwright=/ruta/a/node_modules/playwright --chrome=/usr/bin/google-chrome
 ```
 
 Al final imprime los px del banco en las tres disposiciones del bloque «el

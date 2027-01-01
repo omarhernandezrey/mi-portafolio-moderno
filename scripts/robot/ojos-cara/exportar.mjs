@@ -8,10 +8,10 @@
  * `__tests__/unit/robot/asomar.test.ts` («el fixture reproduce el banco»): si el GLB cambia, se copian ahí.
  *
  * Requisitos (no son dependencias del proyecto):
- *   - Playwright. Por defecto se resuelve `playwright`; si no está instalado, PLAYWRIGHT_MODULE=/ruta/a/playwright.
- *   - Chrome o Chromium con WebGL. CHROME_PATH=/usr/bin/google-chrome si no se usa el de Playwright.
+ *   - Playwright. Por defecto se resuelve `playwright`; si no está instalado, --playwright=/ruta/a/playwright.
+ *   - Chrome o Chromium con WebGL. --chrome=/usr/bin/google-chrome si no se usa el de Playwright.
  *
- * Uso: node scripts/robot/ojos-cara/exportar.mjs [destino]
+ * Uso: node scripts/robot/ojos-cara/exportar.mjs [--playwright=ruta] [--chrome=ruta] [destino]
  */
 import { createServer } from 'node:http';
 import { createReadStream, statSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -22,7 +22,10 @@ import { fileURLToPath } from 'node:url';
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, '../../..');
 const GLB = 'public/models/robotcito/robotcito_v13.glb';
-const destino = resolve(process.argv[2] ?? join(raiz, '__tests__/fixtures/robot/ojos-cara.json'));
+const argumentos = process.argv.slice(2);
+const opcion = (nombre) => argumentos.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3) || undefined;
+const posicional = argumentos.find((a) => !a.startsWith('--'));
+const destino = resolve(posicional ?? join(raiz, '__tests__/fixtures/robot/ojos-cara.json'));
 const CLIPS = ['Tablet_Conversar', 'Tablet_Conversar_Vertical'];
 const INSTANTES = [0.15, 0.5, 0.85];
 // Mismas tres disposiciones que el contraste de asomar.test.ts (instante central del clip).
@@ -63,9 +66,9 @@ const servidor = createServer((req, res) => {
 function cargarPlaywright() {
   const requerir = createRequire(import.meta.url);
   try {
-    return requerir(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+    return requerir(opcion('playwright') ?? 'playwright');
   } catch {
-    throw new Error('No se encontró Playwright. Instálalo fuera del proyecto y pasa PLAYWRIGHT_MODULE=/ruta/a/node_modules/playwright');
+    throw new Error('No se encontró Playwright. Instálalo fuera del proyecto y pasa --playwright=/ruta/a/node_modules/playwright');
   }
 }
 
@@ -75,7 +78,7 @@ async function main() {
   const { port } = servidor.address();
   const navegador = await chromium.launch({
     headless: true,
-    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
+    ...(opcion('chrome') ? { executablePath: opcion('chrome') } : {}),
     args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=vulkan', '--enable-features=Vulkan'],
   });
   try {
