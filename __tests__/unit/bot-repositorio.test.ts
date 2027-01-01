@@ -288,3 +288,62 @@ describe.each([
     ]);
   });
 });
+
+describe('guardarLead: una cotización posterior no reemplaza servicio ni presupuesto (falla 10)', () => {
+  const primero = () => lead({ servicio: 'Página de una vista', presupuesto: '$249.000 COP', notas: 'Servicio cotizado: Página de una vista.' });
+  const posterior = () => lead({ servicio: 'Tienda en línea', presupuesto: '$990.000 COP', notas: 'Servicio cotizado: Tienda en línea.' });
+
+  it('Supabase: conserva servicio y presupuesto, actualiza el contacto y anota la cotización', async () => {
+    const tablas: TablasFalsas = { leads: [] };
+    const repo = crearRepositorioSupabase(crearDbFalsa(tablas));
+    await repo.guardarLead(primero());
+    const r = await repo.guardarLead({ ...posterior(), telefono: '3009999999' });
+    expect(r.creado).toBe(false);
+    const f = tablas.leads[0];
+    expect(f.service_requested).toBe('Página de una vista');
+    expect(f.budget).toBe('$249.000 COP');
+    expect(f.phone).toBe('3009999999');
+    expect(String(f.notes)).toContain('Cotización posterior: Tienda en línea, $990.000 COP');
+  });
+
+  it('Supabase: repetir la misma cotización posterior no duplica la nota', async () => {
+    const tablas: TablasFalsas = { leads: [] };
+    const repo = crearRepositorioSupabase(crearDbFalsa(tablas));
+    await repo.guardarLead(primero());
+    await repo.guardarLead(posterior());
+    await repo.guardarLead(posterior());
+    expect(String(tablas.leads[0].notes).match(/Cotización posterior/g)).toHaveLength(1);
+  });
+
+  it('Supabase: misma cotización de siempre no añade nota; un lead sin servicio sí lo recibe', async () => {
+    const tablas: TablasFalsas = { leads: [] };
+    const repo = crearRepositorioSupabase(crearDbFalsa(tablas));
+    await repo.guardarLead(lead({ servicio: null, presupuesto: null }));
+    await repo.guardarLead(primero());
+    expect(tablas.leads[0].service_requested).toBe('Página de una vista');
+    expect(tablas.leads[0].budget).toBe('$249.000 COP');
+    await repo.guardarLead(primero());
+    expect(String(tablas.leads[0].notes)).not.toContain('Cotización posterior');
+  });
+
+  it('memoria: se comporta igual', async () => {
+    const repo = crearRepositorioMemoria();
+    await repo.guardarLead(primero());
+    await repo.guardarLead({ ...posterior(), telefono: '3009999999' });
+    const l = repo.leads[0];
+    expect(l.servicio).toBe('Página de una vista');
+    expect(l.presupuesto).toBe('$249.000 COP');
+    expect(l.telefono).toBe('3009999999');
+    expect(l.notas).toContain('Cotización posterior: Tienda en línea, $990.000 COP');
+    await repo.guardarLead(posterior());
+    expect(l.notas.match(/Cotización posterior/g)).toHaveLength(1);
+  });
+
+  it('memoria: un lead sin servicio recibe el primero sin nota', async () => {
+    const repo = crearRepositorioMemoria();
+    await repo.guardarLead(lead({ servicio: null, presupuesto: null }));
+    await repo.guardarLead(primero());
+    expect(repo.leads[0].servicio).toBe('Página de una vista');
+    expect(repo.leads[0].notas).not.toContain('Cotización posterior');
+  });
+});

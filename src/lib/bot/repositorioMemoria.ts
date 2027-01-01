@@ -6,7 +6,7 @@
  */
 import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN } from '@/data/bot-ventas';
 import { VARIANTE_BOT } from '@/lib/bot/estado';
-import { normalizarHistorial, notasConContactoRecurrente, unirNotas } from '@/lib/bot/repositorio';
+import { normalizarHistorial, notasConContactoRecurrente, servicioYPresupuestoDelLead, unirNotas } from '@/lib/bot/repositorio';
 import type {
   CambiosConversacion,
   ConversacionBot,
@@ -183,9 +183,11 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
         if (d.nombre) propio.nombre = d.nombre;
         if (d.correo) propio.correo = d.correo;
         if (d.telefono) propio.telefono = d.telefono;
-        if (d.servicio) propio.servicio = d.servicio;
-        if (d.presupuesto) propio.presupuesto = d.presupuesto;
+        const vigente = servicioYPresupuestoDelLead(propio, d);
+        if (vigente.servicio) propio.servicio = vigente.servicio;
+        if (vigente.presupuesto) propio.presupuesto = vigente.presupuesto;
         propio.notas = unirNotas(propio.notas, d.notas);
+        if (vigente.nota) propio.notas = unirNotas(propio.notas, vigente.nota);
         propio.consentAt ||= d.consentAt;
         return { id: propio.id, creado: false };
       }
