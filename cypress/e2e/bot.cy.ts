@@ -337,8 +337,11 @@ const COTIZACION = {
  * de maqueta (offset*, scroll*, client*): la proyección 3D deforma las de getBoundingClientRect.
  */
 function revisarMedidas(dialogo: HTMLElement, controles: HTMLElement[], contenedores: HTMLElement[]) {
-  const minimo = parseFloat(getComputedStyle(dialogo).getPropertyValue('--campo-min'));
-  expect([36, 44], `objetivo mínimo de la pantalla (--campo-min = ${minimo})`).to.include(minimo);
+  // El campo de un renglón mide 48 px en táctil (como Enviar) y 36 con ratón. El objetivo de los demás controles
+  // es el táctil del proyecto, 44 px, y con ratón los mismos 36 del campo: los iconos de la cabecera miden 44.
+  const campo = parseFloat(getComputedStyle(dialogo).getPropertyValue('--campo-min'));
+  expect([36, 48], `alto del campo de un renglón (--campo-min = ${campo})`).to.include(campo);
+  const minimo = campo === 36 ? 36 : 44;
   const visibles = controles.filter((el) => el.offsetParent !== null);
   expect(visibles.length, 'controles medidos').to.be.at.least(1);
   const chicos = visibles
