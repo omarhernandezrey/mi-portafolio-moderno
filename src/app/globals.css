@@ -964,12 +964,15 @@ body.admin-menu-open {
 }
 
 /* Escritorio (la misma condición que la densidad de escritorio de la
-   escena): la pantalla se proyecta a ≈0,75 y el cuerpo necesita 22 px.
+   escena): la pantalla se proyecta a ≈0,75 de media, pero con la cámara del
+   encuadre de escritorio (falla 3) el renglón de más arriba queda a 0,706
+   (medido a 1280×720, 1366×768 y 1280×650): 22 px daban 15,5 px a la vista.
+   Con 24 px llegan 16,9 px, con margen sobre los 16.
    «No táctil» va como «fino o ninguno»: `not (pointer: coarse)` es de Media
    Queries 4 y un navegador que no lo entienda descartaría la regla entera. */
 @media (min-width: 1024px) and (pointer: fine), (min-width: 1024px) and (pointer: none) {
   .tablet-pantalla[data-orientacion="horizontal"] {
-    --pantalla-cuerpo: 22px;
+    --pantalla-cuerpo: 24px;
     --pantalla-nota: 16px;
   }
 }

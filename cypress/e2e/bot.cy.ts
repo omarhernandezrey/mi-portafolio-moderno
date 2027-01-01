@@ -300,6 +300,11 @@ const VER = '[data-testid="tarjeta-proyecto-ver"]';
 const VISOR = '[data-testid="visor-proyecto"]';
 const VOLVER = '[data-testid="visor-volver"]';
 const MARCO = '[data-testid="visor-marco"]';
+// En escritorio la demo se abre en una ventana propia, en un portal fuera de la tablet (falla 3); la pantalla queda
+// inerte debajo, con la conversación a la vista. La ventana lleva `.tablet-pantalla` en su envoltorio, no en el diálogo.
+const VENTANA_VISOR = '.tablet-pantalla > div[role="dialog"][aria-modal="true"]';
+// Mínimo de la demo en escritorio (falla 3).
+const DEMO_MIN_ESCRITORIO = { ancho: 700, alto: 420 } as const;
 const DEMO_HTML = { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: '<!doctype html><title>Demo</title><p>Demo de prueba</p>' };
 
 /** `frase` repetida y recortada a `n` caracteres: textos al máximo del contrato, hechos de palabras. */
@@ -470,27 +475,33 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
 
     it(`«Ver en vivo» monta un solo marco con la demo y Escape lo cierra sin cerrar el chat (${disposicion})`, function () {
       if (!hayWebGL()) return this.skip();
+      // Escritorio: ventana flotante sobre la página. Teléfono: el visor ocupa la pantalla de la tablet.
+      const flotante = disposicion === 'escritorio';
+      const CONTENEDOR = flotante ? VENTANA_VISOR : PANTALLA;
       prepararTarjetas();
       demos();
       // Antes de tocar «Ver en vivo» no hay marco ni petición a la demo.
-      cy.get(`${PANTALLA} iframe`).should('not.exist');
+      cy.get(MARCO).should('not.exist');
       cy.get('@demo.all').should('have.length', 0);
       cy.get(`${PANTALLA} ${VER}`).first().then(($b) => {
         const origen = $b.attr('data-tarjeta-ver') ?? '';
         expect(origen, 'identidad del botón').to.match(/\S/);
         cy.wrap($b).click({ force: true });
         cy.wait('@demo');
-        cy.get(VISOR).should('exist');
-        cy.get(`${PANTALLA} iframe`).should('have.length', 1);
+        cy.get(VISOR).should('have.length', 1);
+        cy.get(MARCO).should('have.length', 1);
+        cy.get(`${CONTENEDOR} iframe`).should('have.length', 1);
         cy.get(MARCO).should(($m) => {
           expect($m, 'demo del marco').to.have.attr('src', PROYECTOS[0]!.demo);
           expect($m, 'permisos del marco').to.have.attr('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
           expect($m.attr('title') ?? '', 'título del marco').to.include(PROYECTOS[0]!.titulo);
         });
-        cy.get(`${PANTALLA} textarea`).should('not.exist');
+        // Teléfono: el visor sustituye la conversación. Escritorio: la conversación sigue debajo, inerte.
+        if (flotante) cy.get(DIALOGO).should('have.attr', 'inert');
+        else cy.get(`${PANTALLA} textarea`).should('not.exist');
         cy.focused().should('have.attr', 'data-testid', 'visor-volver');
         // Se reintenta: el marco se escala cuando ResizeObserver mide el área, después del primer pintado.
-        cy.get(PANTALLA, { timeout: 10000 }).should(($p) => {
+        cy.get(CONTENEDOR, { timeout: 10000 }).should(($p) => {
           const dialogo = $p[0]!;
           const visor = dialogo.querySelector<HTMLElement>(VISOR)!;
           const marco = dialogo.querySelector<HTMLElement>(MARCO)!;
@@ -506,9 +517,13 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
           expect(m.top, `borde superior: ${medidas}`).to.be.closeTo(a.top, 2);
           expect(m.width, `ancho: ${medidas}`).to.be.closeTo(a.width, 2);
           expect(m.height, `alto: ${medidas}`).to.be.closeTo(a.height, 2);
+          if (flotante) {
+            expect(m.width, `ancho de la demo: ${medidas}`).to.be.at.least(DEMO_MIN_ESCRITORIO.ancho);
+            expect(m.height, `alto de la demo: ${medidas}`).to.be.at.least(DEMO_MIN_ESCRITORIO.alto);
+          }
           revisarMedidas(dialogo, Array.from(visor.querySelectorAll<HTMLElement>('button, a[href]')), [dialogo, visor]);
         });
-        cy.get(PANTALLA).then(($p) => {
+        cy.get(CONTENEDOR).then(($p) => {
           const visor = $p[0]!.querySelector<HTMLElement>(VISOR)!;
           revisarContraste($p[0]!, Array.from(visor.querySelectorAll<HTMLElement>('p, span, button, a[href]')));
         });
@@ -518,6 +533,7 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
         cy.focused().trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'Escape', bubbles: true });
         cy.get(VISOR).should('not.exist');
         cy.get(DIALOGO).should('not.have.attr', 'aria-hidden');
+        cy.get(DIALOGO).should('not.have.attr', 'inert');
         cy.get(DIALOGO).should('not.have.class', 'invisible');
         cy.focused().should('have.attr', 'data-tarjeta-ver', origen);
       });
