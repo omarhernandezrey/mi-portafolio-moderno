@@ -98,7 +98,7 @@ describe('negocio/page.tsx — conversión sin umbral inventado (T-32)', () => {
     render(jsx);
 
     const tarjeta = screen.getAllByText('Ventas cerradas').map((el) => el.closest('article')).find(Boolean) as HTMLElement;
-    expect(tarjeta.textContent).toContain('+400%');
+    expect(tarjeta.textContent).toContain('+400 %');
     const chip = tarjeta.querySelector('span[title]') as HTMLElement;
     expect(chip.getAttribute('title')).toContain('vs mes anterior');
     expect(tarjeta.textContent).not.toMatch(/\b20%\b(?!\d)/); // el umbral inventado ya no existe
