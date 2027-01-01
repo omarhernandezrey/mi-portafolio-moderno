@@ -5,14 +5,16 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import esCommon from '@/locales/es/common.json';
+import enCommon from '@/locales/en/common.json';
 import { ChatTablet } from '@/components/robot/chat/ChatTablet';
 import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRobotChat';
 import type { RobotApi } from '@/components/robot/RobotModel';
 import type { EventoBot } from '@/lib/bot/tarjetas';
 import type { ChatTransport } from '@/lib/robot/chat/types';
+import { ChatHttpError } from '@/lib/robot/chat/transporte';
 import { AVISO_AUTORIZACION, RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
 import { RobotMachine, type RobotEvent } from '@/lib/robot/robotMachine';
 
@@ -40,6 +42,9 @@ jest.mock('@/i18n/navigation', () => ({
 }));
 
 const T = esCommon.robotChat;
+const EN = enCommon.robotChat;
+/** Los enlaces que abren pestaña lo dicen en su nombre (WCAG G201); el texto visible va primero. */
+const PRIVACIDAD = `${T.privacyLink} ${T.newTab}`;
 
 /** Transporte manejado a mano desde la prueba. */
 function controlable(desarrollo = false) {
@@ -74,7 +79,8 @@ function controlable(desarrollo = false) {
     token: (v: string) => act(async () => empujar({ tipo: 'tok', v })),
     evento: (v: EventoBot) => act(async () => empujar({ tipo: 'ev', v })),
     terminar: () => act(async () => empujar({ tipo: 'fin' })),
-    fallar: (e = new Error('red')) => act(async () => empujar({ tipo: 'err', e })),
+    // Lo que lanza `fetch` cuando no hay red.
+    fallar: (e: unknown = new TypeError('Failed to fetch')) => act(async () => empujar({ tipo: 'err', e })),
   };
 }
 
@@ -262,7 +268,51 @@ describe('ChatTablet', () => {
     expect(screen.getByText('ya sí')).toBeInTheDocument();
   });
 
-  it('el aviso de error lleva el color de error de la pantalla, no el primario', async () => {
+  it('un 503 dice que el servicio no está disponible (no culpa a la conexión) y deja reintentar', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar(new ChatHttpError(503));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.servidor);
+    expect(alerta).not.toHaveTextContent(T.errors.red);
+    expect(within(alerta).getByRole('button', { name: T.retry })).toBeEnabled();
+  });
+
+  it('un 429 explica el límite, no ofrece Reintentar (volvería a fallar) y deja la salida por WhatsApp', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar(new ChatHttpError(429));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.limite);
+    expect(within(alerta).queryByRole('button', { name: T.retry })).toBeNull();
+    expect(within(alerta).getByRole('link')).toHaveAttribute('href', expect.stringContaining('wa.me'));
+  });
+
+  it('un 429 pasajero (con Retry-After) pide un momento y sí deja reintentar (crítica 3)', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar(new ChatHttpError(429, 3));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.ritmo);
+    expect(alerta).not.toHaveTextContent(T.errors.limite);
+    expect(within(alerta).getByRole('button', { name: T.retry })).toBeEnabled();
+  });
+
+  it('el texto de un fallo del servidor no pide esperar minutos mientras ofrece Reintentar (crítica 3)', () => {
+    expect(T.errors.servidor).not.toMatch(/minuto/i);
+    expect(EN.errors.servidor).not.toMatch(/minute/i);
+  });
+
+  it('el aviso de error no lleva el borde primario (se confundía con el campo enfocado) sino el de contorno sobrio', async () => {
     const user = userEvent.setup();
     const c = controlable();
     render(<Arnes transporte={c.transporte} />);
@@ -270,9 +320,9 @@ describe('ChatTablet', () => {
     await user.type(entrada(), 'hola{Enter}');
     await c.fallar();
     // Con el borde del primario el aviso se confundía con el campo enfocado, que lleva ese mismo borde.
-    // `--error-color` está fijado en `.tablet-pantalla` y su contraste lo prueba tablet-pantalla-tema.test.ts.
+    // Tras la crítica de diseño el borde es el del campo (`text-muted/60`), más sobrio que el color de error a pleno.
     const clases = (await screen.findByRole('alert')).className.split(/\s+/);
-    expect(clases).toContain('border-[color:var(--error-color)]');
+    expect(clases).toContain('border-text-muted/60');
     expect(clases).not.toContain('border-primary');
   });
 
@@ -319,12 +369,14 @@ describe('ChatTablet', () => {
     await c.token(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
     await c.terminar();
     const burbuja = screen.getByText(/Al enviarlos autoriza/).closest('p')!;
-    const enlace = within(burbuja).getByRole('link', { name: RUTA_POLITICA_PRIVACIDAD });
+    const enlace = within(burbuja).getByRole('link', { name: `${RUTA_POLITICA_PRIVACIDAD} ${T.newTab}` });
     expect(enlace.getAttribute('href')).toBe(`/es${RUTA_POLITICA_PRIVACIDAD}`);
     expect(enlace).toHaveAttribute('target', '_blank');
     expect(enlace.getAttribute('rel')).toContain('noopener');
-    // El resto del aviso sigue como texto, sin perder nada.
-    expect(burbuja.textContent).toBe(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
+    // El resto del aviso sigue como texto, sin perder nada (el aviso de pestaña nueva es solo para lectores de pantalla).
+    const visible = burbuja.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll('.sr-only').forEach((n) => n.remove());
+    expect(visible.textContent).toBe(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
   });
 
   it('lo que escribe el visitante nunca se convierte en enlace, aunque nombre la ruta', async () => {
@@ -350,7 +402,7 @@ describe('ChatTablet', () => {
     expect(screen.queryByText(T.devLabel)).toBeNull();
   });
 
-  it('ofrece un único enlace a WhatsApp, pequeño en la cabecera, con las funciones de config', async () => {
+  it('ofrece un único enlace a WhatsApp en la cabecera, con rótulo visible y las funciones de config', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     await abrir(user);
@@ -362,10 +414,12 @@ describe('ChatTablet', () => {
     expect(a).toHaveAttribute('target', '_blank');
     expect(a).toHaveAttribute('rel', 'noopener noreferrer');
     expect(a).toHaveAttribute('title', T.whatsappCta);
-    // Icono pequeño, pero el área táctil sigue siendo de 44 px.
+    // Rótulo visible junto al icono (extra del brief) y contenido en el nombre accesible (WCAG 2.5.3).
+    expect(a.textContent).toBe(T.whatsappLabel);
+    expect(a.getAttribute('aria-label')).toContain(T.whatsappLabel);
+    // El área táctil sigue siendo de 44 px.
     expect(a.className).toContain('h-[44px]');
-    expect(a.className).toContain('w-[44px]');
-    expect(a.textContent).toBe('');
+    expect(a.className).toContain('min-w-[44px]');
   });
 
   it('el pulso del icono de WhatsApp late tres veces al abrir, solo si se permite movimiento, y el clic se registra', async () => {
@@ -373,14 +427,19 @@ describe('ChatTablet', () => {
     track.mockClear();
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
-    const halo = () => document.querySelector<HTMLElement>('a[href^="https://wa.me/"] > span[aria-hidden="true"]');
+    const halo = () => document.querySelector<HTMLElement>('a[href^="https://wa.me/"] span[data-halo]');
     const animaciones = () => (halo()?.className ?? '').split(/\s+/).filter((c) => c.includes('animate-'));
     // Cerrada, la tablet sigue montada: si el pulso corriera ahí, se agotaría antes de que el visitante la abra.
     expect(halo()).not.toBeNull();
     expect(animaciones()).toEqual([]);
+    // Sin latido no hay disco: antes el fondo del halo quedaba pintado, quieto, detrás del icono.
+    expect(halo()!.className).not.toMatch(/bg-whatsapp/);
     await abrir(user);
+    // El fondo solo existe mientras late, y `forwards` lo deja en el último fotograma (opacidad 0), no en el primero.
+    expect(halo()!.className.split(/\s+/)).toContain('motion-safe:bg-whatsapp/30');
+    expect(halo()!.className.split(/\s+/).filter((c) => c.includes('bg-') && !c.startsWith('motion-safe:'))).toEqual([]);
     // WCAG 2.2.2: nada que se mueva solo más de 5 s. Tres latidos de 1 s, solo con movimiento permitido, y queda quieto.
-    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]']);
+    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3_forwards]']);
     const a = screen.getByRole('link', { name: new RegExp(`^${T.whatsappCta} \\(`) });
     await user.click(a);
     expect(track).toHaveBeenCalledWith('whatsapp_click', expect.objectContaining({ intent: 'robot-chat' }));
@@ -389,7 +448,7 @@ describe('ChatTablet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(animaciones()).toEqual([]);
     await abrir(user);
-    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]']);
+    expect(animaciones()).toEqual(['motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3_forwards]']);
   });
 
   it('con transporte real y sin mensajes muestra la presentación y el aviso de datos con enlace a /privacidad', async () => {
@@ -399,13 +458,13 @@ describe('ChatTablet', () => {
     expect(within(d).getByText(T.intro)).toBeInTheDocument();
     expect(within(d).getByText(T.dataNotice)).toBeInTheDocument();
     expect(within(d).queryByText(T.empty)).toBeNull();
-    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    const enlace = within(d).getByRole('link', { name: PRIVACIDAD });
     expect(enlace.getAttribute('href')).toMatch(/\/privacidad$/);
     // En línea con el aviso (una caja atómica lo mandaba a un renglón aparte y de 44 px de alto):
     // el área táctil sale del relleno vertical, que no separa los renglones, y con ratón se quita.
     const clasesEnlace = enlace.className.split(/\s+/);
     expect(clasesEnlace).toContain('inline');
-    expect(clasesEnlace).toContain('py-[16px]');
+    expect(clasesEnlace).toContain('pt-[22px]');
     expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
     expect(enlace.className).not.toMatch(/inline-flex|min-h-\[44px\]/);
   });
@@ -415,7 +474,7 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} />);
     const d = await abrir(user);
-    const enlace = within(d).getByRole('link', { name: T.privacyLink });
+    const enlace = within(d).getByRole('link', { name: PRIVACIDAD });
     const clasesEnlace = enlace.className.split(/\s+/);
     expect(clasesEnlace).toContain('group/enlace');
     expect(clasesEnlace).toContain('focus-visible:outline-none');
@@ -429,15 +488,18 @@ describe('ChatTablet', () => {
     expect(clasesTexto.filter((c) => /(^|:)p[xytblr]?-/.test(c))).toEqual([]);
   });
 
-  it('en vertical el relleno táctil del enlace va hacia arriba, sobre el propio aviso', async () => {
-    // Medido en Chrome: el formulario tapa lo que el enlace asoma por debajo, y con el relleno repartido
-    // el área que de verdad recibe el toque se quedaba en unos 33 px.
+  it.each([
+    ['vertical', true],
+    ['apaisado y escritorio', false],
+  ])('en %s el relleno táctil del enlace va hacia arriba, sobre el saludo', async (_nombre, vertical) => {
+    // Los arranques van justo debajo del aviso y se pintan encima: lo que el enlace asomara por abajo no recibiría
+    // el toque (con la franja fija pasaba lo mismo con el formulario y el área real se quedaba en unos 33 px).
     const user = userEvent.setup();
-    render(<Arnes transporte={controlable(false).transporte} vertical />);
+    render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
     const d = await abrir(user);
-    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
-    expect(clasesEnlace).toContain('pt-[28px]');
-    expect(clasesEnlace).toContain('pb-[4px]');
+    const clasesEnlace = within(d).getByRole('link', { name: PRIVACIDAD }).className.split(/\s+/);
+    expect(clasesEnlace).toContain('pt-[22px]');
+    expect(clasesEnlace).toContain('pb-[6px]');
     expect(clasesEnlace).not.toContain('py-[16px]');
     expect(clasesEnlace).toContain('[@media(pointer:fine)]:py-0');
   });
@@ -451,7 +513,7 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable(false).transporte} vertical={vertical} />);
     const d = await abrir(user);
-    const clasesEnlace = within(d).getByRole('link', { name: T.privacyLink }).className.split(/\s+/);
+    const clasesEnlace = within(d).getByRole('link', { name: PRIVACIDAD }).className.split(/\s+/);
     const rellenos = clasesEnlace.filter((c) => /^p[xytblr]?-/.test(c));
     expect(rellenos.length).toBeGreaterThan(0);
     for (const clase of rellenos) expect(clase).toMatch(/^p[xytblr]?-\[\d+px\]$/);
@@ -520,12 +582,12 @@ describe('ChatTablet', () => {
     const d = await abrir(user);
     expect(within(d).queryByText(T.intro)).toBeNull();
     expect(within(d).queryByText(T.dataNotice)).toBeNull();
-    expect(within(d).queryByRole('link', { name: T.privacyLink })).toBeNull();
+    expect(within(d).queryByRole('link', { name: PRIVACIDAD })).toBeNull();
     expect(within(d).getByText(T.empty)).toBeInTheDocument();
     expect(within(d).getByText(T.devLabel)).toBeInTheDocument();
   });
 
-  it('la cabecera no ofrece borrar la conversación: solo WhatsApp y cerrar', async () => {
+  it('sin conversación la cabecera solo ofrece WhatsApp y cerrar (no hay nada que reiniciar)', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     const d = await abrir(user);
@@ -534,6 +596,162 @@ describe('ChatTablet', () => {
     const cabecera = d.querySelector('header')!;
     expect(within(cabecera).getAllByRole('button')).toHaveLength(1);
     expect(within(cabecera).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('bajo el saludo ofrece tres botones de arranque que envían su texto y desaparecen al empezar', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    const grupo = within(d).getByRole('group', { name: T.starters.label });
+    // Justo después del saludo, dentro del historial.
+    expect(within(d).getByText(T.intro).compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(d).getByRole('region', { name: T.historyLabel }).contains(grupo)).toBe(true);
+    const botones = within(grupo).getAllByRole('button');
+    expect(botones.map((b) => b.textContent)).toEqual([T.starters.pagina, T.starters.tienda, T.starters.trabajos]);
+    for (const b of botones) expect(b).toHaveAttribute('type', 'button');
+    await user.click(botones[1]!);
+    expect(c.llamadas).toHaveLength(1);
+    expect(c.llamadas[0]!.historial).toEqual([{ rol: 'usuario', texto: T.starters.tienda }]);
+    expect(within(d).queryByRole('group', { name: T.starters.label })).toBeNull();
+  });
+
+  it('los arranques no aparecen con el transporte de desarrollo (no hay saludo)', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(true).transporte} />);
+    const d = await abrir(user);
+    expect(within(d).queryByRole('group', { name: T.starters.label })).toBeNull();
+  });
+
+  it('con conversación, «Nueva conversación» al final del historial la vacía, reinicia la sesión y vuelve al saludo', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    const cabecera = d.querySelector('header')!;
+    const historial = within(d).getByRole('region', { name: T.historyLabel });
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    // Ya no está en la cabecera (le quitaba sitio al título): va dentro del historial, con el rótulo visible.
+    expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
+    const reiniciar = within(historial).getByRole('button', { name: T.restart });
+    expect(reiniciar).toHaveTextContent(T.restart);
+    // 48 y no 44: proyectada sobre la tablet la pantalla encoge ~1 % y 44 px medían 43,6 en un teléfono de 375 px.
+    expect(reiniciar.className).toMatch(/min-h-\[48px\]/);
+    // Crítica 2: es una acción secundaria y destructiva; con el primario y en negrita competía con las respuestas.
+    expect(reiniciar).toHaveClass('text-text-muted');
+    expect(reiniciar).not.toHaveClass('text-primary');
+    expect(reiniciar).not.toHaveClass('font-semibold');
+    // El rótulo visible ya es su nombre accesible: un aria-label igual solo lo duplica.
+    expect(reiniciar).not.toHaveAttribute('aria-label');
+    // Crítica 3: borrar no se deshace (y abre una conversación nueva, que cuenta para el límite): pide confirmación.
+    await user.click(reiniciar);
+    const confirmacion = within(historial).getByRole('group', { name: T.restartConfirm.question });
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(c.reinicios.n).toBe(0);
+    // El foco va a la salida que no destruye nada.
+    expect(within(confirmacion).getByRole('button', { name: T.restartConfirm.cancel })).toHaveFocus();
+    for (const b of within(confirmacion).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[48px\]/);
+    await user.click(within(confirmacion).getByRole('button', { name: T.restartConfirm.confirm }));
+    expect(within(d).queryByText('Hola')).toBeNull();
+    expect(within(d).queryByText('Buenos días')).toBeNull();
+    expect(c.reinicios.n).toBe(1);
+    expect(within(d).queryByRole('group', { name: T.restartConfirm.question })).toBeNull();
+    expect(within(d).getByText(T.intro)).toBeInTheDocument();
+    expect(within(d).getByRole('group', { name: T.starters.label })).toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
+    // El botón desaparece: el foco no se pierde en el documento, vuelve al campo.
+    expect(entrada()).toHaveFocus();
+  });
+
+  it('cancelar la confirmación deja la conversación intacta y devuelve el foco a «Nueva conversación»', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    await user.click(within(d).getByRole('button', { name: T.restart }));
+    await user.click(within(d).getByRole('button', { name: T.restartConfirm.cancel }));
+    expect(within(d).queryByRole('group', { name: T.restartConfirm.question })).toBeNull();
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(c.reinicios.n).toBe(0);
+    expect(within(d).getByRole('button', { name: T.restart })).toHaveFocus();
+  });
+
+  it('Escape en la confirmación la cancela sin cerrar el chat', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    await user.click(within(d).getByRole('button', { name: T.restart }));
+    await user.keyboard('{Escape}');
+    expect(within(d).queryByRole('group', { name: T.restartConfirm.question })).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: T.restart })).toHaveFocus();
+  });
+
+  it('la burbuja del visitante es un tinte del primario con la tinta del texto: en sólido parecía un botón (crítica 3)', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.terminar();
+    const burbuja = within(d).getByText('Hola');
+    expect(burbuja).toHaveClass('bg-primary/15', 'border', 'border-primary/40', 'text-text-main');
+    expect(burbuja).not.toHaveClass('bg-primary');
+    expect(burbuja).not.toHaveClass('text-background');
+  });
+
+  it('el saludo no lleva el rótulo «Asistente»: es la primera línea y se lo comía a los arranques a 375 px', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    const saludo = within(d).getByText(T.intro).closest('ol')!;
+    // La lista sigue nombrada para los lectores de pantalla; lo que se quita es el rótulo visible.
+    expect(saludo).toHaveAttribute('aria-label', T.roleAssistant);
+    expect(within(saludo).queryByText(T.roleAssistant)).toBeNull();
+    // Las respuestas reales sí lo conservan.
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    const respuesta = within(d).getByText('Buenos días').closest('li')!;
+    // Crítica 3: el rótulo de rol va solo para lectores de pantalla en todos los mensajes, no en unos sí y en otros
+    // no. El rol ya lo dicen la alineación y la forma de la burbuja.
+    expect(within(respuesta).getByText(T.roleAssistant)).toHaveClass('sr-only');
+    const propio = within(d).getByText('Hola').closest('li')!;
+    expect(within(propio).getByText(T.roleUser)).toHaveClass('sr-only');
+  });
+
+  it('el título del chat va en la tinta del texto: el primario queda para las acciones', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    const titulo = within(d).getByRole('heading', { level: 2 });
+    expect(titulo).toHaveClass('text-text-main');
+    expect(titulo).not.toHaveClass('text-primary');
+  });
+
+  it('toda la pantalla trata de usted: ningún texto del chat tutea', () => {
+    const textos: string[] = [];
+    const recoger = (o: unknown): void => {
+      if (typeof o === 'string') textos.push(o);
+      else if (o && typeof o === 'object') Object.values(o).forEach(recoger);
+    };
+    recoger(T);
+    const tuteo = /(?<!\p{L})(tú|tu|tus|ti|te|contigo|escribe|revisa|inténtalo|ábrelo|pulsa|toca|mira|cuéntame|dime|quieres|puedes|tienes|necesitas)(?!\p{L})/iu;
+    expect(textos.filter((x) => tuteo.test(x))).toEqual([]);
+    // Y no se quedó sin sustituto: el campo sigue invitando a escribir.
+    expect(T.inputPlaceholder).toBe('Escriba aquí…');
   });
 
   it('en pantalla táctil el foco inicial va al diálogo y no al campo (no abre el teclado)', async () => {
@@ -563,7 +781,128 @@ describe('ChatTablet', () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     const d = await abrir(user);
-    for (const b of within(d).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[44px\]|h-\[44px\] w-\[44px\]/);
+    for (const b of within(d).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[(44|48)px\]|h-\[44px\] w-\[44px\]/);
+  });
+});
+
+describe('correcciones de la crítica de diseño', () => {
+  const regionDe = (d: HTMLElement) => within(d).getByRole('region', { name: T.historyLabel });
+
+  it('el aviso de datos va dentro del historial desplazable, tras el saludo y antes de los arranques, con su enlace', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const region = regionDe(d);
+    const aviso = within(region).getByText(T.dataNotice, { exact: false });
+    expect(d.querySelector('form')!.contains(aviso)).toBe(false);
+    expect(within(region).getByRole('link', { name: PRIVACIDAD })).toBeInTheDocument();
+    const arranques = within(region).getByRole('group', { name: T.starters.label });
+    // Antes de los arranques: en un teléfono de 375 px, tras ellos quedaba bajo el pliegue y se podía escribir sin verlo.
+    expect(aviso.compareDocumentPosition(arranques) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const saludo = within(region).getByText(T.intro);
+    expect(saludo.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Sigue siendo una franja de aviso, no un hermano fijo del formulario.
+    expect(aviso.closest('[role="region"]')).toBe(region);
+  });
+
+  it('en vertical los arranques van en dos columnas: los dos de venta caben en la primera fila', async () => {
+    // A 375 px, en fila libre «Quiero una página» ocupaba sola la primera fila y los otros dos quedaban bajo el pliegue.
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} vertical />);
+    const d = await abrir(user);
+    const grupo = within(d).getByRole('group', { name: T.starters.label });
+    expect(grupo.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'grid-cols-2']));
+    const [primero, segundo] = within(grupo).getAllByRole('button');
+    expect(primero).toHaveTextContent(T.starters.pagina);
+    expect(segundo).toHaveTextContent(T.starters.tienda);
+    // Si el rótulo no cabe, parte en dos renglones centrados dentro de los 44 px en vez de desbordar.
+    expect(primero!.className.split(/\s+/)).toContain('text-center');
+  });
+
+  it('en apaisado y escritorio los arranques siguen en fila libre', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const clases = within(d).getByRole('group', { name: T.starters.label }).className.split(/\s+/);
+    expect(clases).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
+    expect(clases).not.toContain('grid');
+  });
+
+  it('el historial marca con una máscara solo el borde que tiene contenido fuera de vista', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(false).transporte} />);
+    const d = await abrir(user);
+    const region = regionDe(d);
+    const medir = (alto: number, visible: number, arriba: number) => {
+      Object.defineProperty(region, 'scrollHeight', { configurable: true, value: alto });
+      Object.defineProperty(region, 'clientHeight', { configurable: true, value: visible });
+      Object.defineProperty(region, 'scrollTop', { configurable: true, writable: true, value: arriba });
+      fireEvent.scroll(region);
+    };
+    medir(1000, 200, 0);
+    expect(region).toHaveAttribute('data-desborde', 'abajo');
+    expect(region.className).toContain('[mask-image:');
+    medir(1000, 200, 300);
+    expect(region).toHaveAttribute('data-desborde', 'ambos');
+    medir(1000, 200, 800);
+    expect(region).toHaveAttribute('data-desborde', 'arriba');
+    medir(200, 200, 0);
+    expect(region).not.toHaveAttribute('data-desborde');
+    expect(region.className).not.toContain('[mask-image:');
+    // Sin colores: la máscara usa el token de tinta, nunca un literal.
+    const src = readFileSync(join(process.cwd(), 'src/components/robot/chat/ChatTablet.tsx'), 'utf8');
+    expect(src).not.toMatch(/mask-image:[^'`]*(#[0-9a-fA-F]{3,8}|black|white|rgb)/);
+  });
+
+  it('«Nueva conversación» solo sale con un mensaje del visitante y con el robot quieto', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('parcial');
+    expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
+    await c.terminar();
+    expect(within(regionDe(d)).getByRole('button', { name: T.restart })).toBeInTheDocument();
+  });
+
+  it('el error usa la escala de nota, un borde sobrio, «Reintentar» primario y una salida por WhatsApp', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar();
+    const alerta = await screen.findByRole('alert');
+    expect(alerta.className).toContain('var(--pantalla-nota)');
+    expect(alerta.className).not.toContain('var(--pantalla-cuerpo)');
+    expect(alerta.className).not.toContain('var(--error-color)');
+    const reintentar = within(alerta).getByRole('button', { name: T.retry });
+    expect(reintentar.className).toContain('bg-primary');
+    const wa = within(alerta).getByRole('link', { name: `${T.whatsappCta} (${T.whatsappHint})` });
+    expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    expect(wa).toHaveAttribute('target', '_blank');
+    expect(wa.getAttribute('rel')).toContain('noopener');
+    expect(wa.className).toMatch(/min-h-\[48px\]/);
+  });
+
+  it('Enviar y el campo pasan de 44 px con margen en táctil (48 px) y el ratón no baja de lo que había', () => {
+    const estilos = readFileSync(join(process.cwd(), 'src/components/robot/chat/estilos.ts'), 'utf8');
+    expect(estilos).toMatch(/BTN_PRIMARIO = `[^`]*min-h-\[48px\][^`]*\[@media\(pointer:fine\)\]:min-h-9/);
+  });
+
+  it('con ratón los botones de la cabecera suben un escalón (h-10)', () => {
+    const estilos = readFileSync(join(process.cwd(), 'src/components/robot/chat/estilos.ts'), 'utf8');
+    const icono = /BTN_ICONO =\s*'([^']*)'/.exec(estilos)![1]!;
+    const cabecera = /BTN_CABECERA =\s*'([^']*)'/.exec(estilos)![1]!;
+    for (const clases of [icono, cabecera]) {
+      expect(clases).toContain('[@media(pointer:fine)]:h-10');
+      expect(clases).not.toContain('[@media(pointer:fine)]:h-9');
+    }
+    expect(icono).toContain('[@media(pointer:fine)]:w-10');
+    const chat = readFileSync(join(process.cwd(), 'src/components/robot/chat/ChatTablet.tsx'), 'utf8');
+    expect(chat).toContain('[@media(pointer:fine)]:h-10 shrink-0 items-center justify-between');
   });
 });
 
@@ -1004,6 +1343,10 @@ describe('ChatTablet: pantalla aislada', () => {
       const vertical = titulo(await abrir(user));
       expect(tiene(vertical, 'text-[length:var(--pantalla-nota)]')).toBe(true);
       expect(tiene(vertical, 'text-[length:var(--pantalla-cuerpo)]')).toBe(false);
+      // A 375 px, junto a WhatsApp y Cerrar, quedaba en «Asistente de O…»: en vertical parte en dos renglones,
+      // que caben en los 44 px de la cabecera, en vez de cortarse.
+      expect(tiene(vertical, 'line-clamp-2')).toBe(true);
+      expect(tiene(vertical, 'truncate')).toBe(false);
     });
 
     it('tras un intercambio completo', async () => {

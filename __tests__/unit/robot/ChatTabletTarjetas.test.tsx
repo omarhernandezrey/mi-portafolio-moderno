@@ -187,37 +187,139 @@ describe('tarjeta de proyecto', () => {
 });
 
 describe('tarjeta de cotización', () => {
-  it('pinta nombre, precio, pago, «hasta», plazo y el detalle desplegable', async () => {
+  it('pinta nombre, precio, «hasta», pago y plazo como pares rótulo–valor, lo incluido a la vista y el resto plegado', async () => {
     await conversacionConTarjetas([COTIZACION]);
     const tarjeta = screen.getByTestId('tarjeta-cotizacion');
     expect(within(tarjeta).getByText('Sitio web')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-semibold');
-    expect(within(tarjeta).getByText('Pago único')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-bold');
     expect(within(tarjeta).getByText('hasta $3.000 USD')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Plazo: 3 a 4 semanas')).toBeInTheDocument();
+    // Pago y plazo: el rótulo es de interfaz y el valor es el del servidor, sin reformular.
+    const rotuloPago = within(tarjeta).getByText(T.cards.quote.paymentLabel);
+    expect(rotuloPago.tagName).toBe('DT');
+    expect(rotuloPago.nextElementSibling).toHaveTextContent(/^único$/);
+    const rotuloPlazo = within(tarjeta).getByText(T.cards.quote.termLabel);
+    expect(rotuloPlazo.tagName).toBe('DT');
+    expect(rotuloPlazo.nextElementSibling).toHaveTextContent(/^3 a 4 semanas$/);
+    // Lo incluido se lee sin abrir nada: es lo que el visitante compara con el precio.
     const detalle = tarjeta.querySelector('details')!;
     expect(detalle).not.toHaveAttribute('open');
-    expect(within(detalle).getByText(T.cards.quote.details).tagName).toBe('SUMMARY');
-    expect(within(detalle).getByText('Diseño a medida')).toBeInTheDocument();
-    expect(within(detalle).getByText(T.cards.quote.notIncluded)).toBeInTheDocument();
-    expect(within(detalle).getByText('Fotografía profesional')).toBeInTheDocument();
+    expect(within(detalle).getByText(T.cards.quote.seeAll).tagName).toBe('SUMMARY');
+    expect(within(tarjeta).getByText(T.cards.quote.includedLabel)).toBeInTheDocument();
+    expect(detalle.contains(within(tarjeta).getByText('Diseño a medida'))).toBe(false);
+    expect(detalle.contains(within(tarjeta).getByText('Hospedaje el primer año'))).toBe(false);
+    // «No incluye» queda siempre a la vista, fuera del plegable y después de él.
+    expect(within(detalle).queryByText(T.cards.quote.notIncluded)).toBeNull();
+    const noIncluye = within(tarjeta).getByText(T.cards.quote.notIncluded);
+    expect(noIncluye).toBeVisible();
+    expect(detalle.compareDocumentPosition(noIncluye) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(detalle.contains(within(tarjeta).getByText('Fotografía profesional'))).toBe(false);
     expect(within(detalle).getByText('El dominio se paga aparte.')).toBeInTheDocument();
-    expect(within(detalle).getByText('Hay una muestra de ejemplo.')).toBeInTheDocument();
+    // Crítica 3: la muestra es un argumento de venta; va a la vista, justo antes de la llamada a la acción.
+    const muestra = within(tarjeta).getByText('Hay una muestra de ejemplo.');
+    expect(detalle.contains(muestra)).toBe(false);
+    expect(muestra).toHaveClass('text-text-main');
+    expect(muestra.nextElementSibling).toBe(within(tarjeta).getByRole('link', { name: `${T.whatsappCta} (${T.whatsappHint})` }));
   });
 
-  it('«Qué incluye» responde al pasar el puntero, con el mismo subrayado que el enlace del chat', async () => {
+  it('con solo la muestra (sin más inclusiones ni dominio) no hay plegable', async () => {
+    await conversacionConTarjetas([{ ...COTIZACION, incluye: ['Uno'], dominio: null }]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    expect(tarjeta.querySelector('details')).toBeNull();
+    expect(within(tarjeta).getByText('Hay una muestra de ejemplo.')).toBeVisible();
+  });
+
+  it('con más de tres inclusiones muestra las tres primeras y pliega el resto', async () => {
+    const incluye = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'];
+    await conversacionConTarjetas([{ ...COTIZACION, incluye, dominio: null, muestra: null }]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    const detalle = tarjeta.querySelector('details')!;
+    for (const e of incluye.slice(0, 3)) expect(detalle.contains(within(tarjeta).getByText(e))).toBe(false);
+    for (const e of incluye.slice(3)) expect(detalle.contains(within(tarjeta).getByText(e))).toBe(true);
+    // Al abrir, el resto no queda huérfano: lleva su propio rótulo.
+    expect(within(detalle).getByText(T.cards.quote.alsoIncluded)).toBeInTheDocument();
+  });
+
+  it('«Ver todo el detalle» responde al pasar el puntero, con el mismo subrayado que el enlace del chat', async () => {
     await conversacionConTarjetas([COTIZACION]);
-    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.details);
+    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.seeAll);
     expect(resumen.tagName).toBe('SUMMARY');
     expect(resumen).toHaveClass('hover:underline', 'underline-offset-2');
+    // Crítica 3: en primario y negrita pesaba igual que la llamada a la acción; es secundario, en tinta apagada.
+    expect(resumen).toHaveClass('text-text-muted');
+    expect(resumen).not.toHaveClass('text-primary');
+    expect(resumen).not.toHaveClass('font-semibold');
   });
 
-  it('sin «hasta», sin plazo y sin detalle, no pinta esas líneas', async () => {
-    await conversacionConTarjetas([{ ...COTIZACION, hasta: null, plazo: null, incluye: [], noIncluye: [], dominio: null, muestra: null }]);
+  it('sin «hasta», sin plazo y sin nada que plegar, no pinta esas líneas ni el plegable', async () => {
+    await conversacionConTarjetas([{ ...COTIZACION, hasta: null, plazo: null, incluye: ['Uno'], noIncluye: [], dominio: null, muestra: null }]);
     const tarjeta = screen.getByTestId('tarjeta-cotizacion');
     expect(within(tarjeta).queryByText(/^hasta /)).toBeNull();
-    expect(within(tarjeta).queryByText(/^Plazo:/)).toBeNull();
+    expect(within(tarjeta).queryByText(T.cards.quote.termLabel)).toBeNull();
+    expect(within(tarjeta).queryByText(T.cards.quote.notIncluded)).toBeNull();
     expect(tarjeta.querySelector('details')).toBeNull();
+    expect(within(tarjeta).getByText('Uno')).toBeVisible();
+  });
+});
+
+describe('tarjeta de cotización: jerarquía y salida', () => {
+  it('el precio pesa más que el cuerpo por escala y negrita, en la tinta del texto: el primario queda para las acciones', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const precio = within(screen.getByTestId('tarjeta-cotizacion')).getByText('Desde $1.500 USD');
+    expect(precio.className).toContain('text-[length:calc(var(--pantalla-cuerpo)*1.35)]');
+    expect(precio).toHaveClass('font-bold', 'text-text-main', 'tabular-nums');
+    expect(precio).not.toHaveClass('text-primary');
+    // Cypress (bot.cy.ts, «las tarjetas se leen…») mide el precio proyectado con este mismo selector.
+    const porSelector = document.querySelectorAll('[data-testid="tarjeta-cotizacion"] > div:first-child > p:nth-of-type(2)');
+    expect(Array.from(porSelector)).toEqual([precio]);
+  });
+
+  it('el nombre del servicio, el pago y el plazo van al tamaño del cuerpo; los rótulos, en la nota apagada', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    const nombre = within(tarjeta).getByText('Sitio web');
+    expect(nombre.className).toContain('text-[length:var(--pantalla-cuerpo)]');
+    expect(nombre).toHaveClass('font-semibold', 'text-text-main');
+    for (const rotulo of [T.cards.quote.paymentLabel, T.cards.quote.termLabel]) {
+      const dt = within(tarjeta).getByText(rotulo);
+      expect(dt.className).toContain('text-[length:var(--pantalla-nota)]');
+      expect(dt).toHaveClass('text-text-muted');
+      expect(dt.nextElementSibling!.className).toContain('text-[length:var(--pantalla-cuerpo)]');
+      expect(dt.nextElementSibling).toHaveClass('text-text-main');
+    }
+  });
+
+  it('el resumen del plegable es un bloque de 44 px en táctil y 40 px con puntero fino', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.seeAll);
+    expect(resumen.className).toContain('min-h-[48px]');
+    expect(resumen.className).toContain('[@media(pointer:fine)]:min-h-10');
+    expect(resumen.className).toMatch(/(^|\s)flex(\s|$)/);
+  });
+
+  it('la nota lleva text-wrap pretty y un ancho máximo de 65ch', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const nota = within(screen.getByTestId('tarjeta-cotizacion')).getByText('Hay una muestra de ejemplo.');
+    expect(nota.className).toContain('[text-wrap:pretty]');
+    expect(nota.className).toContain('max-w-[65ch]');
+  });
+
+  it('al pie hay un enlace a WhatsApp con la misma cadena y la misma URL que la cabecera', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    const nombre = `${T.whatsappCta} (${T.whatsappHint})`;
+    const enlace = within(tarjeta).getByRole('link', { name: nombre });
+    const cabecera = within(screen.getByRole('dialog').querySelector('header')!).getByRole('link', { name: nombre });
+    expect(enlace.getAttribute('href')).toBe(cabecera.getAttribute('href'));
+    expect(enlace).toHaveTextContent(T.whatsappCta);
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(enlace.className).toContain('min-h-[48px]');
+    // Crítica 3: la cotización cierra con una llamada a la acción de verdad, no con un enlace fino como el plegable:
+    // botón primario a todo el ancho, con el icono de WhatsApp.
+    expect(enlace).toHaveClass('bg-primary', 'w-full', 'font-semibold');
+    expect(enlace.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    // Es lo último de la tarjeta.
+    expect(tarjeta.lastElementChild).toBe(enlace);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { EventoBot } from '@/lib/bot/tarjetas';
-import type { ChatTransport, MensajeTransporte } from './types';
+import type { ChatTransport, CodigoErrorChat, MensajeTransporte } from './types';
 
 /** Tiempo máximo (ms) sin recibir nada del transporte (se reinicia con cada trozo). */
 export const TIMEOUT_TRANSPORTE_MS = 20_000;
@@ -9,6 +9,41 @@ export class ChatTimeoutError extends Error {
     super('El transporte del chat no respondió a tiempo');
     this.name = 'ChatTimeoutError';
   }
+}
+
+/**
+ * El servidor respondió, pero no con la respuesta del chat: el estado dice si es un límite (429) o una caída.
+ * `reintentarEnS` es el `Retry-After` en segundos, o null si no vino: un 429 con él es pasajero.
+ */
+export class ChatHttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reintentarEnS: number | null = null,
+  ) {
+    super(`El chat respondió ${status}`);
+    this.name = 'ChatHttpError';
+  }
+}
+
+/**
+ * Traduce un fallo del envío al código que la UI explica. «red» solo cuando de verdad es la conexión del visitante
+ * (`fetch` lanza TypeError o el navegador dice que no hay red); un estado HTTP manda sobre eso porque la respuesta
+ * llegó. Lo desconocido es «servidor»: no se culpa al visitante de un fallo que no es suyo.
+ */
+export function clasificarErrorChat(e: unknown, enLinea: boolean): CodigoErrorChat {
+  if (e instanceof ChatTimeoutError) return 'timeout';
+  if (e instanceof ChatHttpError) {
+    if (e.status !== 429) return 'servidor';
+    return e.reintentarEnS === null ? 'limite' : 'ritmo';
+  }
+  if (e instanceof TypeError || !enLinea) return 'red';
+  return 'servidor';
+}
+
+/** `Retry-After` en segundos enteros; la forma de fecha HTTP no la usa este servidor y se ignora. */
+export function leerReintentarEnS(valor: string | null): number | null {
+  if (valor === null || !/^\d{1,4}$/.test(valor.trim())) return null;
+  return Number(valor.trim());
 }
 
 export class ChatCanceladoError extends Error {

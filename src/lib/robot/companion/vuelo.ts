@@ -38,11 +38,30 @@ export function pasoVuelo(s: EstadoVuelo, objetivo: { x: number; y: number }, dt
   return { x, y, vx, vy };
 }
 
-export function haLlegado(s: EstadoVuelo, objetivo: { x: number; y: number }): boolean {
+export interface ToleranciaVuelo {
+  /** px de distancia al objetivo en cada eje. */
+  px: number;
+  /** px/s de velocidad. */
+  velocidad: number;
+}
+
+/**
+ * Vuelo al centro para abrir el chat (escritorio): el visitante ya pulsó y espera la tablet. Más rígido que el
+ * paseo (~0,85 s desde la esquina más lejana a 1920×1080 en lugar de ~1,6 s) y se da por llegado a 2 px: los
+ * últimos 0,8 s del resorte a ω 6 solo recorrían ~29 px que nadie distingue, y al aterrizar se fija en el objetivo.
+ */
+export const OMEGA_APERTURA = 10;
+export const TOLERANCIA_APERTURA: Readonly<ToleranciaVuelo> = { px: 2, velocidad: 30 };
+
+const TOLERANCIA_PASEO: Readonly<ToleranciaVuelo> = { px: TOLERANCIA_PX, velocidad: TOLERANCIA_VELOCIDAD };
+
+export function haLlegado(
+  s: EstadoVuelo,
+  objetivo: { x: number; y: number },
+  tol: Readonly<ToleranciaVuelo> = TOLERANCIA_PASEO,
+): boolean {
   return (
-    Math.abs(s.x - objetivo.x) < TOLERANCIA_PX &&
-    Math.abs(s.y - objetivo.y) < TOLERANCIA_PX &&
-    Math.hypot(s.vx, s.vy) < TOLERANCIA_VELOCIDAD
+    Math.abs(s.x - objetivo.x) < tol.px && Math.abs(s.y - objetivo.y) < tol.px && Math.hypot(s.vx, s.vy) < tol.velocidad
   );
 }
 

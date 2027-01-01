@@ -73,12 +73,17 @@ const ORDEN_APERTURA: readonly FaseSecuencia[] = ['sorpresa', 'alegria', 'presen
 /** Orden de las fases de la secuencia de cierre. */
 const ORDEN_CIERRE: readonly FaseSecuencia[] = ['ocultar', 'alejar', 'retirar'];
 
-/** Segundos que dura cada fase (presentar y retirar igualan al clip de la tablet). */
+/**
+ * Segundos que dura cada fase (presentar y retirar igualan al clip de la tablet). La apertura no pasa de 3 s del
+ * toque al diálogo usable (extra del brief): con 0,6 + 0,7 de emociones sumaba 3,3 de secuencia y, medido en el
+ * navegador, el zoom suavizado de la cámara añadía casi 1 s más al final. Por eso la cámara empieza a acercarse
+ * `ADELANTO_ZOOM_S` antes de que acabe presentar y la fase zoom solo cubre el resto del asentado.
+ */
 export const DURACION_FASE: Readonly<Record<FaseSecuencia, number>> = {
-  sorpresa: 0.6,
-  alegria: 0.7,
+  sorpresa: 0.4,
+  alegria: 0.5,
   presentar: 1.5,
-  zoom: 0.5,
+  zoom: 0.3,
   ocultar: 0.25,
   alejar: 0.5,
   retirar: 1.5,
@@ -250,10 +255,28 @@ function cerrar(s: MachineState): MachineState {
   return entrarFase(s, s.chatAbierto ? 'ocultar' : 'retirar');
 }
 
-/** 0..1: cuánto debe acercarse la cámara. 1 en la fase zoom, en ocultar y con el chat abierto. */
+/**
+ * Segundos antes del final de presentar (en la apertura) en que la cámara empieza a acercarse. Junto con la fase
+ * zoom cubre el asentado del zoom suavizado de la escena (ln 50 / 4 ≈ 0,98 s hasta `ZOOM_LISTO`), así el chat
+ * se puede usar en cuanto se abre en lugar de casi un segundo después.
+ */
+export const ADELANTO_ZOOM_S = 0.7;
+
+/**
+ * Evento que despacha el compañero al aterrizar en el centro tras un clic en escritorio: el vuelo ya es la
+ * reacción al toque, así que se salta sorpresa y alegría y va directo a presentar la tablet.
+ */
+export const CLIC_TRAS_VUELO: Readonly<RobotEvent> = { tipo: 'CLIC', directo: true };
+
+/**
+ * 0..1: cuánto debe acercarse la cámara. 1 en la fase zoom, en ocultar y con el chat abierto, y en el último
+ * tramo de presentar al abrir (`ADELANTO_ZOOM_S`).
+ */
 export function zoomObjetivo(s: MachineState): number {
-  const fase = s.secuencia?.fase;
-  return fase === 'zoom' || fase === 'ocultar' || s.chatAbierto ? 1 : 0;
+  const sec = s.secuencia;
+  const fase = sec?.fase;
+  const adelanto = fase === 'presentar' && sec?.sentido === 'apertura' && sec.restante <= ADELANTO_ZOOM_S;
+  return adelanto || fase === 'zoom' || fase === 'ocultar' || s.chatAbierto ? 1 : 0;
 }
 
 const aEstado = (s: MachineState, destino: RobotEstado): MachineState => (puedeEntrar(s, destino) ? entrar(s, destino) : s);

@@ -6,7 +6,17 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chatCentrado, chatVertical, elegirPaseo, elegirSitio, orientacionChat, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
 import { crearTransporteBot } from '@/lib/robot/chat/transporteBot';
-import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
+import {
+  haLlegado,
+  OMEGA_APERTURA,
+  OMEGA_VUELO,
+  pasoVuelo,
+  pesosVuelo,
+  TOLERANCIA_APERTURA,
+  type EstadoVuelo,
+  type PesosVuelo,
+} from '@/lib/robot/companion/vuelo';
+import { CLIC_TRAS_VUELO } from '@/lib/robot/robotMachine';
 import type { RobotApi } from '../RobotModel';
 import { ChatTablet } from '../chat/ChatTablet';
 import { useRobotChat } from '../chat/useRobotChat';
@@ -184,17 +194,20 @@ export default function RobotCompanion({ onFallo }: Props) {
       if (!s || !objetivo) return;
       const dt = (ahora - ultimoRef.current) / 1000;
       ultimoRef.current = ahora;
-      const sig = pasoVuelo(s, objetivo, dt);
+      // El vuelo para abrir el chat es más rígido y aterriza antes: el visitante ya pulsó y espera la tablet.
+      const abrir = abrirAlLlegarRef.current;
+      const sig = pasoVuelo(s, objetivo, dt, abrir ? OMEGA_APERTURA : OMEGA_VUELO);
       vueloRef.current = sig;
       pintar(sig);
       apiRef.current?.setVuelo(sig.vx, sig.vy);
-      if (haLlegado(sig, objetivo)) {
+      if (abrir ? haLlegado(sig, objetivo, TOLERANCIA_APERTURA) : haLlegado(sig, objetivo)) {
         vueloRef.current = { ...objetivo, vx: 0, vy: 0 };
         pintar(objetivo);
         aterrizar();
-        if (abrirAlLlegarRef.current) {
+        if (abrir) {
           abrirAlLlegarRef.current = false;
-          apiRef.current?.dispatch({ tipo: 'CLIC' });
+          // El vuelo ya fue la reacción al toque: va directo a presentar la tablet.
+          apiRef.current?.dispatch(CLIC_TRAS_VUELO);
         }
         return;
       }

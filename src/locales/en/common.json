@@ -382,10 +382,12 @@
         "newTab": "Open {titulo} in a new tab"
       },
       "quote": {
-        "payment": "Payment: {pago}",
+        "paymentLabel": "Payment",
         "upTo": "up to {hasta}",
-        "term": "Timeline: {plazo}",
-        "details": "What's included",
+        "termLabel": "Timeline",
+        "includedLabel": "Includes",
+        "alsoIncluded": "Also includes",
+        "seeAll": "See full details",
         "notIncluded": "Not included"
       }
     },
@@ -399,6 +401,7 @@
     "intro": "I'm the assistant of Omar Hernández, a software engineer in Bogotá. I run on artificial intelligence and Omar reads every conversation. Tell me what business you have and I'll tell you what suits it and how much it costs.",
     "dataNotice": "This conversation is saved so that we can assist you.",
     "privacyLink": "Privacy policy",
+    "newTab": "(opens in a new tab)",
     "empty": "Type a message to start.",
     "historyLabel": "Conversation",
     "roleUser": "You",
@@ -408,10 +411,26 @@
     "whatsapp": "Talk to Omar",
     "whatsappHint": "Opens WhatsApp in a new tab",
     "whatsappCta": "Chat with Omar on WhatsApp",
+    "whatsappLabel": "WhatsApp",
+    "restart": "New conversation",
+    "restartConfirm": {
+      "question": "Delete this conversation and start over?",
+      "confirm": "Yes, delete",
+      "cancel": "Cancel"
+    },
+    "starters": {
+      "label": "To get started",
+      "pagina": "I want a website",
+      "tienda": "I want an online store",
+      "trabajos": "See my work"
+    },
     "companionLabel": "Assistant robot: press to open the chat",
     "companionOpen": "Assistant robot: chat open",
     "errors": {
       "red": "Could not get a response. Check your connection and try again.",
+      "servidor": "The assistant isn't available right now. You can retry or message Omar on WhatsApp.",
+      "limite": "I can't take more messages here for now. Message Omar on WhatsApp for a direct reply.",
+      "ritmo": "One moment: the assistant needs a few seconds between messages. Retry in a moment.",
       "timeout": "The response took too long. Please try again.",
       "vacio": "No response arrived. Please try again.",
       "largo": "The message exceeds the {max} character limit."

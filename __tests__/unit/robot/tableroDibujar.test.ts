@@ -71,6 +71,7 @@ function dto(variacion: number | null, retrato = false): Actividad {
       '2026-12-14',
     ),
     '2026-12-14',
+    '2026-12-14',
   );
   void retrato;
   return { ...base, variacion30: variacion };
@@ -129,6 +130,17 @@ describe('dibujarTablero', () => {
     }
     expect(reg.textos.some((t) => t.texto === 'TypeScript')).toBe(true);
     expect(reg.llamadas).toEqual(expect.arrayContaining(['stroke', 'fill', 'clip', 'roundRect']));
+  });
+
+  it('«EN VIVO» solo con la captura del día: con datos viejos o sin fecha no aparece y el pie dice de cuándo son', () => {
+    expect(dibujar(dto(5), est(false)).textos.some((t) => t.texto === '«enVivo»')).toBe(true);
+    const viejos = { ...dto(5), actualizado: '2026-12-10' };
+    const reg = dibujar(viejos, est(false));
+    expect(reg.textos.some((t) => t.texto === '«enVivo»')).toBe(false);
+    expect(reg.textos.some((t) => t.texto === '10/12')).toBe(true);
+    const { actualizado: _omitido, ...sinFecha } = dto(5);
+    void _omitido;
+    expect(dibujar(sinFecha, est(true)).textos.some((t) => t.texto === '«enVivo»')).toBe(false);
   });
 
   it('sin datos (null) dibuja el estado vacío neutro: «Sin datos», sin cifras ni curva', () => {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ClaveEstado } from '@/lib/bot/tarjetas';
 import { chatInicial, chatReducer, ultimoDelUsuario } from '@/lib/robot/chat/chatReducer';
 import { almacenSesion, borrarHistorial, cargarHistorial, guardarHistorial, type AlmacenChat } from '@/lib/robot/chat/persistencia';
-import { ChatTimeoutError, consumirTransporte } from '@/lib/robot/chat/transporte';
+import { clasificarErrorChat, consumirTransporte } from '@/lib/robot/chat/transporte';
 import type { ChatTransport, CodigoErrorChat, EstadoChat, MensajeChat } from '@/lib/robot/chat/types';
 import { historialParaTransporte, validarTextoUsuario } from '@/lib/robot/chat/validation';
 import type { FaseConversacion } from '@/lib/robot/robotMachine';
@@ -37,7 +37,8 @@ export interface RobotChat {
   borrador: string;
   cambiarBorrador: (valor: string) => void;
   /** Valida y envía el borrador. Devuelve el motivo si no se envió. */
-  enviar: () => 'enviado' | 'vacio' | 'largo' | 'invalido' | 'ocupado';
+  /** Envía el borrador, o `texto` si se da (botones de arranque): en ese caso el borrador no se toca. */
+  enviar: (texto?: string) => 'enviado' | 'vacio' | 'largo' | 'invalido' | 'ocupado';
   cancelar: () => void;
   reintentar: () => void;
   limpiar: () => void;
@@ -48,7 +49,7 @@ export interface RobotChat {
 }
 
 /** Zoom suavizado a partir del cual la pantalla de la tablet está asentada. */
-const ZOOM_LISTO = 0.98;
+export const ZOOM_LISTO = 0.98;
 const SONDEO_ZOOM_MS = 50;
 
 let contador = 0;
@@ -126,7 +127,7 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
         }
         if (vigente()) dispatch({ tipo: 'terminado' });
       } catch (e) {
-        if (vigente()) dispatch({ tipo: 'error', codigo: e instanceof ChatTimeoutError ? 'timeout' : 'red' });
+        if (vigente()) dispatch({ tipo: 'error', codigo: clasificarErrorChat(e, typeof navigator === 'undefined' || navigator.onLine) });
       } finally {
         // Si la cancelaron o la sustituyó otra, quien lo hizo ya se ocupó del robot.
         if (ejecucion.current === ctl) {
@@ -210,15 +211,15 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
     [conversar, debounceMs, estadoRef, pararEscucha, robotRef],
   );
 
-  const enviar = useCallback((): ReturnType<RobotChat['enviar']> => {
+  const enviar = useCallback((texto?: string): ReturnType<RobotChat['enviar']> => {
     if (ejecucion.current !== null) return 'ocupado';
-    const r = validarTextoUsuario(borradorRef.current);
+    const r = validarTextoUsuario(texto ?? borradorRef.current);
     if (!r.ok) return r.motivo;
     pararEscucha();
     const usuario: MensajeChat = { id: nuevoId(), rol: 'usuario', texto: r.texto, estado: 'ok' };
     const historial = historialParaTransporte([...estadoRef.current.mensajes, usuario]);
     dispatch({ tipo: 'enviar', texto: r.texto, idUsuario: usuario.id, idAsistente: nuevoId() });
-    setBorrador('');
+    if (texto === undefined) setBorrador('');
     conversar('pensar');
     void ejecutar(historial);
     return 'enviado';

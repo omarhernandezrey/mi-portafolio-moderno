@@ -450,7 +450,7 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
         // ya proyectado; lo que se ve entero aquí se mide también proyectado.
         const cuerpo = parseFloat(getComputedStyle(dialogo).getPropertyValue('--pantalla-cuerpo'));
         const marco = region.getBoundingClientRect();
-        const principales = Array.from(dialogo.querySelectorAll<HTMLElement>(`${TARJETA_PROYECTO} > p:first-of-type, ${TARJETA_COTIZACION} > p:nth-of-type(2)`));
+        const principales = Array.from(dialogo.querySelectorAll<HTMLElement>(`${TARJETA_PROYECTO} > p:first-of-type, ${TARJETA_COTIZACION} > div:first-child > p:nth-of-type(2)`));
         expect(principales.length, 'títulos y precios').to.equal(tarjetas.length);
         const pequenos: string[] = [];
         principales.forEach((p) => {
@@ -556,7 +556,7 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
       });
     });
 
-    it(`«Qué incluye» despliega el detalle de la cotización sin desbordar (${disposicion})`, function () {
+    it(`«Ver todo el detalle» despliega el resto de la cotización sin desbordar (${disposicion})`, function () {
       if (!hayWebGL()) return this.skip();
       prepararTarjetas();
       const DETALLE = `${PANTALLA} ${TARJETA_COTIZACION} details`;
@@ -825,7 +825,8 @@ describe('Bot de ventas: girar el teléfono con el chat abierto', { testIsolatio
       .and('not.have.class', 'invisible')
       .and('have.css', 'opacity', '1');
     // Con el chat abierto el rig ya volvió a Conversar: el diálogo es el de la pantalla asentada.
-    cy.get(DIALOGO).should(($d) => expect($d[0]!.parentElement!.style.visibility).to.eq('visible'));
+    // Con la misma espera: en una máquina lenta el rig tarda en volver después de que el diálogo ya es opaco.
+    cy.get(DIALOGO, { timeout: ESPERA_TABLET }).should(($d) => expect($d[0]!.parentElement!.style.visibility).to.eq('visible'));
   };
 
   [

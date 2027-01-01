@@ -360,8 +360,8 @@
     "send": "Enviar",
     "cancel": "Cancelar",
     "retry": "Reintentar",
-    "inputLabel": "Escribe tu mensaje",
-    "inputPlaceholder": "Escribe aquí…",
+    "inputLabel": "Escriba su mensaje",
+    "inputPlaceholder": "Escriba aquí…",
     "inputHint": "Enter envía, Shift+Enter hace un salto de línea",
     "counter": "{count}/{max}",
     "counterAtLimit": "{count}/{max} · límite",
@@ -371,7 +371,7 @@
       "pensando": "Pensando…",
       "cotizando": "Consultando precios…",
       "proyectos": "Buscando proyectos…",
-      "guardando": "Guardando tus datos…",
+      "guardando": "Guardando sus datos…",
       "avisando": "Avisando a Omar…",
       "escribiendo": "Escribiendo…"
     },
@@ -382,38 +382,57 @@
         "newTab": "Abrir {titulo} en una pestaña nueva"
       },
       "quote": {
-        "payment": "Pago {pago}",
+        "paymentLabel": "Pago",
         "upTo": "hasta {hasta}",
-        "term": "Plazo: {plazo}",
-        "details": "Qué incluye",
+        "termLabel": "Plazo",
+        "includedLabel": "Incluye",
+        "alsoIncluded": "También incluye",
+        "seeAll": "Ver todo el detalle",
         "notIncluded": "No incluye"
       }
     },
     "viewer": {
       "back": "Volver al chat",
       "loading": "Cargando…",
-      "hint": "¿No carga? Ábrelo en una pestaña nueva.",
+      "hint": "¿No carga? Ábralo en una pestaña nueva.",
       "frameTitle": "Demo en vivo de {titulo}"
     },
     "devLabel": "Sin conexión (eco de desarrollo)",
     "intro": "Soy el asistente de Omar Hernández, ingeniero de software en Bogotá. Funciono con inteligencia artificial y Omar lee cada conversación. Cuénteme qué negocio tiene y le digo qué le sirve y cuánto vale.",
     "dataNotice": "Esta conversación se guarda para poder atenderle.",
     "privacyLink": "Política de privacidad",
-    "empty": "Escribe un mensaje para empezar.",
+    "newTab": "(se abre en una pestaña nueva)",
+    "empty": "Escriba un mensaje para empezar.",
     "historyLabel": "Conversación",
-    "roleUser": "Tú",
+    "roleUser": "Usted",
     "roleAssistant": "Asistente",
     "cancelled": "Respuesta cancelada",
     "failed": "Respuesta incompleta",
     "whatsapp": "Hablar con Omar",
     "whatsappHint": "Se abre WhatsApp en una pestaña nueva",
     "whatsappCta": "Hablar con Omar por WhatsApp",
-    "companionLabel": "Robot asistente: pulsa para abrir el chat",
+    "whatsappLabel": "WhatsApp",
+    "restart": "Nueva conversación",
+    "restartConfirm": {
+      "question": "¿Borrar esta conversación y empezar de nuevo?",
+      "confirm": "Sí, borrar",
+      "cancel": "Cancelar"
+    },
+    "starters": {
+      "label": "Para empezar",
+      "pagina": "Quiero una página",
+      "tienda": "Quiero una tienda",
+      "trabajos": "Ver trabajos"
+    },
+    "companionLabel": "Robot asistente: pulse para abrir el chat",
     "companionOpen": "Robot asistente: chat abierto",
     "errors": {
-      "red": "No se pudo obtener la respuesta. Revisa tu conexión e inténtalo de nuevo.",
-      "timeout": "La respuesta tardó demasiado. Inténtalo de nuevo.",
-      "vacio": "No llegó ninguna respuesta. Inténtalo de nuevo.",
+      "red": "No se pudo obtener la respuesta. Revise su conexión e inténtelo de nuevo.",
+      "servidor": "El asistente no está disponible en este momento. Puede reintentar o escribirle a Omar por WhatsApp.",
+      "limite": "Por ahora no puedo recibir más mensajes aquí. Escríbale a Omar por WhatsApp y le contesta directamente.",
+      "ritmo": "Un momento: el asistente necesita unos segundos entre mensajes. Reintente en un instante.",
+      "timeout": "La respuesta tardó demasiado. Inténtelo de nuevo.",
+      "vacio": "No llegó ninguna respuesta. Inténtelo de nuevo.",
       "largo": "El mensaje supera el máximo de {max} caracteres."
     },
     "tablero": {

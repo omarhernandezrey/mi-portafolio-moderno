@@ -25,6 +25,9 @@ jest.mock('next-intl', () => {
   };
 });
 
+jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
+jest.mock('next/navigation', () => ({ usePathname: () => '/en/services' }));
+
 const Q = enCommon.robotChat.cards.quote;
 
 describe('tarjeta de cotización en inglés', () => {
@@ -34,14 +37,15 @@ describe('tarjeta de cotización en inglés', () => {
     render(<TarjetaCotizacion tarjeta={tarjeta} />);
     const el = screen.getByTestId('tarjeta-cotizacion');
     expect(within(el).getByText('Online store with cart and payments')).toBeInTheDocument();
-    expect(within(el).getByText('Payment: one-time')).toBeInTheDocument();
-    expect(within(el).getByText('Timeline: 12 business days from when the photos and texts arrive')).toBeInTheDocument();
+    expect(within(el).getByText(Q.paymentLabel).nextElementSibling).toHaveTextContent(/^one-time$/);
+    expect(within(el).getByText(Q.termLabel).nextElementSibling).toHaveTextContent(/^12 business days from when the photos and texts arrive$/);
   });
 
   it('el detalle lleva inclusiones, lo que no incluye, dominio y muestra en inglés, sin Wompi', () => {
     render(<TarjetaCotizacion tarjeta={tarjeta} />);
     const el = screen.getByTestId('tarjeta-cotizacion');
-    expect(within(el).getByText(Q.details)).toBeInTheDocument();
+    expect(within(el).getByText(Q.seeAll)).toBeInTheDocument();
+    expect(within(el).getByText(Q.includedLabel)).toBeInTheDocument();
     expect(within(el).getByText('Online payment gateway')).toBeInTheDocument();
     expect(within(el).getByText(Q.notIncluded)).toBeInTheDocument();
     expect(within(el).getByText('Domain')).toBeInTheDocument();

@@ -39,6 +39,7 @@ export async function obtenerUltimasMetricasPorRepo(
       repo: fila.repo,
       daily_activity: fila.daily_activity ?? [],
       languages_bytes: fila.languages_bytes ?? {},
+      captured_at: fila.captured_at ?? null,
     });
   }
   return filas;

@@ -7,7 +7,7 @@
  * además los ejes, las tarjetas, las velas y el ticker.
  */
 import { assignSeriesColors, CHART_VARS } from '@/lib/charts/palette';
-import type { Actividad } from './esquema';
+import { datosAlDia, type Actividad } from './esquema';
 import { rgba, mezclar, NEGRO, type Color } from './color';
 import type { Tema } from './tema';
 import { direccionDeVariacion, formatearVariacion, mediaMovil, velasSemanales } from '@/lib/metrics/series';
@@ -543,8 +543,11 @@ export function dibujarTablero(
     ctx.restore();
     return;
   }
-  const [mes, dia] = [datos.hoy.slice(5, 7), datos.hoy.slice(8, 10)];
-  barra(ctx, tema, textos, m.barra, true, `${dia}/${mes}`, est);
+  // «EN VIVO» solo con la captura del día; si no, el pie dice de cuándo es el dato.
+  const alDia = datosAlDia(datos);
+  const referencia = !alDia && datos.actualizado !== undefined && datos.actualizado < datos.hoy ? datos.actualizado : datos.hoy;
+  const [mes, dia] = [referencia.slice(5, 7), referencia.slice(8, 10)];
+  barra(ctx, tema, textos, m.barra, alDia, `${dia}/${mes}`, est);
   cifra(ctx, tema, textos, datos, m.cifra, est, locale);
   grafica(ctx, tema, textos, datos, m.grafica, est, locale);
   const p = salida(est.progreso);
