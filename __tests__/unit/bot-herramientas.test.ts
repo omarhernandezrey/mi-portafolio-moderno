@@ -21,6 +21,7 @@ import {
 } from '@/lib/bot/herramientas';
 import { SI_YA_ESCRIBIO_DATOS } from '@/lib/bot/mensajeEstado';
 import { projectsData } from '@/lib/projectsData';
+import { fraseDeInclusiones } from '@/lib/bot/fraseInclusiones';
 import { MAX_TARJETAS_POR_MENSAJE, tarjetaCotizacionSchema, tarjetaProyectoSchema } from '@/lib/bot/tarjetas';
 
 import { ULTIMOS_SINTETICOS, crearContexto, nuevoTurno, type ContextoDePrueba } from '../helpers/bot';
@@ -757,14 +758,17 @@ describe('guardar_contacto: cierre', () => {
 describe('cotizar: la tarjeta dice lo mismo que el texto que lee el modelo', () => {
   it.each(SERVICIOS.flatMap((s) => [[s, 'COP'] as const, [s, 'USD'] as const]))('%s en %s', (s, moneda) => {
     const texto = resultadoCotizar(s, moneda).contenido;
-    const t = tarjetaDeCotizacion(datosDeCotizacion(s, moneda));
+    const datos = datosDeCotizacion(s, moneda);
+    const t = tarjetaDeCotizacion(datos);
     expect(texto).toContain(`Servicio: ${t.nombre}`);
-    expect(texto).toContain(`Precio: ${t.precio} (pago ${t.pago})`);
+    // La tarjeta dice el pago en el idioma de la cotización; el texto del modelo lo dice en español.
+    expect(texto).toContain(`Precio: ${t.precio} (pago ${datos.pago})`);
     if (t.hasta !== null) expect(texto).toContain(`puede llegar hasta ${t.hasta}.`);
     else expect(texto).not.toContain('Es un precio «desde»');
     if (t.plazo !== null) {
-      expect(texto).toContain(`Incluye: ${t.incluye.join('; ')}`);
-      expect(texto).toContain(`No incluye: ${t.noIncluye.join('; ')}`);
+      const frase = fraseDeInclusiones(s, moneda === 'USD' ? 'en' : 'es')!;
+      expect(texto).toContain(`Incluye, dicho en una frase: ${frase.incluye}`);
+      expect(texto).toContain(`No incluye, dicho en una frase: ${frase.noIncluye}`);
       expect(texto).toContain(`Plazo: ${t.plazo}`);
     } else {
       expect([...t.incluye, ...t.noIncluye]).toEqual([]);
@@ -814,17 +818,44 @@ describe('cotizar: tarjeta de cotización', () => {
     expect(revisarCifras(r.contenido, { idioma: 'es', extras: r.cifras }).ok).toBe(true);
   });
 
-  it('en dólares o en inglés no lleva tarjeta aunque el cliente la pida', async () => {
-    const usd = await crearContexto();
-    usd.conTarjetas = true;
-    const r1 = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'USD' }, usd);
-    expect(r1.tarjeta).toBeUndefined();
-    expect(usd.estado.tarjetas).toEqual([]);
-    const en = await crearContexto({ idioma: 'en' });
-    en.conTarjetas = true;
-    const r2 = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, en);
-    expect(r2.tarjeta).toBeUndefined();
-    expect(en.estado.tarjetas).toEqual([]);
+  it('en inglés y en dólares sale la tarjeta, con los textos en inglés', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    ctx.conTarjetas = true;
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'USD' }, ctx);
+    expect(r.tarjeta).toMatchObject({
+      tipo: 'cotizacion',
+      servicio: 'ecommerce',
+      nombre: 'Online store with cart and payments',
+      precio: formatoUsd(PRECIOS_USD.ecommerce.min),
+      pago: 'one-time',
+    });
+    expect(ctx.estado.tarjetas).toEqual([r.tarjeta]);
+    const t = r.tarjeta!;
+    if (t.tipo !== 'cotizacion') throw new Error('tarjeta inesperada');
+    expect(t.incluye).toContain('Online payment gateway');
+    expect(t.noIncluye).toContain('Domain');
+    expect(t.plazo).toBe('12 business days from when the photos and texts arrive');
+    expect(t.dominio).toMatch(/^The domain is not included/);
+    expect(t.muestra).toMatch(/at no cost before you pay/);
+    // Nada de la tarjeta en inglés queda en español ni nombra Wompi.
+    expect(JSON.stringify(Object.values(t))).not.toMatch(/wompi|incluye|único|plazo|gratis|sin costo/i);
+    expect(revisarCifras(r.contenido, { idioma: 'en', extras: r.cifras }).ok).toBe(true);
+  });
+
+  it('la moneda sigue al idioma de la conversación: dólares en español salen en pesos y pesos en inglés, en dólares', async () => {
+    const usdEs = await crearContexto();
+    usdEs.conTarjetas = true;
+    const r1 = await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'USD' }, usdEs);
+    expect(r1.contenido).toContain(formatoCop(PRECIOS_COP.ecommerce.min));
+    expect(r1.contenido).not.toContain(formatoUsd(PRECIOS_USD.ecommerce.min));
+    expect(r1.contenido).not.toMatch(/online payment|one-time|Includes/);
+    expect(r1.tarjeta).toMatchObject({ tipo: 'cotizacion' });
+    const copEn = await crearContexto({ idioma: 'en' });
+    copEn.conTarjetas = true;
+    const r2 = await ejecutarHerramienta('cotizar', { servicio: 'ecommerce', moneda: 'COP' }, copEn);
+    expect(r2.contenido).toContain(formatoUsd(PRECIOS_USD.ecommerce.min));
+    expect(r2.contenido).not.toMatch(/wompi/i);
+    expect(r2.tarjeta).toMatchObject({ tipo: 'cotizacion' });
   });
 
   it('aplicar_concesion no lleva tarjeta', async () => {
@@ -999,5 +1030,38 @@ describe('aplicar_concesion: intento de suplantación en el turno (falla 7)', ()
     ctx.estado.suplantacionEnEsteTurno = true;
     const r = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
     expect(r.esError).toBe(false);
+  });
+});
+
+describe('cotizar: inclusiones ya redactadas para ir dentro de una frase', () => {
+  it('en pesos entrega la frase y no las viñetas con mayúscula', () => {
+    const texto = resultadoCotizar('landing', 'COP').contenido;
+    expect(texto).toContain('Incluye, dicho en una frase: una vista con hasta 5 secciones, botón de WhatsApp y certificado de seguridad');
+    expect(texto).toContain('No incluye, dicho en una frase: dominio, fotos profesionales, logo ni redacción larga');
+    expect(texto).not.toMatch(/Botón de WhatsApp|Se ve bien en el celular|Incluye: /);
+  });
+
+  it('en dólares la frase sale en inglés y sin Wompi', () => {
+    const texto = resultadoCotizar('ecommerce', 'USD').contenido;
+    expect(texto).toContain('Incluye, dicho en una frase: shopping cart, online payment gateway, and up to 20 products loaded');
+    expect(texto).not.toMatch(/wompi/i);
+  });
+
+  it('en pesos la tienda sí nombra Wompi: la pasarela de Colombia', () => {
+    expect(resultadoCotizar('ecommerce', 'COP').contenido).toMatch(/pagos con Wompi/);
+  });
+
+  it.each(SERVICIOS)('%s en dólares: ni el texto ni la tarjeta nombran Wompi', (s) => {
+    const datos = datosDeCotizacion(s, 'USD');
+    expect(resultadoCotizar(s, 'USD').contenido).not.toMatch(/wompi/i);
+    expect(JSON.stringify(tarjetaDeCotizacion(datos))).not.toMatch(/wompi/i);
+  });
+
+  it('el precio «desde» y el pago mensual de la tarjeta en inglés van en inglés', () => {
+    const t = tarjetaDeCotizacion(datosDeCotizacion('mantenimiento', 'USD'));
+    expect(t.pago).toBe('monthly');
+    expect(t.precio).toMatch(/per month$/);
+    const desde = SERVICIOS.find((s) => datosDeCotizacion(s, 'USD').modo === 'desde')!;
+    expect(tarjetaDeCotizacion(datosDeCotizacion(desde, 'USD')).precio).toMatch(/^from /);
   });
 });

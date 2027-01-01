@@ -26,12 +26,14 @@ import {
   CONDICIONES,
   INCLUSIONES,
   NOMBRE_SERVICIO,
+  NOMBRE_SERVICIO_EN,
   esServicioComplementario,
   PRODUCTOS_NEGOCIABLES,
   REGALOS,
   precioOferta,
   tipoDePago,
 } from '@/data/bot-ventas';
+import { fraseDeInclusiones } from '@/lib/bot/fraseInclusiones';
 import { IDS_VITRINA, VITRINA } from '@/data/bot-vitrina';
 import {
   COSTO_DOMINIO_ANUAL_COP,
@@ -259,14 +261,22 @@ export function sanearNegocio(valor: string | undefined): string | null {
 export interface DatosCotizacion {
   servicio: ServicioConPrecio;
   moneda: 'COP' | 'USD';
+  /** Idioma de los textos de la cotización: español al cobrar en pesos, inglés al cobrar en dólares. */
+  idioma: 'es' | 'en';
   nombre: string;
   precio: string;
   pago: 'único' | 'mensual' | 'por hora';
+  /** El tipo de pago, en el idioma de la cotización: es lo que lee el visitante en la tarjeta. */
+  pagoVisible: string;
   modo: 'fijo' | 'desde';
   /** Tope de la banda, formateado. Solo se dice en los precios «desde». */
   tope: string;
   incluye: readonly string[];
   noIncluye: readonly string[];
+  /** Lo destacado de `incluye`, ya redactado para ir dentro de una frase. `null` sin inclusiones definidas. */
+  fraseIncluye: string | null;
+  /** Lo que no incluye, ya redactado para ir dentro de una frase. `null` sin inclusiones definidas. */
+  fraseNoIncluye: string | null;
   /** `null` si el servicio no tiene inclusiones definidas: las confirma Omar. */
   plazo: string | null;
   dominio: string;
@@ -275,32 +285,51 @@ export interface DatosCotizacion {
   cifras: number[];
 }
 
-/** Paso 1, puro: reúne los datos de una cotización desde `src/data`. */
+const PAGO_VISIBLE_EN = { único: 'one-time', mensual: 'monthly', 'por hora': 'per hour' } as const;
+
+/** Paso 1, puro: reúne los datos de una cotización desde `src/data`. Pesos en español, dólares en inglés. */
 export function datosDeCotizacion(servicio: ServicioConPrecio, moneda: 'COP' | 'USD'): DatosCotizacion {
+  const idioma = moneda === 'COP' ? 'es' : 'en';
   const modo = SERVICIOS_DE_PRECIO_FIJO.has(servicio) ? 'fijo' : 'desde';
   const banda = moneda === 'COP' ? PRECIOS_COP[servicio] : PRECIOS_USD[servicio];
   const formato = moneda === 'COP' ? formatoCop : formatoUsd;
-  const sufijo = tipoDePago(servicio) === 'mensual' ? ' al mes' : tipoDePago(servicio) === 'por hora' ? ' la hora' : '';
-  const precio = moneda === 'COP' ? precioOferta(servicio, modo) : `${modo === 'desde' ? 'desde ' : ''}${formato(banda.min)}${sufijo}`;
+  const pago = tipoDePago(servicio);
+  const sufijo =
+    idioma === 'es'
+      ? pago === 'mensual' ? ' al mes' : pago === 'por hora' ? ' la hora' : ''
+      : pago === 'mensual' ? ' per month' : pago === 'por hora' ? ' per hour' : '';
+  const precio =
+    moneda === 'COP'
+      ? precioOferta(servicio, modo)
+      : `${modo === 'desde' ? 'from ' : ''}${formato(banda.min)}${sufijo}`;
   const inclusion = INCLUSIONES.find((i) => i.producto === servicio);
+  const fuente = inclusion === undefined ? undefined : idioma === 'en' ? inclusion.en : inclusion;
+  const frase = fraseDeInclusiones(servicio, idioma);
+  const horas = CONDICIONES.muestra.horasMaximas;
   return {
     servicio,
     moneda,
-    nombre: NOMBRE_SERVICIO[servicio],
+    idioma,
+    nombre: idioma === 'es' ? NOMBRE_SERVICIO[servicio] : NOMBRE_SERVICIO_EN[servicio],
     precio,
-    pago: tipoDePago(servicio),
+    pago,
+    pagoVisible: idioma === 'es' ? pago : PAGO_VISIBLE_EN[pago],
     modo,
     tope: formato(banda.max),
-    incluye: inclusion?.incluye ?? [],
-    noIncluye: inclusion?.noIncluye ?? [],
-    plazo: inclusion?.plazo ?? null,
+    incluye: fuente?.incluye ?? [],
+    noIncluye: fuente?.noIncluye ?? [],
+    fraseIncluye: frase?.incluye ?? null,
+    fraseNoIncluye: frase?.noIncluye ?? null,
+    plazo: fuente?.plazo ?? null,
     dominio:
-      moneda === 'COP'
+      idioma === 'es'
         ? CONDICIONES.dominio.texto
-        : 'no está incluido; lo compra el cliente a su nombre y Omar lo conecta sin costo.',
-    muestra: CONDICIONES.muestra.gratis
-      ? `Omar le muestra cómo queda sin costo antes de pagar (hasta ${CONDICIONES.muestra.horasMaximas} hora de trabajo).`
-      : null,
+        : 'The domain is not included: you buy it in your own name, and Omar connects it at no cost.',
+    muestra: !CONDICIONES.muestra.gratis
+      ? null
+      : idioma === 'es'
+        ? `Omar le muestra cómo queda sin costo antes de pagar (hasta ${horas} hora de trabajo).`
+        : `Omar shows you how it looks at no cost before you pay (up to ${horas} hour of work).`,
     cifras: [banda.min, banda.max],
   };
 }
@@ -315,8 +344,9 @@ function textoDeCotizacion(d: DatosCotizacion): string {
     );
   }
   if (d.plazo !== null) {
-    lineas.push(`Incluye: ${d.incluye.join('; ')}`);
-    lineas.push(`No incluye: ${d.noIncluye.join('; ')}`);
+    // Ya redactado para ir dentro de una frase: se dice tal cual, sin pasarlo a viñetas ni cambiar mayúsculas.
+    lineas.push(`Incluye, dicho en una frase: ${d.fraseIncluye}`);
+    lineas.push(`No incluye, dicho en una frase: ${d.fraseNoIncluye}`);
     lineas.push(`Plazo: ${d.plazo}`);
   } else {
     lineas.push('Lo que incluye y el plazo los confirma Omar cuando conozca el detalle.');
@@ -333,7 +363,7 @@ export function tarjetaDeCotizacion(d: DatosCotizacion): TarjetaCotizacion {
     servicio: d.servicio,
     nombre: d.nombre,
     precio: d.precio,
-    pago: d.pago,
+    pago: d.pagoVisible,
     hasta: d.modo === 'desde' ? d.tope : null,
     plazo: d.plazo,
     incluye: [...d.incluye],
@@ -369,7 +399,10 @@ export function debeFijarCotizacion(
 async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<ResultadoHerramienta> {
   const r = cotizarSchema.safeParse(input);
   if (!r.success) return fallo('Entrada no válida: use un servicio de la lista y moneda COP o USD.');
-  const { servicio, moneda } = r.data;
+  const { servicio } = r.data;
+  // La moneda sigue al idioma de la conversación (pesos en español, dólares en inglés), aunque el modelo pida otra:
+  // así el texto, la tarjeta y la regla de Wompi (solo al cobrar en pesos) siempre coinciden con lo que lee el visitante.
+  const moneda = ctx.conv.idioma === 'en' ? 'USD' : 'COP';
 
   // Se guarda solo la primera vez: el filtro `is null` va en la base, no aquí.
   const negocio = sanearNegocio(r.data.negocio);
@@ -405,9 +438,8 @@ async function cotizar(input: unknown, ctx: ContextoHerramientas): Promise<Resul
     };
   }
 
-  // La tarjeta es solo para el cliente web (NDJSON), en pesos y en español: es el único caso en que el texto
-  // de la tarjeta y el del modelo coinciden con lo que el visitante lee.
-  if (ctx.conTarjetas && moneda === 'COP' && ctx.conv.idioma === 'es') {
+  // La tarjeta es solo para el cliente web (NDJSON); sale en el idioma de la conversación, como el texto del bot.
+  if (ctx.conTarjetas) {
     const tarjeta = tarjetaDeCotizacion(datos);
     anotarTarjeta(ctx.estado, tarjeta);
     // Visible si quedó anotada ahora o ya lo estaba; si el tope la dejó fuera, el modelo no debe darla por mostrada.

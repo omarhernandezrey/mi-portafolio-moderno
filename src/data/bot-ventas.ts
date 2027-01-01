@@ -76,6 +76,31 @@ export const NOMBRE_SERVICIO: Readonly<Record<ServicioConPrecio, string>> = {
   retainer: 'Acompañamiento mensual',
 };
 
+/**
+ * El mismo nombre, en inglés, para la tarjeta de cotización y el texto de `cotizar` cuando se cobra en dólares.
+ * Traducción fiel de `NOMBRE_SERVICIO`: no añade ni quita nada.
+ */
+export const NOMBRE_SERVICIO_EN: Readonly<Record<ServicioConPrecio, string>> = {
+  landing: 'One-page website',
+  landingPremium: 'Premium website',
+  corporativo: 'Multi-section or multi-location website',
+  ecommerce: 'Online store with cart and payments',
+  ecommerceMedida: 'Custom online store',
+  webAppMvp: 'Web application',
+  mvpStartup: 'Startup MVP',
+  dashboard: 'Data dashboard',
+  pwa: 'Progressive web app',
+  automatizacion: 'Automation: reminders, bookings and notifications',
+  integracionApis: 'Integration with payments, invoicing or inventory',
+  seoTecnico: 'Technical and local SEO',
+  performance: 'Speed optimization',
+  auditoriaTecnica: 'Technical audit',
+  consultoriaHora: 'Consulting or changes by the hour',
+  mantenimiento: 'Monthly maintenance',
+  mantenimientoTienda: 'Store maintenance',
+  retainer: 'Monthly support',
+};
+
 /* ------------------------------------------------------------------ */
 /* Qué incluye cada producto                                           */
 /* ------------------------------------------------------------------ */
@@ -88,10 +113,26 @@ export interface Inclusion {
   readonly incluye: readonly string[];
   readonly noIncluye: readonly string[];
   readonly plazo: string;
+  /**
+   * Posiciones de `incluye` que se dicen en el mensaje de precio (las demás van en la tarjeta). Valen igual para
+   * el español y el inglés.
+   */
+  readonly destacadas: readonly number[];
+  /**
+   * Lo mismo en inglés, para cuando se cotiza en dólares. Las posiciones coinciden con las de español. No nombra
+   * Wompi: es la pasarela de Colombia y solo aplica al cobrar en pesos.
+   */
+  readonly en: {
+    readonly incluye: readonly string[];
+    readonly noIncluye: readonly string[];
+    readonly plazo: string;
+  };
 }
 
 const NO_INCLUYE_PAGINA = ['Dominio', 'Fotos profesionales', 'Logo', 'Redacción larga'] as const;
 const DESDE_MATERIAL = 'desde que llegan las fotos y los textos';
+const FROM_MATERIAL = 'from when the photos and texts arrive';
+const NO_INCLUYE_PAGINA_EN = ['Domain', 'Professional photos', 'Logo', 'Long-form copywriting'] as const;
 
 function inclusion(
   producto: ServicioConPrecio,
@@ -114,6 +155,20 @@ export const INCLUSIONES: readonly Inclusion[] = [
     ],
     noIncluye: NO_INCLUYE_PAGINA,
     plazo: `3 días hábiles ${DESDE_MATERIAL}`,
+    destacadas: [0, 1, 5],
+    en: {
+      incluye: [
+        'One page with up to 5 sections',
+        'WhatsApp button',
+        'Map and opening hours',
+        'Reviews from your customers',
+        'Looks good on mobile',
+        'Security certificate',
+        '2 rounds of revisions',
+      ],
+      noIncluye: NO_INCLUYE_PAGINA_EN,
+      plazo: `3 business days ${FROM_MATERIAL}`,
+    },
   }),
   inclusion('landingPremium', {
     pago: 'único',
@@ -126,6 +181,18 @@ export const INCLUSIONES: readonly Inclusion[] = [
     ],
     noIncluye: NO_INCLUYE_PAGINA,
     plazo: `5 días hábiles ${DESDE_MATERIAL}`,
+    destacadas: [0, 1, 2],
+    en: {
+      incluye: [
+        'Up to 8 sections',
+        'Gallery of work or case studies',
+        'Team profiles',
+        'One section per service or specialty',
+        '2 rounds of revisions',
+      ],
+      noIncluye: NO_INCLUYE_PAGINA_EN,
+      plazo: `5 business days ${FROM_MATERIAL}`,
+    },
   }),
   inclusion('corporativo', {
     pago: 'único',
@@ -136,6 +203,12 @@ export const INCLUSIONES: readonly Inclusion[] = [
     ],
     noIncluye: NO_INCLUYE_PAGINA,
     plazo: `8 días hábiles ${DESDE_MATERIAL}`,
+    destacadas: [0, 1],
+    en: {
+      incluye: ['Up to 5 pages: home, services, locations, about us and contact', 'Basic SEO', '2 rounds of revisions'],
+      noIncluye: NO_INCLUYE_PAGINA_EN,
+      plazo: `8 business days ${FROM_MATERIAL}`,
+    },
   }),
   inclusion('ecommerce', {
     pago: 'único',
@@ -148,12 +221,30 @@ export const INCLUSIONES: readonly Inclusion[] = [
     ],
     noIncluye: ['Dominio', 'Fotos de producto', 'Más de 20 productos'],
     plazo: `12 días hábiles ${DESDE_MATERIAL}`,
+    destacadas: [0, 1, 2],
+    en: {
+      incluye: [
+        'Shopping cart',
+        'Online payment gateway',
+        'Up to 20 products loaded',
+        'Shipping',
+        'Panel for the owner to add products',
+      ],
+      noIncluye: ['Domain', 'Product photos', 'More than 20 products'],
+      plazo: `12 business days ${FROM_MATERIAL}`,
+    },
   }),
   inclusion('mantenimiento', {
     pago: 'mensual',
     incluye: ['Cambios pequeños de texto y fotos', 'Copias de seguridad', 'Soporte por WhatsApp'],
     noIncluye: ['Dominio', 'Secciones o funciones nuevas'],
     plazo: 'Mensual, pago anticipado',
+    destacadas: [0, 1, 2],
+    en: {
+      incluye: ['Small text and photo changes', 'Backups', 'WhatsApp support'],
+      noIncluye: ['Domain', 'New sections or features'],
+      plazo: 'Monthly, paid in advance',
+    },
   }),
 ];
 
