@@ -49,7 +49,7 @@ export interface RobotChat {
 }
 
 /** Zoom suavizado a partir del cual la pantalla de la tablet está asentada. */
-const ZOOM_LISTO = 0.98;
+export const ZOOM_LISTO = 0.98;
 const SONDEO_ZOOM_MS = 50;
 
 let contador = 0;
