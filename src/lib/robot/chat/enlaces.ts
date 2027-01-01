@@ -21,14 +21,15 @@ const escapar = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function partirEnlacesInternos(texto: string, rutas: readonly string[]): TrozoMensaje[] {
   if (texto === '') return [];
   if (rutas.length === 0) return [{ tipo: 'texto', texto }];
-  const patron = new RegExp(`(?<=^|[\\s(])(${rutas.map(escapar).join('|')})(?=$|\\s|[.,;:!?)»"”](?:$|\\s))`, 'g');
+  // Sin lookbehind: Safari anterior a 16.4 lo rechaza y rompería cada burbuja. El carácter previo se captura aparte.
+  const patron = new RegExp(`(^|[\\s(])(${rutas.map(escapar).join('|')})(?=$|\\s|[.,;:!?)»"”](?:$|\\s))`, 'g');
   const trozos: TrozoMensaje[] = [];
   let desde = 0;
   for (const m of texto.matchAll(patron)) {
-    const i = m.index ?? 0;
+    const i = (m.index ?? 0) + m[1].length;
     if (i > desde) trozos.push({ tipo: 'texto', texto: texto.slice(desde, i) });
-    trozos.push({ tipo: 'enlace', ruta: m[1] });
-    desde = i + m[1].length;
+    trozos.push({ tipo: 'enlace', ruta: m[2] });
+    desde = i + m[2].length;
   }
   if (desde < texto.length) trozos.push({ tipo: 'texto', texto: texto.slice(desde) });
   return trozos;
