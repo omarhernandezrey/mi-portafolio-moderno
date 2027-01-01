@@ -1,4 +1,5 @@
 import React from 'react';
+import { masDeAniosInicial } from '@/data/cifras';
 import { buildMetadata } from '@/lib/seo';
 import { Metadata } from 'next';
 import JsonLd from '@/components/seo/JsonLd';
@@ -120,7 +121,7 @@ const CATEGORIES_ES = [
       },
       {
         q: '¿Cuántos proyectos has entregado y cuánta experiencia tienes?',
-        a: 'Más de 3 años de experiencia como Full Stack Developer, con proyectos propios como FlexiCommerce (e-commerce con pagos reales vía Wompi) y JARVIS Local (asistente de IA por voz) para clientes en Colombia y remoto en LATAM y USA. Estoy cursando Ingeniería de Software en el Politécnico Grancolombiano (grado previsto noviembre 2026) y soy Tecnólogo en Análisis y Desarrollo de Sistemas de Información (SENA, 2022).'
+        a: `${masDeAniosInicial('es')} de experiencia como Full Stack Developer, con proyectos propios como FlexiCommerce (e-commerce con pagos reales vía Wompi) y JARVIS Local (asistente de IA por voz) para clientes en Colombia y remoto en LATAM y USA. Estoy cursando Ingeniería de Software en el Politécnico Grancolombiano (grado previsto noviembre 2026) y soy Tecnólogo en Análisis y Desarrollo de Sistemas de Información (SENA, 2022).`
       },
     ]
   },
@@ -191,7 +192,7 @@ const CATEGORIES_EN = [
       },
       {
         q: 'How many projects have you delivered, and how much experience do you have?',
-        a: 'More than 3 years of experience as a Full Stack Developer, with projects of my own like FlexiCommerce (e-commerce with real payments via Wompi) and JARVIS Local (voice AI assistant) for clients in Colombia and remotely across LATAM and the US. I\'m completing a Software Engineering degree at Politécnico Grancolombiano (expected graduation November 2026) and hold a degree in Information Systems Analysis and Development from SENA (2022).'
+        a: `${masDeAniosInicial('en')} of experience as a Full Stack Developer, with projects of my own like FlexiCommerce (e-commerce with real payments via Wompi) and JARVIS Local (voice AI assistant) for clients in Colombia and remotely across LATAM and the US. I\'m completing a Software Engineering degree at Politécnico Grancolombiano (expected graduation November 2026) and hold a degree in Information Systems Analysis and Development from SENA (2022).`
       },
     ]
   },

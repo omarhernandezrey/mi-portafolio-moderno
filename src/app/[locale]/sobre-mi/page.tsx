@@ -7,6 +7,7 @@ import { ArrowRight, GraduationCap, Briefcase, Code2, CheckCircle, Sparkles, Map
 import Footer from '@/components/shared/Footer';
 import JsonLd from '@/components/seo/JsonLd';
 import { OMAR_PROFILE } from '@/data/omarProfile';
+import { CIFRAS, aniosMas, masDeAnios } from '@/data/cifras';
 import TiltImageCard from '@/components/shared/TiltImageCard';
 import HeroParallax from '@/components/shared/HeroParallax';
 import ParticleField from '@/components/shared/ParticleFieldLoader';
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     isEn
       ? {
           title: 'About Me | Full Stack Software Engineer Colombia',
-          description: 'Full Stack Developer with 3+ years of experience in React, Next.js, Node.js, and AI. Projects in Colombia and remote for US clients.',
+          description: `Full Stack Developer with ${aniosMas('en')} of experience in React, Next.js, Node.js, and AI. Projects in Colombia and remote for US clients.`,
           path: '/sobre-mi',
           locale: 'en',
           ogSubtitle: 'Full Stack Software Engineer | Colombia',
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         }
       : {
           title: 'Sobre Mí | Ingeniero de Software Full Stack Colombia',
-          description: 'Desarrollador Full Stack con 3+ años de experiencia en React, Next.js, Node.js e IA. Proyectos en Colombia y remoto para clientes de USA.',
+          description: `Desarrollador Full Stack con ${aniosMas('es')} de experiencia en React, Next.js, Node.js e IA. Proyectos en Colombia y remoto para clientes de USA.`,
           path: '/sobre-mi',
           locale: 'es',
           ogSubtitle: 'Ingeniero de Software Full Stack | Colombia',
@@ -254,8 +255,8 @@ export default async function SobreMiPage({ params }: Props) {
             <ScrollReveal immediate delay={0.3}>
               <p className="text-lg md:text-xl text-text-muted font-medium max-w-2xl leading-relaxed">
                 {isEn
-                  ? "Full Stack Developer with 3+ years of experience building web solutions for businesses in Colombia and remote clients in the US. Specialized in React, Next.js, Node.js, and AI. Software Engineering student at Politécnico Grancolombiano."
-                  : 'Desarrollador Full Stack con más de 3 años de experiencia construyendo soluciones web para negocios en Colombia y clientes remotos en USA. Especializado en React, Next.js, Node.js e Inteligencia Artificial. Ingeniero de Software en formación en el Politécnico Grancolombiano.'}
+                  ? `Full Stack Developer with ${aniosMas('en')} of experience building web solutions for businesses in Colombia and remote clients in the US. Specialized in React, Next.js, Node.js, and AI. Software Engineering student at Politécnico Grancolombiano.`
+                  : `Desarrollador Full Stack con ${masDeAnios('es')} de experiencia construyendo soluciones web para negocios en Colombia y clientes remotos en USA. Especializado en React, Next.js, Node.js e Inteligencia Artificial. Ingeniero de Software en formación en el Politécnico Grancolombiano.`}
               </p>
             </ScrollReveal>
             <ScrollReveal immediate delay={0.4}>
@@ -292,7 +293,7 @@ export default async function SobreMiPage({ params }: Props) {
                 <dl className="space-y-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <dt className="font-mono-label text-[0.6rem] text-text-muted">{isEn ? 'Experience' : 'Experiencia'}</dt>
-                    <dd className="text-text-main">{isEn ? '3+ years' : '3+ años'}</dd>
+                    <dd className="text-text-main">{aniosMas(isEn ? 'en' : 'es')}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <dt className="font-mono-label text-[0.6rem] text-text-muted">{isEn ? 'Education' : 'Educación'}</dt>
@@ -325,7 +326,7 @@ export default async function SobreMiPage({ params }: Props) {
           <div className="space-y-4">
             <div className="font-mono-label inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[0.65rem]">
               <Briefcase size={12} />
-              {isEn ? '3+ Years of Experience' : '3+ Años de Experiencia'}
+              {isEn ? `${CIFRAS.aniosExperiencia}+ Years of Experience` : `${CIFRAS.aniosExperiencia}+ Años de Experiencia`}
             </div>
             <h2 className="font-display italic text-4xl md:text-6xl font-medium text-text-main tracking-tight">
               {isEn ? <>Professional<br />Experience</> : <>Experiencia<br />Profesional</>}
