@@ -235,7 +235,7 @@ demo publicada. El modelo solo elige qué trabajo mostrar.
    - revisarla en Supabase, Telegram (`vercel logs … | grep "[bot] aviso"`) y
      `/admin/bot`;
    - **borrar los datos de prueba:**
-     - `DELETE /api/admin/bot/conversaciones/:id` (borra también sus marcas
+     - `DELETE /api/admin/bot/conversaciones/:id`, solo `owner` (borra también sus marcas
        de aviso en `notification_log`);
      - el lead queda con `conversation_id = null` y se borra aparte por SQL.
 

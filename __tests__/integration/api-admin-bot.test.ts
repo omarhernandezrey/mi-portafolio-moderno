@@ -165,33 +165,36 @@ describe('PATCH /api/admin/bot/ajustes', () => {
 });
 
 describe('DELETE /api/admin/bot/conversaciones/[id]', () => {
-  it('exige assistant; viewer y anónimo quedan fuera', async () => {
+  it('exige owner: assistant, viewer y anónimo no borran ni auditan', async () => {
     insuficiente();
     expect((await borrar(ID)).status).toBe(403);
+    expect(mockRequireAdmin).toHaveBeenCalledWith('owner');
     auth(null);
     expect((await borrar(ID)).status).toBe(401);
     expect(mockBorrar).not.toHaveBeenCalled();
-    auth('assistant');
+    expect(mockAudit).not.toHaveBeenCalled();
+    auth('owner');
     mockBorrar.mockResolvedValue({ existia: true, teniaLead: false });
     await borrar(ID);
-    expect(mockRequireAdmin).toHaveBeenLastCalledWith('assistant');
+    expect(mockRequireAdmin).toHaveBeenLastCalledWith('owner');
+    expect(mockRequireAdmin).not.toHaveBeenCalledWith('assistant');
   });
 
   it.each(['abc', '123', "' or 1=1 --", '../x'])('id no uuid (%s): 400 y no borra', async (id) => {
-    auth('assistant');
+    auth('owner');
     expect((await borrar(id)).status).toBe(400);
     expect(mockBorrar).not.toHaveBeenCalled();
   });
 
   it('no existía: 404 y sin auditoría', async () => {
-    auth('assistant');
+    auth('owner');
     mockBorrar.mockResolvedValue({ existia: false, teniaLead: false });
     expect((await borrar(ID)).status).toBe(404);
     expect(mockAudit).not.toHaveBeenCalled();
   });
 
   it.each([true, false])('borra, audita sin datos personales (tenia_lead=%s) y responde ok', async (teniaLead) => {
-    auth('assistant');
+    auth('owner');
     mockBorrar.mockResolvedValue({ existia: true, teniaLead });
     const res = await borrar(ID);
     expect(res.status).toBe(200);
@@ -204,7 +207,7 @@ describe('DELETE /api/admin/bot/conversaciones/[id]', () => {
   });
 
   it('borrado correcto: libera las marcas de correo de esa conversación una sola vez', async () => {
-    auth('assistant');
+    auth('owner');
     mockBorrar.mockResolvedValue({ existia: true, teniaLead: false });
     mockLiberar.mockResolvedValue(undefined);
     await borrar(ID);
@@ -213,14 +216,14 @@ describe('DELETE /api/admin/bot/conversaciones/[id]', () => {
   });
 
   it('no existía: no libera nada', async () => {
-    auth('assistant');
+    auth('owner');
     mockBorrar.mockResolvedValue({ existia: false, teniaLead: false });
     await borrar(ID);
     expect(mockLiberar).not.toHaveBeenCalled();
   });
 
   it('si la liberación lanza: misma respuesta que el borrado correcto', async () => {
-    auth('assistant');
+    auth('owner');
     mockBorrar.mockResolvedValue({ existia: true, teniaLead: false });
     mockLiberar.mockRejectedValue(new Error('db caída'));
     const res = await borrar(ID);
@@ -229,7 +232,7 @@ describe('DELETE /api/admin/bot/conversaciones/[id]', () => {
   });
 
   it('si la base falla: 500 genérico sin detalle', async () => {
-    auth('assistant');
+    auth('owner');
     mockBorrar.mockRejectedValue(new Error('bot-db borrar: 23503 leads_conversation_id_fkey'));
     const res = await borrar(ID);
     expect(res.status).toBe(500);

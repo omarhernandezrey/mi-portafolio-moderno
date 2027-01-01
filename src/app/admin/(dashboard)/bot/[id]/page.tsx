@@ -44,6 +44,8 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
 
   const { conversacion: c, mensajes, lead } = detalle;
   const puedeEditar = rol !== null && hasMinRole(rol, 'assistant');
+  // Borrar no se deshace: solo owner (la ruta DELETE exige lo mismo).
+  const puedeBorrar = rol !== null && hasMinRole(rol, 'owner');
   const resumen = lineasResumen(c);
 
   return (
@@ -99,7 +101,7 @@ export default async function ConversacionBotPage({ params }: { params: Promise<
               conversacionId={c.id}
               enlaceWhatsApp={enlaceWhatsAppCliente(c)}
               tieneLead={lead !== null}
-              puedeBorrar={puedeEditar}
+              puedeBorrar={puedeBorrar}
             />
           </Panel>
 
