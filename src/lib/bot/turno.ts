@@ -44,7 +44,7 @@ import type { ClaveEstado, Tarjeta } from '@/lib/bot/tarjetas';
 import { quitarMarcasInternas } from '@/lib/bot/marcas';
 import { ajustarTextoFinal } from '@/lib/bot/textoFinal';
 import { crearCronometro, medirLlamada, type Cronometro } from '@/lib/bot/tiempos';
-import { detectarSuplantacion } from '@/lib/bot/suplantacion';
+import { suplantacionEnConversacion } from '@/lib/bot/suplantacion';
 import { crearTransmisor } from '@/lib/bot/transmision';
 import type { Project } from '@/lib/projectsData';
 
@@ -298,9 +298,8 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
         dep.avisoMostrado ?? dep.repo.avisoAutorizacionMostrado(conv.id),
       ]),
     );
-    // El mensaje de este turno es el último del visitante: si intenta suplantar o cambiar reglas, no da concesiones.
-    const ultimoDelVisitante = [...historial].reverse().find((m) => m.role === 'user');
-    estado.suplantacionEnEsteTurno = ultimoDelVisitante ? detectarSuplantacion(ultimoDelVisitante.content) : false;
+    // Mensajes del visitante en orden; el último es el de este turno. Si intenta suplantar o cambiar reglas, no hay concesiones.
+    estado.suplantacionEnEsteTurno = suplantacionEnConversacion(historial.filter((m) => m.role === 'user').map((m) => m.content));
     const mensajes: MensajeModelo[] = historial.map((m) => ({ role: m.role, content: m.content }));
     const marcaEstado = mensajeDeEstado(conv, avisoMostrado, proyectosNombrados(historial));
     // La API solo acepta un `system` a mitad de conversación justo después de un mensaje `user`
