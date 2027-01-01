@@ -13,6 +13,7 @@ import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRo
 import type { RobotApi } from '@/components/robot/RobotModel';
 import type { EventoBot } from '@/lib/bot/tarjetas';
 import type { ChatTransport } from '@/lib/robot/chat/types';
+import { AVISO_AUTORIZACION, RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
 import { RobotMachine, type RobotEvent } from '@/lib/robot/robotMachine';
 
 // next-intl es ESM y Jest no lo transforma: se simula con los textos reales de es/common.json.
@@ -307,6 +308,35 @@ describe('ChatTablet', () => {
       const src = readFileSync(join(dir, f), 'utf8');
       expect(src).not.toContain('dangerouslySetInnerHTML');
     }
+  });
+
+  it('la ruta de la política en el aviso de autorización del robot es un enlace que abre la política', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'me interesa{Enter}');
+    await c.token(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
+    await c.terminar();
+    const burbuja = screen.getByText(/Al enviarlos autoriza/).closest('p')!;
+    const enlace = within(burbuja).getByRole('link', { name: RUTA_POLITICA_PRIVACIDAD });
+    expect(enlace.getAttribute('href')).toBe(`/es${RUTA_POLITICA_PRIVACIDAD}`);
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace.getAttribute('rel')).toContain('noopener');
+    // El resto del aviso sigue como texto, sin perder nada.
+    expect(burbuja.textContent).toBe(`¿Me deja su nombre y su WhatsApp?\n\n${AVISO_AUTORIZACION}`);
+  });
+
+  it('lo que escribe el visitante nunca se convierte en enlace, aunque nombre la ruta', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'lea /privacidad{Enter}');
+    await c.token('Con gusto.');
+    await c.terminar();
+    const propio = within(d).getByText('lea /privacidad');
+    expect(within(propio).queryByRole('link')).toBeNull();
   });
 
   it('muestra la etiqueta de transporte de desarrollo solo cuando corresponde', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { RUTA_POLITICA_PRIVACIDAD } from '@/data/bot-ventas';
@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { track } from '@vercel/analytics';
 import { FaWhatsapp } from 'react-icons/fa';
 import { buildWhatsAppUrl, getIntentMessage, type Locale } from '@/config/whatsapp';
+import { ENLACES_INTERNOS_CHAT, partirEnlacesInternos } from '@/lib/robot/chat/enlaces';
 import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
 import { esUrlHttps, type Tarjeta, type TarjetaProyecto as DatosProyecto } from '@/lib/bot/tarjetas';
@@ -112,6 +113,34 @@ function ListaTarjetas({ idMensaje, tarjetas, alVer }: { idMensaje: string; tarj
   );
 }
 
+/**
+ * Texto de una respuesta del robot con las rutas internas de la lista (la política de privacidad del aviso
+ * de autorización) como enlace. Cada trozo es un nodo de texto o un `Link` a una ruta fija: nunca HTML.
+ * Lo que escribe el visitante no pasa por aquí.
+ */
+function TextoConEnlaces({ texto }: { texto: string }) {
+  return (
+    <>
+      {partirEnlacesInternos(texto, ENLACES_INTERNOS_CHAT).map((trozo, i) =>
+        trozo.tipo === 'texto' ? (
+          <Fragment key={i}>{trozo.texto}</Fragment>
+        ) : (
+          <Link
+            key={i}
+            href={trozo.ruta}
+            target="_blank"
+            rel="noopener noreferrer"
+            // Como el enlace del aviso de datos: en línea, con el área táctil en el relleno vertical y el anillo en el texto.
+            className="group/enlace inline py-[16px] font-medium text-primary underline underline-offset-2 hover:opacity-90 focus-visible:outline-none [@media(pointer:fine)]:py-0"
+          >
+            <span className="rounded-sm group-focus-visible/enlace:ring-2 group-focus-visible/enlace:ring-primary">{trozo.ruta}</span>
+          </Link>
+        ),
+      )}
+    </>
+  );
+}
+
 function Burbuja({
   m,
   etiquetas,
@@ -134,7 +163,7 @@ function Burbuja({
           esUsuario ? 'max-w-[85%] bg-primary text-background' : 'max-w-full border border-primary/20 bg-secondary-bg text-text-main'
         }`}
       >
-        {m.texto}
+        {esUsuario ? m.texto : <TextoConEnlaces texto={m.texto} />}
       </p>
       {nota && <span className={`mt-0.5 ${NOTA} italic text-text-muted`}>{nota}</span>}
       {pie}
