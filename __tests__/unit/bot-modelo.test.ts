@@ -95,8 +95,8 @@ describe('perfiles de modelo', () => {
     });
   });
 
-  it('producción usa opus-razona-high: el nivel más alto que cumplió la regla en la medición del 26 dic 2026', () => {
-    expect(PERFIL_BOT).toBe(PERFILES['opus-razona-high']);
+  it('producción usa opus-razona-medium: con high la mediana de extremo a extremo en producción fue 6,0 s (31 dic 2026), sobre el tope de 6', () => {
+    expect(PERFIL_BOT).toBe(PERFILES['opus-razona-medium']);
   });
 
   it('haiku: parámetros idénticos a los de hoy, sin output_config', () => {

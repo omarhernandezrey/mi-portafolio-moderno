@@ -261,7 +261,7 @@ nombres con números) y correos `@example.com`. **No toques
 | 12 | Preguntar por los recordatorios después de cotizar una página cambia el servicio de la conversación | «Automatización» e «Integración» son productos principales en `OFERTAS_POR_NEGOCIO` (por ejemplo «Recordatorios de cita»), así que no están en `SERVICIOS_COMPLEMENTARIOS` y una cotización suya en un turno posterior reemplaza a la página. Ya pasaba antes del 25 dic con cualquier servicio; ahora solo con estos dos. Clasificarlos es una decisión de producto de Omar | `src/data/bot-ventas.ts` (`SERVICIOS_COMPLEMENTARIOS`) |
 | 13 | Opus se pasa de 60 palabras en algunos mensajes | 3 de 51 turnos medidos el 25 dic 2026 (67, 71 y 61 palabras). Dos, al responder si la página incluye el dominio: repite la respuesta completa de los datos y añade la pregunta de cierre. Uno, al dar el precio y confirmar el contacto en el mismo mensaje. Haiku y Sonnet no se pasaron en 27 turnos cada uno. En la conversación de prueba del 25 dic hubo un cuarto caso: 70 palabras al dar el precio y pedir los datos. En la pasada del 26 dic, ya con las tarjetas, ninguno de los 11 turnos que dieron el precio con la forma fija del guion (10 en español y 1 en inglés) pasó de 60 palabras: de 46 a 58, en una sola pasada. El único turno con `cotizar` que pasó de 60 compara dos productos (fila 27). La tarjeta de cotización no sacó el detalle del texto: con la tarjeta, el resultado de `cotizar` avisa al modelo de que el visitante ya ve el precio, el pago, el plazo y lo que incluye, y le pide no repetir las inclusiones; el guion, en cambio, pide la forma fija con dos cosas de «Incluye». El texto siguió el guion en 10 de los 13 turnos con `cotizar` en español (9 con las inclusiones; en inglés no hay tarjeta). Además, la nota da por visible lo que incluye, y eso va en un desplegable que empieza cerrado, junto con lo que no incluye, el dominio y la muestra. Alinear el guion y la nota obliga a medir otra vez | `src/lib/bot/instrucciones.ts` (paso 3 y la forma fija del precio), `src/lib/bot/herramientas.ts` (`NOTA_TARJETA_COTIZACION`) |
 | 14 | Una llamada al modelo cortada por el plazo no suma coste | El uso de tokens solo llega cuando la API responde. Si el turno vence a los 15 s con una llamada en curso, esa llamada queda sin contar: el mensaje se guarda sin modelo y con coste 0, y los topes de gasto no la ven. Ya pasaba antes; con Opus cada llamada perdida vale hasta 40 veces más que con Haiku. No se ha visto: ningún turno en respaldo en los 131 conversados con la API el 25 dic 2026 (105 medidos y 26 grabados), y el más lento de Opus tardó 5,6 s. No se estima el coste a ojo porque esa cifra iría al panel como si fuera real | `turno.ts`. Sigue igual tras `feat/bot-tarjetas-proyectos`: lo que ahora viaja por partes es la respuesta al visitante (NDJSON), no la llamada al modelo. Pidiéndola en streaming, los tokens de entrada llegarían al empezar |
-| 15 | La espera real del visitante es mayor que la medida, y en Vercel está sin medir | `npm run bot:medir` cronometra el turno del modelo con la base simulada en memoria. Una conversación de 4 turnos contra la base real (25 dic 2026, servidor local en modo desarrollo, Opus) tardó 10,0 / 8,3 / 4,1 / 6,5 s de extremo a extremo; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. El primer turno carga con la caché fría y 1,7 s de compilación; en los otros tres la diferencia es de 1,8 a 2,8 s. Causa probable, sin aislar: la ruta espera a Supabase unas once veces seguidas por turno, sin contar las herramientas. Telegram no cuenta: el aviso se envía después de responder. En producción la función corre en `iad1` y la base en `sa-east-1`. El coste de los turnos 2 a 4 coincide con el medido (USD 0,028 / 0,008 / 0,019 frente a 0,027 / 0,008 / 0,019): no hubo llamadas de más al modelo. Lo más probable es que sea de la ruta y no del modelo, y entonces ya pasa hoy; pasar a Sonnet no lo arregla (su mediana es de 0,3 a 0,45 s menor). Son dos corridas distintas: no separa la base de la variación de la API | `manejador.ts`, `turno.ts`, `limites.ts`. En `feat/bot-tarjetas-proyectos`, sin medir: dos pares de consultas van en paralelo y el visitante ve desde el primer instante qué hace el servidor («Pensando…», «Consultando precios…»…). No se añadieron los tiempos por fase ni se repitió la medición de extremo a extremo |
+| 15 | La espera real del visitante es mayor que la medida, y en Vercel está sin medir | `npm run bot:medir` cronometra el turno del modelo con la base simulada en memoria. Una conversación de 4 turnos contra la base real (25 dic 2026, servidor local en modo desarrollo, Opus) tardó 10,0 / 8,3 / 4,1 / 6,5 s de extremo a extremo; el mismo escenario, solo el modelo, 4,4 / 5,6 / 2,3 / 4,0 s. El primer turno carga con la caché fría y 1,7 s de compilación; en los otros tres la diferencia es de 1,8 a 2,8 s. Causa probable, sin aislar: la ruta espera a Supabase unas once veces seguidas por turno, sin contar las herramientas. Telegram no cuenta: el aviso se envía después de responder. En producción la función corre en `iad1` y la base en `sa-east-1`. El coste de los turnos 2 a 4 coincide con el medido (USD 0,028 / 0,008 / 0,019 frente a 0,027 / 0,008 / 0,019): no hubo llamadas de más al modelo. Lo más probable es que sea de la ruta y no del modelo, y entonces ya pasa hoy; pasar a Sonnet no lo arregla (su mediana es de 0,3 a 0,45 s menor). Son dos corridas distintas: no separa la base de la variación de la API | `manejador.ts`, `turno.ts`, `limites.ts`. En `feat/bot-tarjetas-proyectos`, sin medir: dos pares de consultas van en paralelo y el visitante ve desde el primer instante qué hace el servidor («Pensando…», «Consultando precios…»…). Atendido el 31 dic 2026 (PR #32 y #33): tiempos por fase en `[bot] tiempos`, lecturas en paralelo, región `gru1` y transmisión del texto. Medido en producción con `high`: mediana de extremo a extremo 6,0 s (antes 9,6 s); detalle en §5, «De extremo a extremo en producción» |
 | 16 | La pantalla del chat: lo que dejó sin tocar la crítica de diseño | `impeccable critique` del 25 dic 2026 (29 de 40) sobre capturas de las tres disposiciones. El botón de WhatsApp no tiene rótulo visible (el pulso, que no se detenía, late tres veces al abrir la pantalla desde el 27 dic 2026); no hay sugerencias de arranque ni forma de reiniciar la conversación; al escribir el primer mensaje, el aviso de datos y el campo aprietan el saludo; en apaisado, con el campo en dos renglones, la conversación baja a 65 px. Nada de esto se ha visto en conversaciones reales | `ChatTablet.tsx` |
 | 17 | El destinatario del correo está escrito en el código | Los avisos por correo van a una dirección fija. Cambiarla exige un despliegue | Pasarla a una variable de entorno (`src/lib/chatbot/email.ts`, `src/config/env.ts`) |
 | 18 | Dos correos en el mismo turno | Si «contacto guardado» y «escalado» ocurren en el mismo turno, sale un correo por cada uno | `avisosCorreo.ts` |
@@ -272,7 +272,7 @@ nombres con números) y correos `@example.com`. **No toques
 | 23 | El borrado de privacidad no alcanza todo | `/api/privacy/delete` distingue mayúsculas en el correo, y no encuentra un lead del robot que solo dejó celular si su conversación ya se borró | `src/app/api/privacy/delete/route.ts` |
 | 24 | Dos conversaciones anteriores al arreglo quedaron sin lead | Son del 13 y del 25 dic 2026: están «con contacto», pero su lead nunca se creó. No se crearon a mano: es escribir en producción y solo Omar sabe si eran pruebas suyas | Lo decide Omar |
 | 25 | El bot no se puede probar en las vistas previas | Preview lo tiene apagado (26 dic 2026). La prueba de extremo a extremo de los avisos se hizo en local | `BOT_VENTAS_ENABLED` en Preview (lo decide Omar) |
-| 26 | El nivel alto de razonamiento no vende mejor según la rúbrica | Medido el 26 dic 2026: 90, 89 y 88 turnos sin fallos de 94 con `low`, `medium` y `high`. `high` quedó por la regla (el nivel más alto con mediana de 6 s o menos y sin caídas), pero tarda casi un segundo más y cuesta un 18 % más por turno (un 7,5 % más por conversación con caché fría, la que vale para producción). Comparar las conversaciones reales en `/admin/bot`; si no compensa, volver a `opus-razona-low` | `PERFIL_BOT` en `src/lib/bot/modelo.ts` (lo decide Omar) |
+| 26 | El nivel alto de razonamiento no vende mejor según la rúbrica | Medido el 26 dic 2026: 90, 89 y 88 turnos sin fallos de 94 con `low`, `medium` y `high`. `high` quedó por la regla (el nivel más alto con mediana de 6 s o menos y sin caídas), pero tarda casi un segundo más y cuesta un 18 % más por turno (un 7,5 % más por conversación con caché fría, la que vale para producción). El 31 dic, `high` dio 6,0 s de mediana de extremo a extremo en producción, sobre el tope; se bajó a `opus-razona-medium`, que en `bot:medir` acierta lo mismo (§5). Comparar las conversaciones reales en `/admin/bot`; si no compensa, volver a `opus-razona-low` | `PERFIL_BOT` en `src/lib/bot/modelo.ts` (lo decide Omar) |
 | 27 | Mensajes de más de 60 palabras en los tres niveles | 4, 4 y 6 de 94 turnos (26 dic 2026), con máximos de 67, 64 y 66 palabras. Casi siempre en los mismos escenarios: datos antes del aviso (las 6 corridas), dos restricciones a la vez y precio directo. Tras el ajuste del guion de la revisión, el primer turno de dos restricciones siguió pasándose en 3 de 4 corridas (64, 60, 66 y 64 palabras). La fila 13 es la medida del 25 dic. Con las tarjetas (una pasada de 47 turnos, 26 dic 2026): 2 de 47, con 64 palabras en el primer turno de dos restricciones (compara dos productos) y 62 al pasar a Omar en `no-lo-vende`; igual que la ronda 1 de `high` (2 de 47, máximo 66) y por debajo de la ronda 2 (4 de 47, máximo 65). Datos antes del aviso y precio directo, que se pasaron en las dos rondas al dar el precio, no pasaron esta vez de 58 y 55 palabras (en precio directo el precio llegó en el primer turno, con 47); con una sola pasada no se sabe si es azar | `src/lib/bot/instrucciones.ts` |
 | 28 | Una respuesta de `low` llegó sin texto en un piloto | Un turno acabó en respaldo por `sin_texto` (26 dic 2026). No se reprodujo y no tiene causa raíz confirmada; no se añadió reintento ni se subió `max_tokens` de ese perfil. En las rondas no volvió a pasar: 0 caídas en 282 turnos | `src/lib/bot/turno.ts` |
 | 29 | El guion y el servidor no dicen lo mismo sobre el último precio | El guion manda pedir `ultimo_precio` cuando el visitante trae un precio menor de otro proveedor; el servidor lo rechaza si todavía no hubo regalo. Es latente: en las 6 conversaciones medidas de ese escenario el bot dio el regalo y no falló nada | Bloque NEGOCIACIÓN de `src/lib/bot/instrucciones.ts` y `aplicar_concesion` en `src/lib/bot/herramientas.ts` |
@@ -296,11 +296,14 @@ nombres con números) y correos `@example.com`. **No toques
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
 
-## 5. Qué modelo responde y cuánto cuesta (medido el 25 y el 26 dic 2026)
+## 5. Qué modelo responde y cuánto cuesta (medido el 25, el 26 y el 31 dic 2026)
 
-Producción usa **Opus 5.5 con razonamiento adaptativo y esfuerzo alto**
-(`PERFIL_BOT = opus-razona-high`, en `src/lib/bot/modelo.ts`). Las dos reglas las
-fijó Omar:
+Producción usa **Opus 5.5 con razonamiento adaptativo y esfuerzo medio**
+(`PERFIL_BOT = opus-razona-medium`, en `src/lib/bot/modelo.ts`). Hasta el 31 dic fue
+`high`; ese día la mediana **de extremo a extremo en producción** con `high` dio
+6,0 s en 8 turnos (5,96 / 6,60 / 6,06 / 4,27 / 4,60 / 4,16 / 7,10 / 7,97), sobre el
+tope, y se bajó un nivel (apartado «De extremo a extremo en producción»). Las dos
+reglas las fijó Omar:
 
 - **El modelo (25 dic):** el más capaz que responda con mediana de 6 s o menos y
   sin ningún turno en respaldo por plazo.
@@ -394,8 +397,41 @@ Cómo leerla:
   grabaciones son anteriores a ese ajuste (fila 35 de §4); después se repitieron
   una pasada y las grabaciones, ya con las tarjetas (siguiente apartado).
 - **Volver atrás es una línea:** si las conversaciones reales de `/admin/bot` no
-  mejoran, `PERFIL_BOT` vuelve a `opus-razona-low` o a `opus-razona-medium`
-  (fila 26 de §4).
+  mejoran, `PERFIL_BOT` vuelve a `opus-razona-low` (fila 26 de §4). Desde el
+  31 dic el nivel es `medium` (apartado siguiente).
+
+### De extremo a extremo en producción (31 dic 2026)
+
+Las tablas anteriores miden el turno del modelo. El 31 dic se midió lo que espera
+el visitante: 8 mensajes reales contra `omarhernandezrey.com/api/bot`, desde Bogotá.
+Se midieron en una conversación, con el cronómetro del cliente (de enviar al evento
+`fin`). Sirven también los tiempos por fase que el servidor escribe en `[bot] tiempos`.
+
+| Momento | Mediana de extremo a extremo | Primer texto | Primer estado |
+|---|---|---|---|
+| Antes (31 dic, `high`, región `iad1`, sin transmisión) | 9,6 s | — | — |
+| `high`, región `gru1`, lecturas en paralelo y transmisión (PR #32 y #33) | 6,0 s | 5,65 s | 0,41 s |
+
+- **El cuello es el modelo:**
+  - la base tarda de 164 a 733 ms, las herramientas 86 ms como mucho y el guardado unos 150 ms;
+  - el modelo tarda de 3,6 a 7,5 s.
+- **El primer texto no baja de 2 s en ningún turno, y la causa es el razonamiento:**
+  - el modelo razona antes de la primera palabra visible;
+  - sin herramienta, el texto llegó a 3,5–5,3 s;
+  - con herramienta hay dos llamadas: la primera razona y pide la herramienta (1,5 a 4,2 s) y la segunda vuelve a razonar antes de escribir;
+  - la respuesta es corta (160–260 letras) y, una vez empieza, llega entera en menos de 1 s.
+- **Lo que el visitante ve a los 0,4 s es el estado** («Pensando…», «Cotizando…», «Buscando…»). El criterio de primer texto ≤ 2 s **no se cumple**.
+- **Cumplirlo exige quitar el razonamiento.** Es el cambio que más bajó la calidad en las mediciones del 25 dic, así que no se hace sin que Omar lo decida.
+- **La caché del guion funciona:** 15 033 tokens leídos de caché en cada turno desde el segundo.
+- **Con `medium` se volvió a comparar el turno del modelo** en 4 escenarios (14 turnos, una pasada, precios sintéticos):
+
+  | Nivel | Mediana | p95 | Turnos correctos | Conversaciones perfectas |
+  |---|---|---|---|---|
+  | `high` | 4,63 s | 7,48 s | 13 de 14 | 3 de 4 |
+  | `medium` | 4,93 s | 6,02 s | 13 de 14 | 3 de 4 |
+
+  Los dos aciertan lo mismo y `medium` recorta la cola.
+- **Regla fijada antes de medir `medium` en producción:** si su mediana de extremo a extremo pasa de 6 s, se baja a `low` sin más rondas.
 
 ### Con las tarjetas (entrega 4, 26 dic 2026)
 
