@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { track } from '@vercel/analytics';
 import { FaWhatsapp } from 'react-icons/fa';
 import { buildWhatsAppUrl, getIntentMessage, type Locale } from '@/config/whatsapp';
+import { decidirDesplazamiento, posicionAncla } from '@/lib/robot/chat/desplazamiento';
 import { ENLACES_INTERNOS_CHAT, partirEnlacesInternos } from '@/lib/robot/chat/enlaces';
 import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
@@ -156,7 +157,7 @@ function Burbuja({
   // La pantalla es estrecha en todas las disposiciones y el texto va grande: las respuestas del robot usan
   // todo el ancho del historial. Las del visitante siguen al 85 %, alineadas a la derecha.
   return (
-    <li className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
+    <li data-mensaje={m.id} className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
       <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
       <p
         className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${CUERPO} ${
@@ -273,12 +274,23 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   const presentacion = !chat.desarrollo;
   const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
 
-  // Autoscroll (sin animación: respeta prefers-reduced-motion). Con conversación va al final, también
-  // al quedar lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero. Sin
-  // conversación solo está el saludo, que en apaisado no cabe entero: se lee desde su primer renglón.
+  // Autoscroll (sin animación: respeta prefers-reduced-motion). Sin conversación, el saludo desde su primer
+  // renglón. Tras la pregunta, al final. La respuesta se ancla una vez por su inicio y no se mueve con los
+  // tokens ni las tarjetas. Al reabrir el chat se vuelve a anclar la última respuesta.
+  const anclado = useRef<string | null>(null);
   useEffect(() => {
     const el = logRef.current;
-    if (el) el.scrollTop = chat.mensajes.length === 0 ? 0 : el.scrollHeight;
+    if (!lista) anclado.current = null;
+    if (!el) return;
+    const accion = decidirDesplazamiento(chat.mensajes, anclado.current);
+    if (accion.tipo === 'inicio') el.scrollTop = 0;
+    else if (accion.tipo === 'final') el.scrollTop = el.scrollHeight;
+    else if (accion.tipo === 'mensaje') {
+      const nodo = Array.from(el.querySelectorAll<HTMLElement>('[data-mensaje]')).find((n) => n.dataset.mensaje === accion.id);
+      if (!nodo) return;
+      el.scrollTop = posicionAncla(nodo.offsetTop, el.scrollHeight, el.clientHeight);
+      if (lista) anclado.current = accion.id;
+    }
   }, [chat.mensajes, chat.estado, lista]);
 
   useRenglonesDelCampo(inputRef, chat.borrador, MAX_RENGLONES_CAMPO[vertical ? 'vertical' : 'horizontal'], lista);
@@ -375,7 +387,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               role="region"
               aria-label={t('historyLabel')}
               tabIndex={0}
-              className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
               {presentacion && (

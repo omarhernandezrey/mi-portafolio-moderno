@@ -467,9 +467,14 @@ describe('ChatTablet', () => {
     expect(screen.getByText(T.intro)).toBeInTheDocument();
   });
 
-  it('sin conversación el saludo se lee desde arriba; con mensajes el historial va al final', async () => {
-    // En apaisado el saludo no cabe entero: abierto por el final se veía sin su primer renglón.
-    const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+  it('sin conversación el saludo se lee desde arriba; tras la pregunta va al final y la respuesta se lee desde su inicio', async () => {
+    // En apaisado el saludo no cabe entero: abierto por el final se veía sin su primer renglón. La respuesta
+    // tampoco: bajar al final en cada token la dejaba leída desde el último renglón (F3).
+    const alto = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(2000);
+    // Cada burbuja 100 px más abajo que la anterior, por orden en el documento.
+    const arriba = jest.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.mensaje ? Array.from(document.querySelectorAll('[data-mensaje]')).indexOf(this) * 100 : 0;
+    });
     try {
       const user = userEvent.setup();
       const c = controlable(false);
@@ -480,12 +485,20 @@ describe('ChatTablet', () => {
       await user.type(entrada(), 'Hol');
       expect(historial.scrollTop).toBe(120); // escribir no mueve lo que el visitante está leyendo
       await user.type(entrada(), 'a{Enter}');
-      expect(historial.scrollTop).toBe(300);
+      expect(historial.scrollTop).toBe(2000);
       await c.token('Buenos días');
+      expect(historial.scrollTop).toBe(196); // saludo, pregunta, respuesta: inicio de la tercera burbuja menos el margen
+      await c.token(', ¿en qué le ayudo?');
+      await c.evento({ t: 'tarjetas', v: [{ tipo: 'proyecto', id: 'tienda', titulo: 'Tienda Web', descripcion: 'Tienda en línea', demo: 'https://demo.example/tienda' }] });
       await c.terminar();
-      expect(historial.scrollTop).toBe(300);
+      expect(historial.scrollTop).toBe(196); // los tokens, las tarjetas y el cierre no la mueven
+      await user.type(entrada(), 'Una web{Enter}');
+      expect(historial.scrollTop).toBe(2000);
+      await c.token('Con gusto.');
+      expect(historial.scrollTop).toBe(396);
     } finally {
       alto.mockRestore();
+      arriba.mockRestore();
     }
   });
 
