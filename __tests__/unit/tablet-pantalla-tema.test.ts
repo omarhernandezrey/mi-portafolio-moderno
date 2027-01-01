@@ -289,11 +289,11 @@ describe('tamaños de texto de la pantalla de la tablet por modo (en px)', () =>
     expect(cuerpo).not.toContain('--pantalla-nota');
   });
 
-  it('con ratón y pantalla ancha (≥ 1024 px, no táctil) sube a 22 px y 16 px, después de la regla horizontal', () => {
+  it('con ratón y pantalla ancha (≥ 1024 px, no táctil) sube a 24 px y 16 px, después de la regla horizontal', () => {
     const m = media.exec(css);
     expect(m).not.toBeNull();
     const cuerpo = normalizar(m?.[1] ?? '');
-    expect(cuerpo).toMatch(/--pantalla-cuerpo\s*:\s*22px\s*;/);
+    expect(cuerpo).toMatch(/--pantalla-cuerpo\s*:\s*24px\s*;/);
     expect(cuerpo).toMatch(/--pantalla-nota\s*:\s*16px\s*;/);
     const plana = [...css.matchAll(regla)].find((r) => !m || r.index < m.index || r.index >= m.index + m[0].length);
     expect(plana).toBeDefined();
@@ -346,7 +346,7 @@ describe('medidas del campo de texto de la pantalla de la tablet', () => {
     const disposiciones = [
       { nombre: 'teléfono en vertical', capas: [base()], cuerpo: 17 },
       { nombre: 'teléfono apaisado', capas: [base(), horizontal()], cuerpo: 18 },
-      { nombre: 'escritorio sin puntero fino', capas: [base(), horizontal(), escritorio()], cuerpo: 22 },
+      { nombre: 'escritorio sin puntero fino', capas: [base(), horizontal(), escritorio()], cuerpo: 24 },
     ];
     for (const { nombre, capas, cuerpo } of disposiciones) {
       const m = medir(capas);
