@@ -75,7 +75,7 @@ const TYPE_OPTIONS = [
 const STATUS_OPTIONS = [
   { value: 'new', label: 'Nuevo' },
   { value: 'contacted', label: 'Contactado' },
-  { value: 'cold', label: 'Sin Acción' },
+  { value: 'cold', label: 'Frío' },
 ];
 
 const INITIAL: FormData = {
