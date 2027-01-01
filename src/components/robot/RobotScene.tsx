@@ -52,13 +52,14 @@ const AIRE_INFERIOR_MOVIL = 0.14;
  */
 const ESCRITORIO = { aspecto: 0.7, baseY: 0.17 } as const;
 /*
- * Escritorio bajo con ratón (portátil de 768 px con la barra del navegador ≈ 650 px de lienzo): con
- * el encuadre por alto la conversación bajaba a ~100 px. La cámara se acerca lo justo para que la
- * pantalla de la tablet (`altoPantalla` m) mida al menos `altoMinPx` px de alto (conversación de
- * ~180 px); la base no cambia, así que la tablet sigue entera y solo se recorta el casco. Por encima
- * de ~920 px de alto no actúa.
+ * Escritorio con ratón: con el encuadre por alto la conversación medía 164 px a 1366×768 y 211 px a
+ * 1920×1080. La cámara se acerca lo justo para que la pantalla de la tablet (`altoPantalla` m) mida
+ * `altoMinPx` px de alto: el diálogo ocupa 0,848 de ese alto y su cabecera, aviso y formulario suman
+ * 90 px, así que la conversación visible mide ~334 px (falla 3: ≥320). Si el canto superior del marco
+ * se saldría del lienzo, la vista sube lo justo (ver `AIRE_MARCO_TACTIL`); el casco queda fuera. Por
+ * encima de ~1530 px de alto no actúa y vuelve a verse la cara.
  */
-const ESCRITORIO_BAJO = { altoPantalla: 0.337, altoMinPx: 300 } as const;
+const ESCRITORIO_BAJO = { altoPantalla: 0.337, altoMinPx: 500 } as const;
 /*
  * Escritorio táctil (tablet en horizontal, ≥1024 px): sin ratón no hace falta ver el robot
  * entero, así que el ancho visible es el del primer plano (la tablet llena ~80 % del alto en
@@ -87,7 +88,7 @@ const RETRATO = { medioAnchoMarco: 0.191, altoMarco: 0.588, baseMarco: 0.164, pl
  */
 const APAISADO_MOVIL = { altoMarco: 0.365, centroY: 0.4915, planoZ: 0.419, margen: 0.04 } as const;
 
-/** Aire (fracción del alto visible) sobre el marco de la tablet apaisada en escritorio táctil; cubre la perspectiva del marco, más cercano que el plano. */
+/** Aire (fracción del alto visible) sobre el marco de la tablet apaisada en escritorio (táctil o con ratón); cubre la perspectiva del marco, más cercano que el plano. */
 const AIRE_MARCO_TACTIL = 0.032;
 
 /** Modo del encuadre: escritorio (≥1024 px), puntero táctil, alto del lienzo en px y tablet en retrato. */
@@ -164,12 +165,12 @@ export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = fal
   // Solo en vertical: en horizontal el alto visible apenas da para la tablet y las barras van a los lados.
   const aire = escritorio || aspecto >= 1 ? 0 : AIRE_INFERIOR_MOVIL * 2 * medioAltoVisible;
   const y = Math.min((escritorio ? ESCRITORIO.baseY : PRIMER_PLANO.baseY) - aire + medioAltoVisible, PRIMER_PLANO.techoCentroY);
-  // Escritorio táctil (p. ej. 1280×720 o 1024×600): el tope de ancho de la pantalla fija el alto visible y, apoyado en
-  // `baseY`, el canto superior del marco rozaba o pasaba el borde del lienzo. Solo si hace falta, se sube la vista lo
-  // justo para dejar `AIRE_MARCO_TACTIL` sobre el marco, medido a su profundidad (más cercano que `planoZ`).
+  // Escritorio (p. ej. táctil a 1280×720, o con ratón y la pantalla a `altoMinPx`): el alto visible lo fija la pantalla y,
+  // apoyado en `baseY`, el canto superior del marco rozaba o pasaba el borde del lienzo. Solo si hace falta, se sube la
+  // vista lo justo para dejar `AIRE_MARCO_TACTIL` sobre el marco, medido a su profundidad (más cercano que `planoZ`).
   const medioAltoMarco = medioAltoVisible - (APAISADO_MOVIL.planoZ - PRIMER_PLANO.planoZ) * tan;
   const marcoArriba = APAISADO_MOVIL.centroY + APAISADO_MOVIL.altoMarco / 2;
-  const yConAire = escritorio && tactil ? marcoArriba + 2 * AIRE_MARCO_TACTIL * medioAltoMarco - medioAltoMarco : y;
+  const yConAire = escritorio ? marcoArriba + 2 * AIRE_MARCO_TACTIL * medioAltoMarco - medioAltoMarco : y;
   return {
     y: Math.max(y, yConAire),
     distancia: medioAltoVisible / tan + PRIMER_PLANO.planoZ,

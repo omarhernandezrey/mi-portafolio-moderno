@@ -81,20 +81,36 @@ describe('primerPlano', () => {
     expect(v.abajo).toBeCloseTo(visible(anchoPx / altoPx, true).abajo, 5);
   });
 
+  /*
+   * Falla 3: en escritorio con ratón la conversación visible debe medir ≥320 px. Medido en producción (1366×768 y
+   * 1920×1080): el diálogo ocupa 0,848 del alto del plano de la pantalla (perspectiva de la tablet inclinada) y la
+   * cabecera, el aviso y el formulario suman 90 px fijos, porque la densidad del texto no cambia con el zoom.
+   */
+  const DIALOGO_POR_PLANO = 0.848;
+  const CROMO_PX = 90;
+  /** Marco de la tablet apaisada en Tablet_Conversar (m), más cercano que la pantalla. */
+  const MARCO = { abajo: 0.309, arriba: 0.674, z: 0.419 };
   it.each([
+    ['1366×768', 1366, 768],
+    ['1440×900', 1440, 900],
+    ['1920×1080', 1920, 1080],
     ['1366×650', 1366, 650],
     ['1280×720', 1280, 720],
     ['1440×760', 1440, 760],
-  ])('en escritorio bajo con ratón (%s) la pantalla mide al menos 300 px de alto', (_nombre, anchoPx, altoPx) => {
+  ])('en escritorio con ratón (%s) la conversación visible mide al menos 320 px y el marco cabe entero', (_nombre, anchoPx, altoPx) => {
     const v = visible(anchoPx / altoPx, true, false, altoPx);
-    expect(((TABLET.arriba - TABLET.abajo) / (v.arriba - v.abajo)) * altoPx).toBeGreaterThanOrEqual(299.5);
-    expect(v.abajo).toBeLessThanOrEqual(TABLET.abajo);
+    const plano = ((TABLET.arriba - TABLET.abajo) / (v.arriba - v.abajo)) * altoPx;
+    expect(plano * DIALOGO_POR_PLANO - CROMO_PX).toBeGreaterThanOrEqual(320);
     expect(v.ancho).toBeGreaterThanOrEqual(TABLET.ancho);
+    const { y, distancia } = primerPlano(anchoPx / altoPx, FOV, { escritorio: true, tactil: false, altoPx });
+    const medioMarco = (distancia - MARCO.z) * Math.tan(((FOV * Math.PI) / 180) / 2);
+    expect(y + medioMarco).toBeGreaterThanOrEqual(MARCO.arriba);
+    expect(y - medioMarco).toBeLessThanOrEqual(MARCO.abajo);
   });
 
-  it('en escritorio alto con ratón (1920×1080) el encuadre no cambia', () => {
-    const v = visible(1920 / 1080, true, false, 1080);
-    const sinAlto = visible(1920 / 1080, true);
+  it('en escritorio muy alto con ratón (2560×1600) el encuadre no cambia: se ve la cara', () => {
+    const v = visible(2560 / 1600, true, false, 1600);
+    const sinAlto = visible(2560 / 1600, true);
     expect(v.arriba).toBeCloseTo(sinAlto.arriba, 5);
     expect(v.abajo).toBeCloseTo(sinAlto.abajo, 5);
   });
@@ -198,12 +214,13 @@ describe('primerPlano', () => {
       expect(margenes(w, h).ancho).toBeLessThanOrEqual(0.92 + 1e-9);
     });
 
+    // Los tres de escritorio con ratón se fijaron de nuevo con la falla 3 (pantalla a 500 px); los táctiles no cambian.
     it('escritorio y tablet táctil horizontal no cambian (valores fijados)', () => {
       const alto = (a: number, b: number, o: object) => primerPlano(a / b, FOV, o);
       const casos: [number, number, object, number, number][] = [
-        [1440, 900, { escritorio: true, tactil: false, altoPx: 900 }, 0.6755, 2.23655168],
-        [1920, 1080, { escritorio: true, tactil: false, altoPx: 1080 }, 0.68428571, 2.26934042],
-        [1366, 650, { escritorio: true, tactil: false, altoPx: 650 }, 0.53508333, 1.71250955],
+        [1440, 900, { escritorio: true, tactil: false, altoPx: 900 }, 0.4733, 1.48193101],
+        [1920, 1080, { escritorio: true, tactil: false, altoPx: 1080 }, 0.53396, 1.70831721],
+        [1366, 650, { escritorio: true, tactil: false, altoPx: 650 }, 0.48627443, 1.16750573],
         [1024, 768, { escritorio: true, tactil: true, altoPx: 768 }, 0.44027692, 1.35868721],
         [1366, 1024, { escritorio: true, tactil: true, altoPx: 1024 }, 0.53036923, 1.69491628],
       ];

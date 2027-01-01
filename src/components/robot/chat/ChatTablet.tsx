@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { track } from '@vercel/analytics';
 import { FaWhatsapp } from 'react-icons/fa';
 import { buildWhatsAppUrl, getIntentMessage, type Locale } from '@/config/whatsapp';
+import { decidirDesplazamiento, posicionAncla } from '@/lib/robot/chat/desplazamiento';
 import { ENLACES_INTERNOS_CHAT, partirEnlacesInternos } from '@/lib/robot/chat/enlaces';
 import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
@@ -156,7 +157,7 @@ function Burbuja({
   // La pantalla es estrecha en todas las disposiciones y el texto va grande: las respuestas del robot usan
   // todo el ancho del historial. Las del visitante siguen al 85 %, alineadas a la derecha.
   return (
-    <li className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
+    <li data-mensaje={m.id} className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
       <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>
       <p
         className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${CUERPO} ${
@@ -183,6 +184,8 @@ export interface ChatTabletProps {
   pantallaRef?: RefObject<HTMLDivElement | null>;
   /** Tablet en retrato (móvil o tablet en vertical): la pantalla es más alta que ancha. */
   vertical?: boolean;
+  /** Escritorio (chat centrado): «Ver en vivo» abre la demo en una ventana flotante en vez de dentro de la pantalla. */
+  escritorio?: boolean;
 }
 
 /**
@@ -193,7 +196,7 @@ export interface ChatTabletProps {
  * El diálogo lleva el ámbito `.tablet-pantalla` (globals.css): dentro, los tokens de color y de fuente
  * tienen valores fijos, así que la pantalla se ve igual con cualquiera de las diez paletas del sitio.
  */
-export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletProps) {
+export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = false }: ChatTabletProps) {
   const t = useTranslations('common.robotChat');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const pathname = usePathname();
@@ -211,7 +214,6 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
     () => (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? dialogRef.current : inputRef.current),
     [],
   );
-  useFocusTrap(dialogRef, lista, focoInicial);
 
   // Visor de la demo en vivo: local y sin persistir. Solo existe con la pantalla lista y con la conversación
   // abierta: al cerrar el chat o limpiar la conversación se cierra.
@@ -220,6 +222,10 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   const scrollGuardado = useRef<number | null>(null);
   const visorActivo = lista && chat.mensajes.length > 0 && visor !== null && esUrlHttps(visor.demo) ? visor : null;
   const hayVisor = visorActivo !== null;
+  // En escritorio la demo va en una ventana flotante con su propia trampa de foco: la de la tablet se suspende y la
+  // tablet queda inerte debajo, con la conversación a la vista.
+  const visorFlotante = hayVisor && escritorio;
+  useFocusTrap(dialogRef, lista, focoInicial, visorFlotante);
   const abrirVisor = useCallback((tarjeta: DatosProyecto, identidad: string) => {
     if (!esUrlHttps(tarjeta.demo)) return;
     origenVisor.current = identidad;
@@ -273,12 +279,23 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
   const presentacion = !chat.desarrollo;
   const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
 
-  // Autoscroll (sin animación: respeta prefers-reduced-motion). Con conversación va al final, también
-  // al quedar lista la pantalla: al reabrir el chat se ve el último mensaje, no el primero. Sin
-  // conversación solo está el saludo, que en apaisado no cabe entero: se lee desde su primer renglón.
+  // Autoscroll (sin animación: respeta prefers-reduced-motion). Sin conversación, el saludo desde su primer
+  // renglón. Tras la pregunta, al final. La respuesta se ancla una vez por su inicio y no se mueve con los
+  // tokens ni las tarjetas. Al reabrir el chat se vuelve a anclar la última respuesta.
+  const anclado = useRef<string | null>(null);
   useEffect(() => {
     const el = logRef.current;
-    if (el) el.scrollTop = chat.mensajes.length === 0 ? 0 : el.scrollHeight;
+    if (!lista) anclado.current = null;
+    if (!el) return;
+    const accion = decidirDesplazamiento(chat.mensajes, anclado.current);
+    if (accion.tipo === 'inicio') el.scrollTop = 0;
+    else if (accion.tipo === 'final') el.scrollTop = el.scrollHeight;
+    else if (accion.tipo === 'mensaje') {
+      const nodo = Array.from(el.querySelectorAll<HTMLElement>('[data-mensaje]')).find((n) => n.dataset.mensaje === accion.id);
+      if (!nodo) return;
+      el.scrollTop = posicionAncla(nodo.offsetTop, el.scrollHeight, el.clientHeight);
+      if (lista) anclado.current = accion.id;
+    }
   }, [chat.mensajes, chat.estado, lista]);
 
   useRenglonesDelCampo(inputRef, chat.borrador, MAX_RENGLONES_CAMPO[vertical ? 'vertical' : 'horizontal'], lista);
@@ -314,7 +331,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
         aria-labelledby={titleId}
         aria-describedby={descId}
         aria-hidden={lista ? undefined : true}
-        inert={!lista}
+        inert={!lista || visorFlotante}
         onClick={detener}
         onKeyDown={(e) => {
           // Escape con el foco dentro; Tab no se detiene para que la trampa de foco (en document) lo vea.
@@ -365,7 +382,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
 
         {chat.desarrollo && <p className={`shrink-0 bg-secondary-bg px-2 py-0.5 ${NOTA} text-text-muted`}>{t('devLabel')}</p>}
 
-        {visorActivo ? (
+        {visorActivo && !visorFlotante ? (
           <VisorProyecto key={visorActivo.id} tarjeta={visorActivo} vertical={vertical} alVolver={cerrarVisor} />
         ) : (
           <>
@@ -375,7 +392,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
               role="region"
               aria-label={t('historyLabel')}
               tabIndex={0}
-              className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               {/* Presentación fija: no la genera el modelo, no se guarda ni se manda al servidor. */}
               {presentacion && (
@@ -493,6 +510,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false }: ChatTabletPr
             </form>
           </>
         )}
+        {visorActivo && visorFlotante && <VisorProyecto key={visorActivo.id} tarjeta={visorActivo} vertical={false} flotante alVolver={cerrarVisor} />}
       </div>
     </div>
   );
