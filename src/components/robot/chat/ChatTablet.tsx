@@ -11,7 +11,7 @@ import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
 import { esUrlHttps, type Tarjeta, type TarjetaProyecto as DatosProyecto } from '@/lib/bot/tarjetas';
 import { EnlaceWhatsApp, sinLocale, useWhatsApp } from './enlaceWhatsApp';
-import { BTN, BTN_CABECERA, BTN_ICONO, BTN_PRIMARIO, BTN_TEXTO, CUERPO, ICONO, NOTA } from './estilos';
+import { BTN, BTN_CABECERA, BTN_ICONO, BTN_PRIMARIO, BTN_TEXTO, BTN_TEXTO_SECUNDARIO, CUERPO, ICONO, NOTA } from './estilos';
 import { TarjetaCotizacion } from './TarjetaCotizacion';
 import { TarjetaProyecto } from './TarjetaProyecto';
 import { useFocusTrap } from './useFocusTrap';
@@ -384,7 +384,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
         <header className="flex h-[44px] [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-10 shrink-0 items-center justify-between gap-1 border-b border-primary/20 pl-2">
           {/* globals.css deja fuera de la pantalla su `h2 { font-size: 1.5rem !important }` de ≤375 px, que truncaba el título.
               En vertical, junto a WhatsApp y Cerrar, no cabe en un renglón: parte en dos, que caben en los 44 px. */}
-          <h2 id={titleId} className={`min-w-0 ${vertical ? `line-clamp-2 ${NOTA}` : `truncate ${CUERPO}`} font-semibold text-primary`}>
+          <h2 id={titleId} className={`min-w-0 ${vertical ? `line-clamp-2 ${NOTA}` : `truncate ${CUERPO}`} font-semibold text-text-main`}>
             {t('dialogTitle')}
           </h2>
           <div className="flex shrink-0 items-center">
@@ -524,7 +524,7 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               )}
               {puedeReiniciar && (
                 <div className="mt-1.5 flex justify-center">
-                  <button type="button" className={BTN_TEXTO} onClick={reiniciar} aria-label={t('restart')}>
+                  <button type="button" className={BTN_TEXTO_SECUNDARIO} onClick={reiniciar}>
                     <svg {...ICONO}>
                       <path d="M4 12a8 8 0 1 0 2.34-5.66M4 4v4h4" />
                     </svg>

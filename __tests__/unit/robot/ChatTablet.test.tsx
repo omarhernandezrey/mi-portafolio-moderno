@@ -610,6 +610,12 @@ describe('ChatTablet', () => {
     const reiniciar = within(historial).getByRole('button', { name: T.restart });
     expect(reiniciar).toHaveTextContent(T.restart);
     expect(reiniciar.className).toMatch(/min-h-\[44px\]/);
+    // Crítica 2: es una acción secundaria y destructiva; con el primario y en negrita competía con las respuestas.
+    expect(reiniciar).toHaveClass('text-text-muted');
+    expect(reiniciar).not.toHaveClass('text-primary');
+    expect(reiniciar).not.toHaveClass('font-semibold');
+    // El rótulo visible ya es su nombre accesible: un aria-label igual solo lo duplica.
+    expect(reiniciar).not.toHaveAttribute('aria-label');
     await user.click(reiniciar);
     expect(within(d).queryByText('Hola')).toBeNull();
     expect(within(d).queryByText('Buenos días')).toBeNull();
@@ -619,6 +625,15 @@ describe('ChatTablet', () => {
     expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
     // El botón desaparece: el foco no se pierde en el documento, vuelve al campo.
     expect(entrada()).toHaveFocus();
+  });
+
+  it('el título del chat va en la tinta del texto: el primario queda para las acciones', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable().transporte} />);
+    const d = await abrir(user);
+    const titulo = within(d).getByRole('heading', { level: 2 });
+    expect(titulo).toHaveClass('text-text-main');
+    expect(titulo).not.toHaveClass('text-primary');
   });
 
   it('toda la pantalla trata de usted: ningún texto del chat tutea', () => {

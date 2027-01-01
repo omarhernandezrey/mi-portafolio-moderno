@@ -187,53 +187,90 @@ describe('tarjeta de proyecto', () => {
 });
 
 describe('tarjeta de cotización', () => {
-  it('pinta nombre, precio, pago, «hasta», plazo y el detalle desplegable', async () => {
+  it('pinta nombre, precio, «hasta», pago y plazo como pares rótulo–valor, lo incluido a la vista y el resto plegado', async () => {
     await conversacionConTarjetas([COTIZACION]);
     const tarjeta = screen.getByTestId('tarjeta-cotizacion');
     expect(within(tarjeta).getByText('Sitio web')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-bold', 'text-primary');
-    expect(within(tarjeta).getByText('Pago único')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Desde $1.500 USD')).toHaveClass('tabular-nums', 'font-bold');
     expect(within(tarjeta).getByText('hasta $3.000 USD')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Plazo: 3 a 4 semanas')).toBeInTheDocument();
+    // Pago y plazo: el rótulo es de interfaz y el valor es el del servidor, sin reformular.
+    const rotuloPago = within(tarjeta).getByText(T.cards.quote.paymentLabel);
+    expect(rotuloPago.tagName).toBe('DT');
+    expect(rotuloPago.nextElementSibling).toHaveTextContent(/^único$/);
+    const rotuloPlazo = within(tarjeta).getByText(T.cards.quote.termLabel);
+    expect(rotuloPlazo.tagName).toBe('DT');
+    expect(rotuloPlazo.nextElementSibling).toHaveTextContent(/^3 a 4 semanas$/);
+    // Lo incluido se lee sin abrir nada: es lo que el visitante compara con el precio.
     const detalle = tarjeta.querySelector('details')!;
     expect(detalle).not.toHaveAttribute('open');
-    expect(within(detalle).getByText(T.cards.quote.details).tagName).toBe('SUMMARY');
-    expect(within(detalle).getByText('Diseño a medida')).toBeInTheDocument();
-    // «No incluye» queda siempre a la vista, fuera del plegable.
+    expect(within(detalle).getByText(T.cards.quote.seeAll).tagName).toBe('SUMMARY');
+    expect(within(tarjeta).getByText(T.cards.quote.includedLabel)).toBeInTheDocument();
+    expect(detalle.contains(within(tarjeta).getByText('Diseño a medida'))).toBe(false);
+    expect(detalle.contains(within(tarjeta).getByText('Hospedaje el primer año'))).toBe(false);
+    // «No incluye» queda siempre a la vista, fuera del plegable y después de él.
     expect(within(detalle).queryByText(T.cards.quote.notIncluded)).toBeNull();
-    expect(within(tarjeta).getByText(T.cards.quote.notIncluded)).toBeVisible();
+    const noIncluye = within(tarjeta).getByText(T.cards.quote.notIncluded);
+    expect(noIncluye).toBeVisible();
+    expect(detalle.compareDocumentPosition(noIncluye) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(detalle.contains(within(tarjeta).getByText('Fotografía profesional'))).toBe(false);
     expect(within(detalle).getByText('El dominio se paga aparte.')).toBeInTheDocument();
     expect(within(detalle).getByText('Hay una muestra de ejemplo.')).toBeInTheDocument();
   });
 
-  it('«Qué incluye» responde al pasar el puntero, con el mismo subrayado que el enlace del chat', async () => {
+  it('con más de tres inclusiones muestra las tres primeras y pliega el resto', async () => {
+    const incluye = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'];
+    await conversacionConTarjetas([{ ...COTIZACION, incluye, dominio: null, muestra: null }]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    const detalle = tarjeta.querySelector('details')!;
+    for (const e of incluye.slice(0, 3)) expect(detalle.contains(within(tarjeta).getByText(e))).toBe(false);
+    for (const e of incluye.slice(3)) expect(detalle.contains(within(tarjeta).getByText(e))).toBe(true);
+  });
+
+  it('«Ver todo el detalle» responde al pasar el puntero, con el mismo subrayado que el enlace del chat', async () => {
     await conversacionConTarjetas([COTIZACION]);
-    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.details);
+    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.seeAll);
     expect(resumen.tagName).toBe('SUMMARY');
     expect(resumen).toHaveClass('hover:underline', 'underline-offset-2');
   });
 
-  it('sin «hasta», sin plazo y sin detalle, no pinta esas líneas', async () => {
-    await conversacionConTarjetas([{ ...COTIZACION, hasta: null, plazo: null, incluye: [], noIncluye: [], dominio: null, muestra: null }]);
+  it('sin «hasta», sin plazo y sin nada que plegar, no pinta esas líneas ni el plegable', async () => {
+    await conversacionConTarjetas([{ ...COTIZACION, hasta: null, plazo: null, incluye: ['Uno'], noIncluye: [], dominio: null, muestra: null }]);
     const tarjeta = screen.getByTestId('tarjeta-cotizacion');
     expect(within(tarjeta).queryByText(/^hasta /)).toBeNull();
-    expect(within(tarjeta).queryByText(/^Plazo:/)).toBeNull();
+    expect(within(tarjeta).queryByText(T.cards.quote.termLabel)).toBeNull();
+    expect(within(tarjeta).queryByText(T.cards.quote.notIncluded)).toBeNull();
     expect(tarjeta.querySelector('details')).toBeNull();
+    expect(within(tarjeta).getByText('Uno')).toBeVisible();
   });
 });
 
 describe('tarjeta de cotización: jerarquía y salida', () => {
-  it('el precio pesa más que el cuerpo: escala propia, negrita y tinta primaria', async () => {
+  it('el precio pesa más que el cuerpo por escala y negrita, en la tinta del texto: el primario queda para las acciones', async () => {
     await conversacionConTarjetas([COTIZACION]);
     const precio = within(screen.getByTestId('tarjeta-cotizacion')).getByText('Desde $1.500 USD');
     expect(precio.className).toContain('text-[length:calc(var(--pantalla-cuerpo)*1.35)]');
-    expect(precio).toHaveClass('font-bold', 'text-primary', 'tabular-nums');
+    expect(precio).toHaveClass('font-bold', 'text-text-main', 'tabular-nums');
+    expect(precio).not.toHaveClass('text-primary');
   });
 
-  it('el resumen de «Qué incluye» es un bloque de 44 px en táctil y 40 px con puntero fino', async () => {
+  it('el nombre del servicio, el pago y el plazo van al tamaño del cuerpo; los rótulos, en la nota apagada', async () => {
     await conversacionConTarjetas([COTIZACION]);
-    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.details);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    const nombre = within(tarjeta).getByText('Sitio web');
+    expect(nombre.className).toContain('text-[length:var(--pantalla-cuerpo)]');
+    expect(nombre).toHaveClass('font-semibold', 'text-text-main');
+    for (const rotulo of [T.cards.quote.paymentLabel, T.cards.quote.termLabel]) {
+      const dt = within(tarjeta).getByText(rotulo);
+      expect(dt.className).toContain('text-[length:var(--pantalla-nota)]');
+      expect(dt).toHaveClass('text-text-muted');
+      expect(dt.nextElementSibling!.className).toContain('text-[length:var(--pantalla-cuerpo)]');
+      expect(dt.nextElementSibling).toHaveClass('text-text-main');
+    }
+  });
+
+  it('el resumen del plegable es un bloque de 44 px en táctil y 40 px con puntero fino', async () => {
+    await conversacionConTarjetas([COTIZACION]);
+    const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.seeAll);
     expect(resumen.className).toContain('min-h-[44px]');
     expect(resumen.className).toContain('[@media(pointer:fine)]:min-h-10');
     expect(resumen.className).toMatch(/(^|\s)flex(\s|$)/);

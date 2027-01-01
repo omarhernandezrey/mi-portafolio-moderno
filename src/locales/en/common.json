@@ -382,10 +382,11 @@
         "newTab": "Open {titulo} in a new tab"
       },
       "quote": {
-        "payment": "Payment: {pago}",
+        "paymentLabel": "Payment",
         "upTo": "up to {hasta}",
-        "term": "Timeline: {plazo}",
-        "details": "What's included",
+        "termLabel": "Timeline",
+        "includedLabel": "Includes",
+        "seeAll": "See full details",
         "notIncluded": "Not included"
       }
     },

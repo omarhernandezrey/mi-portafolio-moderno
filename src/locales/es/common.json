@@ -382,10 +382,11 @@
         "newTab": "Abrir {titulo} en una pestaña nueva"
       },
       "quote": {
-        "payment": "Pago {pago}",
+        "paymentLabel": "Pago",
         "upTo": "hasta {hasta}",
-        "term": "Plazo: {plazo}",
-        "details": "Qué incluye",
+        "termLabel": "Plazo",
+        "includedLabel": "Incluye",
+        "seeAll": "Ver todo el detalle",
         "notIncluded": "No incluye"
       }
     },

@@ -556,7 +556,7 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
       });
     });
 
-    it(`«Qué incluye» despliega el detalle de la cotización sin desbordar (${disposicion})`, function () {
+    it(`«Ver todo el detalle» despliega el resto de la cotización sin desbordar (${disposicion})`, function () {
       if (!hayWebGL()) return this.skip();
       prepararTarjetas();
       const DETALLE = `${PANTALLA} ${TARJETA_COTIZACION} details`;
