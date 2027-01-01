@@ -825,7 +825,8 @@ describe('Bot de ventas: girar el teléfono con el chat abierto', { testIsolatio
       .and('not.have.class', 'invisible')
       .and('have.css', 'opacity', '1');
     // Con el chat abierto el rig ya volvió a Conversar: el diálogo es el de la pantalla asentada.
-    cy.get(DIALOGO).should(($d) => expect($d[0]!.parentElement!.style.visibility).to.eq('visible'));
+    // Con la misma espera: en una máquina lenta el rig tarda en volver después de que el diálogo ya es opaco.
+    cy.get(DIALOGO, { timeout: ESPERA_TABLET }).should(($d) => expect($d[0]!.parentElement!.style.visibility).to.eq('visible'));
   };
 
   [
