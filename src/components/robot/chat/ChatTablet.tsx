@@ -11,7 +11,7 @@ import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
 import { esUrlHttps, type Tarjeta, type TarjetaProyecto as DatosProyecto } from '@/lib/bot/tarjetas';
 import { EnlaceWhatsApp, sinLocale, useWhatsApp } from './enlaceWhatsApp';
-import { BTN, BTN_CABECERA, BTN_ICONO, BTN_PRIMARIO, BTN_TEXTO, BTN_TEXTO_SECUNDARIO, CUERPO, ICONO, NOTA } from './estilos';
+import { BTN, BTN_CABECERA, BTN_CONFIRMAR, BTN_ICONO, BTN_PRIMARIO, BTN_TEXTO, BTN_TEXTO_SECUNDARIO, CUERPO, ICONO, NOTA } from './estilos';
 import { TarjetaCotizacion } from './TarjetaCotizacion';
 import { TarjetaProyecto } from './TarjetaProyecto';
 import { useFocusTrap } from './useFocusTrap';
@@ -155,19 +155,21 @@ function Burbuja({
   etiquetas: { usuario: string; asistente: string; cancelado: string; error: string };
   /** Lo que va bajo la burbuja, a todo el ancho (las tarjetas). */
   pie?: ReactNode;
-  /** Sin el rótulo de rol visible (el saludo: su lista ya lo nombra y la línea hace falta a 375 px). */
+  /** Sin rótulo de rol (el saludo: su lista ya lo nombra para los lectores de pantalla). */
   sinRotulo?: boolean;
 }) {
   const esUsuario = m.rol === 'usuario';
   const nota = m.estado === 'cancelado' ? etiquetas.cancelado : m.estado === 'error' ? etiquetas.error : null;
   // La pantalla es estrecha en todas las disposiciones y el texto va grande: las respuestas del robot usan
   // todo el ancho del historial. Las del visitante siguen al 85 %, alineadas a la derecha.
+  // El rol lo dicen la alineación y la burbuja; el rótulo queda para los lectores de pantalla, igual en todos.
+  // La del visitante es un tinte del primario con la tinta del texto: en primario lleno parecía un botón.
   return (
     <li data-mensaje={m.id} className={`flex flex-col ${esUsuario ? 'items-end' : 'items-start'}`}>
-      {!sinRotulo && <span className={`mb-0.5 ${NOTA} text-text-muted`}>{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>}
+      {!sinRotulo && <span className="sr-only">{esUsuario ? etiquetas.usuario : etiquetas.asistente}</span>}
       <p
         className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${CUERPO} ${
-          esUsuario ? 'max-w-[85%] bg-primary text-background' : 'max-w-full border border-primary/20 bg-secondary-bg text-text-main'
+          esUsuario ? 'max-w-[85%] border border-primary/40 bg-primary/15 text-text-main' : 'max-w-full border border-primary/20 bg-secondary-bg text-text-main'
         }`}
       >
         {esUsuario ? m.texto : <TextoConEnlaces texto={m.texto} />}
@@ -304,6 +306,35 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
   const avisoDatos = !chat.desarrollo && chat.mensajes.length === 0;
   // «Nueva conversación» al final del historial: solo con algo que reiniciar y con el robot quieto.
   const puedeReiniciar = !ocupado && chat.mensajes.some((m) => m.rol === 'usuario');
+
+  // Borrar no se deshace y abre una conversación nueva (que cuenta para el límite por IP): se confirma en línea.
+  // Se guarda cuántos mensajes había al pedirla; si llega otro, la confirmación caduca sola.
+  const [confirmarEn, setConfirmarEn] = useState<number | null>(null);
+  const confirmando = puedeReiniciar && confirmarEn === chat.mensajes.length;
+  const preguntaReinicioId = useId();
+  const reiniciarRef = useRef<HTMLButtonElement>(null);
+  const cancelarRef = useRef<HTMLButtonElement>(null);
+  const focoTrasConfirmar = useRef<'cancelar' | 'reiniciar' | null>(null);
+  useEffect(() => {
+    const destino = focoTrasConfirmar.current;
+    focoTrasConfirmar.current = null;
+    if (destino === null) return;
+    (destino === 'cancelar' ? cancelarRef : reiniciarRef).current?.focus({ preventScroll: true });
+    // La confirmación es más alta que el botón y va al final del historial: se deja a la vista.
+    if (destino === 'cancelar' && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [confirmando]);
+  const pedirReinicio = () => {
+    focoTrasConfirmar.current = 'cancelar';
+    setConfirmarEn(chat.mensajes.length);
+  };
+  const cancelarReinicio = () => {
+    focoTrasConfirmar.current = 'reiniciar';
+    setConfirmarEn(null);
+  };
+  const confirmarReinicio = () => {
+    setConfirmarEn(null);
+    reiniciar();
+  };
 
   // Pista de desplazamiento: la máscara se pone solo en el borde que tiene contenido fuera de vista.
   const [desborde, setDesborde] = useState<Desborde>('ninguno');
@@ -519,7 +550,8 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               {chat.estado === 'error' && chat.error && (
                 <div role="alert" className={`mt-1.5 flex flex-col gap-1 rounded-lg border border-text-muted/60 bg-secondary-bg p-2 ${NOTA} text-text-main`}>
                   <span>{t(`errors.${chat.error}`)}</span>
-                  {/* Tras un 429 reintentar en seguida vuelve a fallar: la salida es WhatsApp. */}
+                  {/* Tras un límite definitivo (429 sin Retry-After) reintentar vuelve a fallar: la salida es WhatsApp.
+                      El de ritmo (`ritmo`) es pasajero y sí se reintenta. */}
                   {chat.error !== 'limite' && (
                     <button type="button" className={`${BTN_PRIMARIO} self-start`} onClick={chat.reintentar}>
                       {t('retry')}
@@ -529,9 +561,36 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                   <EnlaceWhatsApp className={`${BTN_TEXTO} self-start underline`} />
                 </div>
               )}
-              {puedeReiniciar && (
+              {confirmando && (
+                <div
+                  role="group"
+                  aria-labelledby={preguntaReinicioId}
+                  className="mt-1.5 flex flex-col items-center gap-1 text-center"
+                  onKeyDown={(e) => {
+                    // Escape aquí solo cancela; sin detenerlo subiría al diálogo y cerraría el chat.
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      cancelarReinicio();
+                    }
+                  }}
+                >
+                  <p id={preguntaReinicioId} className={`${NOTA} text-text-main`}>
+                    {t('restartConfirm.question')}
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-1">
+                    <button type="button" className={BTN_CONFIRMAR} onClick={confirmarReinicio}>
+                      {t('restartConfirm.confirm')}
+                    </button>
+                    <button ref={cancelarRef} type="button" className={BTN_TEXTO_SECUNDARIO} onClick={cancelarReinicio}>
+                      {t('restartConfirm.cancel')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {puedeReiniciar && !confirmando && (
                 <div className="mt-1.5 flex justify-center">
-                  <button type="button" className={BTN_TEXTO_SECUNDARIO} onClick={reiniciar}>
+                  <button ref={reiniciarRef} type="button" className={BTN_TEXTO_SECUNDARIO} onClick={pedirReinicio}>
                     <svg {...ICONO}>
                       <path d="M4 12a8 8 0 1 0 2.34-5.66M4 4v4h4" />
                     </svg>

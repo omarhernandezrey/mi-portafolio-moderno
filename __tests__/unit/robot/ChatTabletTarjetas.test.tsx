@@ -214,7 +214,18 @@ describe('tarjeta de cotización', () => {
     expect(detalle.compareDocumentPosition(noIncluye) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(detalle.contains(within(tarjeta).getByText('Fotografía profesional'))).toBe(false);
     expect(within(detalle).getByText('El dominio se paga aparte.')).toBeInTheDocument();
-    expect(within(detalle).getByText('Hay una muestra de ejemplo.')).toBeInTheDocument();
+    // Crítica 3: la muestra es un argumento de venta; va a la vista, justo antes de la llamada a la acción.
+    const muestra = within(tarjeta).getByText('Hay una muestra de ejemplo.');
+    expect(detalle.contains(muestra)).toBe(false);
+    expect(muestra).toHaveClass('text-text-main');
+    expect(muestra.nextElementSibling).toBe(within(tarjeta).getByRole('link', { name: `${T.whatsappCta} (${T.whatsappHint})` }));
+  });
+
+  it('con solo la muestra (sin más inclusiones ni dominio) no hay plegable', async () => {
+    await conversacionConTarjetas([{ ...COTIZACION, incluye: ['Uno'], dominio: null }]);
+    const tarjeta = screen.getByTestId('tarjeta-cotizacion');
+    expect(tarjeta.querySelector('details')).toBeNull();
+    expect(within(tarjeta).getByText('Hay una muestra de ejemplo.')).toBeVisible();
   });
 
   it('con más de tres inclusiones muestra las tres primeras y pliega el resto', async () => {
@@ -224,6 +235,8 @@ describe('tarjeta de cotización', () => {
     const detalle = tarjeta.querySelector('details')!;
     for (const e of incluye.slice(0, 3)) expect(detalle.contains(within(tarjeta).getByText(e))).toBe(false);
     for (const e of incluye.slice(3)) expect(detalle.contains(within(tarjeta).getByText(e))).toBe(true);
+    // Al abrir, el resto no queda huérfano: lleva su propio rótulo.
+    expect(within(detalle).getByText(T.cards.quote.alsoIncluded)).toBeInTheDocument();
   });
 
   it('«Ver todo el detalle» responde al pasar el puntero, con el mismo subrayado que el enlace del chat', async () => {
@@ -231,6 +244,10 @@ describe('tarjeta de cotización', () => {
     const resumen = within(screen.getByTestId('tarjeta-cotizacion')).getByText(T.cards.quote.seeAll);
     expect(resumen.tagName).toBe('SUMMARY');
     expect(resumen).toHaveClass('hover:underline', 'underline-offset-2');
+    // Crítica 3: en primario y negrita pesaba igual que la llamada a la acción; es secundario, en tinta apagada.
+    expect(resumen).toHaveClass('text-text-muted');
+    expect(resumen).not.toHaveClass('text-primary');
+    expect(resumen).not.toHaveClass('font-semibold');
   });
 
   it('sin «hasta», sin plazo y sin nada que plegar, no pinta esas líneas ni el plegable', async () => {
@@ -251,6 +268,9 @@ describe('tarjeta de cotización: jerarquía y salida', () => {
     expect(precio.className).toContain('text-[length:calc(var(--pantalla-cuerpo)*1.35)]');
     expect(precio).toHaveClass('font-bold', 'text-text-main', 'tabular-nums');
     expect(precio).not.toHaveClass('text-primary');
+    // Cypress (bot.cy.ts, «las tarjetas se leen…») mide el precio proyectado con este mismo selector.
+    const porSelector = document.querySelectorAll('[data-testid="tarjeta-cotizacion"] > div:first-child > p:nth-of-type(2)');
+    expect(Array.from(porSelector)).toEqual([precio]);
   });
 
   it('el nombre del servicio, el pago y el plazo van al tamaño del cuerpo; los rótulos, en la nota apagada', async () => {
@@ -294,6 +314,10 @@ describe('tarjeta de cotización: jerarquía y salida', () => {
     expect(enlace).toHaveAttribute('target', '_blank');
     expect(enlace.getAttribute('rel')).toBe('noopener noreferrer');
     expect(enlace.className).toContain('min-h-[48px]');
+    // Crítica 3: la cotización cierra con una llamada a la acción de verdad, no con un enlace fino como el plegable:
+    // botón primario a todo el ancho, con el icono de WhatsApp.
+    expect(enlace).toHaveClass('bg-primary', 'w-full', 'font-semibold');
+    expect(enlace.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     // Es lo último de la tarjeta.
     expect(tarjeta.lastElementChild).toBe(enlace);
   });

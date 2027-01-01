@@ -450,7 +450,7 @@ function casosDeTarjetas(disposicion: string, hayWebGL: () => boolean) {
         // ya proyectado; lo que se ve entero aquí se mide también proyectado.
         const cuerpo = parseFloat(getComputedStyle(dialogo).getPropertyValue('--pantalla-cuerpo'));
         const marco = region.getBoundingClientRect();
-        const principales = Array.from(dialogo.querySelectorAll<HTMLElement>(`${TARJETA_PROYECTO} > p:first-of-type, ${TARJETA_COTIZACION} > p:nth-of-type(2)`));
+        const principales = Array.from(dialogo.querySelectorAll<HTMLElement>(`${TARJETA_PROYECTO} > p:first-of-type, ${TARJETA_COTIZACION} > div:first-child > p:nth-of-type(2)`));
         expect(principales.length, 'títulos y precios').to.equal(tarjetas.length);
         const pequenos: string[] = [];
         principales.forEach((p) => {

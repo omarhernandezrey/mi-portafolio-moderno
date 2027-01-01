@@ -11,7 +11,7 @@
  * lanza como error: la UI lo muestra como fallo de red.
  */
 import { leerLineaNdjson, TIPO_NDJSON, type EventoBot } from '@/lib/bot/tarjetas';
-import { ChatHttpError } from './transporte';
+import { ChatHttpError, leerReintentarEnS } from './transporte';
 import type { ChatTransport, MensajeTransporte, OpcionesEnvio } from './types';
 
 export const CLAVE_SESION_BOT = 'robot-bot-sesion:v1';
@@ -116,7 +116,7 @@ export function crearTransporteBot(opciones: OpcionesTransporteBot = {}): ChatTr
         }),
         signal,
       });
-      if (!res.ok || !res.body) throw new ChatHttpError(res.status);
+      if (!res.ok || !res.body) throw new ChatHttpError(res.status, leerReintentarEnS(res.headers.get('Retry-After')));
 
       const esNdjson = (res.headers.get('Content-Type') ?? '').toLowerCase().startsWith(TIPO_NDJSON);
       const lector = res.body.getReader();

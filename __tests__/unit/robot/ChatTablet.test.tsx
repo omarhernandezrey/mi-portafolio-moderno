@@ -8,6 +8,7 @@ import { join } from 'path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import esCommon from '@/locales/es/common.json';
+import enCommon from '@/locales/en/common.json';
 import { ChatTablet } from '@/components/robot/chat/ChatTablet';
 import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRobotChat';
 import type { RobotApi } from '@/components/robot/RobotModel';
@@ -41,6 +42,7 @@ jest.mock('@/i18n/navigation', () => ({
 }));
 
 const T = esCommon.robotChat;
+const EN = enCommon.robotChat;
 /** Los enlaces que abren pestaña lo dicen en su nombre (WCAG G201); el texto visible va primero. */
 const PRIVACIDAD = `${T.privacyLink} ${T.newTab}`;
 
@@ -290,6 +292,24 @@ describe('ChatTablet', () => {
     expect(alerta).toHaveTextContent(T.errors.limite);
     expect(within(alerta).queryByRole('button', { name: T.retry })).toBeNull();
     expect(within(alerta).getByRole('link')).toHaveAttribute('href', expect.stringContaining('wa.me'));
+  });
+
+  it('un 429 pasajero (con Retry-After) pide un momento y sí deja reintentar (crítica 3)', async () => {
+    const user = userEvent.setup();
+    const c = controlable();
+    render(<Arnes transporte={c.transporte} />);
+    await abrir(user);
+    await user.type(entrada(), 'hola{Enter}');
+    await c.fallar(new ChatHttpError(429, 3));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(T.errors.ritmo);
+    expect(alerta).not.toHaveTextContent(T.errors.limite);
+    expect(within(alerta).getByRole('button', { name: T.retry })).toBeEnabled();
+  });
+
+  it('el texto de un fallo del servidor no pide esperar minutos mientras ofrece Reintentar (crítica 3)', () => {
+    expect(T.errors.servidor).not.toMatch(/minuto/i);
+    expect(EN.errors.servidor).not.toMatch(/minute/i);
   });
 
   it('el aviso de error no lleva el borde primario (se confundía con el campo enfocado) sino el de contorno sobrio', async () => {
@@ -626,15 +646,69 @@ describe('ChatTablet', () => {
     expect(reiniciar).not.toHaveClass('font-semibold');
     // El rótulo visible ya es su nombre accesible: un aria-label igual solo lo duplica.
     expect(reiniciar).not.toHaveAttribute('aria-label');
+    // Crítica 3: borrar no se deshace (y abre una conversación nueva, que cuenta para el límite): pide confirmación.
     await user.click(reiniciar);
+    const confirmacion = within(historial).getByRole('group', { name: T.restartConfirm.question });
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(c.reinicios.n).toBe(0);
+    // El foco va a la salida que no destruye nada.
+    expect(within(confirmacion).getByRole('button', { name: T.restartConfirm.cancel })).toHaveFocus();
+    for (const b of within(confirmacion).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[48px\]/);
+    await user.click(within(confirmacion).getByRole('button', { name: T.restartConfirm.confirm }));
     expect(within(d).queryByText('Hola')).toBeNull();
     expect(within(d).queryByText('Buenos días')).toBeNull();
     expect(c.reinicios.n).toBe(1);
+    expect(within(d).queryByRole('group', { name: T.restartConfirm.question })).toBeNull();
     expect(within(d).getByText(T.intro)).toBeInTheDocument();
     expect(within(d).getByRole('group', { name: T.starters.label })).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: T.restart })).toBeNull();
     // El botón desaparece: el foco no se pierde en el documento, vuelve al campo.
     expect(entrada()).toHaveFocus();
+  });
+
+  it('cancelar la confirmación deja la conversación intacta y devuelve el foco a «Nueva conversación»', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    await user.click(within(d).getByRole('button', { name: T.restart }));
+    await user.click(within(d).getByRole('button', { name: T.restartConfirm.cancel }));
+    expect(within(d).queryByRole('group', { name: T.restartConfirm.question })).toBeNull();
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(c.reinicios.n).toBe(0);
+    expect(within(d).getByRole('button', { name: T.restart })).toHaveFocus();
+  });
+
+  it('Escape en la confirmación la cancela sin cerrar el chat', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    await user.click(within(d).getByRole('button', { name: T.restart }));
+    await user.keyboard('{Escape}');
+    expect(within(d).queryByRole('group', { name: T.restartConfirm.question })).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: T.restart })).toHaveFocus();
+  });
+
+  it('la burbuja del visitante es un tinte del primario con la tinta del texto: en sólido parecía un botón (crítica 3)', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.terminar();
+    const burbuja = within(d).getByText('Hola');
+    expect(burbuja).toHaveClass('bg-primary/15', 'border', 'border-primary/40', 'text-text-main');
+    expect(burbuja).not.toHaveClass('bg-primary');
+    expect(burbuja).not.toHaveClass('text-background');
   });
 
   it('el saludo no lleva el rótulo «Asistente»: es la primera línea y se lo comía a los arranques a 375 px', async () => {
@@ -651,7 +725,11 @@ describe('ChatTablet', () => {
     await c.token('Buenos días');
     await c.terminar();
     const respuesta = within(d).getByText('Buenos días').closest('li')!;
-    expect(within(respuesta).getByText(T.roleAssistant)).toBeInTheDocument();
+    // Crítica 3: el rótulo de rol va solo para lectores de pantalla en todos los mensajes, no en unos sí y en otros
+    // no. El rol ya lo dicen la alineación y la forma de la burbuja.
+    expect(within(respuesta).getByText(T.roleAssistant)).toHaveClass('sr-only');
+    const propio = within(d).getByText('Hola').closest('li')!;
+    expect(within(propio).getByText(T.roleUser)).toHaveClass('sr-only');
   });
 
   it('el título del chat va en la tinta del texto: el primario queda para las acciones', async () => {

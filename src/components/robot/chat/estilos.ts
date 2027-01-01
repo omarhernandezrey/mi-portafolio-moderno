@@ -33,4 +33,8 @@ export const BTN_TEXTO = `inline-flex min-h-[48px] [@media(pointer:fine)]:min-h-
 // con la respuesta ni con las acciones de venta. Al pasar el puntero sube a la tinta del texto.
 export const BTN_TEXTO_SECUNDARIO = `inline-flex min-h-[48px] [@media(pointer:fine)]:min-h-10 items-center gap-1.5 rounded-lg px-2 py-0 ${NOTA} text-text-muted underline-offset-2 hover:text-text-main hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`;
 
+// Confirmar algo que borra (la conversación): contorno y tinta del texto, nunca el primario, que es de las acciones
+// de venta. 48 px en táctil, como Enviar.
+export const BTN_CONFIRMAR = `inline-flex min-h-[48px] min-w-[44px] [@media(pointer:fine)]:min-h-10 items-center justify-center rounded-lg border border-text-muted/60 bg-secondary-bg px-3 py-0 ${NOTA} font-semibold text-text-main hover:border-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`;
+
 export const ICONO = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;

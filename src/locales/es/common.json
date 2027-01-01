@@ -386,6 +386,7 @@
         "upTo": "hasta {hasta}",
         "termLabel": "Plazo",
         "includedLabel": "Incluye",
+        "alsoIncluded": "También incluye",
         "seeAll": "Ver todo el detalle",
         "notIncluded": "No incluye"
       }
@@ -412,6 +413,11 @@
     "whatsappCta": "Hablar con Omar por WhatsApp",
     "whatsappLabel": "WhatsApp",
     "restart": "Nueva conversación",
+    "restartConfirm": {
+      "question": "¿Borrar esta conversación y empezar de nuevo?",
+      "confirm": "Sí, borrar",
+      "cancel": "Cancelar"
+    },
     "starters": {
       "label": "Para empezar",
       "pagina": "Quiero una página",
@@ -422,8 +428,9 @@
     "companionOpen": "Robot asistente: chat abierto",
     "errors": {
       "red": "No se pudo obtener la respuesta. Revise su conexión e inténtelo de nuevo.",
-      "servidor": "El asistente no está disponible en este momento. Inténtelo de nuevo en unos minutos o escríbale a Omar por WhatsApp.",
+      "servidor": "El asistente no está disponible en este momento. Puede reintentar o escribirle a Omar por WhatsApp.",
       "limite": "Por ahora no puedo recibir más mensajes aquí. Escríbale a Omar por WhatsApp y le contesta directamente.",
+      "ritmo": "Un momento: el asistente necesita unos segundos entre mensajes. Reintente en un instante.",
       "timeout": "La respuesta tardó demasiado. Inténtelo de nuevo.",
       "vacio": "No llegó ninguna respuesta. Inténtelo de nuevo.",
       "largo": "El mensaje supera el máximo de {max} caracteres."

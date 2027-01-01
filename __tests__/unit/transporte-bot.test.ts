@@ -122,6 +122,21 @@ describe('crearTransporteBot', () => {
     expect((error as ChatHttpError).status).toBe(status);
   });
 
+  it.each([
+    ['3', 3],
+    ['0', 0],
+    [null, null],
+    ['mañana', null],
+    ['-2', null],
+    ['3.5', null],
+  ])('Retry-After %p llega a la interfaz como %p (solo enteros de segundos)', async (cabecera, esperado) => {
+    const res = new Response('Un momento.', { status: 429, headers: cabecera === null ? {} : { 'Retry-After': cabecera } });
+    const fetchFn = jest.fn().mockResolvedValue(res);
+    const t = crearTransporteBot({ fetchFn, almacen: almacen(), entorno: () => ENTORNO, generarId: () => UUID_X });
+    const error = await juntar(t.enviar(historial, { signal: new AbortController().signal })).catch((e: unknown) => e);
+    expect((error as ChatHttpError).reintentarEnS).toBe(esperado);
+  });
+
   it('un fallo de red se propaga', async () => {
     const fetchFn = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
     const t = crearTransporteBot({ fetchFn, almacen: almacen(), entorno: () => ENTORNO, generarId: () => UUID_X });

@@ -9,8 +9,17 @@ describe('clasificarErrorChat', () => {
     expect(clasificarErrorChat(new ChatTimeoutError(), true)).toBe('timeout');
   });
 
-  it('un 429 es «limite»: reintentar en seguida no sirve', () => {
+  it('un 429 sin Retry-After es «limite»: reintentar en seguida no sirve', () => {
     expect(clasificarErrorChat(new ChatHttpError(429), true)).toBe('limite');
+    expect(clasificarErrorChat(new ChatHttpError(429, null), true)).toBe('limite');
+  });
+
+  it('un 429 con Retry-After es «ritmo»: es pasajero y se puede reintentar (crítica 3)', () => {
+    expect(clasificarErrorChat(new ChatHttpError(429, 3), true)).toBe('ritmo');
+  });
+
+  it('Retry-After solo cuenta en un 429', () => {
+    expect(clasificarErrorChat(new ChatHttpError(503, 3), true)).toBe('servidor');
   });
 
   it.each([500, 502, 503, 504, 400, 403, 409, 200])('un %s del servidor es «servidor», no un fallo de la conexión del visitante', (status) => {

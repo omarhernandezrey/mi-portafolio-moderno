@@ -38,6 +38,7 @@ import {
   extraerIp,
   gastoActual,
   hashIp,
+  MIN_MS_ENTRE_MENSAJES,
   revisarLimiteIp,
   revisarLimitesConversacion,
   umbralesCruzados,
@@ -75,6 +76,16 @@ function texto(status: number, cuerpo: string, estado?: 'ok' | 'respaldo'): Resp
     status,
     headers: { ...CABECERAS, ...(estado ? { 'X-Bot-Estado': estado } : {}) },
   });
+}
+
+/**
+ * Un 429 pasajero (ritmo o freno en memoria) dice con `Retry-After` cuándo reintentar, y la interfaz lo ofrece.
+ * Los definitivos (30 mensajes, 3 conversaciones por IP) van sin él: reintentar no sirve y la salida es WhatsApp.
+ */
+function limitePasajero(cuerpo: string, esperaMs: number): Response {
+  const r = texto(429, cuerpo);
+  r.headers.set('Retry-After', String(Math.ceil(esperaMs / 1000)));
+  return r;
 }
 
 /** Trozos de unas 4 palabras, conservando los espacios (también los iniciales: un avance empieza con uno). */
@@ -411,7 +422,7 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
     const ndjson = pideNdjson(req);
     const ip = extraerIp(req.headers);
     if (!checkRateLimit(`bot:${ip ?? 'anonymous'}`, LIMITE_MEMORIA.max, LIMITE_MEMORIA.ventanaMs).allowed) {
-      return texto(429, 'Un momento: escriba un mensaje a la vez.');
+      return limitePasajero('Un momento: escriba un mensaje a la vez.', LIMITE_MEMORIA.ventanaMs);
     }
 
     const cfg = dep.config();
@@ -447,7 +458,7 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
     } else {
       const id = conv.id;
       const lim = await crono.medir('base', () => revisarLimitesConversacion(dep.repo, id, ahora));
-      if (!lim.ok) return texto(429, lim.texto);
+      if (!lim.ok) return lim.motivo === 'ritmo' ? limitePasajero(lim.texto, MIN_MS_ENTRE_MENSAJES) : texto(429, lim.texto);
     }
 
     const conversacion = conv;

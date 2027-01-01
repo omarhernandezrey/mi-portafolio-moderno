@@ -197,6 +197,8 @@ describe('POST /api/bot/chat (manejador)', () => {
     const antes = dep.repo.mensajes.length;
     const r = await manejarChat(peticion(cuerpoValido('otra vez'), { ip }), dep);
     expect(r.status).toBe(429);
+    // Pasajero: dice cuándo reintentar, y la interfaz lo ofrece en vez de dar la conversación por cerrada.
+    expect(r.headers.get('retry-after')).toBe('3');
     expect(dep.repo.mensajes).toHaveLength(antes);
   });
 
@@ -209,6 +211,8 @@ describe('POST /api/bot/chat (manejador)', () => {
     }
     const r = await manejarChat(peticion(cuerpoValido('Hola', { sessionId: UUID_A }), { ip }), dep);
     expect(r.status).toBe(429);
+    // Definitivo por 24 h: sin Retry-After, la salida es WhatsApp.
+    expect(r.headers.get('retry-after')).toBeNull();
     expect(dep.repo.conversaciones).toHaveLength(3);
   });
 

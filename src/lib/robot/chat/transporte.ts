@@ -11,9 +11,15 @@ export class ChatTimeoutError extends Error {
   }
 }
 
-/** El servidor respondió, pero no con la respuesta del chat: el estado dice si es un límite (429) o una caída. */
+/**
+ * El servidor respondió, pero no con la respuesta del chat: el estado dice si es un límite (429) o una caída.
+ * `reintentarEnS` es el `Retry-After` en segundos, o null si no vino: un 429 con él es pasajero.
+ */
 export class ChatHttpError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly reintentarEnS: number | null = null,
+  ) {
     super(`El chat respondió ${status}`);
     this.name = 'ChatHttpError';
   }
@@ -26,9 +32,18 @@ export class ChatHttpError extends Error {
  */
 export function clasificarErrorChat(e: unknown, enLinea: boolean): CodigoErrorChat {
   if (e instanceof ChatTimeoutError) return 'timeout';
-  if (e instanceof ChatHttpError) return e.status === 429 ? 'limite' : 'servidor';
+  if (e instanceof ChatHttpError) {
+    if (e.status !== 429) return 'servidor';
+    return e.reintentarEnS === null ? 'limite' : 'ritmo';
+  }
   if (e instanceof TypeError || !enLinea) return 'red';
   return 'servidor';
+}
+
+/** `Retry-After` en segundos enteros; la forma de fecha HTTP no la usa este servidor y se ignora. */
+export function leerReintentarEnS(valor: string | null): number | null {
+  if (valor === null || !/^\d{1,4}$/.test(valor.trim())) return null;
+  return Number(valor.trim());
 }
 
 export class ChatCanceladoError extends Error {

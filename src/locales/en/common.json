@@ -386,6 +386,7 @@
         "upTo": "up to {hasta}",
         "termLabel": "Timeline",
         "includedLabel": "Includes",
+        "alsoIncluded": "Also includes",
         "seeAll": "See full details",
         "notIncluded": "Not included"
       }
@@ -412,6 +413,11 @@
     "whatsappCta": "Chat with Omar on WhatsApp",
     "whatsappLabel": "WhatsApp",
     "restart": "New conversation",
+    "restartConfirm": {
+      "question": "Delete this conversation and start over?",
+      "confirm": "Yes, delete",
+      "cancel": "Cancel"
+    },
     "starters": {
       "label": "To get started",
       "pagina": "I want a website",
@@ -422,8 +428,9 @@
     "companionOpen": "Assistant robot: chat open",
     "errors": {
       "red": "Could not get a response. Check your connection and try again.",
-      "servidor": "The assistant isn't available right now. Please try again in a few minutes or message Omar on WhatsApp.",
+      "servidor": "The assistant isn't available right now. You can retry or message Omar on WhatsApp.",
       "limite": "I can't take more messages here for now. Message Omar on WhatsApp for a direct reply.",
+      "ritmo": "One moment: the assistant needs a few seconds between messages. Retry in a moment.",
       "timeout": "The response took too long. Please try again.",
       "vacio": "No response arrived. Please try again.",
       "largo": "The message exceeds the {max} character limit."
