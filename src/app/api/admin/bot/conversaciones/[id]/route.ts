@@ -13,9 +13,11 @@ export const dynamic = 'force-dynamic';
 /**
  * Borra una conversación del bot. El lead enlazado se conserva, sin enlace.
  * La auditoría no lleva datos del cliente: solo el id y si tenía lead.
+ * Solo `owner`: borra la transcripción de un cliente y no se deshace. El
+ * middleware deja pasar a `assistant` en `/api/admin/bot`; la barrera es esta.
  */
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdmin('assistant');
+  const auth = await requireAdmin('owner');
   if (!auth.ok) return auth.response;
 
   const { id } = await params;

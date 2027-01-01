@@ -50,7 +50,7 @@ export const ADMIN_API_PERMISSIONS: ReadonlyArray<ApiPermission> = [
   { prefix: '/api/admin/audit', read: 'owner' },
   { prefix: '/api/admin/timer/report', read: 'owner' },
   { prefix: '/api/admin/timer', read: 'assistant', write: 'assistant' },
-  // El PATCH de ajustes exige `owner` en la propia ruta.
+  // El PATCH de ajustes y el DELETE de conversaciones exigen `owner` en la propia ruta.
   { prefix: '/api/admin/bot', read: 'assistant', write: 'assistant' },
   { prefix: '/api/admin/leads', read: 'viewer', write: 'assistant' },
   { prefix: '/api/admin/feed', read: 'viewer', write: 'assistant' },
