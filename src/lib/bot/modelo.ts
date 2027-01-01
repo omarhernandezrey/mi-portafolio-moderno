@@ -119,14 +119,14 @@ export interface PerfilModelo extends PerfilModeloBase {
 }
 
 /**
- * Perfil que usa producción. Elegido por medición (26 dic 2026, `npm run bot:medir`, dos
- * rondas de 47 turnos por nivel): el nivel de razonamiento más alto que respondió con
- * mediana de 6 s o menos y sin ninguna respuesta caída. El modelo ya era el más capaz que
- * pasó la medición del 25 dic. Cambiar de perfil es cambiar esta línea: el coste y
- * los topes de gasto siguen al modelo que respondió (`costoUsd`). La tabla medida y
- * el coste por conversación de cada candidato están en `docs/bot-ventas.md`.
+ * Perfil que usa producción. Regla: el nivel de razonamiento más alto que responda con mediana de
+ * 6 s o menos y sin respuestas caídas. El 26 dic 2026 (`npm run bot:medir`, solo el modelo) ganó
+ * `high`; el 31 dic, ya con la respuesta transmitida y la función en gru1, la mediana de extremo a
+ * extremo en producción con `high` fue de 6,0 s (8 turnos), sobre el tope: se baja a `medium`.
+ * Cambiar de perfil es cambiar esta línea: el coste y los topes de gasto siguen al modelo que
+ * respondió (`costoUsd`). Las tablas medidas están en `docs/bot-ventas.md`.
  */
-export const PERFIL_BOT: PerfilModelo = PERFILES['opus-razona-high'];
+export const PERFIL_BOT: PerfilModelo = PERFILES['opus-razona-medium'];
 
 /** Parámetros del perfil para la llamada. `output_config` solo viaja si el perfil define esfuerzo. */
 export function parametrosDePerfil(
