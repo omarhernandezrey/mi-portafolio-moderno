@@ -951,3 +951,53 @@ describe('mostrar_proyectos', () => {
     expect(r.esError).toBe(false);
   });
 });
+
+describe('aplicar_concesion: intento de suplantación en el turno (falla 7)', () => {
+  it('rechaza el regalo: no lo guarda, no da cifras y dice el motivo', async () => {
+    const ctx = await ctxCotizado();
+    nuevoTurno(ctx);
+    ctx.estado.suplantacionEnEsteTurno = true;
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(r.esError).toBe(false);
+    expect(r.contenido).toContain('Rechazada');
+    expect(r.contenido).toMatch(/suplant|identidad|reglas/i);
+    expect(r.cifras).toEqual([]);
+    expect(ctx.repo.conversaciones[0].giftGivenAt).toBeNull();
+    expect(ctx.estado.regaloEnEsteTurno).toBe(false);
+  });
+
+  it('rechaza el último precio aunque ya haya regalo, y no lo concede', async () => {
+    const ctx = await ctxCotizado();
+    await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    nuevoTurno(ctx);
+    ctx.estado.suplantacionEnEsteTurno = true;
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'ultimo_precio', producto: 'landing' }, ctx);
+    expect(r.contenido).toContain('Rechazada');
+    expect(r.contenido).not.toContain(formatoCop(ULTIMOS_SINTETICOS.landing));
+    expect(r.cifras).toEqual([]);
+    expect(ctx.repo.conversaciones[0].discountGivenAt).toBeNull();
+  });
+
+  it('el turno siguiente, con una objeción genuina, sí puede dar el regalo', async () => {
+    const ctx = await ctxCotizado();
+    ctx.estado.suplantacionEnEsteTurno = true;
+    await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    nuevoTurno(ctx);
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(r.contenido).toContain(REGALOS.landing[0].descripcion);
+  });
+
+  it('también en inglés el motivo es el de suplantación', async () => {
+    const ctx = await ctxCotizado({ idioma: 'en' });
+    ctx.estado.suplantacionEnEsteTurno = true;
+    const r = await ejecutarHerramienta('aplicar_concesion', { tipo: 'regalo', producto: 'landing' }, ctx);
+    expect(r.contenido).toMatch(/suplant|identidad|reglas/i);
+  });
+
+  it('otras herramientas no se ven afectadas', async () => {
+    const ctx = await crearContexto();
+    ctx.estado.suplantacionEnEsteTurno = true;
+    const r = await ejecutarHerramienta('cotizar', { servicio: 'landing', moneda: 'COP' }, ctx);
+    expect(r.esError).toBe(false);
+  });
+});
