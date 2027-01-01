@@ -1,4 +1,5 @@
 import React from 'react';
+import { CIFRAS, respuestaMenosDe } from '@/data/cifras';
 import { buildMetadata } from '@/lib/seo';
 import { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
@@ -167,14 +168,15 @@ export default async function ServiciosPage({ params }: Props) {
         { n: '04', title: 'Entrega y soporte', desc: 'Entrego el proyecto listo para producción con documentación y soporte post-lanzamiento.' },
       ];
 
+  const loc = isEn ? 'en' : 'es';
   const cifras = [
-    { label: isEn ? 'Projects delivered' : 'Proyectos entregados', value: '+30' },
-    { label: isEn ? 'Years of experience' : 'Años de experiencia', value: '5+' },
+    { label: isEn ? 'Featured projects' : 'Proyectos destacados', value: `${CIFRAS.proyectosDestacados}+` },
+    { label: isEn ? 'Years of experience' : 'Años de experiencia', value: `${CIFRAS.aniosExperiencia}+` },
     {
       label: isEn ? 'Starting price (USD)' : 'Desde por proyecto (COP)',
       value: isEn ? formatoUsd(PRECIOS_USD.landing.min) : formatoCop(PRECIOS_COP.landing.min),
     },
-    { label: isEn ? 'Response time' : 'Tiempo de respuesta', value: '24h' },
+    { label: isEn ? 'Response time' : 'Tiempo de respuesta', value: respuestaMenosDe(loc) },
   ];
 
   return (

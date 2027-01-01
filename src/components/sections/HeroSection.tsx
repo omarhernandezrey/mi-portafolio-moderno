@@ -5,6 +5,7 @@ import ParticlesComponent from "@/components/ParticlesComponent";
 import "@/styles/advancedButton.css";
 import Image from "next/image";
 import { useTranslation } from "@/hooks/useTranslation";
+import { aniosMas, destacadosMas, respuestaMenosDe } from "@/data/cifras";
 
 /**
  * Máquina de escribir propia, sin dependencias — tipea y borra en loop
@@ -287,15 +288,15 @@ export default function HeroSection() {
             <dl className="space-y-3 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>Proyectos</dt>
-                <dd className="text-right font-bold">6+ destacados en GitHub</dd>
+                <dd className="text-right font-bold">{destacadosMas("es")} en GitHub</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>Experiencia</dt>
-                <dd className="text-right font-bold">3+ años</dd>
+                <dd className="text-right font-bold">{aniosMas("es")}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="font-mono-label text-[0.6rem] tracking-widest" style={{ color: "var(--muted-color)" }}>Respuesta</dt>
-                <dd className="text-right font-bold">{"<"} 24h</dd>
+                <dd className="text-right font-bold">{respuestaMenosDe("es")}</dd>
               </div>
             </dl>
 

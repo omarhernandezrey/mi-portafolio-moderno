@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
+import { CIFRAS, respuestaMenosDe } from '@/data/cifras';
 import type { PostMetadata } from '@/lib/blog';
 import { BLOG_TOPICS, getPostTopics, getPrimaryTopic } from '@/data/blogTopics';
 import ScrollReveal from '@/components/shared/ScrollReveal';
@@ -562,15 +563,15 @@ export default function BlogArchive({ posts, locale }: BlogArchiveProps) {
               <dl className="site-spec mt-5">
                 <div>
                   <dt>{locale === 'en' ? 'Years' : 'Años'}</dt>
-                  <dd>3+</dd>
+                  <dd>{CIFRAS.aniosExperiencia}+</dd>
                 </div>
                 <div>
-                  <dt>{locale === 'en' ? 'Projects' : 'Proyectos'}</dt>
-                  <dd>16+</dd>
+                  <dt>{locale === 'en' ? 'Featured' : 'Destacados'}</dt>
+                  <dd>{CIFRAS.proyectosDestacados}+</dd>
                 </div>
                 <div>
                   <dt>{locale === 'en' ? 'Response' : 'Respuesta'}</dt>
-                  <dd>24h</dd>
+                  <dd>{respuestaMenosDe(locale === 'en' ? 'en' : 'es')}</dd>
                 </div>
               </dl>
               <Link

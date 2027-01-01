@@ -1,4 +1,5 @@
 import React from 'react';
+import { aniosMas, destacadosMas, masDeAnios } from '@/data/cifras';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Metadata } from 'next';
 import { getPostBySlug, getAllPosts, getRelatedPosts, getFaqSection, alternatesDeTraduccion } from '@/lib/blog';
@@ -607,13 +608,13 @@ export default async function BlogPostPage({
                       </p>
                       <p className="mt-2 text-[0.9375rem] leading-relaxed text-[color:var(--site-ink-soft)]">
                         {isEnglish
-                          ? 'Full Stack Web Developer based in Colombia. 3+ years building web apps and e-commerce solutions for Colombia and USA clients. React, Next.js, Node.js specialist.'
-                          : 'Desarrollador web full stack con más de 3 años entregando proyectos en Colombia y USA. Especialista en React, Next.js y Node.js.'}
+                          ? `Full Stack Web Developer based in Colombia. ${aniosMas('en')} building web apps and e-commerce solutions for Colombia and USA clients. React, Next.js, Node.js specialist.`
+                          : `Desarrollador web full stack con ${masDeAnios('es')} entregando proyectos en Colombia y USA. Especialista en React, Next.js y Node.js.`}
                       </p>
                       <div className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[color:var(--site-line)] pt-2 ${META}`}>
-                        <span>3+ {isEnglish ? 'years' : 'años'}</span>
+                        <span>{aniosMas(isEnglish ? 'en' : 'es')}</span>
                         <span className="h-3 w-px bg-[color:var(--site-line-strong)]" aria-hidden="true" />
-                        <span>16+ {isEnglish ? 'projects' : 'proyectos'}</span>
+                        <span>{destacadosMas(isEnglish ? 'en' : 'es')}</span>
                         <span className="h-3 w-px bg-[color:var(--site-line-strong)]" aria-hidden="true" />
                         <Link
                           href="/sobre-mi"

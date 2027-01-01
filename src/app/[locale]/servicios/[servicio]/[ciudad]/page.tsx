@@ -1,4 +1,5 @@
 import React from 'react';
+import { CIFRAS } from '@/data/cifras';
 import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
@@ -233,15 +234,15 @@ export default async function ServicioCiudadPage({ params }: Props) {
   // Cifras ya usadas en /servicios (listado) — no se inventan datos nuevos.
   const stats = isEn
     ? [
-        { value: 30, prefix: '+', label: 'Projects delivered' },
-        { value: 5, suffix: '+', label: 'Years of experience' },
-        { value: 24, suffix: 'h', label: 'Response time' },
+        { value: CIFRAS.proyectosDestacados, suffix: '+', label: 'Featured projects' },
+        { value: CIFRAS.aniosExperiencia, suffix: '+', label: 'Years of experience' },
+        { value: CIFRAS.respuestaHoras, prefix: '< ', suffix: 'h', label: 'Response time' },
         { value: 100, suffix: '%', label: 'Remote' },
       ]
     : [
-        { value: 30, prefix: '+', label: 'Proyectos entregados' },
-        { value: 5, suffix: '+', label: 'Años de experiencia' },
-        { value: 24, suffix: 'h', label: 'Tiempo de respuesta' },
+        { value: CIFRAS.proyectosDestacados, suffix: '+', label: 'Proyectos destacados' },
+        { value: CIFRAS.aniosExperiencia, suffix: '+', label: 'Años de experiencia' },
+        { value: CIFRAS.respuestaHoras, prefix: '< ', suffix: 'h', label: 'Tiempo de respuesta' },
         { value: 100, suffix: '%', label: 'Remoto' },
       ];
 
