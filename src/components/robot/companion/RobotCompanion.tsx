@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chatCentrado, chatVertical, elegirPaseo, orientacionChat, elegirPosicion, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
+import { chatCentrado, chatVertical, elegirPaseo, elegirSitio, orientacionChat, puntoCentro, tamanoRobot, type Punto, type Tamano } from '@/lib/robot/companion/elegirPosicion';
 import { crearTransporteBot } from '@/lib/robot/chat/transporteBot';
 import { haLlegado, pasoVuelo, pesosVuelo, type EstadoVuelo, type PesosVuelo } from '@/lib/robot/companion/vuelo';
 import type { RobotApi } from '../RobotModel';
@@ -101,6 +101,17 @@ export default function RobotCompanion({ onFallo }: Props) {
   const abrirAlLlegarRef = useRef(false);
   /** Sitio donde estaba antes de volar al centro: al cerrar el chat se vuelve ahí (o a uno mejor). */
   const sitioPrevioRef = useRef<Punto | null>(null);
+  /**
+   * Escala en reposo (falla 8): si a tamaño completo no hay sitio que no tape texto ni botones, el robot se
+   * achica (hasta un mínimo táctil de 44 px). El ref lo lee la búsqueda de sitio; el estado, el render.
+   */
+  const [escala, setEscala] = useState(1);
+  const escalaRef = useRef(1);
+  const escalaPreviaRef = useRef(1);
+  const fijarEscala = useCallback((e: number) => {
+    escalaRef.current = e;
+    setEscala((previa) => (previa === e ? previa : e));
+  }, []);
 
   // Transporte real: habla con POST /api/bot/chat (el bot de ventas).
   const transporte = useMemo(() => crearTransporteBot({ idioma: locale }), [locale]);
@@ -203,18 +214,22 @@ export default function RobotCompanion({ onFallo }: Props) {
     [paso],
   );
 
-  /** Mide el contenido, elige sitio y, si cambia, vuela (o salta, con movimiento reducido). */
+  /** Mide el contenido, elige sitio y tamaño y, si cambia, vuela (o salta, con movimiento reducido). */
   const recolocar = useCallback(() => {
     if (expandidoRef.current || abrirAlLlegarRef.current) return;
     const vp = leerViewport();
-    // El centro es solo para conversar: al contraerse se parte del sitio que tenía antes.
+    // El centro es solo para conversar: al contraerse se parte del sitio (y del tamaño) que tenía antes.
+    const volviendo = sitioPrevioRef.current !== null;
     const actual = sitioPrevioRef.current ?? objetivoRef.current;
     sitioPrevioRef.current = null;
-    const destino = elegirPosicion({
+    const sitio = elegirSitio({
       viewport: vp,
       obstaculos: medirObstaculos(contenedorRef.current),
       actual,
+      escala: volviendo ? escalaPreviaRef.current : escalaRef.current,
     });
+    fijarEscala(sitio.escala);
+    const destino: Punto = { x: sitio.x, y: sitio.y };
     const previo = objetivoRef.current;
     if (previo && previo.x === destino.x && previo.y === destino.y) return;
     objetivoRef.current = destino;
@@ -227,7 +242,7 @@ export default function RobotCompanion({ onFallo }: Props) {
       return;
     }
     despegar(a);
-  }, [aterrizar, despegar, pintar]);
+  }, [aterrizar, despegar, fijarEscala, pintar]);
 
   /**
    * Pulsar el robot. En escritorio, con el robot posado y sin movimiento reducido, primero vuela
@@ -247,16 +262,19 @@ export default function RobotCompanion({ onFallo }: Props) {
       a.dispatch({ tipo: 'CLIC' });
       return;
     }
+    // Va a conversar: vuelve a su tamaño completo mientras vuela al centro; al cerrar recupera el de antes.
     const centro = puntoCentro(vp);
-    if (haLlegado(actual, centro)) {
+    if (haLlegado(actual, centro) && escalaRef.current === 1) {
       a.dispatch({ tipo: 'CLIC' });
       return;
     }
     sitioPrevioRef.current = objetivoRef.current;
+    escalaPreviaRef.current = escalaRef.current;
+    fijarEscala(1);
     objetivoRef.current = centro;
     abrirAlLlegarRef.current = true;
     despegar(a);
-  }, [despegar, cerrarChat]);
+  }, [despegar, cerrarChat, fijarEscala]);
 
   // El panel crece mientras hay secuencia (abrir o guardar la tablet) o chat abierto; ahí no se vuela.
   useEffect(() => {
@@ -336,7 +354,9 @@ export default function RobotCompanion({ onFallo }: Props) {
           azar: Math.random,
         });
         if (destino) {
-          objetivoRef.current = destino;
+          // El paseo elige el mayor tamaño con sitio libre: es también como el robot recupera su tamaño.
+          fijarEscala(destino.escala);
+          objetivoRef.current = { x: destino.x, y: destino.y };
           despegar(a);
         }
       }
@@ -346,7 +366,7 @@ export default function RobotCompanion({ onFallo }: Props) {
     return () => {
       if (id !== null) window.clearTimeout(id);
     };
-  }, [despegar]);
+  }, [despegar, fijarEscala]);
 
   // Ruta nueva: contenido nuevo.
   useEffect(() => {
@@ -361,7 +381,8 @@ export default function RobotCompanion({ onFallo }: Props) {
     [],
   );
 
-  const tamano = tamanoRobot(viewport.ancho);
+  const base = tamanoRobot(viewport.ancho);
+  const tamano = { ancho: base.ancho * escala, alto: base.alto * escala };
   // Con el chat abierto el diálogo es el único interlocutor: el robot sale del orden de foco.
   const botonActivo = api !== null && !chat.abierto;
 
