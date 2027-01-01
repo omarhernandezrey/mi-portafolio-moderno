@@ -43,6 +43,15 @@ describe('GET /api/robot/actividad', () => {
     expect(res.headers.get('Cache-Control')).toContain('s-maxage=3600');
   });
 
+  it('el DTO lleva el día de la última captura (respalda el «EN VIVO» del tablero)', async () => {
+    mockObtener.mockResolvedValue([
+      { repo: 'a', daily_activity: [], languages_bytes: {}, captured_at: '2026-12-13' },
+      { repo: 'b', daily_activity: [], languages_bytes: {}, captured_at: '2026-12-14' },
+    ]);
+    const cuerpo = await (await GET()).json();
+    expect(cuerpo.actualizado).toBe('2026-12-14');
+  });
+
   it('503 genérico si la consulta falla (null), lanza o no hay filas', async () => {
     for (const impl of [() => Promise.resolve(null), () => Promise.reject(new Error('password=hunter2 en la base')), () => Promise.resolve([])]) {
       mockObtener.mockImplementationOnce(impl);

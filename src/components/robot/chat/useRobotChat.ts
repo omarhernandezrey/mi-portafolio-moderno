@@ -37,7 +37,8 @@ export interface RobotChat {
   borrador: string;
   cambiarBorrador: (valor: string) => void;
   /** Valida y envía el borrador. Devuelve el motivo si no se envió. */
-  enviar: () => 'enviado' | 'vacio' | 'largo' | 'invalido' | 'ocupado';
+  /** Envía el borrador, o `texto` si se da (botones de arranque): en ese caso el borrador no se toca. */
+  enviar: (texto?: string) => 'enviado' | 'vacio' | 'largo' | 'invalido' | 'ocupado';
   cancelar: () => void;
   reintentar: () => void;
   limpiar: () => void;
@@ -210,15 +211,15 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
     [conversar, debounceMs, estadoRef, pararEscucha, robotRef],
   );
 
-  const enviar = useCallback((): ReturnType<RobotChat['enviar']> => {
+  const enviar = useCallback((texto?: string): ReturnType<RobotChat['enviar']> => {
     if (ejecucion.current !== null) return 'ocupado';
-    const r = validarTextoUsuario(borradorRef.current);
+    const r = validarTextoUsuario(texto ?? borradorRef.current);
     if (!r.ok) return r.motivo;
     pararEscucha();
     const usuario: MensajeChat = { id: nuevoId(), rol: 'usuario', texto: r.texto, estado: 'ok' };
     const historial = historialParaTransporte([...estadoRef.current.mensajes, usuario]);
     dispatch({ tipo: 'enviar', texto: r.texto, idUsuario: usuario.id, idAsistente: nuevoId() });
-    setBorrador('');
+    if (texto === undefined) setBorrador('');
     conversar('pensar');
     void ejecutar(historial);
     return 'enviado';

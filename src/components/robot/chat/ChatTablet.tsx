@@ -13,7 +13,7 @@ import { ENLACES_INTERNOS_CHAT, partirEnlacesInternos } from '@/lib/robot/chat/e
 import { MAX_CARACTERES_MENSAJE } from '@/lib/robot/chat/validation';
 import type { MensajeChat } from '@/lib/robot/chat/types';
 import { esUrlHttps, type Tarjeta, type TarjetaProyecto as DatosProyecto } from '@/lib/bot/tarjetas';
-import { BTN, BTN_ICONO, BTN_PRIMARIO, CUERPO, ICONO, NOTA } from './estilos';
+import { BTN, BTN_CABECERA, BTN_ICONO, BTN_PRIMARIO, CUERPO, ICONO, NOTA } from './estilos';
 import { TarjetaCotizacion } from './TarjetaCotizacion';
 import { TarjetaProyecto } from './TarjetaProyecto';
 import { useFocusTrap } from './useFocusTrap';
@@ -32,6 +32,9 @@ const CAMPO = [
   'min-h-[var(--campo-min)] py-[var(--campo-relleno)]',
   'h-[calc(var(--campo-lineas)*var(--pantalla-cuerpo)*1.3+var(--campo-relleno)*2+2px)]',
 ].join(' ');
+
+/** Botones de arranque bajo el saludo (claves de `robotChat.starters`). */
+const ARRANQUES = ['pagina', 'tienda', 'trabajos'] as const;
 
 /** Renglones que llega a mostrar el campo antes de desplazarse por dentro. La pantalla apaisada es baja. */
 const MAX_RENGLONES_CAMPO = { vertical: 3, horizontal: 2 } as const;
@@ -271,6 +274,12 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
     return () => document.removeEventListener('keydown', alTeclear);
   }, [escape, lista]);
 
+  // El botón desaparece al reiniciar: el foco va a donde iría al abrir (el campo; en táctil, el diálogo).
+  const reiniciar = useCallback(() => {
+    chat.limpiar();
+    focoInicial()?.focus({ preventScroll: true });
+  }, [chat, focoInicial]);
+
   const ocupado = chat.estado === 'pensando' || chat.estado === 'respondiendo';
   const enCurso: MensajeChat | null = chat.estado === 'respondiendo' ? (chat.mensajes[chat.mensajes.length - 1] ?? null) : null;
   const completos = enCurso ? chat.mensajes.slice(0, -1) : chat.mensajes;
@@ -351,9 +360,18 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
           <h2 id={titleId} className={`truncate ${vertical ? NOTA : CUERPO} font-semibold text-primary`}>
             {t('dialogTitle')}
           </h2>
-          <div className="flex items-center">
-            {/* WhatsApp: icono oficial pequeño. Al abrir la pantalla, el halo late tres veces (3 s, bajo el límite de 5 s
-                de WCAG 2.2.2) y queda quieto; solo si se permite movimiento. Cerrada no corre: al reabrir vuelve a latir. */}
+          <div className="flex shrink-0 items-center">
+            {/* Reiniciar solo cuando hay algo que reiniciar: sin conversación sería un control muerto. */}
+            {chat.mensajes.length > 0 && (
+              <button type="button" className={BTN_ICONO} onClick={reiniciar} aria-label={t('restart')} title={t('restart')}>
+                <svg {...ICONO}>
+                  <path d="M4 12a8 8 0 1 0 2.34-5.66M4 4v4h4" />
+                </svg>
+              </button>
+            )}
+            {/* WhatsApp con rótulo visible: un icono solo no dice a dónde lleva. Al abrir la pantalla, el halo late tres
+                veces (3 s, bajo el límite de 5 s de WCAG 2.2.2) y queda quieto; solo si se permite movimiento. Cerrada no
+                corre: al reabrir vuelve a latir. */}
             <a
               href={whatsappUrl}
               target="_blank"
@@ -361,13 +379,16 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
               aria-label={`${t('whatsappCta')} (${t('whatsappHint')})`}
               title={t('whatsappCta')}
               onClick={() => track('whatsapp_click', { intent: 'robot-chat', page: sinLocale(pathname) })}
-              className={`${BTN_ICONO} relative`}
+              className={BTN_CABECERA}
             >
-              <span
-                aria-hidden="true"
-                className={`absolute inset-3 rounded-full bg-whatsapp/30 ${lista ? 'motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]' : ''}`}
-              />
-              <FaWhatsapp aria-hidden="true" size={20} className="relative text-whatsapp" />
+              <span aria-hidden="true" className="relative inline-flex">
+                <span
+                  data-halo
+                  className={`absolute -inset-1 rounded-full bg-whatsapp/30 ${lista ? 'motion-safe:animate-[ping_1s_cubic-bezier(0,0,0.2,1)_3]' : ''}`}
+                />
+                <FaWhatsapp size={20} className="relative text-whatsapp" />
+              </span>
+              <span className={`${NOTA} font-semibold`}>{t('whatsappLabel')}</span>
             </a>
             <button type="button" className={BTN_ICONO} onClick={chat.cerrar} aria-label={t('close')} title={t('close')}>
               <svg {...ICONO}>
@@ -399,6 +420,16 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
                 <ol aria-label={t('roleAssistant')} className="mb-1.5 flex flex-col">
                   <Burbuja m={{ id: 'presentacion', rol: 'asistente', texto: t('intro'), estado: 'ok' }} etiquetas={etiquetas} />
                 </ol>
+              )}
+              {/* Arranques: quien no sabe qué escribir tiene tres preguntas a un toque. Se van al empezar la conversación. */}
+              {presentacion && chat.mensajes.length === 0 && (
+                <div role="group" aria-label={t('starters.label')} className="mb-1.5 flex flex-wrap gap-1.5">
+                  {ARRANQUES.map((clave) => (
+                    <button key={clave} type="button" className={BTN} disabled={ocupado} onClick={() => chat.enviar(t(`starters.${clave}`))}>
+                      {t(`starters.${clave}`)}
+                    </button>
+                  ))}
+                </div>
               )}
               {/* Solo los mensajes completos están en la región viva: no se anuncia token a token. */}
               <ol aria-label={t('historyLabel')} aria-live="polite" aria-relevant="additions" className="flex flex-col gap-1.5">

@@ -350,7 +350,7 @@ describe('ChatTablet', () => {
     expect(screen.queryByText(T.devLabel)).toBeNull();
   });
 
-  it('ofrece un único enlace a WhatsApp, pequeño en la cabecera, con las funciones de config', async () => {
+  it('ofrece un único enlace a WhatsApp en la cabecera, con rótulo visible y las funciones de config', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     await abrir(user);
@@ -362,10 +362,12 @@ describe('ChatTablet', () => {
     expect(a).toHaveAttribute('target', '_blank');
     expect(a).toHaveAttribute('rel', 'noopener noreferrer');
     expect(a).toHaveAttribute('title', T.whatsappCta);
-    // Icono pequeño, pero el área táctil sigue siendo de 44 px.
+    // Rótulo visible junto al icono (extra del brief) y contenido en el nombre accesible (WCAG 2.5.3).
+    expect(a.textContent).toBe(T.whatsappLabel);
+    expect(a.getAttribute('aria-label')).toContain(T.whatsappLabel);
+    // El área táctil sigue siendo de 44 px.
     expect(a.className).toContain('h-[44px]');
-    expect(a.className).toContain('w-[44px]');
-    expect(a.textContent).toBe('');
+    expect(a.className).toContain('min-w-[44px]');
   });
 
   it('el pulso del icono de WhatsApp late tres veces al abrir, solo si se permite movimiento, y el clic se registra', async () => {
@@ -373,7 +375,7 @@ describe('ChatTablet', () => {
     track.mockClear();
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
-    const halo = () => document.querySelector<HTMLElement>('a[href^="https://wa.me/"] > span[aria-hidden="true"]');
+    const halo = () => document.querySelector<HTMLElement>('a[href^="https://wa.me/"] span[data-halo]');
     const animaciones = () => (halo()?.className ?? '').split(/\s+/).filter((c) => c.includes('animate-'));
     // Cerrada, la tablet sigue montada: si el pulso corriera ahí, se agotaría antes de que el visitante la abra.
     expect(halo()).not.toBeNull();
@@ -525,7 +527,7 @@ describe('ChatTablet', () => {
     expect(within(d).getByText(T.devLabel)).toBeInTheDocument();
   });
 
-  it('la cabecera no ofrece borrar la conversación: solo WhatsApp y cerrar', async () => {
+  it('sin conversación la cabecera solo ofrece WhatsApp y cerrar (no hay nada que reiniciar)', async () => {
     const user = userEvent.setup();
     render(<Arnes transporte={controlable().transporte} />);
     const d = await abrir(user);
@@ -534,6 +536,67 @@ describe('ChatTablet', () => {
     const cabecera = d.querySelector('header')!;
     expect(within(cabecera).getAllByRole('button')).toHaveLength(1);
     expect(within(cabecera).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('bajo el saludo ofrece tres botones de arranque que envían su texto y desaparecen al empezar', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    const grupo = within(d).getByRole('group', { name: T.starters.label });
+    // Justo después del saludo, dentro del historial.
+    expect(within(d).getByText(T.intro).compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(d).getByRole('region', { name: T.historyLabel }).contains(grupo)).toBe(true);
+    const botones = within(grupo).getAllByRole('button');
+    expect(botones.map((b) => b.textContent)).toEqual([T.starters.pagina, T.starters.tienda, T.starters.trabajos]);
+    for (const b of botones) expect(b).toHaveAttribute('type', 'button');
+    await user.click(botones[1]!);
+    expect(c.llamadas).toHaveLength(1);
+    expect(c.llamadas[0]!.historial).toEqual([{ rol: 'usuario', texto: T.starters.tienda }]);
+    expect(within(d).queryByRole('group', { name: T.starters.label })).toBeNull();
+  });
+
+  it('los arranques no aparecen con el transporte de desarrollo (no hay saludo)', async () => {
+    const user = userEvent.setup();
+    render(<Arnes transporte={controlable(true).transporte} />);
+    const d = await abrir(user);
+    expect(within(d).queryByRole('group', { name: T.starters.label })).toBeNull();
+  });
+
+  it('con conversación, «Nueva conversación» en la cabecera la vacía, reinicia la sesión y vuelve al saludo', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    const cabecera = d.querySelector('header')!;
+    expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    const reiniciar = within(cabecera).getByRole('button', { name: T.restart });
+    expect(reiniciar).toHaveAttribute('title', T.restart);
+    await user.click(reiniciar);
+    expect(within(d).queryByText('Hola')).toBeNull();
+    expect(within(d).queryByText('Buenos días')).toBeNull();
+    expect(c.reinicios.n).toBe(1);
+    expect(within(d).getByText(T.intro)).toBeInTheDocument();
+    expect(within(d).getByRole('group', { name: T.starters.label })).toBeInTheDocument();
+    expect(within(cabecera).queryByRole('button', { name: T.restart })).toBeNull();
+    // El botón desaparece: el foco no se pierde en el documento, vuelve al campo.
+    expect(entrada()).toHaveFocus();
+  });
+
+  it('toda la pantalla trata de usted: ningún texto del chat tutea', () => {
+    const textos: string[] = [];
+    const recoger = (o: unknown): void => {
+      if (typeof o === 'string') textos.push(o);
+      else if (o && typeof o === 'object') Object.values(o).forEach(recoger);
+    };
+    recoger(T);
+    const tuteo = /(?<!\p{L})(tú|tu|tus|ti|te|contigo|escribe|revisa|inténtalo|ábrelo|pulsa|toca|mira|cuéntame|dime|quieres|puedes|tienes|necesitas)(?!\p{L})/iu;
+    expect(textos.filter((x) => tuteo.test(x))).toEqual([]);
+    // Y no se quedó sin sustituto: el campo sigue invitando a escribir.
+    expect(T.inputPlaceholder).toBe('Escriba aquí…');
   });
 
   it('en pantalla táctil el foco inicial va al diálogo y no al campo (no abre el teclado)', async () => {

@@ -19,6 +19,8 @@ export interface FilaMetricasRepo {
   repo: string;
   daily_activity: DiaDeActividad[];
   languages_bytes: Record<string, number>;
+  /** Cuándo la escribió el cron (la tablet del robot lo usa para no decir «EN VIVO» con datos viejos). */
+  captured_at?: string | null;
 }
 
 export interface SerieDiaria {

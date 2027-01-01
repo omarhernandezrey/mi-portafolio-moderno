@@ -3,7 +3,7 @@ import { hoyEnBogota } from '@/lib/github';
 import { calcularResumenDePortafolio } from '@/lib/metrics/github-summary';
 import { obtenerUltimasMetricasPorRepo } from '@/lib/metrics/github-metrics-query';
 import { crearClientePublico } from '@/lib/supabase/public';
-import { ActividadSchema, construirActividad } from '@/lib/robot/tablero/esquema';
+import { ActividadSchema, construirActividad, ultimaCaptura } from '@/lib/robot/tablero/esquema';
 
 /**
  * Dinámica a propósito: con `revalidate` la ruta se prerenderiza en el build y un 503
@@ -23,7 +23,7 @@ export async function GET() {
     const filas = await obtenerUltimasMetricasPorRepo(crearClientePublico());
     if (!filas || filas.length === 0) throw new Error('sin métricas');
     const hoy = hoyEnBogota();
-    const actividad = ActividadSchema.parse(construirActividad(calcularResumenDePortafolio(filas, hoy), hoy));
+    const actividad = ActividadSchema.parse(construirActividad(calcularResumenDePortafolio(filas, hoy), hoy, ultimaCaptura(filas)));
     return NextResponse.json(actividad, { headers: { 'Cache-Control': CACHE_OK } });
   } catch (err) {
     // Nada de detalles internos al público.

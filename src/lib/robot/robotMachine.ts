@@ -73,10 +73,13 @@ const ORDEN_APERTURA: readonly FaseSecuencia[] = ['sorpresa', 'alegria', 'presen
 /** Orden de las fases de la secuencia de cierre. */
 const ORDEN_CIERRE: readonly FaseSecuencia[] = ['ocultar', 'alejar', 'retirar'];
 
-/** Segundos que dura cada fase (presentar y retirar igualan al clip de la tablet). */
+/**
+ * Segundos que dura cada fase (presentar y retirar igualan al clip de la tablet). La apertura entera no pasa de
+ * 3 s: con 0,6 + 0,7 de emociones sumaba 3,3 y el visitante esperaba de más para escribir (extra del brief).
+ */
 export const DURACION_FASE: Readonly<Record<FaseSecuencia, number>> = {
-  sorpresa: 0.6,
-  alegria: 0.7,
+  sorpresa: 0.4,
+  alegria: 0.5,
   presentar: 1.5,
   zoom: 0.5,
   ocultar: 0.25,

@@ -208,7 +208,20 @@ describe('robotMachine: secuencia de clic', () => {
     expect([F.presentar, F.retirar]).toEqual([1.5, 1.5]);
     expect(Object.keys(F)).not.toContain('sacar');
     expect(Object.keys(F)).not.toContain('guardar');
-    expect([F.sorpresa, F.alegria, F.zoom, F.ocultar, F.alejar]).toEqual([0.6, 0.7, 0.5, 0.25, 0.5]);
+    expect([F.sorpresa, F.alegria, F.zoom, F.ocultar, F.alejar]).toEqual([0.4, 0.5, 0.5, 0.25, 0.5]);
+  });
+
+  it('la apertura entera (sorpresa, alegría, presentar y zoom) dura 3 s o menos (extra del brief)', () => {
+    const apertura = F.sorpresa + F.alegria + F.presentar + F.zoom;
+    expect(apertura).toBeLessThanOrEqual(3);
+    // Y lo que dura de verdad la máquina: del clic al chat abierto.
+    let s = clic();
+    let t = 0;
+    while (!s.chatAbierto && t < 10) {
+      s = avanzar(s, 0.05);
+      t += 0.05;
+    }
+    expect(t).toBeLessThanOrEqual(3 + 0.05);
   });
 
   it('las emociones dentro de la secuencia no expiran por DURACION_ESTADO', () => {

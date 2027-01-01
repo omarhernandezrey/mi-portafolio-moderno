@@ -408,6 +408,14 @@
     "whatsapp": "Talk to Omar",
     "whatsappHint": "Opens WhatsApp in a new tab",
     "whatsappCta": "Chat with Omar on WhatsApp",
+    "whatsappLabel": "WhatsApp",
+    "restart": "New conversation",
+    "starters": {
+      "label": "To get started",
+      "pagina": "I want a website",
+      "tienda": "I want an online store",
+      "trabajos": "See my work"
+    },
     "companionLabel": "Assistant robot: press to open the chat",
     "companionOpen": "Assistant robot: chat open",
     "errors": {

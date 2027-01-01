@@ -16,6 +16,9 @@ export const NOTA = 'text-[length:var(--pantalla-nota)] leading-[1.3]';
 // Foco: los iconos tocan el borde de la pantalla, que recorta lo que sobresale, así que su anillo va por dentro.
 export const BTN_ICONO =
   'inline-flex h-[44px] w-[44px] p-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40';
+// Control de la cabecera con rótulo visible (WhatsApp): mismo alto y foco que BTN_ICONO, ancho según el texto.
+export const BTN_CABECERA =
+  'inline-flex h-[44px] min-w-[44px] gap-1.5 px-2 py-0 [@media(pointer:coarse)_and_(orientation:landscape)]:h-[52px] [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:min-w-9 shrink-0 items-center justify-center rounded-lg text-text-main hover:bg-secondary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary';
 // El contorno es el del campo (`text-muted/60`, 3,9:1 sobre la superficie): con `primary/20` no se distinguía.
 export const BTN = `inline-flex min-h-[44px] min-w-[44px] [@media(pointer:fine)]:min-h-9 items-center justify-center rounded-lg border border-text-muted/60 bg-secondary-bg px-3 py-0 ${NOTA} text-text-main hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`;
 // Deshabilitado sin opacidad: superficie y tinta apagada (8,2:1), que se leen, y un contorno propio para

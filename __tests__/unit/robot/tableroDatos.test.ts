@@ -1,5 +1,5 @@
 import { calcularResumenDePortafolio, type FilaMetricasRepo } from '@/lib/metrics/github-summary';
-import { ActividadSchema, construirActividad, DIAS_SERIE } from '@/lib/robot/tablero/esquema';
+import { ActividadSchema, construirActividad, datosAlDia, DIAS_SERIE, ultimaCaptura } from '@/lib/robot/tablero/esquema';
 import { cargarActividad } from '@/lib/robot/tablero/datos';
 import { mediaMovil, velasSemanales } from '@/lib/metrics/series';
 import { esRetratoPorPeso, pesosUiVertical } from '@/lib/robot/tablero/orientacion';
@@ -154,5 +154,34 @@ describe('color y tema', () => {
 
   it('mezclar interpola', () => {
     expect(mezclar([0, 0, 0], [100, 200, 50], 0.5)).toEqual([50, 100, 25]);
+  });
+});
+
+describe('«EN VIVO» solo si el dato lo respalda (extra del brief)', () => {
+  const resumen = calcularResumenDePortafolio(filas(), HOY);
+
+  it('el DTO lleva el día de la última captura; sin ella sigue siendo válido (respuestas viejas en caché)', () => {
+    const con = construirActividad(resumen, HOY, '2026-12-14');
+    expect(con.actualizado).toBe('2026-12-14');
+    expect(ActividadSchema.safeParse(con).success).toBe(true);
+    const sin = construirActividad(resumen, HOY);
+    expect('actualizado' in sin).toBe(false);
+    expect(ActividadSchema.safeParse(sin).success).toBe(true);
+    expect(ActividadSchema.safeParse({ ...con, actualizado: '14/12/2026' }).success).toBe(false);
+  });
+
+  it('la última captura es la más reciente de las filas, en formato día', () => {
+    expect(ultimaCaptura([{ captured_at: '2026-12-12' }, { captured_at: '2026-12-14T03:10:00+00:00' }, { captured_at: null }, {}])).toBe('2026-12-14');
+    expect(ultimaCaptura([{ captured_at: 'ayer' }, {}])).toBeUndefined();
+  });
+
+  it('al día = captura de hoy o de ayer (el cron corre una vez al día); sin captura o más vieja, no', () => {
+    const d = (actualizado?: string) => construirActividad(resumen, HOY, actualizado);
+    expect(datosAlDia(d('2026-12-14'))).toBe(true);
+    expect(datosAlDia(d('2026-12-13'))).toBe(true);
+    // El cron escribe la fecha en UTC: de noche en Bogotá puede ir un día por delante.
+    expect(datosAlDia(d('2026-12-15'))).toBe(true);
+    expect(datosAlDia(d('2026-12-12'))).toBe(false);
+    expect(datosAlDia(d())).toBe(false);
   });
 });
