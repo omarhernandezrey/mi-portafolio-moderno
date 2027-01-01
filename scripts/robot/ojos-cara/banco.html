@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Banco de la falla 4: ojos sobre la tablet</title>
+<style>html,body{margin:0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head>
+<body>
+<!--
+  Lo sirve `exportar.mjs`. Carga el GLB real con el skinning de three y expone `window.banco`:
+  - exportar({clip, t}): fixture de Jest (ojos en coordenadas locales de `cabeza`, TRS local de la cabeza, matriz de
+    mundo del padre y cantos del marco de la tablet en mundo);
+  - medir({clip, t, cabeceo}, camaras): px de ojos y marco con todos los vértices, para contrastar el fixture;
+  - render({clip, t, cabeceo, y, distancia, ancho, alto}): PNG del encuadre, para revisarlo a ojo.
+-->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const FOV = 30;
+const draco = new DRACOLoader().setDecoderPath('/draco/');
+const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync('/robot.glb');
+const escena = new THREE.Scene();
+escena.add(new THREE.HemisphereLight(0xffffff, 0x404040, 2.2));
+const luz = new THREE.DirectionalLight(0xffffff, 1.6);
+luz.position.set(2, 4, 3);
+escena.add(luz);
+const robot = gltf.scene;
+escena.add(robot);
+const mixer = new THREE.AnimationMixer(robot);
+const cabeza = robot.getObjectByName('cabeza');
+if (!cabeza) throw new Error('El GLB no tiene el hueso «cabeza»');
+const mallas = [];
+robot.traverse((o) => { if (o.isMesh) mallas.push(o); });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+document.body.appendChild(renderer.domElement);
+
+/** Clip en el instante t y, si se pide, cabeceo en MUNDO sobre +X en grados (igual que `inclinarEnMundo`). */
+function posar({ clip, t, cabeceo = 0 }) {
+  mixer.stopAllAction();
+  const c = gltf.animations.find((a) => a.name === clip);
+  if (!c) throw new Error('Sin clip ' + clip);
+  const accion = mixer.clipAction(c);
+  accion.reset();
+  accion.play();
+  mixer.setTime(t);
+  robot.updateMatrixWorld(true);
+  if (cabeceo) {
+    const P = cabeza.parent.getWorldQuaternion(new THREE.Quaternion());
+    const giro = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (cabeceo * Math.PI) / 180);
+    cabeza.quaternion.premultiply(P.clone().invert().multiply(giro).multiply(P));
+    robot.updateMatrixWorld(true);
+  }
+}
+
+/** Vértices en mundo: ojos (los que mueve el morph `ojos_cerrado` de la cara) y marco de la tablet. */
+function vertices() {
+  const out = { ojos: [], tablet: [] };
+  const v = new THREE.Vector3();
+  for (const m of mallas) {
+    const pos = m.geometry.attributes.position;
+    const idx = m.morphTargetDictionary?.ojos_cerrado;
+    const morph = idx != null ? m.geometry.morphAttributes.position[idx] : null;
+    const esCara = /Cara/i.test(m.name);
+    const esTablet = /Tablet/i.test(m.name);
+    if (!esCara && !esTablet) continue;
+    for (let i = 0; i < pos.count; i++) {
+      m.getVertexPosition(i, v);
+      v.applyMatrix4(m.matrixWorld);
+      if (esTablet) out.tablet.push(v.clone());
+      else if (morph && Math.abs(morph.getX(i)) + Math.abs(morph.getY(i)) + Math.abs(morph.getZ(i)) > 1e-4) out.ojos.push(v.clone());
+    }
+  }
+  return out;
+}
+
+/** Cámara del encuadre: (0, y, d) mirando a (0, y, 0). */
+function camara({ y, distancia, ancho, alto }) {
+  const cam = new THREE.PerspectiveCamera(FOV, ancho / alto, 0.1, 50);
+  cam.position.set(0, y, distancia);
+  cam.lookAt(0, y, 0);
+  cam.updateMatrixWorld(true);
+  return cam;
+}
+const pxY = (cam, p, alto) => ((1 - p.clone().project(cam).y) / 2) * alto;
+
+function medir(op, camaras) {
+  posar(op);
+  const V = vertices();
+  return camaras.map((c) => {
+    const cam = camara(c);
+    const ojos = V.ojos.map((p) => pxY(cam, p, c.alto));
+    const tablet = V.tablet.map((p) => pxY(cam, p, c.alto));
+    return {
+      ojosArriba: Math.round(Math.min(...ojos)),
+      ojosAbajo: Math.round(Math.max(...ojos)),
+      marcoArriba: Math.round(Math.min(...tablet)),
+      marcoAbajo: Math.round(Math.max(...tablet)),
+    };
+  });
+}
+
+function render(op) {
+  posar(op);
+  renderer.setSize(op.ancho, op.alto, false);
+  renderer.render(escena, camara(op));
+  return renderer.domElement.toDataURL('image/png');
+}
+
+function exportar({ clip, t }) {
+  posar({ clip, t });
+  const V = vertices();
+  const inv = cabeza.matrixWorld.clone().invert();
+  const r4 = (x) => +x.toFixed(4);
+  // Extremos por eje más una muestra regular: el peor caso de la proyección siempre está entre los puntos.
+  const muestra = (lista, n) => {
+    const ext = [];
+    for (const k of ['x', 'y', 'z']) {
+      ext.push(lista.reduce((a, p) => (p[k] < a[k] ? p : a)), lista.reduce((a, p) => (p[k] > a[k] ? p : a)));
+    }
+    const paso = Math.max(1, Math.floor(lista.length / n));
+    return [...ext, ...lista.filter((_, i) => i % paso === 0)];
+  };
+  const ojos = muestra(V.ojos.map((p) => p.clone().applyMatrix4(inv)), 160).map((p) => [r4(p.x), r4(p.y), r4(p.z)]);
+  const ys = V.tablet.map((p) => p.y);
+  const maxY = Math.max(...ys);
+  const minY = Math.min(...ys);
+  const canto = (f) => muestra(V.tablet.filter(f), 40).map((p) => [r4(p.x), r4(p.y), r4(p.z)]);
+  const q = cabeza.quaternion;
+  const s = cabeza.scale;
+  const po = cabeza.position;
+  const r6 = (x) => +x.toFixed(6);
+  return {
+    clip,
+    t: r4(t),
+    padre: cabeza.parent.matrixWorld.elements.map(r6),
+    cabeza: { posicion: [po.x, po.y, po.z].map(r6), cuaternion: [q.x, q.y, q.z, q.w].map(r6), escala: [s.x, s.y, s.z].map(r6) },
+    ojos,
+    marcoArriba: canto((p) => p.y >= maxY - 0.02),
+    marcoAbajo: canto((p) => p.y <= minY + 0.02),
+  };
+}
+
+window.banco = { exportar, medir, render, duracion: (n) => gltf.animations.find((a) => a.name === n)?.duration };
+window.bancoListo = true;
+</script>
+</body>
+</html>

@@ -22,6 +22,15 @@ function visible(aspecto: number, escritorio = false, tactil = false, altoPx?: n
   return { abajo: y - medioAlto, arriba: y + medioAlto, ancho: 2 * medioAlto * aspecto };
 }
 
+/** Marco de la tablet apaisada en Tablet_Conversar (m), más cercano que la pantalla. */
+const MARCO = { abajo: 0.309, arriba: 0.674, z: 0.419 };
+/** Aire (fracción del alto del lienzo, a la profundidad del marco) bajo y sobre el marco, en escritorio. */
+function aireMarco(aspecto: number, tactil: boolean, altoPx?: number) {
+  const { y, distancia } = primerPlano(aspecto, FOV, { escritorio: true, tactil, altoPx });
+  const medio = (distancia - MARCO.z) * Math.tan(((FOV * Math.PI) / 180) / 2);
+  return { abajo: (MARCO.abajo - (y - medio)) / (2 * medio), arriba: (y + medio - MARCO.arriba) / (2 * medio) };
+}
+
 describe('primerPlano', () => {
   it.each([
     ['móvil vertical', 0.46],
@@ -66,10 +75,13 @@ describe('primerPlano', () => {
   ])('en tablet táctil en horizontal (%s) la pantalla llena buena parte del alto', (_nombre, aspecto, minimo, sube) => {
     const v = visible(aspecto, true, true, Math.round(1024 / aspecto));
     expect((TABLET.arriba - TABLET.abajo) / (v.arriba - v.abajo)).toBeGreaterThanOrEqual(minimo);
-    // Misma base que el escritorio con ratón (en esa pose la tablet queda más abajo); solo sube si no no cabría el marco.
-    const base = visible(aspecto, true).abajo;
-    if (sube) expect(v.abajo).toBeGreaterThan(base);
-    else expect(v.abajo).toBeCloseTo(base, 5);
+    // Falla 4: el marco se apoya a un 1,5 % del borde inferior y encima queda sitio para la cara; si con ese aire no
+    // cabría entero (1024×600), manda el aire de arriba y el de abajo se reduce sin perder el canto.
+    const aire = aireMarco(aspecto, true, Math.round(1024 / aspecto));
+    if (sube) {
+      expect(aire.arriba).toBeGreaterThanOrEqual(0.032 - 1e-9);
+      expect(aire.abajo).toBeGreaterThan(0);
+    } else expect(aire.abajo).toBeCloseTo(0.015, 6);
   });
 
   it.each([
@@ -78,7 +90,7 @@ describe('primerPlano', () => {
   ])('en tablet táctil grande (%s) la pantalla no pasa de 780 px de ancho', (_nombre, anchoPx, altoPx) => {
     const v = visible(anchoPx / altoPx, true, true, altoPx);
     expect((TABLET.ancho / v.ancho) * anchoPx).toBeLessThanOrEqual(780.5);
-    expect(v.abajo).toBeCloseTo(visible(anchoPx / altoPx, true).abajo, 5);
+    expect(aireMarco(anchoPx / altoPx, true, altoPx).abajo).toBeCloseTo(0.015, 6);
   });
 
   /*
@@ -88,8 +100,6 @@ describe('primerPlano', () => {
    */
   const DIALOGO_POR_PLANO = 0.848;
   const CROMO_PX = 90;
-  /** Marco de la tablet apaisada en Tablet_Conversar (m), más cercano que la pantalla. */
-  const MARCO = { abajo: 0.309, arriba: 0.674, z: 0.419 };
   it.each([
     ['1366×768', 1366, 768],
     ['1440×900', 1440, 900],
@@ -202,8 +212,10 @@ describe('primerPlano', () => {
       ['1024×1366 táctil', 1024, 1366],
     ])('el marco cabe con al menos 3 %% de margen por lado (%s)', (_n, w, h) => {
       const m = margenes(w, h);
+      // Falla 4: en escritorio el marco baja hasta un 1,5 % del borde inferior para que la cara asome encima.
+      const minimoAbajo = chatCentrado(w) ? 0.015 : MARGEN_MIN;
       for (const lado of ['izquierda', 'derecha', 'abajo', 'arriba'] as const) {
-        expect(m[lado]).toBeGreaterThanOrEqual(MARGEN_MIN - 1e-9);
+        expect(m[lado]).toBeGreaterThanOrEqual((lado === 'abajo' ? minimoAbajo : MARGEN_MIN) - 1e-9);
       }
     });
 
@@ -214,15 +226,16 @@ describe('primerPlano', () => {
       expect(margenes(w, h).ancho).toBeLessThanOrEqual(0.92 + 1e-9);
     });
 
-    // Los tres de escritorio con ratón se fijaron de nuevo con la falla 3 (pantalla a 500 px); los táctiles no cambian.
-    it('escritorio y tablet táctil horizontal no cambian (valores fijados)', () => {
+    // Fijados de nuevo con la falla 4: la vista sube hasta dejar el marco a un 1,5 % del borde inferior; la distancia
+    // (y con ella la falla 3 y el ancho de la pantalla táctil) no cambia.
+    it('escritorio y tablet táctil horizontal: valores fijados', () => {
       const alto = (a: number, b: number, o: object) => primerPlano(a / b, FOV, o);
       const casos: [number, number, object, number, number][] = [
-        [1440, 900, { escritorio: true, tactil: false, altoPx: 900 }, 0.4733, 1.48193101],
-        [1920, 1080, { escritorio: true, tactil: false, altoPx: 1080 }, 0.53396, 1.70831721],
-        [1366, 650, { escritorio: true, tactil: false, altoPx: 650 }, 0.48627443, 1.16750573],
-        [1024, 768, { escritorio: true, tactil: true, altoPx: 768 }, 0.44027692, 1.35868721],
-        [1366, 1024, { escritorio: true, tactil: true, altoPx: 1024 }, 0.53036923, 1.69491628],
+        [1440, 900, { escritorio: true, tactil: false, altoPx: 900 }, 0.58526716, 1.48193101],
+        [1920, 1080, { escritorio: true, tactil: false, altoPx: 1080 }, 0.64410736, 1.70831721],
+        [1366, 650, { escritorio: true, tactil: false, altoPx: 650 }, 0.50354466, 1.16750573],
+        [1024, 768, { escritorio: true, tactil: true, altoPx: 768 }, 0.55323478, 1.35868721],
+        [1366, 1024, { escritorio: true, tactil: true, altoPx: 1024 }, 0.64062431, 1.69491628],
       ];
       for (const [w, h, modo, y, d] of casos) {
         const r = alto(w, h, modo);

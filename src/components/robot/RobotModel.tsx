@@ -32,6 +32,8 @@ export interface RobotApi {
   setVuelo: (vx: number, vy: number) => void;
   /** Orientación de la tablet al presentarla: retrato en teléfonos y tablets en vertical. */
   setVertical: (vertical: boolean) => void;
+  /** Inclinación (rad) de la cabeza hacia la cámara con el chat abierto, para que los ojos asomen sobre la tablet. */
+  setAsomar: (rad: number) => void;
   /** Envía un evento a la máquina de estados. */
   dispatch: (ev: RobotEvent) => void;
   /** Estado actual de la máquina. */
@@ -129,6 +131,7 @@ export function RobotModel({ onReady, reducirInicial, zoomSuaveRef }: RobotModel
       machine: rig.machine,
       setVuelo: rig.setVuelo,
       setVertical: rig.setVertical,
+      setAsomar: rig.setAsomar,
       dispatch: rig.dispatch,
       estado: () => rig.machine.state,
       zoom: () => zoomObjetivo(rig.machine.state),

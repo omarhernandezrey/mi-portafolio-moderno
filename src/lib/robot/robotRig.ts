@@ -5,8 +5,9 @@
  * Orden en cada fotograma (ver frameLoop): máquina -> idle -> movimiento ->
  * emoción -> mirada -> cara (onMorphs) -> mixer -> cabeza, secundario y empuje (onRetoques).
  */
-import type { Object3D } from 'three';
+import { Quaternion, type Object3D } from 'three';
 import { AnimationController } from './animationController';
+import { inclinarEnMundo } from './asomar';
 import type { ClipsPreparados } from './clipPrep';
 import { contrato, type Contrato } from './contract';
 import { createRobotDirector } from './robotDirector';
@@ -49,6 +50,11 @@ export interface RobotRig {
   setVuelo(vx: number, vy: number): void;
   /** Orientación de la tablet al presentarla: vertical (retrato) en teléfonos y tablets en vertical. */
   setVertical(vertical: boolean): void;
+  /**
+   * Inclinación (rad) de la cabeza hacia la cámara sobre +X de mundo, para que los ojos asomen sobre la tablet con el
+   * chat abierto (falla 4). La fija `Encuadre` en cada fotograma; 0 o un valor no finito la quitan.
+   */
+  setAsomar(rad: number): void;
   /** Avanza un fotograma y devuelve el empuje final (clip x emoción). */
   step(dt: number): number;
   dispatch(ev: RobotEvent): void;
@@ -78,6 +84,8 @@ export function createRobotRig(opts: RigOptions): RobotRig {
 
   const secundario = opts.secundarios ? new Secundario(opts.secundarios, () => gaze.velocidadAngular()) : null;
   let cursorPrevio = false;
+  let asomar = 0;
+  const padreMundo = new Quaternion();
   const loop = createFrameLoop({
     controller: ctrl,
     cabeza,
@@ -111,6 +119,8 @@ export function createRobotRig(opts: RigOptions): RobotRig {
         secundario.tick(dt, !machine.state.chatAbierto && !machine.state.reducir);
         secundario.aplicar();
       }
+      // Después del secundario: el giro se mide con el cuaternión de mundo final del padre de la cabeza.
+      if (asomar !== 0 && cabeza.parent) inclinarEnMundo(cabeza.quaternion, cabeza.parent.getWorldQuaternion(padreMundo), asomar);
       // Con el chat abierto el empuje queda fijo en 1: el cuerpo no se mueve mientras se lee.
       const k = machine.state.chatAbierto ? 1 : emotion.empuje();
       for (const p of propulsores) p.scale.multiplyScalar(k);
@@ -129,6 +139,9 @@ export function createRobotRig(opts: RigOptions): RobotRig {
     secundario,
     setVuelo: (vx, vy) => secundario?.setVuelo(vx, vy),
     setVertical: (v) => director.setVertical(v),
+    setAsomar: (rad) => {
+      asomar = Number.isFinite(rad) ? clamp(rad, -Math.PI / 2, Math.PI / 2) : 0;
+    },
     step: (dt) => loop.step(Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0),
     dispatch: (ev) => machine.dispatch(ev),
     dispose: () => {

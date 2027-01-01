@@ -91,6 +91,27 @@ const APAISADO_MOVIL = { altoMarco: 0.365, centroY: 0.4915, planoZ: 0.419, marge
 /** Aire (fracción del alto visible) sobre el marco de la tablet apaisada en escritorio (táctil o con ratón); cubre la perspectiva del marco, más cercano que el plano. */
 const AIRE_MARCO_TACTIL = 0.032;
 
+/*
+ * Falla 4 (cara cortada). Con el chat abierto la cabeza se inclina hacia la cámara (`inclinarEnMundo`) para que los
+ * ojos asomen por encima del marco. Grados por familia de encuadre, medidos en el GLB v13 con el banco de
+ * `scripts/robot/ojos-cara/` (peor caso en tres instantes del clip, sin que la cara cruce el bisel): en escritorio la
+ * ventana es 49–57° a 1440×900, 36–57° a 1920×1080 y 56–57° a 1024×768 táctil; en retrato, 40–42° de 375 a 430 px.
+ * En móvil en horizontal no hay ángulo que baste (parcial: hace falta bajar la cabeza en Blender).
+ */
+const ASOMAR_GRADOS = { escritorio: 56, retrato: 41, apaisadoMovil: 56 } as const;
+/**
+ * En escritorio la vista sube, con la misma distancia (la falla 3 no cambia), hasta dejar el canto inferior del marco a
+ * esta fracción del alto del lienzo: encima queda sitio para los ojos.
+ */
+const AIRE_MARCO_ABAJO = 0.015;
+/**
+ * Retrato: en 375×812 la cara asomada cabe sobre la tablet. En lienzos más anchos o altos (768×1024) la cámara no se
+ * acerca más que en 375×812, siempre que la pantalla útil (0.2884 m de ancho, plano z 0.4005) mida al menos
+ * `pantallaMinPx` de ancho, lo que mide en 375×812. En teléfonos bajos (375×667, 320×568) manda la legibilidad del chat.
+ */
+const CARA_RETRATO = { aspecto: 375 / 812, anchoPantalla: 0.2884, planoPantalla: 0.4005, pantallaMinPx: 256 } as const;
+const GRADO = Math.PI / 180;
+
 /** Modo del encuadre: escritorio (≥1024 px), puntero táctil, alto del lienzo en px y tablet en retrato. */
 export interface ModoEncuadre {
   escritorio?: boolean;
@@ -135,9 +156,15 @@ const suave = (t: number): number => {
 export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = false, tactil = false, altoPx, vertical = false }: ModoEncuadre = {}): { y: number; distancia: number } {
   const tan = Math.tan(((fovGrados * Math.PI) / 180) / 2);
   if (vertical && !escritorio) {
-    const porAncho = RETRATO.medioAnchoMarco / RETRATO.ocupacionAncho / Math.max(aspecto, 0.1);
+    const anchoMarco = RETRATO.medioAnchoMarco / RETRATO.ocupacionAncho;
+    const porAncho = anchoMarco / Math.max(aspecto, 0.1);
     const porAltoRetrato = RETRATO.altoMarco / (2 * (1 - AIRE_INFERIOR_MOVIL - RETRATO.margenSuperior));
-    const medioAlto = Math.max(porAncho, porAltoRetrato);
+    // Falla 4: no más cerca que en 375×812 (la cara cabe), sin que la pantalla baje de `pantallaMinPx` de ancho.
+    const topePantalla = altoPx
+      ? (CARA_RETRATO.anchoPantalla * altoPx) / (2 * CARA_RETRATO.pantallaMinPx) - (RETRATO.planoZ - CARA_RETRATO.planoPantalla) * tan
+      : 0;
+    const porCara = Math.min(anchoMarco / CARA_RETRATO.aspecto, topePantalla);
+    const medioAlto = Math.max(porAncho, porAltoRetrato, porCara);
     return {
       y: RETRATO.baseMarco - AIRE_INFERIOR_MOVIL * 2 * medioAlto + medioAlto,
       distancia: medioAlto / tan + RETRATO.planoZ,
@@ -171,10 +198,24 @@ export function primerPlano(aspecto: number, fovGrados = FOV, { escritorio = fal
   const medioAltoMarco = medioAltoVisible - (APAISADO_MOVIL.planoZ - PRIMER_PLANO.planoZ) * tan;
   const marcoArriba = APAISADO_MOVIL.centroY + APAISADO_MOVIL.altoMarco / 2;
   const yConAire = escritorio ? marcoArriba + 2 * AIRE_MARCO_TACTIL * medioAltoMarco - medioAltoMarco : y;
+  // Falla 4: en escritorio la vista sube hasta dejar el canto inferior del marco a `AIRE_MARCO_ABAJO` del borde; encima asoman los ojos.
+  const marcoAbajo = APAISADO_MOVIL.centroY - APAISADO_MOVIL.altoMarco / 2;
+  const yOjos = escritorio ? Math.min(marcoAbajo + (1 - 2 * AIRE_MARCO_ABAJO) * medioAltoMarco, PRIMER_PLANO.techoCentroY) : y;
   return {
-    y: Math.max(y, yConAire),
+    y: Math.max(y, yConAire, yOjos),
     distancia: medioAltoVisible / tan + PRIMER_PLANO.planoZ,
   };
+}
+
+/**
+ * Inclinación (rad) de la cabeza hacia la cámara en el primer plano (falla 4), por familia de encuadre, con las mismas
+ * ramas que `primerPlano`. `Encuadre` la escala con el zoom suavizado. 0 si el aspecto no es válido.
+ */
+export function cabeceoAsomar(aspecto: number, { escritorio = false, vertical = false }: ModoEncuadre = {}): number {
+  if (!Number.isFinite(aspecto) || aspecto <= 0) return 0;
+  if (escritorio) return ASOMAR_GRADOS.escritorio * GRADO;
+  if (vertical) return ASOMAR_GRADOS.retrato * GRADO;
+  return aspecto >= 1 ? ASOMAR_GRADOS.apaisadoMovil * GRADO : 0;
 }
 
 export function posicionCamara(aspecto: number, z: number, modo: ModoEncuadre = {}): { y: number; distancia: number } {
@@ -211,13 +252,13 @@ function Encuadre({
     const dt = Math.min(Math.max(delta, 0), 0.1);
     const z = zoomSuaveRef.current;
     zoomSuaveRef.current = api?.estado().reducir ? objetivo : z + (objetivo - z) * (1 - Math.exp(-ZOOM_SUAVIZADO * dt));
-    const { y, distancia } = posicionCamara(
-      size.width / size.height,
-      zoomSuaveRef.current,
-      { escritorio: escritorioRef.current ?? chatCentrado(size.width), tactil: tactil.current, altoPx: size.height, vertical: verticalRef.current },
-    );
+    const aspecto = size.width / size.height;
+    const modo = { escritorio: escritorioRef.current ?? chatCentrado(size.width), tactil: tactil.current, altoPx: size.height, vertical: verticalRef.current };
+    const { y, distancia } = posicionCamara(aspecto, zoomSuaveRef.current, modo);
     camera.position.set(0, y, distancia);
     camera.lookAt(0, y, 0);
+    // Falla 4: la cabeza se asoma sobre la tablet a la par que se acerca la cámara.
+    api?.setAsomar(cabeceoAsomar(aspecto, modo) * suave(zoomSuaveRef.current));
   });
   return null;
 }
