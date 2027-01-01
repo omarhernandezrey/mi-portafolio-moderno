@@ -9,6 +9,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { diaEnBogota } from '@/lib/metrics/agrupar';
 
 let errorInvoices: { message: string } | null = null;
 let filasInvoices: unknown[] = [];
@@ -58,16 +59,20 @@ describe('AdminInvoicesPage — estado de error (T-28)', () => {
 });
 
 function factura(i: number) {
-  const hoy = new Date().toISOString();
+  const ahora = new Date();
+  // La serie mensual cuenta los meses en hora de Bogotá; el día de emisión
+  // también, o entre las 19:00 y la medianoche del último día del mes (ya mes
+  // siguiente en UTC) la factura de «hoy» caería fuera de la serie.
+  const hoy = diaEnBogota(ahora) as string;
   return {
     id: `f-${i}`,
     invoice_number: `F-${i}`,
     status: 'sent',
     total: 100,
     currency: 'USD',
-    issue_date: hoy.slice(0, 10),
-    due_date: hoy.slice(0, 10),
-    created_at: hoy,
+    issue_date: hoy,
+    due_date: hoy,
+    created_at: ahora.toISOString(),
     lead: null,
   };
 }
