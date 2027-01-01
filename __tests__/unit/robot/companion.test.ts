@@ -313,6 +313,20 @@ describe('elegirSitio: nunca tapa contenido (falla 8)', () => {
     }
   });
 
+  it('a 320 px, donde el rem baja y la barra fija mide 57 px, también cabe en el hueco de la barra', () => {
+    // Medido en /: nav 0,0,320,57; el texto empieza justo debajo de la barra.
+    const vp = { ancho: 320, alto: 568 };
+    const barra = 57;
+    const obstaculos: Caja[] = [{ x: 14, y: 9, ancho: 39, alto: 39 }, { x: 267, y: 9, ancho: 39, alto: 39 }];
+    for (let y = barra; y < vp.alto; y += 22) obstaculos.push({ x: 14, y, ancho: vp.ancho - 28, alto: 17 });
+    const r = elegirSitio({ viewport: vp, obstaculos });
+    const c = caja(r, vp);
+    expect(r.acoplado).toBe(false);
+    expect(tapa(c, obstaculos)).toBe(false);
+    expect(c.y + c.alto).toBeLessThanOrEqual(barra);
+    expect(Math.min(c.ancho, c.alto)).toBeGreaterThanOrEqual(44);
+  });
+
   it('barrido de 320 a 1440 px y varias alturas de scroll: en reposo no tapa nada y no se sale', () => {
     const anchos: Array<[number, number]> = [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024], [1280, 800], [1440, 900]];
     for (const [ancho, alto] of anchos) {

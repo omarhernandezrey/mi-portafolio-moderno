@@ -14,6 +14,7 @@ import { useRobotBridge } from '../hooks/useRobotBridge';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import type { TableroTextos } from '@/lib/robot/tablero/dibujar';
 import { medirObstaculos } from './obstaculos';
+import { vigilarReposo } from './vigilante';
 import { CLASE_LIENZO_EXPANDIDO, CLASE_VELO } from './claseChat';
 
 const CLAVES_TABLERO = [
@@ -367,6 +368,16 @@ export default function RobotCompanion({ onFallo }: Props) {
       if (id !== null) window.clearTimeout(id);
     };
   }, [despegar, fijarEscala]);
+
+  // Vigilia en reposo: el contenido que entra animado se mueve después del último scroll.
+  useEffect(
+    () =>
+      vigilarReposo({
+        quieto: () => rafRef.current === null && !expandidoRef.current && !abrirAlLlegarRef.current && vueloRef.current !== null,
+        comprobar: recolocar,
+      }),
+    [recolocar],
+  );
 
   // Ruta nueva: contenido nuevo.
   useEffect(() => {

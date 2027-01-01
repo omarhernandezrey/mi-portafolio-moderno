@@ -29,12 +29,17 @@ export const TAMANO_MOVIL: Tamano = { ancho: 76, alto: 96 };
 /** Separación (px) del borde del viewport. */
 export const MARGEN_BORDE = 16;
 /**
- * Separación mínima (px) cuando con la de siempre no hay sitio. Con el tamaño mínimo (58 px de alto)
- * deja al robot dentro de la barra fija móvil de 64 px.
+ * Separación mínima (px) cuando con la de siempre no hay sitio. Con el tamaño mínimo (56 px de alto)
+ * deja al robot dentro de la barra fija móvil de 65 px.
  */
 export const MARGEN_MINIMO = 4;
-/** Tamaño mínimo en reposo: nunca por debajo de un objetivo táctil de 44 px. */
-export const TAMANO_MINIMO: Tamano = { ancho: 46, alto: 58 };
+/**
+ * Separación de la fila superior en móvil cuando ni con `MARGEN_MINIMO` cabe: a 320 px el rem baja y la barra
+ * fija mide 57 px, y el robot mínimo, 56 (falla 8).
+ */
+export const MARGEN_RAS = 1;
+/** Tamaño mínimo en reposo: nunca por debajo de un objetivo táctil de 44 px (con la proporción del robot). */
+export const TAMANO_MINIMO: Tamano = { ancho: 44, alto: (44 * TAMANO_MOVIL.alto) / TAMANO_MOVIL.ancho };
 /** Escalones intermedios entre el tamaño completo y el mínimo (se usan los que quedan por encima de él). */
 const ESCALAS_INTERMEDIAS = [0.78, 0.6, 0.45] as const;
 /** Paso (px) entre candidatos a lo largo de cada borde. */
@@ -94,12 +99,13 @@ export function puntoCentro(viewport: Tamano, t: Tamano = tamanoRobot(viewport.a
 
 /**
  * Escalas del robot en reposo, de mayor a menor. La última deja la caja en `TAMANO_MINIMO`.
- * Móvil: 76×96 → 59×75 → 46×58. Escritorio: 140×176 → 109×137 → 84×106 → 63×79 → 46×58.
+ * Móvil: 76×96 → 59×75 → 44×56. Escritorio: 140×176 → 109×137 → 84×106 → 63×79 → 44×56.
  */
 export function escalasRobot(anchoViewport: number): number[] {
   const base = tamanoRobot(anchoViewport);
   const minima = Math.max(TAMANO_MINIMO.ancho / base.ancho, TAMANO_MINIMO.alto / base.alto);
-  return [1, ...ESCALAS_INTERMEDIAS.filter((e) => e > minima + 0.02), minima];
+  // Sin escalones casi iguales al mínimo: no se notan y solo alargan la búsqueda.
+  return [1, ...ESCALAS_INTERMEDIAS.filter((e) => e > minima + 0.05), minima];
 }
 
 function conEscala(base: Tamano, escala: number): Tamano {
@@ -137,8 +143,10 @@ function candidatosDe(viewport: Tamano, t: Tamano): Candidato[] {
   };
   serie(MARGEN_BORDE, true);
   // Fila superior pegada al borde: en móvil, el hueco de la barra fija entre el logo y el menú.
-  const derechaMin = Math.max(MARGEN_MINIMO, vw - t.ancho - MARGEN_MINIMO);
-  for (let x = derechaMin; x >= MARGEN_MINIMO; x -= PASO) lista.push({ x, y: MARGEN_MINIMO, zona: 'fila', holgado: false });
+  for (const margen of movil ? [MARGEN_MINIMO, MARGEN_RAS] : [MARGEN_MINIMO]) {
+    const derechaMin = Math.max(margen, vw - t.ancho - margen);
+    for (let x = derechaMin; x >= margen; x -= PASO) lista.push({ x, y: margen, zona: 'fila', holgado: false });
+  }
   if (!movil) serie(MARGEN_MINIMO, false);
   return lista;
 }
