@@ -49,7 +49,12 @@ export async function GET() {
       headers: { 'X-Total-Count': String(total), 'X-Truncated': String(truncado) },
     });
   } catch (error) {
-    console.error('Leads list API error:', error);
+    // Sin `details`/`hint`: pueden citar valores de la fila.
+    const e = error as { code?: string | null; message?: string | null } | null;
+    console.error('Leads list API error:', {
+      code: e?.code ?? null,
+      message: e?.message ?? null,
+    });
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }
