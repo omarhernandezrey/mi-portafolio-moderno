@@ -7,11 +7,14 @@ import type { Caja } from '@/lib/robot/companion/elegirPosicion';
  */
 const SELECTOR_CONTROLES =
   'a[href],button,input,textarea,select,summary,img,video,iframe,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="img"]';
+/** Medios: los únicos que pueden ser un fondo. Un enlace o un botón cuenta siempre, por grande que sea (falla 8:
+ * la tarjeta de portada del blog, que es un enlace, ocupaba más del 60 % de la pantalla y el robot se posaba encima). */
+const SELECTOR_MEDIOS = 'img,video,iframe,[role="img"]';
 /** Texto que no se ve o no es contenido. */
 const SELECTOR_IGNORADO = '[aria-hidden="true"],script,style,noscript,template';
 /** Barras que pueden quedarse fijas encima del contenido (la de navegación, con fondo casi opaco y desenfoque). */
 const SELECTOR_BARRAS = 'header,nav,[role="banner"],[role="navigation"]';
-/** Un elemento que ocupa más que esto del viewport es un fondo, no contenido. */
+/** Un medio que ocupa más que esto del viewport es un fondo, no contenido. */
 const FRACCION_FONDO = 0.6;
 /** Tope de cajas por pasada: acota el coste de la búsqueda de sitio en páginas muy densas. */
 const MAX_CAJAS = 2000;
@@ -64,16 +67,23 @@ function barrasFijas(excluir: HTMLElement | null, v: Vista, cache: Map<Element, 
   return barras;
 }
 
-/** Recorta un renglón por las barras fijas que lo cubren de lado a lado (arriba o abajo). `null` si queda oculto. */
-function recortar(r: Rect, padre: Element, barras: readonly Barra[]): Rect | null {
-  let arriba = r.top;
-  let abajo = r.bottom;
+/**
+ * Lo que se ve de una caja: primero se recorta al viewport y después a las barras fijas que la cubren de lado a lado
+ * (arriba o abajo). Recortar antes al viewport importa: una tarjeta que empieza por encima de la pantalla y pasa bajo
+ * la barra no debe contar en el hueco de la barra (falla 8, 390 px en /blog). `null` si no se ve nada.
+ */
+function recortar(r: Rect, padre: Element, barras: readonly Barra[], v: Vista): Rect | null {
+  const izquierda = Math.max(r.left, 0);
+  const derecha = Math.min(r.right, v.vw);
+  let arriba = Math.max(r.top, 0);
+  let abajo = Math.min(r.bottom, v.vh);
   for (const b of barras) {
-    if (b.el.contains(padre) || b.r.left > r.left || b.r.right < r.right) continue;
+    if (b.el.contains(padre) || b.r.left > izquierda || b.r.right < derecha) continue;
     if (b.r.top <= arriba && b.r.bottom > arriba) arriba = Math.min(abajo, b.r.bottom);
     if (b.r.bottom >= abajo && b.r.top < abajo) abajo = Math.max(arriba, b.r.top);
   }
-  return abajo - arriba > 0 ? { left: r.left, right: r.right, width: r.width, top: arriba, bottom: abajo, height: abajo - arriba } : null;
+  if (abajo - arriba <= 0 || derecha - izquierda <= 0) return null;
+  return { left: izquierda, right: derecha, width: derecha - izquierda, top: arriba, bottom: abajo, height: abajo - arriba };
 }
 
 /**
@@ -85,9 +95,7 @@ export function medirObstaculos(excluir: HTMLElement | null): Caja[] {
   const v: Vista = { vw: window.innerWidth, vh: window.innerHeight, areaFondo: window.innerWidth * window.innerHeight * FRACCION_FONDO };
   const cache = new Map<Element, boolean>();
   const cajas: Caja[] = [];
-  const agregar = (r: Rect) => {
-    if (enVista(r, v) && r.width * r.height <= v.areaFondo) cajas.push({ x: r.left, y: r.top, ancho: r.width, alto: r.height });
-  };
+  const agregar = (r: Rect) => cajas.push({ x: r.left, y: r.top, ancho: r.width, alto: r.height });
 
   const barras = barrasFijas(excluir, v, cache);
   for (const el of Array.from(document.querySelectorAll(SELECTOR_CONTROLES))) {
@@ -95,7 +103,9 @@ export function medirObstaculos(excluir: HTMLElement | null): Caja[] {
     if (excluir?.contains(el)) continue;
     const r = el.getBoundingClientRect();
     if (!enVista(r, v) || !visible(el, cache)) continue;
-    const visibleDelControl = recortar(r, el, barras);
+    // El fondo se decide por la caja entera, no por lo que se ve: no deja de serlo al desplazar la página.
+    if (r.width * r.height > v.areaFondo && el.matches(SELECTOR_MEDIOS)) continue;
+    const visibleDelControl = recortar(r, el, barras, v);
     if (visibleDelControl) agregar(visibleDelControl);
   }
 
@@ -109,7 +119,8 @@ export function medirObstaculos(excluir: HTMLElement | null): Caja[] {
     if (!enVista(padre.getBoundingClientRect(), v) || !visible(padre, cache)) continue;
     rango.selectNodeContents(nodo);
     for (const r of Array.from(rango.getClientRects())) {
-      const visibleDelRenglon = recortar(r, padre, barras);
+      if (!enVista(r, v)) continue;
+      const visibleDelRenglon = recortar(r, padre, barras, v);
       if (visibleDelRenglon) agregar(visibleDelRenglon);
     }
   }
