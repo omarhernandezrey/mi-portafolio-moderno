@@ -37,7 +37,7 @@ Omar pidió llevar al máximo el robot de ventas (el chat de la tablet) y resolv
 | 7 | La suplantación | Un mensaje que se hace pasar por Omar o impone una cifra cierra las concesiones | #38 | 4 de 4 turnos bien en producción, sin ningún descuento. En `bot:medir`, de 3 de 4 a 4 de 4 | Resuelta |
 | 8 | El robot tapa contenido | El robot busca un sitio libre y, si no lo hay, baja de tamaño hasta 44 px | #42 | 168 muestras: de 95 fallos a **0** | Resuelta |
 | 9 | Cifras de una sola fuente | `src/data/cifras.ts`. En `/en` la portada las mostraba en español | #37, #46 | Portada en `es` y en `en`: 3+ años, 6+ destacados, menos de 24 h | Resuelta |
-| 10 | El inglés y el lead | Tarjeta en inglés y en USD. El lead conserva la primera cotización | #38, #39 | Cubierta por Jest y por `bot:medir` (`tienda-en-ingles`). La prueba en producción con una conversación nueva en inglés recibió **429**: hay un límite de 3 conversaciones por IP en 24 h | Resuelta en código. La comprobación en producción está bloqueada por ese límite |
+| 10 | El inglés y el lead | Tarjeta en inglés y en USD. El lead conserva la primera cotización | #38, #39 | Producción, 2 ene 01:35 UTC, conversación nueva en `/en` («Hi, I need an online store for my bakery…»): los 2 turnos dieron 200, con texto y tarjeta en inglés. Tarjeta «Online store with cart and payments», **$590** (`PRECIOS_USD.ecommerce`), «one-time», «12 business days…» y «Domain» en lo que no incluye. El primer intento, del 1 ene, recibió 429 por el límite de 3 conversaciones por IP en 24 h. El lead no se probó en producción, para no crear uno falso: lo cubren Jest y `bot:medir` | Resuelta |
 
 **Extras (PR #44):**
 - 3 botones de arranque y reinicio con confirmación en línea.
@@ -118,8 +118,7 @@ Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden reverti
 - **Arranques a 375:** «Ver trabajos» se queda 6 px bajo el pliegue y no se tocó. En vertical los arranques van en dos columnas para que los dos de venta se vean enteros y «Ver trabajos» asome debajo (PR #44). Juntar los márgenes del saludo, del aviso y de la rejilla ganaría unos 7 px: no deja margen, cambia el ritmo en todas las disposiciones y no arregla los teléfonos más bajos. La otra vía es acortar el saludo, que es texto de venta. Lo decide Omar.
 - **Pruebas en producción:**
   - no crean leads, para no escribir datos falsos ni disparar avisos a Omar;
-  - F10 no se comprobó con una conversación nueva por el límite por IP, que no se tocó;
-  - se deja como bloqueo temporal con la causa exacta.
+  - el límite por IP no se tocó: F10 se comprobó en inglés el 2 ene, cuando se liberó la ventana de 24 h.
 
 #### Lo que decide Omar
 1. Quitar el razonamiento para que el primer texto llegue antes de 2 s, sabiendo que baja la calidad (fila 26 de `docs/bot-ventas.md`).
