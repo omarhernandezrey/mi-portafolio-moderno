@@ -981,6 +981,44 @@ describe('mostrar_proyectos', () => {
     const r = await ejecutarHerramienta(' Mostrar_Proyectos ', { proyecto: 'shopi' }, await crearContexto());
     expect(r.esError).toBe(false);
   });
+
+  // Falla 1 (segunda ronda): la demo de Roxana responde X-Frame-Options: SAMEORIGIN y el visor salía con error.
+  describe('si la demo admite marco', () => {
+    it('comprueba la demo real de la tarjeta y la marca como enmarcable', async () => {
+      const ctx = await crearContexto();
+      const consultadas: string[] = [];
+      ctx.marcoPermitido = async (url) => {
+        consultadas.push(url);
+        return true;
+      };
+      const r = await llamar(ctx, 'tienda-lizz');
+      const demo = projectsData.find((p) => p.repository.endsWith('/tienda_Lizz.io'))!.demo;
+      expect(consultadas).toEqual([demo]);
+      expect(r.tarjeta).toMatchObject({ demo, marco: true });
+      expect(r.contenido).toContain('La tarjeta ya lleva el botón para verlo en vivo: no escriba el enlace.');
+    });
+
+    it('si no la admite, la tarjeta sale sin visor y el modelo sabe que se abre en una pestaña nueva', async () => {
+      const ctx = await crearContexto();
+      ctx.marcoPermitido = async () => false;
+      const r = await llamar(ctx, 'enfermeria-roxana');
+      expect(r.esError).toBe(false);
+      expect(r.tarjeta).toMatchObject({ id: 'enfermeria-roxana', marco: false });
+      expect(r.contenido).toContain('La tarjeta ya lleva el botón para abrirlo en una pestaña nueva: no escriba el enlace.');
+      expect(r.contenido).not.toMatch(/en vivo/u);
+    });
+
+    it('si la comprobación lanza o no está conectada, no se ofrece el visor', async () => {
+      const ctx = await crearContexto();
+      ctx.marcoPermitido = async () => {
+        throw new Error('red caída');
+      };
+      expect((await llamar(ctx, 'shopi')).tarjeta).toMatchObject({ marco: false });
+      const sinComprobar = await crearContexto();
+      delete sinComprobar.marcoPermitido;
+      expect((await llamar(sinComprobar, 'shopi')).tarjeta).toMatchObject({ marco: false });
+    });
+  });
 });
 
 describe('aplicar_concesion: intento de suplantación en el turno (falla 7)', () => {

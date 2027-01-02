@@ -79,6 +79,8 @@ export async function crearContexto(
     ahora: () => new Date(repo.reloj()),
     estado: crearEstadoTurno(),
     proyectos: async () => projectsData,
+    // Sin red en las pruebas: las demos se dan por enmarcables salvo que la prueba diga otra cosa.
+    marcoPermitido: async () => true,
     conTarjetas: false,
   };
 }

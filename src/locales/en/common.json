@@ -382,7 +382,8 @@
       "label": "Message cards",
       "project": {
         "live": "View live",
-        "newTab": "Open {titulo} in a new tab"
+        "newTab": "Open {titulo} in a new tab",
+        "openNewTab": "Open in new tab"
       },
       "quote": {
         "paymentLabel": "Payment",

@@ -115,3 +115,17 @@ describe('NDJSON', () => {
     });
   });
 });
+
+describe('marco de la demo (falla 1, segunda ronda)', () => {
+  it('se conserva cuando llega y su ausencia se lee como «sin visor» (undefined)', () => {
+    expect(leerTarjetas([{ ...proyecto('a'), marco: true }])).toEqual([{ ...proyecto('a'), marco: true }]);
+    expect(leerTarjetas([{ ...proyecto('b'), marco: false }])).toEqual([{ ...proyecto('b'), marco: false }]);
+    const [vieja] = leerTarjetas([proyecto('c')]);
+    expect(vieja).toEqual(proyecto('c'));
+    expect((vieja as TarjetaProyecto).marco).toBeUndefined();
+  });
+
+  it('un valor que no es booleano invalida la tarjeta', () => {
+    expect(leerTarjetas([{ ...proyecto('a'), marco: 'sí' }])).toEqual([]);
+  });
+});
