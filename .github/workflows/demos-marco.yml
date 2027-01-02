@@ -1,0 +1,56 @@
+name: Demos de la vitrina en el visor
+
+# Comprueba, contra las demos reales, que las seis de la vitrina del bot siguen admitiendo marco en
+# omarhernandezrey.com (X-Frame-Options / frame-ancestors). Va aparte de la suite de Jest porque depende de
+# sitios ajenos a este repositorio. Falla 1 de la segunda ronda del bot.
+
+on:
+  schedule:
+    - cron: '30 12 * * *' # A diario, 7:30 a. m. en Colombia
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/data/bot-vitrina.ts'
+      - 'src/lib/projectsData.ts'
+      - 'src/lib/bot/marco.ts'
+      - '__tests__/vivo/**'
+      - '.github/workflows/demos-marco.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  marco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Comprobar las demos en vivo
+        run: npm run test:vivo
+
+      - name: Avisar por Telegram si alguna demo ya no admite marco
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::Sin secretos de Telegram: no se envía aviso."
+            exit 0
+          fi
+          curl -s -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=Una demo de la vitrina del bot ya no admite marco en el portafolio: el bot la ofrece solo en pestaña nueva. Detalle: ${RUN_URL}"

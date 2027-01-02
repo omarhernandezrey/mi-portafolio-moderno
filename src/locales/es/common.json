@@ -382,7 +382,8 @@
       "label": "Tarjetas del mensaje",
       "project": {
         "live": "Ver en vivo",
-        "newTab": "Abrir {titulo} en una pestaña nueva"
+        "newTab": "Abrir {titulo} en una pestaña nueva",
+        "openNewTab": "Abrir en pestaña nueva"
       },
       "quote": {
         "paymentLabel": "Pago",

@@ -7,7 +7,7 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2027-01-01
+**Última actualización:** 2027-01-02
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. `feat/rediseno-sitio-publico` ya trajo `main` con el panel dentro (`d022089`): solo chocaron este archivo y el plan maestro. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
@@ -21,6 +21,21 @@
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
 **Robot de ventas, las 10 fallas (31 dic – 1 ene):** PR #32 a #47, todos mergeados; CI de `main` en verde con Cypress (`0f59314`). Estado de cada falla, evidencia y decisiones en el bloque «▶ Robot de ventas: las 10 fallas», justo debajo.
 **Suite:** 4073 tests · typecheck 0 · 0 errores de lint (rama del PR #47, 1 ene 2027)
+
+### ▶ Robot de ventas: segunda ronda, 7 fallas (2 ene 2027)
+
+Omar midió en producción el 1 ene (9:55 p. m., Chrome 1366×717 y 1440×857, conversación de 7 mensajes) siete fallas nuevas y autorizó lo mismo que en la primera ronda: rama y PR por falla, prueba en rojo primero, `npm run verify` y CI en verde, merge, despliegue y comprobación en producción, sin preguntarle. Lo que necesitaba una decisión suya se resolvió con la opción más conservadora y queda abajo.
+
+| # | Falla | Qué se cambió | PR | Estado |
+|---|---|---|---|---|
+| 1 | «Ver en vivo» de Roxana abría un visor con error (`X-Frame-Options: SAMEORIGIN`) | El servidor comprueba `X-Frame-Options` y `frame-ancestors` de cada demo antes de ofrecer el visor (`src/lib/bot/marco.ts`, caché de 30 min, plazo de 1,5 s); sin marco, la tarjeta ofrece «Abrir en pestaña nueva» como acción principal. En el repo de Roxana, `X-Frame-Options` se cambió por `Content-Security-Policy: frame-ancestors 'self' https://omarhernandezrey.com` (enfermeriaroxanapag PR #1, `2d08ff9`, desplegado y comprobado con `curl`). Prueba en vivo de las seis demos: `npm run test:vivo`, a diario en `.github/workflows/demos-marco.yml` con aviso por Telegram | por abrir | en curso |
+
+#### Decisiones tomadas sin Omar (segunda ronda)
+
+- **F1 — la prueba en vivo no va en `verify` ni en el CI de cada PR** (salvo los que tocan la vitrina): depende de sitios ajenos y pondría en rojo PR que no tienen nada que ver. Corre a diario y avisa por Telegram.
+- **F1 — una tarjeta sin el dato `marco` no abre visor.** Las conversaciones guardadas antes de este cambio muestran «Abrir en pestaña nueva»: ante la duda, nunca una ventana con error.
+- **F1 — criterio estricto:** sin `frame-ancestors`, cualquier `X-Frame-Options` (incluido el obsoleto `ALLOW-FROM`) cuenta como «no»; un error de red o un plazo vencido también (el fallo se recuerda solo 60 s). Se cambió solo la demo de Roxana; las otras cinco ya admitían marco.
+- **F1 — sin tocar el comprobador del panel** (`src/lib/portfolio/embedCheck.ts`, el de `demo_embeddable` de `Card.tsx`): es más permisivo con las listas de `frame-ancestors`, pero cambiarlo altera el visor de proyectos del sitio, que no entra en esta ronda. Queda anotado para unificarlos.
 
 ### ▶ Robot de ventas: las 10 fallas (31 dic 2026 – 1 ene 2027)
 

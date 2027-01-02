@@ -63,6 +63,8 @@ export interface DependenciasTurno {
   ultimosPrecios: () => UltimosPrecios | null;
   /** Proyectos publicados: de ahí sale la demo de las tarjetas de `mostrar_proyectos`. */
   proyectos: () => Promise<Project[]>;
+  /** ¿La demo admite marco? Sin ella, las tarjetas de proyecto salen sin visor. */
+  marcoPermitido?: (url: string) => Promise<boolean>;
   /** El cliente pidió el flujo NDJSON: solo entonces las cotizaciones llevan tarjeta. */
   conTarjetas?: boolean;
   /** Avisa qué hace el servidor mientras el visitante espera. Nunca puede tumbar el turno. */
@@ -165,6 +167,7 @@ export async function ejecutarTurno(dep: DependenciasTurno, conv: ConversacionBo
     ahora: dep.ahora,
     estado,
     proyectos: dep.proyectos,
+    marcoPermitido: dep.marcoPermitido,
     conTarjetas: dep.conTarjetas ?? false,
   };
 

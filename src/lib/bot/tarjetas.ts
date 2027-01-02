@@ -38,6 +38,11 @@ export const tarjetaProyectoSchema = z.object({
   titulo: texto(40),
   descripcion: texto(140),
   demo: urlHttps,
+  /**
+   * `true` solo si el servidor comprobó que la demo admite marco (`src/lib/bot/marco.ts`): entonces hay visor.
+   * `false` o ausente (historial viejo): la acción principal es abrirla en una pestaña nueva.
+   */
+  marco: z.boolean().optional(),
 });
 export type TarjetaProyecto = z.infer<typeof tarjetaProyectoSchema>;
 

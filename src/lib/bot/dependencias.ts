@@ -23,6 +23,7 @@ import { crearClienteAnthropic, type ClienteModelo } from '@/lib/bot/modelo';
 import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
 import { interruptorCacheado } from '@/lib/bot/interruptor';
 import { crearRepositorioSupabase, type RepositorioBot } from '@/lib/bot/repositorio';
+import { crearComprobadorMarco } from '@/lib/bot/marco';
 
 export interface ConfiguracionBot {
   /** `BOT_VENTAS_ENABLED === 'true'`. */
@@ -45,6 +46,8 @@ export interface DependenciasBot {
   ultimosPrecios: () => UltimosPrecios | null;
   /** Proyectos publicados: de ahí sale la demo de las tarjetas de `mostrar_proyectos`. */
   proyectos: () => Promise<Project[]>;
+  /** ¿La demo admite marco en el portafolio? Sin ella, las tarjetas de proyecto salen sin visor. */
+  marcoPermitido?: (url: string) => Promise<boolean>;
   ahora: () => Date;
   config: () => ConfiguracionBot;
   /**
@@ -110,6 +113,7 @@ export function obtenerDependencias(): DependenciasBot {
     ),
     ultimosPrecios: () => leerUltimosPrecios(),
     proyectos: () => getProjects(),
+    marcoPermitido: crearComprobadorMarco({ origenPadre: SITE_URL }),
     mantenerVivo: (tarea) => after(tarea),
     ahora: () => new Date(),
     interruptorAdmin: () => interruptorCacheado.leer(),

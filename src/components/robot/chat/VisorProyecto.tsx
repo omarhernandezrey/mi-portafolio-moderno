@@ -35,10 +35,11 @@ export interface VisorProyectoProps {
 
 /**
  * Visor de la demo en vivo dentro de la pantalla de la tablet. El `<iframe>` existe solo mientras el visor está
- * abierto. Si la URL no es `https:` no se monta nada.
+ * abierto. No se monta nada si la URL no es `https:` o si el servidor no comprobó que la demo admite marco
+ * (`tarjeta.marco`, ver `src/lib/bot/marco.ts`): un sitio con `X-Frame-Options` pintaría una página de error.
  *
- * No se puede saber desde aquí si un sitio se deja incrustar (cabeceras `X-Frame-Options`/CSP): por eso la
- * pista de abrirlo en una pestaña nueva está siempre a la vista.
+ * Aun así, la pista de abrirlo en una pestaña nueva está siempre a la vista: el sitio puede cambiar entre la
+ * comprobación y la visita.
  */
 export function VisorProyecto({ tarjeta, vertical, alVolver, flotante = false }: VisorProyectoProps) {
   const t = useTranslations('common.robotChat');
@@ -48,7 +49,7 @@ export function VisorProyecto({ tarjeta, vertical, alVolver, flotante = false }:
   const tituloId = useId();
   const [medida, setMedida] = useState<Medida | null>(null);
   const [cargado, setCargado] = useState(false);
-  const segura = esUrlHttps(tarjeta.demo);
+  const segura = esUrlHttps(tarjeta.demo) && tarjeta.marco === true;
   // La ventana flotante es un diálogo modal propio: Tab no sale de ella. Escape lo atiende el chat (cierra el visor).
   useFocusTrap(ventanaRef, flotante && segura, volverRef);
 

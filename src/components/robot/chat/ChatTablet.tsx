@@ -254,7 +254,8 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
   const visorFlotante = hayVisor && escritorio;
   useFocusTrap(dialogRef, lista, focoInicial, visorFlotante);
   const abrirVisor = useCallback((tarjeta: DatosProyecto, identidad: string) => {
-    if (!esUrlHttps(tarjeta.demo)) return;
+    // Sin marco comprobado no hay visor (falla 1, segunda ronda): la tarjeta ofrece la pestaña nueva.
+    if (!esUrlHttps(tarjeta.demo) || tarjeta.marco !== true) return;
     origenVisor.current = identidad;
     scrollGuardado.current = logRef.current?.scrollTop ?? null;
     setVisor(tarjeta);

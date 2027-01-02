@@ -37,7 +37,9 @@ jest.mock('@/i18n/navigation', () => ({
 
 const T = esCommon.robotChat;
 
-const PROYECTO: TarjetaProyecto = { tipo: 'proyecto', id: 'tienda', titulo: 'Tienda Web', descripcion: 'Tienda en línea con pagos', demo: 'https://demo.example/tienda' };
+const PROYECTO: TarjetaProyecto = { tipo: 'proyecto', id: 'tienda', titulo: 'Tienda Web', descripcion: 'Tienda en línea con pagos', demo: 'https://demo.example/tienda', marco: true };
+/** Una demo que no admite marco (como la de Roxana con `X-Frame-Options: SAMEORIGIN`): el servidor la marca así. */
+const SIN_MARCO: TarjetaProyecto = { tipo: 'proyecto', id: 'roxana', titulo: 'Roxana Enfermera', descripcion: 'Página de servicios de enfermería', demo: 'https://demo.example/roxana', marco: false };
 const COTIZACION: TarjetaCotizacion = {
   tipo: 'cotizacion',
   servicio: 'web',
@@ -183,6 +185,29 @@ describe('tarjeta de proyecto', () => {
     await conversacionConTarjetas([PROYECTO]);
     expect(document.querySelector('iframe')).toBeNull();
     expect(screen.queryByTestId('visor-proyecto')).toBeNull();
+  });
+
+  // Falla 1 (segunda ronda): nunca más un visor con error.
+  it('si la demo no admite marco, no hay «Ver en vivo»: la acción principal es abrirla en una pestaña nueva', async () => {
+    await conversacionConTarjetas([SIN_MARCO]);
+    const tarjeta = screen.getByTestId('tarjeta-proyecto');
+    expect(within(tarjeta).queryByTestId('tarjeta-proyecto-ver')).toBeNull();
+    expect(within(tarjeta).queryByRole('button')).toBeNull();
+    const enlace = within(tarjeta).getByTestId('tarjeta-proyecto-abrir');
+    expect(enlace).toHaveTextContent(T.cards.project.openNewTab);
+    expect(enlace).toHaveAttribute('href', SIN_MARCO.demo);
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(tarjeta).getAllByRole('link')).toHaveLength(1);
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('una tarjeta guardada sin el dato (historial viejo) tampoco ofrece el visor', async () => {
+    const { marco: _sin, ...vieja } = PROYECTO;
+    render(<ChatTablet chat={chatFalso([vieja as TarjetaProyecto])} />);
+    const tarjeta = await screen.findByTestId('tarjeta-proyecto');
+    expect(within(tarjeta).queryByTestId('tarjeta-proyecto-ver')).toBeNull();
+    expect(within(tarjeta).getByTestId('tarjeta-proyecto-abrir')).toHaveTextContent(T.cards.project.openNewTab);
   });
 });
 
@@ -418,6 +443,14 @@ describe('visor del proyecto', () => {
     expect(screen.queryByTestId('tarjeta-proyecto-ver')).toBeNull();
     expect(screen.queryByTestId('tarjeta-proyecto-abrir')).toBeNull();
     expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('VisorProyecto no monta nada si la demo no admite marco (o no se sabe)', () => {
+    const { container, rerender } = render(<VisorProyecto tarjeta={SIN_MARCO} vertical alVolver={() => undefined} />);
+    expect(container).toBeEmptyDOMElement();
+    const { marco: _sin, ...vieja } = PROYECTO;
+    rerender(<VisorProyecto tarjeta={vieja as TarjetaProyecto} vertical alVolver={() => undefined} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('VisorProyecto no monta nada con una URL que no es https', () => {

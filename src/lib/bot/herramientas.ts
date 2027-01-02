@@ -217,6 +217,11 @@ export interface ContextoHerramientas {
   estado: EstadoTurno;
   /** Proyectos publicados del portafolio (de ahí sale la demo de cada tarjeta). */
   proyectos: () => Promise<Project[]>;
+  /**
+   * ¿La demo admite marco? (`src/lib/bot/marco.ts`). Sin ella, o si lanza, la tarjeta sale sin visor: se abre
+   * en una pestaña nueva.
+   */
+  marcoPermitido?: (url: string) => Promise<boolean>;
   /** El cliente pidió el flujo NDJSON: solo entonces las cotizaciones llevan tarjeta. */
   conTarjetas: boolean;
 }
@@ -736,12 +741,20 @@ async function mostrarProyectos(input: unknown, ctx: ContextoHerramientas): Prom
   const proyecto = proyectos.find((p) => p.repository.endsWith(`/${entrada.repositorio}`));
   if (!proyecto || !esUrlHttps(proyecto.demo)) return fallo(PROYECTO_NO_DISPONIBLE);
 
+  let marco = false;
+  try {
+    marco = ctx.marcoPermitido ? (await ctx.marcoPermitido(proyecto.demo)) === true : false;
+  } catch {
+    marco = false;
+  }
+
   const tarjeta: TarjetaProyecto = {
     tipo: 'proyecto',
     id: entrada.id,
     titulo: entrada.nombre,
     descripcion: entrada.descripcion[ctx.conv.idioma],
     demo: proyecto.demo,
+    marco,
   };
   if (!tarjetaSchema.safeParse(tarjeta).success) return fallo(PROYECTO_NO_DISPONIBLE);
 
@@ -753,7 +766,9 @@ async function mostrarProyectos(input: unknown, ctx: ContextoHerramientas): Prom
   return {
     contenido:
       `Tarjeta mostrada al visitante: «${entrada.nombre}» — ${tarjeta.descripcion.replace(/\.$/u, '')}. ` +
-      'La tarjeta ya lleva el botón para verlo en vivo: no escriba el enlace. ' +
+      (marco
+        ? 'La tarjeta ya lleva el botón para verlo en vivo: no escriba el enlace. '
+        : 'La tarjeta ya lleva el botón para abrirlo en una pestaña nueva: no escriba el enlace. ') +
       `Preséntelo en una frase, nombrándolo, y vuelva al paso en que iba.${propio}`,
     esError: false,
     cifras: [],

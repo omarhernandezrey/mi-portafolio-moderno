@@ -352,6 +352,7 @@ async function trabajarSinRegistro(e: EntradaTrabajo): Promise<ResultadoTrabajo>
       avisarOmar: dep.avisarOmar,
       ultimosPrecios: dep.ultimosPrecios,
       proyectos: dep.proyectos,
+      marcoPermitido: dep.marcoPermitido,
       ahora: dep.ahora,
       plazoMs: dep.plazoMs,
       conTarjetas: e.conTarjetas,
