@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ClaveEstado } from '@/lib/bot/tarjetas';
 import { chatInicial, chatReducer, ultimoDelUsuario } from '@/lib/robot/chat/chatReducer';
-import { almacenSesion, borrarHistorial, cargarHistorial, guardarHistorial, type AlmacenChat } from '@/lib/robot/chat/persistencia';
+import {
+  almacenSesion,
+  borrarHistorial,
+  cargarHistorial,
+  cargarLimite,
+  guardarHistorial,
+  guardarLimite,
+  type AlmacenChat,
+} from '@/lib/robot/chat/persistencia';
 import { clasificarErrorChat, consumirTransporte } from '@/lib/robot/chat/transporte';
 import type { ChatTransport, CodigoErrorChat, EstadoChat, MensajeChat } from '@/lib/robot/chat/types';
 import { historialParaTransporte, validarTextoUsuario } from '@/lib/robot/chat/validation';
@@ -81,8 +89,11 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
   }, []);
 
   useEffect(() => {
-    const mensajes = cargarHistorial(almacen === undefined ? almacenSesion() : almacen);
-    if (mensajes.length > 0) dispatch({ tipo: 'hidratar', mensajes });
+    const a = almacen === undefined ? almacenSesion() : almacen;
+    const mensajes = cargarHistorial(a);
+    // Si la conversación terminó en el límite, vuelve con su aviso: el mensaje del visitante no queda solo.
+    const limite = cargarLimite(a);
+    if (mensajes.length > 0 || limite) dispatch({ tipo: 'hidratar', mensajes, ...(limite ? { error: 'limite' as const } : {}) });
     setHidratado(true);
   }, [almacen]);
 
@@ -91,9 +102,12 @@ export function useRobotChat({ transporte, robot, almacen, debounceMs = DEBOUNCE
   useEffect(() => {
     if (!hidratado) return;
     if (state.estado === 'inactivo' || state.estado === 'error') {
-      guardarHistorial(state.mensajes, almacen === undefined ? almacenSesion() : almacen);
+      const a = almacen === undefined ? almacenSesion() : almacen;
+      guardarHistorial(state.mensajes, a);
+      // La marca sigue al último desenlace: se pone con el límite y se quita con cualquier otro.
+      guardarLimite(state.estado === 'error' && state.error === 'limite', a);
     }
-  }, [hidratado, state.estado, state.mensajes, almacen]);
+  }, [hidratado, state.estado, state.error, state.mensajes, almacen]);
 
   /** Lanza una petición y la consume; mapea el progreso al robot. */
   const ejecutar = useCallback(

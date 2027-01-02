@@ -48,6 +48,8 @@ export interface ConversacionBot {
   tokensIn: number;
   tokensOut: number;
   costUsd: number;
+  /** La abrió Omar con su sesión del panel: no gasta cupo, no avisa, no crea lead y no suma a los indicadores. */
+  esPrueba?: boolean;
 }
 
 export interface NuevaConversacion {
@@ -57,6 +59,8 @@ export interface NuevaConversacion {
   referrer: string | null;
   device: Dispositivo | null;
   ipHash: string | null;
+  /** Solo la marca el servidor, tras verificar la sesión del dueño (`sesionDueno.ts`). */
+  esPrueba?: boolean;
 }
 
 export type CambiosConversacion = Partial<
@@ -184,6 +188,7 @@ export function aConversacion(f: Fila): ConversacionBot {
     tokensIn: num(f.tokens_in),
     tokensOut: num(f.tokens_out),
     costUsd: num(f.cost_usd),
+    ...(f.is_test === true ? { esPrueba: true } : {}),
   };
 }
 
@@ -295,20 +300,27 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
     },
 
     async crear(nueva) {
-      const { data: insertadas, error } = await db.from('conversations').upsert(
-        {
-          session_id: nueva.sessionId,
-          variant: VARIANTE_BOT,
-          language: nueva.idioma,
-          start_page: nueva.startPage,
-          referrer: nueva.referrer,
-          device: nueva.device,
-          ip_hash: nueva.ipHash,
-          bot_status: 'open',
-          temperature: 'cold',
-        },
-        { onConflict: 'session_id', ignoreDuplicates: true },
-      ).select('id');
+      const fila: Fila = {
+        session_id: nueva.sessionId,
+        variant: VARIANTE_BOT,
+        language: nueva.idioma,
+        start_page: nueva.startPage,
+        referrer: nueva.referrer,
+        device: nueva.device,
+        ip_hash: nueva.ipHash,
+        bot_status: 'open',
+        temperature: 'cold',
+        // La columna solo se nombra para las de prueba: un visitante no depende de que la migración esté aplicada.
+        ...(nueva.esPrueba === true ? { is_test: true } : {}),
+      };
+      const insertar = (f: Fila) =>
+        db.from('conversations').upsert(f, { onConflict: 'session_id', ignoreDuplicates: true }).select('id');
+      let { data: insertadas, error } = await insertar(fila);
+      if (error && 'is_test' in fila && COLUMNA_AUSENTE.has(error.code ?? '')) {
+        console.warn('[bot] conversations.is_test no existe: la conversación del dueño se crea sin marca de prueba (aplicar 20270102_bot_conversacion_prueba.sql)');
+        const { is_test: _sinMarca, ...sinMarca } = fila;
+        ({ data: insertadas, error } = await insertar(sinMarca));
+      }
       lanzar('crear', error);
       const { data, error: errorLeer } = await db
         .from('conversations')
@@ -321,11 +333,20 @@ export function crearRepositorioSupabase(db: SupabaseClient): RepositorioBot {
     },
 
     async contarConversacionesDeIp(ipHash, desdeIso) {
-      const { count, error } = await db
-        .from('conversations')
-        .select('id', { count: 'exact', head: true })
-        .eq('ip_hash', ipHash)
-        .gte('created_at', desdeIso);
+      const contar = (sinPruebas: boolean) => {
+        const q = db
+          .from('conversations')
+          .select('id', { count: 'exact', head: true })
+          .eq('ip_hash', ipHash)
+          .gte('created_at', desdeIso);
+        // Las conversaciones de prueba del dueño no gastan el cupo de los visitantes de su misma IP.
+        return sinPruebas ? q.eq('is_test', false) : q;
+      };
+      let { count, error } = await contar(true);
+      if (error && COLUMNA_AUSENTE.has(error.code ?? '')) {
+        console.warn('[bot] conversations.is_test no existe: el cupo de la IP cuenta también las de prueba (aplicar 20270102_bot_conversacion_prueba.sql)');
+        ({ count, error } = await contar(false));
+      }
       lanzar('contarConversacionesDeIp', error);
       return count ?? 0;
     },

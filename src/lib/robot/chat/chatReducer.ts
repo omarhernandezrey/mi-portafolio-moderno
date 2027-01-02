@@ -12,7 +12,8 @@ export interface ChatState {
 }
 
 export type ChatAction =
-  | { tipo: 'hidratar'; mensajes: readonly MensajeChat[] }
+  /** `error: 'limite'`: la conversación guardada terminó en el límite del servidor y así vuelve al recargar. */
+  | { tipo: 'hidratar'; mensajes: readonly MensajeChat[]; error?: 'limite' }
   | { tipo: 'enviar'; texto: string; idUsuario: string; idAsistente: string }
   | { tipo: 'token'; texto: string }
   /** El servidor retiró el texto de este turno: se quita el mensaje en curso y el siguiente trozo lo vuelve a crear. */
@@ -39,7 +40,8 @@ export function chatReducer(s: ChatState, a: ChatAction): ChatState {
   switch (a.tipo) {
     case 'hidratar':
       // Solo sobre un chat vacío e inactivo: nunca pisa una conversación en curso.
-      return s.mensajes.length === 0 && s.estado === 'inactivo' ? { ...s, mensajes: a.mensajes } : s;
+      if (s.mensajes.length > 0 || s.estado !== 'inactivo') return s;
+      return a.error === 'limite' ? { ...s, mensajes: a.mensajes, estado: 'error', error: 'limite' } : { ...s, mensajes: a.mensajes };
 
     case 'enviar':
       if (ocupado(s)) return s;

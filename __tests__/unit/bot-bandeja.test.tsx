@@ -74,6 +74,12 @@ describe('TablaConversaciones', () => {
     expect(enlaces[0]).toHaveAttribute('href', '/admin/bot/11111111-1111-4111-8111-111111111111');
   });
 
+  it('una conversación de prueba lleva la etiqueta «Prueba» con texto; una real, no', () => {
+    render(<TablaConversaciones filas={[fila({ esPrueba: true, visitorName: 'Omar' }), fila({ id: '22222222-2222-4222-8222-222222222222', visitorName: 'Ana' })]} />);
+    expect(screen.getAllByText('Prueba').length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle('La abrió usted con su sesión: no cuenta en los indicadores').length).toBeGreaterThan(0);
+  });
+
   it('el mensaje se pinta como texto, no como HTML', () => {
     const { container } = render(
       <TablaConversaciones filas={[fila({ ultimoMensaje: '<img src=x onerror="alert(1)">' })]} />,

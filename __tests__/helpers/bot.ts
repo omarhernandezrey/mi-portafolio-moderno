@@ -225,6 +225,8 @@ export function crearDependencias(
     interruptorAdmin?: () => Promise<boolean>;
     /** Con `true`, la dependencia `mantenerVivo` guarda cada tarea en `tareas` (como lo hace `after` en la ruta). */
     conMantenerVivo?: boolean;
+    /** Sesión del dueño en el panel (falla 2, segunda ronda). Sin ella, nadie es el dueño. */
+    esSesionDueno?: (req: Request) => Promise<boolean>;
   } = {},
 ): DependenciasBot & {
   repo: RepositorioMemoria;
@@ -245,6 +247,7 @@ export function crearDependencias(
     avisosDatos,
     tareas,
     ...(opciones.conMantenerVivo ? { mantenerVivo: (t: Promise<unknown>) => void tareas.push(t) } : {}),
+    ...(opciones.esSesionDueno ? { esSesionDueno: opciones.esSesionDueno } : {}),
     cliente: () => cliente,
     avisarOmar: (evento, datos) => {
       avisos.push(evento);
@@ -268,10 +271,11 @@ export function crearDependencias(
 
 export function peticion(
   cuerpo: unknown,
-  opciones: { origen?: string | null; ip?: string; host?: string; accept?: string; signal?: AbortSignal } = {},
+  opciones: { origen?: string | null; ip?: string; host?: string; accept?: string; signal?: AbortSignal; cookie?: string } = {},
 ): Request {
   const headers = new Headers({ 'content-type': 'application/json', 'x-real-ip': opciones.ip ?? '203.0.113.9' });
   if (opciones.accept) headers.set('accept', opciones.accept);
+  if (opciones.cookie) headers.set('cookie', opciones.cookie);
   if (opciones.host) headers.set('host', opciones.host);
   const origen = opciones.origen === undefined ? ORIGEN_OK : opciones.origen;
   if (origen) headers.set('origin', origen);

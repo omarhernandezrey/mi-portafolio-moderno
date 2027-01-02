@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { DataTable, adminButtonClasses, type Column } from '@/components/admin/ui';
 import type { FilaConversacion } from '@/lib/bot/admin';
-import { EtiquetaEstado, EtiquetaNoLeida, EtiquetaTemperatura, fechaHora } from './etiquetas';
+import { EtiquetaEstado, EtiquetaNoLeida, EtiquetaPrueba, EtiquetaTemperatura, fechaHora } from './etiquetas';
 
 const COLUMNAS: readonly Column<FilaConversacion>[] = [
   {
@@ -19,6 +19,7 @@ const COLUMNAS: readonly Column<FilaConversacion>[] = [
       <span className="flex min-w-0 items-center gap-2">
         <span className="truncate font-semibold text-admin-ink">{f.visitorName ?? 'Sin nombre'}</span>
         {f.noLeida && <EtiquetaNoLeida />}
+        {f.esPrueba && <EtiquetaPrueba />}
       </span>
     ),
   },

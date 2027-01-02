@@ -43,6 +43,17 @@ export type AvisarOmar = (evento: EventoAviso, datos: DatosAviso) => void | Prom
 /** Dónde corre el servidor: fuera de producción los avisos llevan una marca para no confundirlos con reales. */
 export type EntornoAviso = 'produccion' | 'vista-previa' | 'desarrollo';
 
+/** Avisos que siguen saliendo en una conversación de prueba: el gasto es dinero real, la abra quien la abra. */
+const AVISOS_DE_GASTO: ReadonlySet<EventoAviso> = new Set<EventoAviso>(['gasto_70', 'gasto_90']);
+
+/**
+ * Filtro para las conversaciones de prueba (las abre Omar con su sesión del panel): calla los avisos de
+ * conversación nueva, contacto, escalado y cifra, y deja pasar los de gasto.
+ */
+export function soloAvisosDeGasto(avisar: AvisarOmar): AvisarOmar {
+  return (evento, datos) => (AVISOS_DE_GASTO.has(evento) ? avisar(evento, datos) : undefined);
+}
+
 /**
  * Une varios canales de aviso (Telegram, correo…). Cada canal va aislado: si uno lanza (incluso de forma
  * síncrona) o rechaza su promesa, los demás se llaman igual y el fallo solo se registra, sin datos personales.

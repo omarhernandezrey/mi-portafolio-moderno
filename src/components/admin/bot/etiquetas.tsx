@@ -43,5 +43,17 @@ export function EtiquetaNoLeida() {
   return <span className={`${BASE} border-primary/30 bg-primary/10 text-primary`}>Sin leer</span>;
 }
 
+/** La abrió Omar con su sesión del panel: neutra (no es buena ni mala) y con borde discontinuo para no leerse como estado. */
+export function EtiquetaPrueba() {
+  return (
+    <span
+      className={`${BASE} border-dashed border-admin-line bg-admin-raised text-text-muted`}
+      title="La abrió usted con su sesión: no cuenta en los indicadores"
+    >
+      Prueba
+    </span>
+  );
+}
+
 // Vive en un módulo puro para que la campana (presente en todo el panel) no cargue los datos de precios de este archivo.
 export { fechaHora } from '@/lib/admin/fechaHora';
