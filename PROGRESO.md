@@ -44,7 +44,8 @@ Omar pidió llevar al máximo el robot de ventas (el chat de la tablet) y resolv
 - Rótulo visible en WhatsApp y trato de usted en toda la pantalla.
 - «EN VIVO» solo cuando hay dato.
 - **Apertura en producción (1 ene, con GPU, mediana de 3):** 2,77 s a 1440 (antes, 5,6 s) y 0,30 s a 375 (antes, 0,38 s). Cumple la meta de 3 s o menos.
-- La crítica de la pantalla pasó por 29, 30, 24 de 36 y 27 de 40: **no llegó a 36**. Lo que quedó sin hacer está en la fila 47.
+- La crítica de la pantalla pasó por 29, 30, 24 de 36, 27 de 40 y 31 de 40 (2 ene, sobre `main`; cada una con evaluadores distintos, así que no es una comparación exacta): **no llegó a 36**. Lo que quedó sin hacer está en la fila 47.
+- **Arreglado después, en el #49:** un doble toque o un doble clic sobre «Nueva conversación» atravesaba la confirmación y borraba la conversación, porque «Sí, borrar» aparece bajo el mismo punto. Se midió en producción a 375 y a 1440. Ahora «Sí, borrar» no responde durante los primeros 500 ms.
 - **Abierto:** a 375×812 el arranque «Ver trabajos» queda 6 px bajo el pliegue y hay que desplazar para verlo entero (fila 47).
 - Cypress de `main` volvió a verde con el #47, que arregla su comprobación del objetivo táctil: 31 passing y 1 pending en `0f59314`.
 
@@ -116,6 +117,11 @@ Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden reverti
   - el alto del campo (36 o 48 px) se separa del objetivo táctil de los demás controles (36 o 44);
   - el #47 se mergeó con un fallo en local, el del 503. Su captura muestra el aviso entero, el caso pasa en el CI y el #47 solo toca otra comprobación. El CI de `main` lo confirmó: 31 passing.
 - **Arranques a 375:** «Ver trabajos» se queda 6 px bajo el pliegue y no se tocó. En vertical los arranques van en dos columnas para que los dos de venta se vean enteros y «Ver trabajos» asome debajo (PR #44). Juntar los márgenes del saludo, del aviso y de la rejilla ganaría unos 7 px: no deja margen, cambia el ritmo en todas las disposiciones y no arregla los teléfonos más bajos. La otra vía es acortar el saludo, que es texto de venta. Lo decide Omar.
+- **Crítica 4 (2 ene, 31/40):** solo se arregló su P1, el doble toque que borraba la conversación (#49).
+  - La guarda de 500 ms va en el manejador, no en `disabled`, para que el foco siga en «Cancelar».
+  - No se reordenaron los botones: el `flex-wrap` y el salto al final del historial los mueven, así que el orden no garantiza qué queda bajo el dedo.
+  - No se cambió ningún texto.
+  - Lo demás queda abierto en la fila 47, a razón de un PR por arreglo.
 - **Pruebas en producción:**
   - no crean leads, para no escribir datos falsos ni disparar avisos a Omar;
   - el límite por IP no se tocó: F10 se comprobó en inglés el 2 ene, cuando se liberó la ventana de 24 h.
@@ -125,7 +131,8 @@ Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden reverti
 2. Retocar el modelo 3D en Blender para que la cara quepa entera en el teléfono en vertical y en las pantallas bajas (fila 46).
 3. Lanzar Cypress en los PR, no solo en `main` (fila 51).
 4. Acortar el saludo o juntar márgenes para que «Ver trabajos» se vea entero a 375×812 sin desplazar (fila 47).
-5. Si «Nueva conversación» debe contar para el límite de 3 conversaciones por IP en 24 h: hoy cuenta, y quien reinicia dos veces se queda sin chat ese día (fila 50).
+5. Si «Nueva conversación» debe contar para el límite de 3 conversaciones por IP en 24 h: hoy cuenta, y quien reinicia dos veces se queda sin chat ese día (fila 50). Otra vía es que la confirmación lo diga.
+6. Qué arreglar después de la crítica 4 (fila 47): el foco tras un arranque y la letra de nota en las condiciones y el error son los más baratos.
 
 ### ▶ Rediseño del sitio público (24–26 dic) — mergeado y en producción (PR #18)
 

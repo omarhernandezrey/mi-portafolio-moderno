@@ -40,6 +40,13 @@ const MAX_RENGLONES_CAMPO = { vertical: 3, horizontal: 2 } as const;
 const CONTADOR_VISIBLE_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.8);
 /** Con el tope encima gana peso y tinta de cuerpo; en el tope lo dice con palabras, no solo con la cifra. */
 const CONTADOR_ENFASIS_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.95);
+/**
+ * «Sí, borrar» aparece bajo el punto donde estaba «Nueva conversación» (medido en producción a 375 y a 1440): el
+ * segundo toque de un doble toque, o el segundo clic de un doble clic, borraba sin preguntar. Durante este margen la
+ * confirmación no responde. 500 ms cubren el doble clic más lento de Windows; quien confirma de verdad tarda más en
+ * leer la pregunta.
+ */
+export const GUARDA_CONFIRMAR_MS = 500;
 
 /**
  * Hace crecer el campo con lo que se escribe: mide cuántos renglones pide el texto y los deja en
@@ -323,7 +330,9 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
     // La confirmación es más alta que el botón y va al final del historial: se deja a la vista.
     if (destino === 'cancelar' && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [confirmando]);
+  const confirmacionDesde = useRef(0);
   const pedirReinicio = () => {
+    confirmacionDesde.current = performance.now();
     focoTrasConfirmar.current = 'cancelar';
     setConfirmarEn(chat.mensajes.length);
   };
@@ -332,6 +341,8 @@ export function ChatTablet({ chat, pantallaRef, vertical = false, escritorio = f
     setConfirmarEn(null);
   };
   const confirmarReinicio = () => {
+    // Un toque dentro de la guarda es el segundo de un doble toque, no una confirmación: se ignora.
+    if (performance.now() - confirmacionDesde.current < GUARDA_CONFIRMAR_MS) return;
     setConfirmarEn(null);
     reiniciar();
   };

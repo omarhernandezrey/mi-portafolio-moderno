@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import esCommon from '@/locales/es/common.json';
 import enCommon from '@/locales/en/common.json';
-import { ChatTablet } from '@/components/robot/chat/ChatTablet';
+import { ChatTablet, GUARDA_CONFIRMAR_MS } from '@/components/robot/chat/ChatTablet';
 import { useRobotChat, DEBOUNCE_ESCUCHA_MS } from '@/components/robot/chat/useRobotChat';
 import type { RobotApi } from '@/components/robot/RobotModel';
 import type { EventoBot } from '@/lib/bot/tarjetas';
@@ -32,6 +32,31 @@ jest.mock('next-intl', () => {
 });
 jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
 jest.mock('next/navigation', () => ({ usePathname: () => '/es/robot-lab' }));
+
+// La confirmación de borrado ignora toques durante GUARDA_CONFIRMAR_MS, medidos con performance.now. El reloj se
+// adelanta a mano: con temporizadores falsos userEvent se cuelga. Sin adelantar, es el reloj real.
+const reloj = (() => {
+  let extra = 0;
+  return {
+    adelantar: (ms: number) => {
+      extra += ms;
+    },
+    extra: () => extra,
+    reiniciar: () => {
+      extra = 0;
+    },
+  };
+})();
+const ahoraReal = performance.now.bind(performance);
+let espiaReloj: jest.SpyInstance<number, []> | null = null;
+beforeEach(() => {
+  reloj.reiniciar();
+  espiaReloj = jest.spyOn(performance, 'now').mockImplementation(() => ahoraReal() + reloj.extra());
+});
+afterEach(() => {
+  espiaReloj?.mockRestore();
+  espiaReloj = null;
+});
 // next-intl/navigation es ESM: el Link con idioma se simula con un ancla.
 jest.mock('@/i18n/navigation', () => ({
   Link: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
@@ -654,6 +679,8 @@ describe('ChatTablet', () => {
     // El foco va a la salida que no destruye nada.
     expect(within(confirmacion).getByRole('button', { name: T.restartConfirm.cancel })).toHaveFocus();
     for (const b of within(confirmacion).getAllByRole('button')) expect(b.className).toMatch(/min-h-\[48px\]/);
+    // Quien confirma de verdad primero lee la pregunta: pasa más que la guarda contra el doble toque.
+    reloj.adelantar(GUARDA_CONFIRMAR_MS);
     await user.click(within(confirmacion).getByRole('button', { name: T.restartConfirm.confirm }));
     expect(within(d).queryByText('Hola')).toBeNull();
     expect(within(d).queryByText('Buenos días')).toBeNull();
@@ -696,6 +723,31 @@ describe('ChatTablet', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(within(d).getByText('Hola')).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: T.restart })).toHaveFocus();
+  });
+
+  // Crítica 4 (medido en producción a 375 y 1440): «Sí, borrar» aparece bajo el punto donde estaba «Nueva
+  // conversación», así que el segundo toque de un doble toque (o el segundo clic de un doble clic) borraba.
+  it('un segundo toque inmediato no atraviesa la confirmación: la conversación sigue y la pregunta también', async () => {
+    const user = userEvent.setup();
+    const c = controlable(false);
+    render(<Arnes transporte={c.transporte} />);
+    const d = await abrir(user);
+    await user.type(entrada(), 'Hola{Enter}');
+    await c.token('Buenos días');
+    await c.terminar();
+    await user.click(within(d).getByRole('button', { name: T.restart }));
+    const confirmar = within(d).getByRole('button', { name: T.restartConfirm.confirm });
+    // El segundo toque llega sin adelantar el reloj: solo pasan los milisegundos reales del test, como en un doble
+    // toque (~120 ms) o un doble clic (hasta 500 en Windows).
+    await user.click(confirmar);
+    expect(c.reinicios.n).toBe(0);
+    expect(within(d).getByText('Hola')).toBeInTheDocument();
+    expect(within(d).getByRole('group', { name: T.restartConfirm.question })).toBeInTheDocument();
+    // Pasada la guarda, confirmar sí borra: la guarda no deja el botón inservible.
+    reloj.adelantar(GUARDA_CONFIRMAR_MS);
+    await user.click(confirmar);
+    expect(c.reinicios.n).toBe(1);
+    expect(within(d).queryByText('Hola')).toBeNull();
   });
 
   it('la burbuja del visitante es un tinte del primario con la tinta del texto: en sólido parecía un botón (crítica 3)', async () => {
