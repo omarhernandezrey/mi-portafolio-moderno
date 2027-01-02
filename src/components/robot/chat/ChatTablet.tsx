@@ -43,8 +43,8 @@ const CONTADOR_ENFASIS_DESDE = Math.floor(MAX_CARACTERES_MENSAJE * 0.95);
 /**
  * «Sí, borrar» aparece bajo el punto donde estaba «Nueva conversación» (medido en producción a 375 y a 1440): el
  * segundo toque de un doble toque, o el segundo clic de un doble clic, borraba sin preguntar. Durante este margen la
- * confirmación no responde. 500 ms cubren el doble clic más lento de Windows; quien confirma de verdad tarda más en
- * leer la pregunta.
+ * confirmación no responde. 500 ms es el intervalo de doble clic por defecto de Windows (la prueba simuló un doble
+ * toque de 120 ms); quien confirma de verdad tarda más en leer la pregunta.
  */
 export const GUARDA_CONFIRMAR_MS = 500;
 

@@ -34,24 +34,31 @@ jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
 jest.mock('next/navigation', () => ({ usePathname: () => '/es/robot-lab' }));
 
 // La confirmación de borrado ignora toques durante GUARDA_CONFIRMAR_MS, medidos con performance.now. El reloj se
-// adelanta a mano: con temporizadores falsos userEvent se cuelga. Sin adelantar, es el reloj real.
+// adelanta a mano: con temporizadores falsos userEvent se cuelga. Por defecto corre el reloj real; congelar() lo
+// detiene, para que los milisegundos reales del test (unos 100 entre dos clics en local, más en un CI cargado) no
+// cuenten.
+const ahoraReal = performance.now.bind(performance);
 const reloj = (() => {
   let extra = 0;
+  let congeladoEn: number | null = null;
   return {
     adelantar: (ms: number) => {
       extra += ms;
     },
-    extra: () => extra,
+    congelar: () => {
+      congeladoEn = ahoraReal();
+    },
+    ahora: () => (congeladoEn ?? ahoraReal()) + extra,
     reiniciar: () => {
       extra = 0;
+      congeladoEn = null;
     },
   };
 })();
-const ahoraReal = performance.now.bind(performance);
 let espiaReloj: jest.SpyInstance<number, []> | null = null;
 beforeEach(() => {
   reloj.reiniciar();
-  espiaReloj = jest.spyOn(performance, 'now').mockImplementation(() => ahoraReal() + reloj.extra());
+  espiaReloj = jest.spyOn(performance, 'now').mockImplementation(() => reloj.ahora());
 });
 afterEach(() => {
   espiaReloj?.mockRestore();
@@ -735,10 +742,11 @@ describe('ChatTablet', () => {
     await user.type(entrada(), 'Hola{Enter}');
     await c.token('Buenos días');
     await c.terminar();
+    // Con el reloj congelado, el segundo toque llega en el mismo instante que el primero: la prueba no depende de lo
+    // que tarde la máquina entre los dos clics.
+    reloj.congelar();
     await user.click(within(d).getByRole('button', { name: T.restart }));
     const confirmar = within(d).getByRole('button', { name: T.restartConfirm.confirm });
-    // El segundo toque llega sin adelantar el reloj: solo pasan los milisegundos reales del test, como en un doble
-    // toque (~120 ms) o un doble clic (hasta 500 en Windows).
     await user.click(confirmar);
     expect(c.reinicios.n).toBe(0);
     expect(within(d).getByText('Hola')).toBeInTheDocument();
