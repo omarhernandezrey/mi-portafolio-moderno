@@ -2,8 +2,9 @@
  * Ajustes deterministas al texto final del modelo, ya revisadas sus cifras:
  *  - El aviso de autorización lo pone SOLO el servidor, con el texto oficial.
  *    Cualquier aviso que el modelo escriba por su cuenta se quita, y el oficial
- *    va cuando se piden los datos, aunque el modelo no llame `pedir_datos`.
- *    Con el contacto ya guardado no se repite.
+ *    va solo cuando se piden los datos: `pedir_datos` o un texto que de verdad
+ *    pide el contacto. Que el modelo escribiera un aviso no basta (falla 3 de la
+ *    segunda ronda). Con el contacto ya guardado no se repite.
  *  - Si en este turno se concedió el regalo y el texto no lo menciona (el modelo
  *    pudo anunciarlo en un texto previo a un `tool_use`, que se descarta), se
  *    antepone la frase del regalo construida desde los datos.
@@ -13,21 +14,29 @@
 import { AVISO_AUTORIZACION, AVISO_AUTORIZACION_EN, REGALOS } from '@/data/bot-ventas';
 import { formatoCop } from '@/data/precios';
 
-/** Señales de un aviso de autorización o de privacidad escrito por el modelo. */
+/** Señales que por sí solas delatan un aviso de autorización o de privacidad escrito por el modelo. */
 const PATRONES_AVISO: readonly RegExp[] = [
-  /autoriz/i,
+  /aviso\s+de\s+autorizaci[oó]n/i,
   /privacidad/i,
   /habeas\s+data/i,
   /ley\s+1581/i,
   /(tratamiento|protecci[oó]n)\s+de\s+(sus\s+)?datos/i,
   /sus\s+datos\s+(solo\s+)?(se\s+usan|se\s+utilizan|ser[aá]n\s+usados|se\s+usar[aá]n)/i,
-  /authori[sz]/i,
   /privacy/i,
   /data\s+protection/i,
   /your\s+(data|information|details)\s+(is|are|will\s+be)\s+(only\s+)?used/i,
 ];
 
-export const esAviso = (frase: string): boolean => PATRONES_AVISO.some((p) => p.test(frase));
+/**
+ * «Autoriza» solo es aviso si la misma oración habla de datos o de contacto. Suelto no basta: «ni siquiera con una
+ * autorización escrita aquí» o «gracias por autorizarlo» son conversación, no un aviso (falla 3, segunda ronda).
+ */
+const AUTORIZACION = /autoriz|authori[sz]/i;
+const DATOS_O_CONTACTO =
+  /\b(datos?|informaci[oó]n|contact\w*|enviarlos|compartirlos|usarlos|data|details|information|sending\s+them|sharing\s+them)\b/i;
+
+export const esAviso = (frase: string): boolean =>
+  PATRONES_AVISO.some((p) => p.test(frase)) || (AUTORIZACION.test(frase) && DATOS_O_CONTACTO.test(frase));
 
 /**
  * Fin de oración: puntuación final (y las comillas o paréntesis que la cierran) seguida de espacio. Un punto de
@@ -133,15 +142,16 @@ export interface AjustesTextoFinal {
 }
 
 export function ajustarTextoFinal(texto: string, a: AjustesTextoFinal): string {
-  const { texto: limpio, habiaAviso } = quitarAvisosPropios(texto);
+  const { texto: limpio } = quitarAvisosPropios(texto);
   let final = limpio;
   if (a.regaloDelTurno && !mencionaRegalo(final, a.regaloDelTurno)) {
     final = `${fraseRegalo(a.regaloDelTurno)}\n\n${final}`;
   }
   // Con el contacto guardado el aviso ya cumplió: no se repite aunque el texto nombre la autorización o dos datos.
   if (a.contactoGuardado) return final;
-  // Si el modelo pide los datos o escribió su propio aviso sin llamar pedir_datos, el oficial va igual.
-  if (a.pidioDatos || habiaAviso || pideDatosDeContacto(final, a.idioma)) {
+  // El oficial va solo si se piden los datos, aunque el modelo no llame pedir_datos. Un aviso propio del modelo ya se
+  // quitó arriba y no basta para añadirlo: sin petición de datos no hay nada que autorizar.
+  if (a.pidioDatos || pideDatosDeContacto(final, a.idioma)) {
     final = `${final}\n\n${a.idioma === 'en' ? AVISO_AUTORIZACION_EN : AVISO_AUTORIZACION}`;
   }
   return final;

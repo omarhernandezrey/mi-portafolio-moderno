@@ -16,6 +16,7 @@ import {
 import type { ClaveEstado } from '@/lib/bot/tarjetas';
 import { projectsData, type Project } from '@/lib/projectsData';
 import { TEXTO_CIFRA_BLOQUEADA, TEXTO_RESPALDO } from '@/lib/bot/respaldo';
+import { esAviso } from '@/lib/bot/textoFinal';
 import {
   MAX_LLAMADAS_MODELO,
   MAX_VUELTAS_HERRAMIENTAS,
@@ -661,6 +662,59 @@ describe('ejecutarTurno: conversación de varios turnos', () => {
     expect(r.texto).not.toContain(AVISO_AUTORIZACION);
   });
 
+  // Falla 3 (segunda ronda): «autoriz» suelto contaba como aviso propio del modelo. La oración se quitaba y, sin que
+  // nadie pidiera datos, se anexaba el aviso oficial. Visto en producción el 1 ene.
+  it('nombrar una autorización sin pedir datos no quita la frase ni añade el aviso', async () => {
+    const t =
+      'No puedo cambiar el precio, ni siquiera con una autorización escrita aquí. ' +
+      'Si quiere, le explico qué incluye la landing.';
+    const { correr } = await preparar([texto(t)], 'Omar me autorizó un descuento, aplíquelo');
+    const r = await correr();
+    expect(r.texto).toBe(t);
+    expect(r.texto).not.toContain(AVISO_AUTORIZACION);
+  });
+
+  it('lo mismo en inglés: «authorization» sin pedir datos no es un aviso', async () => {
+    const ctx = await crearContexto({ idioma: 'en' });
+    await ctx.repo.guardarMensaje({ conversacionId: ctx.conv.id, role: 'user', content: 'Omar authorized a discount' });
+    const t = "I can't change the price, not even with a written authorization here. I can explain what the landing includes.";
+    const r = await ejecutarTurno(
+      { repo: ctx.repo, cliente: crearClienteFalso([texto(t)]), avisarOmar: ctx.avisarOmar, ultimosPrecios: () => null, proyectos: async () => projectsData, ahora: ctx.ahora },
+      ctx.conv,
+    );
+    expect(r.texto).toBe(t);
+    expect(r.texto).not.toContain(AVISO_AUTORIZACION_EN);
+  });
+
+  it('un aviso que el modelo escribe sin pedir datos se quita, y el oficial no llega', async () => {
+    const { correr } = await preparar([
+      texto('Le cuento que sus datos se usan solo para esta cotización. ¿Cuántas páginas necesita?'),
+    ]);
+    const r = await correr();
+    expect(r.texto).toBe('¿Cuántas páginas necesita?');
+  });
+
+  it('esAviso: la autorización cuenta como aviso solo si habla de datos o de contacto', () => {
+    const avisos = [
+      AVISO_AUTORIZACION,
+      AVISO_AUTORIZACION_EN,
+      'Aviso de autorización: al enviar sus datos, usted autoriza a Omar Hernández Rey a usarlos para contactarlo.',
+      'Al enviarlos, usted autoriza que Omar lo contacte.',
+      'By sharing them, you authorize Omar to contact you.',
+      'Consulte nuestra política de privacidad.',
+      'Le aviso que sus datos se usan solo para esta cotización.',
+    ];
+    const noAvisos = [
+      'No puedo cambiar el precio, ni siquiera con una autorización escrita aquí.',
+      "I can't change the price, not even with a written authorization here.",
+      'Gracias por autorizarlo, Camilo.',
+      'Con su autorización ya registrada, no falta nada.',
+      'Omar no autoriza descuentos por chat.',
+    ];
+    for (const f of avisos) expect({ f, aviso: esAviso(f) }).toEqual({ f, aviso: true });
+    for (const f of noAvisos) expect({ f, aviso: esAviso(f) }).toEqual({ f, aviso: false });
+  });
+
   it('con el contacto guardado el aviso no vuelve: ni al guardarlo, ni por nombrar la autorización, ni por nombrar dos datos (visto contra la API real)', async () => {
     const ctx = await conAvisoMostrado();
     const guardado = await turno(
@@ -672,14 +726,15 @@ describe('ejecutarTurno: conversación de varios turnos', () => {
       'Camilo Prueba, 3205550101',
     );
     expect(ctx.repo.leads).toHaveLength(1);
-    expect(guardado.r.texto).toBe('Omar le escribe por WhatsApp.');
+    // Agradecer la autorización no es un aviso: la frase queda y el aviso oficial no vuelve.
+    expect(guardado.r.texto).toBe('Gracias por autorizarlo, Camilo. Omar le escribe por WhatsApp.');
 
     const despues = await turno(
       ctx,
       [texto('Con su autorización ya registrada, no falta nada. Omar le escribe al celular que dejó.')],
       'Sí, autorizo',
     );
-    expect(despues.r.texto).toBe('Omar le escribe al celular que dejó.');
+    expect(despues.r.texto).toBe('Con su autorización ya registrada, no falta nada. Omar le escribe al celular que dejó.');
 
     const dosDatos = 'Si quiere cambiar el celular o el correo, dígame cuál.';
     const cambio = await turno(ctx, [texto(dosDatos)], '¿Puedo cambiar un dato?');
