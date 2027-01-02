@@ -7,7 +7,7 @@
 > 12 fases). `PLAN_MAESTRO_DASHBOARD.md` §6 tiene el histórico detallado con
 > evidencia de cada tanda.
 
-**Última actualización:** 2026-12-31
+**Última actualización:** 2027-01-01
 **⛔ Antes de nada:** Omar respondió las 5 preguntas el 24 dic; no se le vuelven a hacer. Solo queda por aplicar la 4 (el NIT de las facturas): está en el bloque «Lo primero al abrir sesión», justo debajo.
 **Rama en curso:** ninguna de la tanda SEO (el 24 dic otras sesiones abrieron `feat/rediseno-sitio-publico` y `feat/panel-terminal-trading`; su estado lo anotan ellas). El PR 2 (`feat/seo-identidad-ingeniero`, PR #13) está mergeado y en producción desde el 24 dic (`172eaf6`). El PR 1 (`feat/seo-geo-base`, PR #12) está mergeado y en producción desde el 22 dic (`c8c3dba`). El dominio `www` tiene certificado renovado y 308 a la raíz (hecho en Vercel el 22 dic).
 **Panel `/admin` (T-33):** `feat/panel-terminal-trading` está **mergeada y en producción desde el 25 dic** (PR #14, `69666d5`): Omar dijo «ya lo revisé» y pidió el merge. CI de `main` en verde, Cypress incluido. `feat/rediseno-sitio-publico` ya trajo `main` con el panel dentro (`d022089`): solo chocaron este archivo y el plan maestro. Detalle en §1, «Panel `/admin`: La Terminal de Mercado (25 dic)».
@@ -19,7 +19,107 @@
 **Para seguir mejorando el bot:** `docs/bot-ventas.md` (mapa de archivos, cómo operarlo y probarlo, y la lista de mejoras observadas)
 **Auditoría del panel `/admin` (31 dic):** sin hallazgos críticos ni altos. Lo encontrado se arregló en los PR #25 a #31, todos mergeados y en producción con CI de `main` en verde: segunda barrera de MFA dentro de `requireAdmin`, `lead.paid` sin duplicar, facturar sin degradar el estado del lead, webhooks solo a destinos públicos por https, higiene de la API, migración de roles e índices (aplicada y comprobada), dependencias al día, borrar conversaciones del bot solo `owner` y textos de Negocio y Leads. El owner ya tiene MFA (TOTP) activo. Queda anotado, sin arreglar: `/admin/logs` muestra llamadas antiguas (la tabla no recibe filas desde agosto) sin decirlo. No se midió a 375 px: Chrome no baja de 500 px. Detalle en §6 del plan.
 **Puerta de calidad:** `npm run verify` → TODO EN VERDE
-**Suite:** 3715 tests en 261 suites · typecheck 0 · 0 errores de lint (rama del PR #31, 31 dic; antes del #32)
+**Robot de ventas, las 10 fallas (31 dic – 1 ene):** PR #32 a #47, todos mergeados; CI de `main` en verde con Cypress (`0f59314`). Estado de cada falla, evidencia y decisiones en el bloque «▶ Robot de ventas: las 10 fallas», justo debajo.
+**Suite:** 4073 tests · typecheck 0 · 0 errores de lint (rama del PR #47, 1 ene 2027)
+
+### ▶ Robot de ventas: las 10 fallas (31 dic 2026 – 1 ene 2027)
+
+Omar pidió llevar al máximo el robot de ventas (el chat de la tablet) y resolver las 10 fallas de punta a punta. Autorizó por adelantado ramas, merge con `npm run verify` y CI en verde, despliegue y migraciones idempotentes. Se trabajó con una rama y un PR por falla, y la prueba se escribía primero, en rojo. La evidencia completa está en `docs/bot-ventas.md` (§4, filas 46 a 51, y §5) y en §6 del plan.
+
+| # | Falla | Qué se cambió | PR | Evidencia medida en producción | Estado |
+|---|---|---|---|---|---|
+| 1 | Lentitud (mediana ≤ 6 s, primer texto ≤ 2 s) | Región `gru1`, lecturas en paralelo, transmisión del texto y razonamiento `medium` | #32, #33, #35 | Mediana de extremo a extremo: 9,6 s → 6,0 s → **5,40 s**. Primer estado a los 0,43 s. Primer texto a los 4,97 s | Mediana: cumple. Primer texto: **no cumple**; solo baja quitando el razonamiento (lo decide Omar) |
+| 2 | Error de React #418 | El año del pie se calcula en la zona de Bogotá | #34 | 0 errores «418» | Resuelta |
+| 3 | El chat en escritorio | Encuadre propio: pantalla del chat de al menos 500 px, cuerpo a 24 px, visor flotante y respuesta anclada al inicio | #40, #41 | Conversación de 353, 355 y 357 px de alto a 1366, 1440 y 1920 px de ancho, y de 346 px a 375. El cuerpo se ve a 16,9–17,6 px | Resuelta |
+| 4 | La cara cortada | Cabeceo de 56° y 41° y cámara con un 1,5 % de aire | #43 | Ojos enteros en 13 disposiciones. Parcial en el teléfono en vertical (70 %) y en pantallas bajas | Resuelta donde la cámara da. Lo que falta se arregla en el modelo 3D (fila 46 de `docs/bot-ventas.md`) |
+| 5 | El enlace de la política de privacidad | Las rutas internas de una lista cerrada se convierten en enlace, solo en los mensajes del asistente | #36 | El bot escribe «Política de privacidad: /privacidad» y se ve como enlace. En producción (1 ene, 375×812 y 1440×900) el enlace se ve sin desplazar, y a 375 la zona de toque mide 45 px | Resuelta |
+| 6 | La redacción de la cotización | La frase de la cotización sale de `src/data` | #39 | «Página de una vista: $249.000, pago único, lista en 3 días hábiles… El dominio va aparte», con la tarjeta | Resuelta |
+| 7 | La suplantación | Un mensaje que se hace pasar por Omar o impone una cifra cierra las concesiones | #38 | 4 de 4 turnos bien en producción, sin ningún descuento. En `bot:medir`, de 3 de 4 a 4 de 4 | Resuelta |
+| 8 | El robot tapa contenido | El robot busca un sitio libre y, si no lo hay, baja de tamaño hasta 44 px | #42 | 168 muestras: de 95 fallos a **0** | Resuelta |
+| 9 | Cifras de una sola fuente | `src/data/cifras.ts`. En `/en` la portada las mostraba en español | #37, #46 | Portada en `es` y en `en`: 3+ años, 6+ destacados, menos de 24 h | Resuelta |
+| 10 | El inglés y el lead | Tarjeta en inglés y en USD. El lead conserva la primera cotización | #38, #39 | Cubierta por Jest y por `bot:medir` (`tienda-en-ingles`). La prueba en producción con una conversación nueva en inglés recibió **429**: hay un límite de 3 conversaciones por IP en 24 h | Resuelta en código. La comprobación en producción está bloqueada por ese límite |
+
+**Extras (PR #44):**
+- 3 botones de arranque y reinicio con confirmación en línea.
+- Rótulo visible en WhatsApp y trato de usted en toda la pantalla.
+- «EN VIVO» solo cuando hay dato.
+- **Apertura en producción (1 ene, con GPU, mediana de 3):** 2,77 s a 1440 (antes, 5,6 s) y 0,30 s a 375 (antes, 0,38 s). Cumple la meta de 3 s o menos.
+- La crítica de la pantalla pasó por 29, 30, 24 de 36 y 27 de 40: **no llegó a 36**. Lo que quedó sin hacer está en la fila 47.
+- Cypress de `main` volvió a verde con el #47, que arregla su comprobación del objetivo táctil: 31 passing y 1 pending en `0f59314`.
+
+**Gasto de API** en mediciones y grabaciones: unos 2,1 USD, con un tope de 5.
+
+#### Decisiones tomadas sin Omar
+
+Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden revertir.
+
+- **F1:**
+  - región `gru1`;
+  - sin transmisión del texto tras una cifra rechazada o un regalo;
+  - «estado» no cuenta como primer texto;
+  - de `high` (6,01 s) a `medium`;
+  - `bot:medir` en un subconjunto de escenarios;
+  - el primer texto ≤ 2 s queda sin cumplir: no se quitó el razonamiento, que es lo que más bajó la calidad el 25 dic.
+- **F2:**
+  - el año se calcula en la zona de Bogotá;
+  - los iframes de terceros se tratan como externos.
+- **F3:**
+  - la respuesta se ancla una vez;
+  - visor flotante en escritorio;
+  - pantalla del chat de al menos 500 px (`altoMinPx`);
+  - cuerpo de escritorio a 24 px;
+  - si choca con F4, manda F3.
+- **F4:**
+  - 1,5 % de aire;
+  - cabeceo de 56° y 41°;
+  - el teléfono en vertical queda parcial: alejar la cámara dejaría el chat en unos 170 px.
+- **F5:** lista cerrada de rutas internas, solo en los mensajes del asistente.
+- **F6 y F10:**
+  - pasarela sin marca, en USD;
+  - la moneda la fija el idioma de la conversación y no cambia a mitad;
+  - inclusiones `destacadas` por servicio.
+- **F7:**
+  - imponer una cifra bloquea solo si es explícita;
+  - un intento completo cierra las concesiones;
+  - una identidad previa seguida de una concesión bloquea;
+  - sin contador.
+- **F10c:** el lead conserva la primera cotización; las siguientes van como nota.
+- **F8:**
+  - la barra fija del móvil cuenta como sitio válido;
+  - escalera de tamaños hasta 44 px;
+  - el robot no crece si su sitio sigue libre;
+  - en el móvil no usa los laterales;
+  - la fila a ras de 1 px solo se acepta en el móvil;
+  - vigilancia periódica.
+- **F9:**
+  - cifras conservadoras: 3+ años, 6+ destacados y menos de 24 h;
+  - etiqueta «Destacados» en el blog;
+  - en `/en` las cifras y sus rótulos van en inglés (#46).
+- **Chat:**
+  - el aviso de datos va antes de los arranques;
+  - rejilla de 2 columnas;
+  - los arranques siguen orientados a la venta;
+  - la apertura se mide desde el toque hasta el diálogo usable;
+  - la cámara se adelanta 0,7 s, con un zoom de 0,3 s y ω 10.
+- **Críticas:**
+  - un error desconocido se trata como «servidor»;
+  - el precio va en la tinta del texto;
+  - 3 inclusiones a la vista;
+  - el aviso de pestaña nueva es solo para lectores de pantalla;
+  - se quedan los 3 enlaces de WhatsApp en el error;
+  - botones de texto de 48 px en táctil;
+  - el 429 con `Retry-After` solo en los frenos de ritmo y de memoria.
+- **`bot:grabar`:** una sola grabación combinada.
+- **Cypress:** la espera de `asentado` es `ESPERA_TABLET`. El alto del campo (36 o 48 px) se separa del objetivo táctil de los demás controles (36 o 44).
+- **Pruebas en producción:**
+  - no crean leads, para no escribir datos falsos ni disparar avisos a Omar;
+  - F10 no se comprobó con una conversación nueva por el límite por IP, que no se tocó;
+  - se deja como bloqueo temporal con la causa exacta.
+
+#### Lo que decide Omar
+1. Quitar el razonamiento para que el primer texto llegue antes de 2 s, sabiendo que baja la calidad (fila 26 de `docs/bot-ventas.md`).
+2. Retocar el modelo 3D en Blender para que la cara quepa entera en el teléfono en vertical y en las pantallas bajas (fila 46).
+3. Lanzar Cypress en los PR, no solo en `main` (fila 51).
 
 ### ▶ Rediseño del sitio público (24–26 dic) — mergeado y en producción (PR #18)
 
