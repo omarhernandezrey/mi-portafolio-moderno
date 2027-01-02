@@ -45,7 +45,7 @@ Omar pidió llevar al máximo el robot de ventas (el chat de la tablet) y resolv
 - «EN VIVO» solo cuando hay dato.
 - **Apertura en producción (1 ene, con GPU, mediana de 3):** 2,77 s a 1440 (antes, 5,6 s) y 0,30 s a 375 (antes, 0,38 s). Cumple la meta de 3 s o menos.
 - La crítica de la pantalla pasó por 29, 30, 24 de 36, 27 de 40 y 31 de 40 (2 ene, sobre `main`; cada una con evaluadores distintos, así que no es una comparación exacta): **no llegó a 36**. Lo que quedó sin hacer está en la fila 47.
-- **Arreglado después, en el #49:** un doble toque o un doble clic sobre «Nueva conversación» atravesaba la confirmación y borraba la conversación, porque «Sí, borrar» aparece bajo el mismo punto. Se midió en producción a 375 y a 1440. Ahora «Sí, borrar» no responde durante los primeros 500 ms.
+- **Arreglado después, en el #49:** un doble toque o un doble clic sobre «Nueva conversación» atravesaba la confirmación y borraba la conversación, porque «Sí, borrar» aparece bajo el mismo punto. Se midió en producción a 375 y a 1440. Ahora «Sí, borrar» no responde durante los primeros 500 ms. El #50 congela el reloj en su test, que antes dependía de lo que tardara la máquina.
 - **Abierto:** a 375×812 el arranque «Ver trabajos» queda 6 px bajo el pliegue y hay que desplazar para verlo entero (fila 47).
 - Cypress de `main` volvió a verde con el #47, que arregla su comprobación del objetivo táctil: 31 passing y 1 pending en `0f59314`.
 
