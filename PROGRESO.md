@@ -126,6 +126,7 @@ Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden reverti
 2. Retocar el modelo 3D en Blender para que la cara quepa entera en el teléfono en vertical y en las pantallas bajas (fila 46).
 3. Lanzar Cypress en los PR, no solo en `main` (fila 51).
 4. Acortar el saludo o juntar márgenes para que «Ver trabajos» se vea entero a 375×812 sin desplazar (fila 47).
+5. Si «Nueva conversación» debe contar para el límite de 3 conversaciones por IP en 24 h: hoy cuenta, y quien reinicia dos veces se queda sin chat ese día (fila 50).
 
 ### ▶ Rediseño del sitio público (24–26 dic) — mergeado y en producción (PR #18)
 
