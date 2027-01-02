@@ -41,7 +41,7 @@ export interface OpcionesDbFalsa {
 
 const ms = (v: unknown): number => (typeof v === 'string' ? Date.parse(v) : Number.NaN);
 
-/** Lo que la base calcula sola: el trigger de mensajes y la columna generada `no_leida`. */
+/** Lo que la base calcula sola: el trigger de mensajes, la columna generada `no_leida` y el `default false` de `is_test`. */
 function derivar(tablas: Tablas): void {
   const ultimoCliente = new Map<unknown, string>();
   for (const m of tablas.messages ?? []) {
@@ -54,6 +54,7 @@ function derivar(tablas: Tablas): void {
     const leido = c.read_at ?? null;
     const cliente = c.last_user_message_at ?? null;
     c.no_leida = leido === null || (cliente !== null && ms(leido) < ms(cliente));
+    c.is_test ??= false;
   }
 }
 
@@ -265,7 +266,7 @@ function rpc(tablas: Tablas, opciones: OpcionesDbFalsa, nombre: string, args: Re
     const hasta = args.p_hasta === null ? Number.POSITIVE_INFINITY : ms(args.p_hasta);
     const lleno = (v: unknown) => typeof v === 'string' && v.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') !== '';
     const filas = (tablas.conversations ?? []).filter(
-      (c) => c.variant === 'sales_bot' && ms(c.created_at) >= desde && ms(c.created_at) < hasta,
+      (c) => c.variant === 'sales_bot' && c.is_test !== true && ms(c.created_at) >= desde && ms(c.created_at) < hasta,
     );
     const data = [
       {

@@ -103,6 +103,7 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
         referrer: n.referrer,
         device: n.device,
         creadaEn: reloj(),
+        ...(n.esPrueba === true ? { esPrueba: true } : {}),
       };
       conversaciones.push(c);
       return { conversacion: c, creada: true };
@@ -110,7 +111,7 @@ export function crearRepositorioMemoria(reloj: () => number = Date.now): Reposit
 
     async contarConversacionesDeIp(ipHash, desdeIso) {
       const desde = Date.parse(desdeIso);
-      return conversaciones.filter((c) => c.ipHash === ipHash && c.creadaEn >= desde).length;
+      return conversaciones.filter((c) => c.ipHash === ipHash && c.creadaEn >= desde && c.esPrueba !== true).length;
     },
 
     async resumenMensajesUsuario(conversacionId) {

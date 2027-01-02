@@ -72,9 +72,11 @@ export interface FilaConversacion {
   /** Último mensaje de cualquier rol, recortado a 140 caracteres. */
   ultimoMensaje: string | null;
   ultimoMensajeAt: string | null;
-  /** `read_at` vacío, o anterior al último mensaje del cliente. */
+  /** `read_at` vacío, o anterior al último mensaje del cliente. Nunca en una de prueba. */
   noLeida: boolean;
   createdAt: string;
+  /** La abrió Omar con su sesión del panel: se muestra con la etiqueta «Prueba». */
+  esPrueba?: true;
 }
 
 export interface ListaConversaciones {
@@ -96,14 +98,16 @@ const enLista = <T extends string>(lista: readonly T[], v: unknown): v is T =>
 /**
  * No leídas en toda la bandeja: la columna generada `no_leida` (migración
  * 20261213) ya compara `read_at` con el último mensaje del cliente, así que es
- * un conteo exacto, sin topes.
+ * un conteo exacto, sin topes. Las de prueba (Omar con su sesión, migración
+ * 20270102) nunca cuentan como pendientes.
  */
 export async function contarNoLeidas(db: Db): Promise<number> {
   const { count, error } = await db
     .from('conversations')
     .select('id', { count: 'exact', head: true })
     .eq('variant', VARIANTE_BOT)
-    .eq('no_leida', true);
+    .eq('no_leida', true)
+    .eq('is_test', false);
   lanzar('contarNoLeidas', error);
   return count ?? 0;
 }
@@ -124,6 +128,7 @@ export async function listarNoLeidasRecientes(db: Db, tope: number): Promise<Con
     .select('id, bot_status, visitor_name, last_activity_at')
     .eq('variant', VARIANTE_BOT)
     .eq('no_leida', true)
+    .eq('is_test', false)
     .order('last_activity_at', { ascending: false })
     .limit(n);
   lanzar('listarNoLeidasRecientes', error);
@@ -155,7 +160,7 @@ export async function listarConversaciones(db: Db, opciones: OpcionesLista): Pro
 
   let consulta = db
     .from('conversations')
-    .select('id, bot_status, temperature, business_type, visitor_name, no_leida, created_at', { count: 'exact' });
+    .select('id, bot_status, temperature, business_type, visitor_name, no_leida, is_test, created_at', { count: 'exact' });
   for (const [col, valor] of filtros) consulta = consulta.eq(col, valor);
   const { data, error, count } = await consulta
     .order('last_activity_at', { ascending: false })
@@ -197,8 +202,9 @@ export async function listarConversaciones(db: Db, opciones: OpcionesLista): Pro
       visitorName: texto(c.visitor_name),
       ultimoMensaje: u ? recortar(u.contenido) : null,
       ultimoMensajeAt: u?.at ?? null,
-      noLeida: c.no_leida === true,
+      noLeida: c.no_leida === true && c.is_test !== true,
       createdAt: texto(c.created_at) ?? '',
+      ...(c.is_test === true ? { esPrueba: true as const } : {}),
     };
   });
 

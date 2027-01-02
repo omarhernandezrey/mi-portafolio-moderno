@@ -24,6 +24,7 @@ import { leerUltimosPrecios, type UltimosPrecios } from '@/lib/bot/negociacion';
 import { interruptorCacheado } from '@/lib/bot/interruptor';
 import { crearRepositorioSupabase, type RepositorioBot } from '@/lib/bot/repositorio';
 import { crearComprobadorMarco } from '@/lib/bot/marco';
+import { crearDetectorDueno } from '@/lib/bot/sesionDueno';
 
 export interface ConfiguracionBot {
   /** `BOT_VENTAS_ENABLED === 'true'`. */
@@ -48,6 +49,11 @@ export interface DependenciasBot {
   proyectos: () => Promise<Project[]>;
   /** ¿La demo admite marco en el portafolio? Sin ella, las tarjetas de proyecto salen sin visor. */
   marcoPermitido?: (url: string) => Promise<boolean>;
+  /**
+   * ¿La petición viene de Omar con su sesión del panel (rol `owner` con MFA)? Se pregunta solo al abrir una
+   * conversación; si dice que sí, la conversación es de prueba. Sin ella, todas son de visitante.
+   */
+  esSesionDueno?: (req: Request) => Promise<boolean>;
   ahora: () => Date;
   config: () => ConfiguracionBot;
   /**
@@ -114,6 +120,8 @@ export function obtenerDependencias(): DependenciasBot {
     ultimosPrecios: () => leerUltimosPrecios(),
     proyectos: () => getProjects(),
     marcoPermitido: crearComprobadorMarco({ origenPadre: SITE_URL }),
+    // Importación diferida: el guardián del panel (cookies de Supabase) solo se carga si llega la cookie de sesión.
+    esSesionDueno: crearDetectorDueno(async () => (await (await import('@/lib/admin/auth')).requireAdmin('owner')).ok),
     mantenerVivo: (tarea) => after(tarea),
     ahora: () => new Date(),
     interruptorAdmin: () => interruptorCacheado.leer(),

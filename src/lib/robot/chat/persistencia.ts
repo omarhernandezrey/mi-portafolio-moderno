@@ -6,6 +6,12 @@ import type { MensajeChat } from './types';
 export const CLAVE_STORAGE = 'robot-chat:v2';
 export const CLAVE_STORAGE_V1 = 'robot-chat:v1';
 export const MAX_MENSAJES_GUARDADOS = 50;
+/**
+ * El servidor cerró la conversación por cupo (429 definitivo). Se recuerda junto al historial para que, al
+ * recargar, el mensaje del visitante no quede solo: vuelve con el aviso de límite y su salida a WhatsApp.
+ */
+export const CLAVE_LIMITE = 'robot-chat:limite';
+const VALOR_LIMITE = '1';
 /** Tope de caracteres por mensaje al validar lo leído (defensa ante datos manipulados). */
 const MAX_TEXTO_GUARDADO = 20_000;
 
@@ -102,7 +108,29 @@ export function borrarHistorial(almacen: AlmacenChat | null = almacenSesion()): 
   try {
     almacen?.removeItem(CLAVE_STORAGE);
     almacen?.removeItem(CLAVE_STORAGE_V1);
+    almacen?.removeItem(CLAVE_LIMITE);
   } catch {
     /* ignorado */
+  }
+}
+
+/** ¿La conversación guardada terminó en el límite? Solo el valor exacto cuenta. Nunca lanza. */
+export function cargarLimite(almacen: AlmacenChat | null = almacenSesion()): boolean {
+  if (!almacen) return false;
+  try {
+    return almacen.getItem(CLAVE_LIMITE) === VALOR_LIMITE;
+  } catch {
+    return false;
+  }
+}
+
+/** Marca o desmarca el límite. Nunca lanza. */
+export function guardarLimite(activo: boolean, almacen: AlmacenChat | null = almacenSesion()): void {
+  if (!almacen) return;
+  try {
+    if (activo) almacen.setItem(CLAVE_LIMITE, VALOR_LIMITE);
+    else almacen.removeItem(CLAVE_LIMITE);
+  } catch {
+    /* storage bloqueado: tras recargar se verá el mensaje sin el aviso, como antes */
   }
 }

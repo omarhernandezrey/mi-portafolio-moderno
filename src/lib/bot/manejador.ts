@@ -30,7 +30,7 @@
  */
 import { z } from 'zod';
 
-import type { DatosAviso, EventoAviso, MotivoRespaldoAviso } from '@/lib/bot/avisos';
+import { soloAvisosDeGasto, type DatosAviso, type EventoAviso, type MotivoRespaldoAviso } from '@/lib/bot/avisos';
 import { VARIANTE_BOT } from '@/lib/bot/estado';
 import type { ConfiguracionBot, DependenciasBot } from '@/lib/bot/dependencias';
 import {
@@ -293,12 +293,14 @@ async function trabajar(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
 async function trabajarSinRegistro(e: EntradaTrabajo): Promise<ResultadoTrabajo> {
   const { dep, cfg, ahora, conv, esNueva, crono, salida } = e;
   const conversacionId = conv.id;
+  // Una conversación de prueba (la abrió Omar con su sesión) solo avisa del gasto, que es dinero real.
+  const avisarOmar = conv.esPrueba === true ? soloAvisosDeGasto(dep.avisarOmar) : dep.avisarOmar;
   /** El aviso nunca bloquea ni tumba la respuesta. */
   const avisar = (evento: EventoAviso, datos: Omit<DatosAviso, 'conversacionId'>): void => {
     const fallo = (error: unknown) =>
       console.error(`[bot] aviso a Omar falló: ${error instanceof Error ? error.name : 'error'}`);
     try {
-      const r = dep.avisarOmar(evento, { conversacionId, ...datos });
+      const r = avisarOmar(evento, { conversacionId, ...datos });
       if (r instanceof Promise) r.catch(fallo);
     } catch (error) {
       fallo(error);
@@ -349,7 +351,7 @@ async function trabajarSinRegistro(e: EntradaTrabajo): Promise<ResultadoTrabajo>
     {
       repo: dep.repo,
       cliente,
-      avisarOmar: dep.avisarOmar,
+      avisarOmar,
       ultimosPrecios: dep.ultimosPrecios,
       proyectos: dep.proyectos,
       marcoPermitido: dep.marcoPermitido,
@@ -400,6 +402,16 @@ async function trabajarSinRegistro(e: EntradaTrabajo): Promise<ResultadoTrabajo>
   return resultado;
 }
 
+/** Nunca lanza: si la detección falla, la conversación es de visitante y el cupo se aplica. */
+async function esSesionDelDueno(dep: DependenciasBot, req: Request): Promise<boolean> {
+  if (!dep.esSesionDueno) return false;
+  try {
+    return (await dep.esSesionDueno(req)) === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function manejarChat(req: Request, dep: DependenciasBot): Promise<Response> {
   const crono = crearCronometro();
   try {
@@ -439,7 +451,9 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
     let esNueva = false;
 
     if (!conv) {
-      if (!cfg.esDev && ipHash) {
+      // Solo al abrir la conversación: ¿es Omar con su sesión del panel? Entonces es de prueba y no gasta cupo.
+      const esDueno = await crono.medir('base', () => esSesionDelDueno(dep, req));
+      if (!cfg.esDev && ipHash && !esDueno) {
         const lim: ResultadoLimite = await crono.medir('base', () => revisarLimiteIp(dep.repo, ipHash, ahora));
         if (!lim.ok) return texto(429, lim.texto);
       }
@@ -451,6 +465,7 @@ export async function manejarChat(req: Request, dep: DependenciasBot): Promise<R
           referrer: entrada.referrer ?? null,
           device: entrada.dispositivo,
           ipHash,
+          ...(esDueno ? { esPrueba: true } : {}),
         }),
       );
       conv = creacion.conversacion;

@@ -201,6 +201,7 @@ export type Database = {
           id: string
           intent: string | null
           ip_hash: string | null
+          is_test: boolean
           language: string | null
           last_activity_at: string
           last_user_message_at: string | null
@@ -238,6 +239,7 @@ export type Database = {
           id?: string
           intent?: string | null
           ip_hash?: string | null
+          is_test?: boolean
           language?: string | null
           last_activity_at?: string
           last_user_message_at?: string | null
@@ -274,6 +276,7 @@ export type Database = {
           id?: string
           intent?: string | null
           ip_hash?: string | null
+          is_test?: boolean
           language?: string | null
           last_activity_at?: string
           last_user_message_at?: string | null

@@ -665,16 +665,19 @@ async function guardarContacto(input: unknown, ctx: ContextoHerramientas): Promi
   };
   const resumen = resumenCotizacion({ ...conv, ...cambios });
 
-  await repo.guardarLead({
-    conversacionId: conv.id,
-    nombre,
-    telefono: celular,
-    correo,
-    consentAt,
-    notas: resumen,
-    servicio: nombreServicio(conv.quotedService),
-    presupuesto: precioVigente(conv),
-  });
+  // Una conversación de prueba (Omar con su sesión) guarda los datos en la conversación, pero no crea lead.
+  if (conv.esPrueba !== true) {
+    await repo.guardarLead({
+      conversacionId: conv.id,
+      nombre,
+      telefono: celular,
+      correo,
+      consentAt,
+      notas: resumen,
+      servicio: nombreServicio(conv.quotedService),
+      presupuesto: precioVigente(conv),
+    });
+  }
 
   await repo.actualizar(conv.id, { ...cambios, summary: resumen });
   Object.assign(conv, cambios);
