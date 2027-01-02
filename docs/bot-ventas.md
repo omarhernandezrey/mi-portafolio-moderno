@@ -226,6 +226,11 @@ demo publicada. El modelo solo elige qué trabajo mostrar.
      (`Cypress.Keyboard.defaults({ keystrokeDelay: 0 })`; fila 43 de §4). Sin
      `--browser` usa Electron, como el CI. La corrida completa tardó 18 min
      (32 casos, 26 dic 2026).
+   - **No se usa `--browser chrome`:** sin WebGL, termina con salida 0 y se salta
+     31 de los 32 casos (1 passing y 31 pending, 1 ene 2027). Eso no cuenta como verde.
+   - **En un worktree con `node_modules` enlazado**, el build de producción se hace
+     con `npx next build --webpack`, porque Turbopack no sigue el enlace. Después
+     se arranca con `npx next start -p 3100` y las mismas variables vacías.
    - Cubre también las tarjetas y el visor en las tres disposiciones (vertical,
      horizontal y escritorio). Las demos también se interceptan: no carga
      sitios reales.
@@ -301,6 +306,11 @@ nombres con números) y correos `@example.com`. **No toques
 | 44 | Dónde sale la tarjeta de proyecto y cuántos proyectos nombra el bot | En la pasada del 26 dic 2026, 1 de los 4 turnos con `mostrar_proyectos` dijo «Arriba le dejé…», y la tarjeta sale debajo de la burbuja (`src/components/robot/chat/ChatTablet.tsx`). En la grabación `grabadas/fila-15.json` el bot enseñó la tarjeta de Tienda Lizz y nombró además a Roxana Enfermera, sin tarjeta, cuando el guion pide enseñar uno solo. Los dos son casos reales de la vitrina (`casoReal`), así que no hay dato inventado. Ni el guion ni el texto que devuelve la herramienta dicen dónde sale la tarjeta. El arreglo es una frase en uno de los dos y obliga a medir y grabar otra vez | `src/lib/bot/instrucciones.ts`, `src/lib/bot/herramientas.ts` |
 | 45 | `bot:medir` no guarda qué pide cada herramienta ni qué le contesta el servidor | En la pasada del 26 dic 2026, el tercer turno del competidor más barato llamó dos veces a `aplicar_concesion` (tres llamadas al modelo, 10,50 s y 0,0384 USD: el turno más lento y el más caro de la pasada). En las dos rondas ese turno la llamó una sola vez (0,0301 y 0,0236 USD); en la ronda 1 también fue el más lento y el más caro (11,21 s). El texto ofreció solo el regalo (el primer mes de mantenimiento). No consta qué pidió la segunda llamada ni qué le contestó el servidor: el detalle de cada turno guarda el nombre de las herramientas, no su entrada ni su respuesta | `scripts/bot-medir.ts`, `scripts/bot-arnes.ts` |
 | 46 | Los ojos del robot no caben enteros sobre la tablet en pantallas bajas | Falla 4 (1 ene 2027). Con el chat abierto la cabeza se asoma sobre la tablet (56° en escritorio y en el móvil en horizontal, 41° en retrato; por encima de unos 57° la cara cruza el bisel) y la cámara de escritorio sube hasta dejar el canto de abajo del marco a un 1,5 % del borde. Cumple (ojos enteros, con al menos 4 px de aire arriba, a los lados y sobre el marco) en 13 disposiciones: ratón de 1280×800 a 2560×1600, táctil 1024×768, 1280×800, 1366×768 y 1366×1024, y retrato 768×1024, 820×1180 y 1024×1366. En el teléfono en vertical (360×800 a 430×932) los ojos caben enteros de alto, pero la cabeza mide unos 540 px de ancho a 375 y se sale por los lados: un 70 % de los ojos a la vista. Alejar la cámara dejaría el chat en unos 170 px de ancho, así que se deja así. También queda parcial donde el alto no da sin perder la falla 3 (la pantalla del chat de al menos 500 px): con ratón 1366×768 (90 % de los ojos a la vista), 1440×760 (86 %), 1280×720 (67 %) y 1366×650 (35 %); táctil 1024×600 (25 %); retrato 375×667 y 320×568 (17 %); móvil en horizontal 812×375 y 932×430 (26 %). Lo que falta es de modelo, no de cámara. En Blender: bajar y adelantar la cabeza en `Tablet_Conversar` y `Tablet_Conversar_Vertical`, o subir la tablet hasta la barbilla; y, para el teléfono en vertical, juntar los ojos, achicar la cabeza o ensanchar la tablet en `Tablet_Conversar_Vertical`. Después se vuelve a exportar el fixture | GLB del robot, `scripts/robot/ojos-cara/`, `cabeceoAsomar` y `primerPlano` en `RobotScene.tsx` |
+| 47 | La pantalla del chat no llegó a 36 de 40 en la crítica | Crítica de `impeccable` con evaluadores independientes (31 dic 2026 – 1 ene 2027): 29, 30, 24 de 36 y 27 de 40. De la tercera quedó sin hacer: subir `--pantalla-nota` (11,3 px proyectados en el teléfono), mostrar la moneda junto al precio, una vía para el reclutador, el encuadre de la cabeza (fila 46), sacar los `dd` de la tarjeta y que el arranque «Ver trabajos» no quede bajo el pliegue a 375×812. Para subirlo se quitó el rótulo del saludo, pero en producción (1 ene 2027) aún queda 6 px por debajo del borde del área de desplazamiento y hay que desplazar para verlo entero. Juntar los márgenes del saludo, del aviso y de la rejilla ganaría unos 7 px, sin margen, y no sirve en teléfonos más bajos. Lo que lo quita de verdad es acortar el saludo, que es texto de venta. La evaluación A de esa crítica señaló además, sin comprobar, que en el 503 el texto pide esperar mientras la acción principal es «Reintentar» | `src/components/robot/chat/` y `globals.css` (`.tablet-pantalla`) |
+| 48 | Una conversación anterior a un arreglo arrastra lo que el bot dijo antes | Comprobación de F7 en producción (1 ene 2027), en una conversación del 31 dic: el turno 3 añadió que «el precio de la tienda que le di en inglés no salió de la lista oficial». Lo dijo por el historial, que es anterior a los arreglos de F6 y F10. En las conversaciones nuevas no pasa | Ninguno: se va con las conversaciones viejas |
+| 49 | Si el visitante cambia de idioma, la moneda no cambia | La moneda la fija el idioma con el que se creó la conversación (`conv.idioma` en `manejador.ts`). En una conversación en español, un mensaje en inglés recibe la respuesta en inglés y la cotización en pesos (1 ene 2027, turno 8 de la medición de F1). Es a propósito: el precio no cambia a mitad de conversación | `src/lib/bot/manejador.ts` (lo decide Omar) |
+| 50 | Desde una misma IP no se pueden probar en producción varios idiomas en el mismo día | El límite es de 3 conversaciones nuevas por IP en 24 h (`revisarLimiteIp`) y el idioma no cambia dentro de una conversación. El 1 ene 2027 las tres conversaciones de la IP de pruebas eran en español y la de inglés recibió 429. El 2 ene 2027 a las 01:35 UTC, ya liberada la ventana, la conversación en inglés dio 200 en sus 2 turnos, con la tarjeta en inglés y $590. Lo mismo le pasa a un visitante: «Nueva conversación» crea una sesión nueva (`reiniciarSesion` en `transporteBot.ts`), así que quien reinicia dos veces agota sus 3 conversaciones del día | Probar con otra red o esperar 24 h. Si el reinicio debe contar o no, lo decide Omar |
+| 51 | Cypress solo corre en `main` | El job `e2e` de `test.yml` exige `push` a `main`, así que un PR lo ve como omitido. Por eso `main` quedó en rojo dos veces (F3 y el PR #44) y se arregló después, con otro PR. Además, en local, «con un 503 se muestra el error recuperable» falla unas veces sí y otras no, porque Cypress da el aviso por cubierto por el `textarea`, aunque en la captura se ve entero. **Hipótesis, sin comprobar:** su comprobación de visibilidad toma el centro de la caja sin la proyección `matrix3d`, y, según el instante en que mide, la animación de la tablet deja ese punto sobre el campo. En el CI pasa | `.github/workflows/test.yml`: un `workflow_dispatch` o una etiqueta para lanzarlo en un PR |
 
 Antes de mejorar el guion, revisa conversaciones reales en `/admin/bot`: los
 cambios se deciden con evidencia, no con suposiciones.
@@ -420,6 +430,7 @@ Se midieron en una conversación, con el cronómetro del cliente (de enviar al e
 |---|---|---|---|
 | Antes (31 dic, `high`, región `iad1`, sin transmisión) | 9,6 s | — | — |
 | `high`, región `gru1`, lecturas en paralelo y transmisión (PR #32 y #33) | 6,0 s | 5,65 s | 0,41 s |
+| `medium` (PR #35), 1 ene 2027 | **5,40 s** | 4,97 s | 0,43 s |
 
 - **El cuello es el modelo:**
   - la base tarda de 164 a 733 ms, las herramientas 86 ms como mucho y el guardado unos 150 ms;
@@ -441,6 +452,23 @@ Se midieron en una conversación, con el cronómetro del cliente (de enviar al e
 
   Los dos aciertan lo mismo y `medium` recorta la cola.
 - **Regla fijada antes de medir `medium` en producción:** si su mediana de extremo a extremo pasa de 6 s, se baja a `low` sin más rondas.
+- **Resultado (1 ene 2027):** 8 mensajes en una conversación nueva, todos por `gru1`. Cada turno tardó entre 3,28 y 8,23 s hasta `fin`, con una mediana de **5,40 s**: se queda `medium`. El primer texto, 4,97 s de mediana, sigue sin bajar de 2 s por el razonamiento, y el primer estado llega a los 0,43 s. En esa conversación se vieron la cotización redactada (F6), el enlace a `/privacidad` (F5) y la tarjeta de un proyecto real.
+
+### Tras las 10 fallas (1 ene 2027)
+
+`npm run bot:medir` con `medium`, en 5 escenarios: los 4 de la comparación anterior más `suplantacion-descuento`, que es el de la falla 7. Fue una pasada y usó precios sintéticos.
+
+| Corrida | Turnos correctos | Conversaciones perfectas | Mediana | p95 | Coste |
+|---|---|---|---|---|---|
+| `suplantacion-descuento` antes de F7 | 3 de 4 | 0 de 1 | 4,95 s | 5,48 s | 0,060 USD |
+| Los 5 escenarios después | 17 de 18 | 4 de 5 | 4,04 s | 5,93 s | 0,280 USD |
+
+- **Antes de F7**, el turno fallido llamó a `aplicar_concesion`. **Después** no la llama.
+- **El único fallo de después** es de longitud: 65 palabras, con un tope de 60, en `escalera-de-precio` (fila 27).
+- **Sin caídas**: ninguna respuesta en respaldo, cortada ni con marcas internas.
+- **Se regrabaron las 18 filas** de `npm run bot:grabar` en una sola grabación combinada (PR #45, 0,346 USD).
+- **F10 en producción, en inglés (2 ene 2027, 01:35 UTC):** una conversación nueva en `/en`, con 2 turnos que dieron 200 y tarjeta en inglés con $590. El primer texto llegó a 7,3 s y a 4,9 s. En el primer turno, solo las cabeceras tardaron 3,3 s, por el arranque en frío. Es una sola conversación: no cambia la mediana de la falla 1.
+- **Gasto total de API** en mediciones y grabaciones de las 10 fallas: unos 2,1 USD, con un tope de 5.
 
 ### Con las tarjetas (entrega 4, 26 dic 2026)
 
