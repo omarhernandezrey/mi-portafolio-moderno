@@ -317,6 +317,8 @@ const PROYECTOS = [1, 2, 3].map((i) => ({
   titulo: alMaximo(`Proyecto de prueba ${i} `, 40),
   descripcion: alMaximo('Sitio de ejemplo con datos sintéticos para la prueba. ', 140),
   demo: `https://example.com/demo-${i}`,
+  // El servidor comprobó que la demo admite marco (src/lib/bot/marco.ts): solo así la tarjeta ofrece el visor.
+  marco: true,
 }));
 const COTIZACION = {
   tipo: 'cotizacion' as const,
