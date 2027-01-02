@@ -751,8 +751,9 @@ describe('ChatTablet', () => {
     expect(c.reinicios.n).toBe(0);
     expect(within(d).getByText('Hola')).toBeInTheDocument();
     expect(within(d).getByRole('group', { name: T.restartConfirm.question })).toBeInTheDocument();
-    // Pasada la guarda, confirmar sí borra: la guarda no deja el botón inservible.
-    reloj.adelantar(GUARDA_CONFIRMAR_MS);
+    // Pasada la guarda, confirmar sí borra: la guarda no deja el botón inservible. Con el reloj congelado, (c + 500) - c
+    // puede dar 499,99… en coma flotante (medido: 24 % de las veces con c entre 7,7 y 8,2 s), así que se adelanta 1 ms más.
+    reloj.adelantar(GUARDA_CONFIRMAR_MS + 1);
     await user.click(confirmar);
     expect(c.reinicios.n).toBe(1);
     expect(within(d).queryByText('Hola')).toBeNull();
