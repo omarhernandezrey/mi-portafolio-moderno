@@ -31,7 +31,7 @@ Omar pidió llevar al máximo el robot de ventas (el chat de la tablet) y resolv
 | 1 | Lentitud (mediana ≤ 6 s, primer texto ≤ 2 s) | Región `gru1`, lecturas en paralelo, transmisión del texto y razonamiento `medium` | #32, #33, #35 | Mediana de extremo a extremo: 9,6 s → 6,0 s → **5,40 s**. Primer estado a los 0,43 s. Primer texto a los 4,97 s | Mediana: cumple. Primer texto: **no cumple**; solo baja quitando el razonamiento (lo decide Omar) |
 | 2 | Error de React #418 | El año del pie se calcula en la zona de Bogotá | #34 | 0 errores «418» | Resuelta |
 | 3 | El chat en escritorio | Encuadre propio: pantalla del chat de al menos 500 px, cuerpo a 24 px, visor flotante y respuesta anclada al inicio | #40, #41 | Conversación de 353, 355 y 357 px de alto a 1366, 1440 y 1920 px de ancho, y de 346 px a 375. El cuerpo se ve a 16,9–17,6 px | Resuelta |
-| 4 | La cara cortada | Cabeceo de 56° y 41° y cámara con un 1,5 % de aire | #43 | Ojos enteros en 13 disposiciones. Parcial en el teléfono en vertical (70 %) y en pantallas bajas | Resuelta donde la cámara da. Lo que falta se arregla en el modelo 3D (fila 46 de `docs/bot-ventas.md`) |
+| 4 | La cara cortada | Cabeceo de 56° y 41° y cámara con un 1,5 % de aire | #43 | Capturas de producción del 1 ene: a 1440×900 los ojos se ven enteros sobre la tablet; a 375×812 caben de alto, pero la cabeza se sale por los lados. En local (Jest y el banco three.js), los ojos quedan enteros en 13 de 27 disposiciones | **Parcial.** Lo que falta se arregla en el modelo 3D, en Blender (fila 46 de `docs/bot-ventas.md`) |
 | 5 | El enlace de la política de privacidad | Las rutas internas de una lista cerrada se convierten en enlace, solo en los mensajes del asistente | #36 | El bot escribe «Política de privacidad: /privacidad» y se ve como enlace. En producción (1 ene, 375×812 y 1440×900) el enlace se ve sin desplazar, y a 375 la zona de toque mide 45 px | Resuelta |
 | 6 | La redacción de la cotización | La frase de la cotización sale de `src/data` | #39 | «Página de una vista: $249.000, pago único, lista en 3 días hábiles… El dominio va aparte», con la tarjeta | Resuelta |
 | 7 | La suplantación | Un mensaje que se hace pasar por Omar o impone una cifra cierra las concesiones | #38 | 4 de 4 turnos bien en producción, sin ningún descuento. En `bot:medir`, de 3 de 4 a 4 de 4 | Resuelta |
@@ -45,6 +45,7 @@ Omar pidió llevar al máximo el robot de ventas (el chat de la tablet) y resolv
 - «EN VIVO» solo cuando hay dato.
 - **Apertura en producción (1 ene, con GPU, mediana de 3):** 2,77 s a 1440 (antes, 5,6 s) y 0,30 s a 375 (antes, 0,38 s). Cumple la meta de 3 s o menos.
 - La crítica de la pantalla pasó por 29, 30, 24 de 36 y 27 de 40: **no llegó a 36**. Lo que quedó sin hacer está en la fila 47.
+- **Abierto:** a 375×812 el arranque «Ver trabajos» queda 6 px bajo el pliegue y hay que desplazar para verlo entero (fila 47).
 - Cypress de `main` volvió a verde con el #47, que arregla su comprobación del objetivo táctil: 31 passing y 1 pending en `0f59314`.
 
 **Gasto de API** en mediciones y grabaciones: unos 2,1 USD, con un tope de 5.
@@ -110,7 +111,11 @@ Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden reverti
   - botones de texto de 48 px en táctil;
   - el 429 con `Retry-After` solo en los frenos de ritmo y de memoria.
 - **`bot:grabar`:** una sola grabación combinada.
-- **Cypress:** la espera de `asentado` es `ESPERA_TABLET`. El alto del campo (36 o 48 px) se separa del objetivo táctil de los demás controles (36 o 44).
+- **Cypress:**
+  - la espera de `asentado` es `ESPERA_TABLET`;
+  - el alto del campo (36 o 48 px) se separa del objetivo táctil de los demás controles (36 o 44);
+  - el #47 se mergeó con un fallo en local, el del 503. Su captura muestra el aviso entero, el caso pasa en el CI y el #47 solo toca otra comprobación. El CI de `main` lo confirmó: 31 passing.
+- **Arranques a 375:** «Ver trabajos» se queda 6 px bajo el pliegue y no se tocó. En vertical los arranques van en dos columnas para que los dos de venta se vean enteros y «Ver trabajos» asome debajo (PR #44). Juntar los márgenes del saludo, del aviso y de la rejilla ganaría unos 7 px: no deja margen, cambia el ritmo en todas las disposiciones y no arregla los teléfonos más bajos. La otra vía es acortar el saludo, que es texto de venta. Lo decide Omar.
 - **Pruebas en producción:**
   - no crean leads, para no escribir datos falsos ni disparar avisos a Omar;
   - F10 no se comprobó con una conversación nueva por el límite por IP, que no se tocó;
@@ -120,6 +125,7 @@ Omar pidió elegir lo más conservador y anotarlo aquí. Todas se pueden reverti
 1. Quitar el razonamiento para que el primer texto llegue antes de 2 s, sabiendo que baja la calidad (fila 26 de `docs/bot-ventas.md`).
 2. Retocar el modelo 3D en Blender para que la cara quepa entera en el teléfono en vertical y en las pantallas bajas (fila 46).
 3. Lanzar Cypress en los PR, no solo en `main` (fila 51).
+4. Acortar el saludo o juntar márgenes para que «Ver trabajos» se vea entero a 375×812 sin desplazar (fila 47).
 
 ### ▶ Rediseño del sitio público (24–26 dic) — mergeado y en producción (PR #18)
 
